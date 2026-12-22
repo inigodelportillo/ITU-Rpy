@@ -52,6 +52,8 @@ def suite():
     suite.addTest(ITUR676_13TestCase('test_gammaw_exact'))
     suite.addTest(ITUR676_13TestCase('test_gaseous_attenuation_slant_path_exact'))
     suite.addTest(ITUR676_13TestCase('test_gaseous_attenuation_slant_path_approx'))
+    suite.addTest(ITUR676_13TestCase('test_water_vapour_mass_absorption_coefficient'))
+    suite.addTest(ITUR676_13TestCase('test_zenit_water_vapour_attenuation'))
 
     # ITU-R P.618 tests (Rain attenuation)
     suite.addTest(ITUR618_12TestCase(
@@ -3990,6 +3992,77 @@ class ITUR676_13TestCase(test.TestCase):
                 models.itu676.gaseous_attenuation_slant_path(
                     f, 45, rho, ps, T, mode='approx').value,
                 expected, places=5)
+
+    def test_water_vapour_mass_absorption_coefficient(self):
+        # Verify Eq. 39/41 directly at f=1.0 GHz from Part 2 table
+        # (av=1.175406e-5, bv=5.186823e-8, cv=-4.146202e-8, dv=5.531196e-9)
+        rho = 7.5
+        T = 288.15
+        Ps = 1013.25
+        P_dry = Ps - rho * T / 216.7
+        expected_kv = (
+            1.175406e-05
+            + 5.186823e-08 * rho
+            - 4.146202e-08 * T
+            + 5.531196e-09 * Ps
+        )
+        kv = models.itu676.water_vapour_mass_absorption_coefficient(
+            1.0, P_dry, rho, T)
+        self.assertAlmostEqual(kv.value, expected_kv, places=12)
+        # Verify array frequencies work and return numeric array
+        kv_arr = models.itu676.water_vapour_mass_absorption_coefficient(
+            np.array([1.0, 22.0, 38.5]), P_dry, rho, T)
+        self.assertEqual(kv_arr.shape, (3,))
+        self.assertGreater(kv_arr.value[1], kv_arr.value[0])
+        # Verify versions < 13 raise NotImplementedError
+        models.itu676.change_version(12)
+        with self.assertRaises(NotImplementedError):
+            models.itu676.water_vapour_mass_absorption_coefficient(
+                1.0, P_dry, rho, T)
+        models.itu676.change_version(13)
+
+    def test_zenit_water_vapour_attenuation(self):
+        # Explicit P, rho, T, V_t must match K_V * V_t
+        rho = 7.5
+        T = 288.15
+        P_dry = 1003.277
+        V_t = 20.0
+        kv = models.itu676.water_vapour_mass_absorption_coefficient(
+            20.0, P_dry, rho, T).value
+        aw = models.itu676.zenit_water_vapour_attenuation(
+            51.5, -0.14, 1.0, 20.0, V_t=V_t, h=0.03,
+            P=P_dry, rho=rho, T=T).value
+        self.assertAlmostEqual(aw, kv * V_t, places=10)
+        # Default P=rho=T=None must compute P_dry = standard_pressure(h) - e
+        # (no double-counting of e)
+        h_val = models.itu1511.topographic_altitude(51.5, -0.14).value
+        vt_val = models.itu836.total_water_vapour_content(
+            51.5, -0.14, 1.0, h_val).value
+        rho_val = models.itu836.surface_water_vapour_density(
+            51.5, -0.14, 1.0, h_val).value
+        t_val = models.itu1510.surface_mean_temperature(
+            51.5, -0.14).to(u.K).value
+        p_dry_val = (
+            models.itu835.standard_pressure(h_val).value
+            - rho_val * t_val / 216.7
+        )
+        aw_default = models.itu676.zenit_water_vapour_attenuation(
+            51.5, -0.14, 1.0, 20.0).value
+        aw_explicit = models.itu676.zenit_water_vapour_attenuation(
+            51.5, -0.14, 1.0, 20.0, V_t=vt_val, h=h_val,
+            P=p_dry_val, rho=rho_val, T=t_val).value
+        self.assertAlmostEqual(aw_default, aw_explicit, places=10)
+        # Statistical gaseous_attenuation_slant_path uses P_mean/rho_mean/T_mean
+        ag_stat = models.itu676.gaseous_attenuation_slant_path(
+            20.0, 30.0, rho=12.0, P=995.0, T=292.0, V_t=V_t, h=0.05,
+            mode='approx', rho_mean=7.5, P_mean=1003.0, T_mean=288.15).value
+        gamma0_m = models.itu676.gamma0_exact(20.0, 1003.0, 7.5, 288.15).value
+        h0_p, _ = models.itu676.slant_inclined_path_equivalent_height(
+            20.0, 995.0, 12.0, 292.0).value
+        kv_m = models.itu676.water_vapour_mass_absorption_coefficient(
+            20.0, 1003.0, 7.5, 288.15).value
+        expected_ag = (gamma0_m * h0_p + kv_m * V_t) / np.sin(np.deg2rad(30.0))
+        self.assertAlmostEqual(ag_stat, expected_ag, places=10)
 
 
 class ITUR836_6TestCase(test.TestCase):
