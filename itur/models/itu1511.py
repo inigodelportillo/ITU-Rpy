@@ -29,15 +29,18 @@ class __ITU1511():
     available or when no data with a better spatial resolution is available.
 
     Available versions include:
-    * P.1511-0 (02/01) (Superseded)
+    * P.1511-3 (08/24) (Current version)
+    * P.1511-2 (08/19) (Superseded)
     * P.1511-1 (07/15) (Superseded)
-    * P.1511-2 (08/19) (Current version)
+    * P.1511-0 (02/01) (Superseded)
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.1511 recommendation.
 
-    def __init__(self, version=2):
-        if version == 2:
+    def __init__(self, version=3):
+        if version == 3:
+            self.instance = _ITU1511_3_()
+        elif version == 2:
             self.instance = _ITU1511_2_()
         elif version == 1:
             self.instance = _ITU1511_1_()
@@ -63,6 +66,50 @@ class __ITU1511():
     def wgs84_geoid_undulation(self, lat, lon):
         # Abstract method to compute the WGS 84 / EGM2008 geoid undulation
         return self.instance.wgs84_geoid_undulation(lat, lon)
+
+
+class _ITU1511_3_():
+    """
+    The values of topographical height (km) above mean sea level and EGM2008
+    geoid undulation are provided on a 1/12° (5 arcmin) grid in both latitude
+    and longitude, interpolated using bi-cubic interpolation.
+    """
+
+    def __init__(self):
+        self.__version__ = 3
+        self.year = 2024
+        self.month = 8
+        self.link = 'https://www.itu.int/rec/R-REC-P.1511-3-202408-I/en'
+
+        self._altitude = None
+        self._wgs84_undulation = None
+
+    def altitude(self, lat, lon):
+        if not self._altitude:
+            self._altitude = load_data_interpolator(
+                '1511/v2_lat.npz', '1511/v2_lon.npz',
+                '1511/v2_topo.npz', bicubic_2D_interpolator)
+
+        return self._altitude(
+            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+
+    def wgs84_geoid_undulation(self, lat, lon):
+        if not self._wgs84_undulation:
+            self._wgs84_undulation = _load_egm2008_interpolator()
+
+        lon = np.where(lon > 180, lon - 360, lon)
+        return self._wgs84_undulation(
+            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape) / 1000
+
+    def topographic_altitude(self, lat_d, lon_d):
+        """
+        Method to compute the values of topographical height (km) above mean
+        sea level of the surface of the Earth.
+        """
+        # The recommendation provides the output in meters and uses
+        # a -180 to 180 longitude reference
+        lon_d = np.where(lon_d > 180, lon_d - 360, lon_d)
+        return self.altitude(lat_d, lon_d) / 1000
 
 
 class _ITU1511_2_():
@@ -208,7 +255,8 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 2:  Activates recommendation ITU-R P.1511-2 (08/19) (Current version)
+          * 3:  Activates recommendation ITU-R P.1511-3 (08/24) (Current version)
+          * 2:  Activates recommendation ITU-R P.1511-2 (08/19) (Superseded)
           * 1:  Activates recommendation ITU-R P.1511-1 (07/15) (Superseded)
           * 0:  Activates recommendation ITU-R P.1511-0 (02/01) (Superseded)
 
