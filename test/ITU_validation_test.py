@@ -179,10 +179,19 @@ class ITUR453_12TestCase(test.TestCase):
         self.assertAlmostEqual(
             models.itu453.map_wet_term_radio_refractivity(9.05, 38.7).value,
             50.162000, places=5)
-        # Regression test for issue #89: wet_term_radio_refractivity must
-        # return values in N-units (ppm), not as a dimensionless ratio
+        # Regression tests for issues #89 and #115: wet_term_radio_refractivity
+        # must return values in N-units (ppm) and treat T as Kelvin (not adding
+        # 273.15 a second time)
         self.assertAlmostEqual(
-            models.itu453.wet_term_radio_refractivity(10, 20).value,
+            models.itu453.wet_term_radio_refractivity(10, 293.15).value,
+            46.092737, places=5)
+        self.assertAlmostEqual(
+            models.itu453.wet_term_radio_refractivity(
+                10 * u.hPa, 293.15 * u.K).value,
+            46.092737, places=5)
+        self.assertAlmostEqual(
+            models.itu453.wet_term_radio_refractivity(
+                10 * u.hPa, 20 * u.deg_C).value,
             46.092737, places=5)
 
 
@@ -223,10 +232,19 @@ class ITUR453_13TestCase(test.TestCase):
             models.itu453.map_wet_term_radio_refractivity(
                 51.5, -0.14, 50).value,
             50.38926222, places=5)
-        # Regression test for issue #89: wet_term_radio_refractivity must
-        # return values in N-units (ppm), not as a dimensionless ratio
+        # Regression tests for issues #89 and #115: wet_term_radio_refractivity
+        # must return values in N-units (ppm) and treat T as Kelvin (not adding
+        # 273.15 a second time)
         self.assertAlmostEqual(
-            models.itu453.wet_term_radio_refractivity(10, 20).value,
+            models.itu453.wet_term_radio_refractivity(10, 293.15).value,
+            46.092737, places=5)
+        self.assertAlmostEqual(
+            models.itu453.wet_term_radio_refractivity(
+                10 * u.hPa, 293.15 * u.K).value,
+            46.092737, places=5)
+        self.assertAlmostEqual(
+            models.itu453.wet_term_radio_refractivity(
+                10 * u.hPa, 20 * u.deg_C).value,
             46.092737, places=5)
 
 
@@ -7838,6 +7856,31 @@ class ITUR618_14TestCase(test.TestCase):
             models.itu618.scintillation_attenuation(
                 9.05, 38.7, 29, 20.14348033, 0.001, 1, 0.65).value,
             2.5142186, places=5)
+        # Regression test for issue #115: explicit T, H, P must convert T from
+        # Celsius to Kelvin before calling wet_term_radio_refractivity
+        sigma_c = models.itu618.scintillation_attenuation_sigma(
+            51.5, -0.14, 14.25, 31.07694309, 1.0, 1, 0.65,
+            T=20.0, H=50.0, P=1013.25).value
+        sigma_deg_c = models.itu618.scintillation_attenuation_sigma(
+            51.5, -0.14, 14.25, 31.07694309, 1.0, 1, 0.65,
+            T=20.0 * u.deg_C, H=50.0 * u.percent, P=1013.25 * u.hPa).value
+        sigma_k = models.itu618.scintillation_attenuation_sigma(
+            51.5, -0.14, 14.25, 31.07694309, 1.0, 1, 0.65,
+            T=293.15 * u.K, H=50.0 * u.percent, P=1013.25 * u.hPa).value
+        self.assertAlmostEqual(sigma_c, sigma_deg_c, places=10)
+        self.assertAlmostEqual(sigma_c, sigma_k, places=10)
+        # Verify N_wet uses T in K (~54.14 N-units at 20 C, 50% RH, 1013.25 hPa)
+        e_exp = models.itu453.water_vapour_pressure(20.0, 1013.25, 50.0).value
+        n_wet_exp = 72 * e_exp / 293.15 + 3.75e5 * e_exp / 293.15**2
+        sigma_ref_exp = 3.6e-3 + 1e-4 * n_wet_exp
+        el_rad = np.deg2rad(31.07694309)
+        L_exp = 2000.0 / (np.sqrt(np.sin(el_rad)**2 + 2.35e-4) + np.sin(el_rad))
+        x_exp = 1.22 * (np.sqrt(0.65) * 1.0)**2 * 14.25 / L_exp
+        g_exp = np.sqrt(
+            3.86 * (x_exp**2 + 1)**(11. / 12) *
+            np.sin(11. / 6 * np.arctan2(1, x_exp)) - 7.08 * x_exp**(5. / 6))
+        sigma_exp = sigma_ref_exp * 14.25**(7. / 12) * g_exp / np.sin(el_rad)**1.2
+        self.assertAlmostEqual(sigma_c, sigma_exp, places=10)
 
     def test_rain_cross_polarization_discrimination(self):
         self.assertAlmostEqual(

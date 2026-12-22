@@ -179,8 +179,8 @@ class _ITU453_13_():
     @classmethod
     def wet_term_radio_refractivity(self, e, T):
         N_wet = (
-            72 * e / (T + 273.15) +
-            3.75e5 * e / (T + 273.15)**2
+            72 * e / T +
+            3.75e5 * e / T**2
         )
         return N_wet
 
