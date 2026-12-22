@@ -1013,7 +1013,7 @@ class TestFunctionsRecommendation1510(test.TestCase):
 
 class TestFunctionsRecommendation1511(test.TestCase):
     def setUp(self):
-        self.versions = [0, 1, 2]
+        self.versions = [0, 1, 2, 3]
 
     @staticmethod
     def test_all_functions_1511():
@@ -1022,6 +1022,9 @@ class TestFunctionsRecommendation1511(test.TestCase):
 
         models.itu1511.topographic_altitude(lat, lon)
         models.itu1511.topographic_altitude([lat, lat], [lon, lon])
+        if models.itu1511.get_version() >= 2:
+            models.itu1511.wgs84_geoid_undulation(lat, lon)
+            models.itu1511.wgs84_geoid_undulation([lat, lat], [lon, lon])
 
     def test_1511(self):
 
