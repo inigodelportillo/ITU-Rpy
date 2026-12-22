@@ -4,12 +4,23 @@ from __future__ import division
 from __future__ import print_function
 
 
+import os
 import numpy as np
 from astropy import units as u
 
 from itur.models.itu1144 import bicubic_2D_interpolator
 from itur.utils import (prepare_input_array, prepare_output_array,
-                        load_data_interpolator, get_input_type)
+                        load_data, load_data_interpolator, dataset_dir,
+                        get_input_type)
+
+
+def _load_egm2008_interpolator():
+    """Build bicubic interpolator for the 1/12-deg EGM2008 geoid undulation grid."""
+    vals = load_data(os.path.join(dataset_dir, '1511/v2_egm2008.npz'))
+    lat_1d = np.linspace(90.0 + 2.0 / 12.0, -90.0 - 2.0 / 12.0, vals.shape[0])
+    lon_1d = np.linspace(-180.0 - 2.0 / 12.0, 180.0 + 2.0 / 12.0, vals.shape[1])
+    lon_g, lat_g = np.meshgrid(lon_1d, lat_1d)
+    return bicubic_2D_interpolator(np.flipud(lat_g), lon_g, np.flipud(vals))
 
 
 class __ITU1511():
@@ -49,14 +60,18 @@ class __ITU1511():
         # Abstract method to compute the topographic altitude
         return self.instance.topographic_altitude(lat, lon)
 
+    def wgs84_geoid_undulation(self, lat, lon):
+        # Abstract method to compute the WGS 84 / EGM2008 geoid undulation
+        return self.instance.wgs84_geoid_undulation(lat, lon)
+
 
 class _ITU1511_2_():
     """
     The values of topographical height (km) above mean sea level of the surface
-    of the Earth are  provided on a 0.5° grid in both latitude and longitude.
-    For a location different from the gridpoints, the height above mean sea
-    level at the desired location can be obtained by performing a bi-cubic
-    interpolation.
+    of the Earth are provided on a 1/12° (5 arcmin) grid in both latitude and
+    longitude. For a location different from the gridpoints, the height above
+    mean sea level at the desired location can be obtained by performing a
+    bi-cubic interpolation.
     """
 
     def __init__(self):
@@ -67,7 +82,7 @@ class _ITU1511_2_():
                     'recommendation.asp?lang=en&parent=R-REC-P.1511-2-201908-I'
 
         self._altitude = None
-        self._wgs4_altitude = None
+        self._wgs84_undulation = None
 
     def altitude(self, lat, lon):
         if not self._altitude:
@@ -78,14 +93,13 @@ class _ITU1511_2_():
         return self._altitude(
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
-    def wgs4_altitude(self, lat, lon):
-        if not self._wgs4_altitude:
-            self._wgs4_altitude = load_data_interpolator(
-                '1511/v2_lat.npz', '1511/v2_lon.npz',
-                '1511/v2_egm2008.npz', bicubic_2D_interpolator)
+    def wgs84_geoid_undulation(self, lat, lon):
+        if not self._wgs84_undulation:
+            self._wgs84_undulation = _load_egm2008_interpolator()
 
-        return self._wgs4_altitude(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        lon = np.where(lon > 180, lon - 360, lon)
+        return self._wgs84_undulation(
+            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape) / 1000
 
     def topographic_altitude(self, lat_d, lon_d):
         """
@@ -133,6 +147,12 @@ class _ITU1511_1_():
         """
         return self.altitude(lat_d, lon_d)
 
+    def wgs84_geoid_undulation(self, lat, lon):
+        raise NotImplementedError(
+            'WGS 84 geoid undulation is only available in ITU-R P.1511-2 '
+            'and later.'
+        )
+
 
 class _ITU1511_0_():
     """
@@ -168,6 +188,12 @@ class _ITU1511_0_():
         """
         return self.altitude(lat_d, lon_d)
 
+    def wgs84_geoid_undulation(self, lat, lon):
+        raise NotImplementedError(
+            'WGS 84 geoid undulation is only available in ITU-R P.1511-2 '
+            'and later.'
+        )
+
 
 __model = __ITU1511()
 
@@ -182,7 +208,8 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 1:  Activates recommendation ITU-R P.1511-1 (07/15) (Current version)
+          * 2:  Activates recommendation ITU-R P.1511-2 (08/19) (Current version)
+          * 1:  Activates recommendation ITU-R P.1511-1 (07/15) (Superseded)
           * 0:  Activates recommendation ITU-R P.1511-0 (02/01) (Superseded)
 
     """
@@ -233,4 +260,38 @@ def topographic_altitude(lat, lon):
     lon = np.mod(lon, 360)
     val = __model.topographic_altitude(lat, lon)
     val = np.maximum(val, 1e-9)
+    return prepare_output_array(val, type_output) * u.km
+
+
+def wgs84_geoid_undulation(lat, lon):
+    """
+    WGS 84 geoid undulation (km) between the WGS 84 ellipsoid and the EGM2008
+    geoid.
+
+
+    Parameters
+    ----------
+    lat : number, sequence, or numpy.ndarray
+        Latitudes of the receiver points
+    lon : number, sequence, or numpy.ndarray
+        Longitudes of the receiver points
+
+
+    Returns
+    -------
+    undulation: Quantity
+        WGS 84 / EGM2008 geoid undulation (km)
+
+
+    References
+    ----------
+    [1] Topography for Earth-to-space propagation modelling:
+    https://www.itu.int/rec/R-REC-P.1511/en
+
+    """
+    type_output = get_input_type(lat)
+    lat = prepare_input_array(lat)
+    lon = prepare_input_array(lon)
+    lon = np.mod(lon, 360)
+    val = __model.wgs84_geoid_undulation(lat, lon)
     return prepare_output_array(val, type_output) * u.km
