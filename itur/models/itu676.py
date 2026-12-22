@@ -166,6 +166,17 @@ class __ITU676__():
                            excluded=[0], otypes=[np.ndarray])
         return np.array(fcn(f, P, rho, T).tolist())
 
+    def water_vapour_mass_absorption_coefficient(self, f, P, rho, T):
+        if not hasattr(self.instance,
+                       'water_vapour_mass_absorption_coefficient'):
+            raise NotImplementedError(
+                'water_vapour_mass_absorption_coefficient is only available '
+                'in ITU-R P.676-13 and later.'
+            )
+        fcn = np.vectorize(
+            self.instance.water_vapour_mass_absorption_coefficient)
+        return fcn(f, P, rho, T)
+
     def zenit_water_vapour_attenuation(
             self, lat, lon, p, f, V_t=None, h=None):
         # Abstract method to compute the water vapour attenuation over the
@@ -532,6 +543,17 @@ class _ITU676_13_():
     _h0_c0 = tmp_h0[:, 3]     # c0 coefficients [km/hPa]
     _h0_d0 = tmp_h0[:, 4]     # d0 coefficients [km/(g/m^3)]
 
+    # Part 2 coefficient data for water vapour mass absorption coefficient,
+    # K_v (Annex 2, Eqs. 39 and 41)
+    tmp_kv = load_data(os.path.join(dataset_dir,
+                                    '676/v13_kv_coefficients.txt'),
+                       skip_header=1)
+    _kv_freq = tmp_kv[:, 0]   # frequencies [GHz]
+    _kv_av = tmp_kv[:, 1]     # av coefficients [dB / (kg/m^2)]
+    _kv_bv = tmp_kv[:, 2]     # bv coefficients [dB / ((kg/m^2)*(g/m^3))]
+    _kv_cv = tmp_kv[:, 3]     # cv coefficients [dB / ((kg/m^2)*K)]
+    _kv_dv = tmp_kv[:, 4]     # dv coefficients [dB / ((kg/m^2)*hPa)]
+
     # Table 4 coefficients for hw (Annex 2, Eq. 37)
     _hw_A = 5.6585e-5          # [km/GHz]
     _hw_B = 1.8348             # [km]
@@ -734,6 +756,25 @@ class _ITU676_13_():
                 gammaw * np.sqrt(hw) * (eq_33(h1, hw, el1, xi_p(el1, h1)) -
                                         eq_33(h2, hw, el2, xi_p(el2, h2)))
             return A
+
+    @classmethod
+    def water_vapour_mass_absorption_coefficient(cls, f, P, rho, T):
+        """
+        Compute the water vapour mass absorption coefficient K_V
+        (dB / (kg/m^2)) per ITU-R P.676-13 Annex 2 Eqs. 39 and 41:
+            K_V(f, rho, T, P_s) = a_V(f) + b_V(f)*rho + c_V(f)*T + d_V(f)*P_s
+        where P_s = P + e is total barometric surface pressure (hPa),
+        P is dry air pressure (hPa), and e = rho * T / 216.7.
+        """
+        e = rho * T / 216.7
+        Ps = P + e
+
+        av = np.interp(f, cls._kv_freq, cls._kv_av)
+        bv = np.interp(f, cls._kv_freq, cls._kv_bv)
+        cv = np.interp(f, cls._kv_freq, cls._kv_cv)
+        dv = np.interp(f, cls._kv_freq, cls._kv_dv)
+
+        return av + bv * rho + cv * T + dv * Ps
 
     @classmethod
     def zenit_water_vapour_attenuation(
@@ -1739,6 +1780,43 @@ def slant_inclined_path_equivalent_height(f, P, rho=7.5, T=298.15):
 
     val = __model.slant_inclined_path_equivalent_height(f, P, rho, T)
     return prepare_output_array(val, type_output) * u.km
+
+
+def water_vapour_mass_absorption_coefficient(f, P, rho=7.5, T=288.15):
+    """
+    Compute the water vapour mass absorption coefficient ``K_V``
+    (dB / (kg/m^2)) per ITU-R P.676-13 Annex 2 Eqs. 39 and 41.
+
+
+    Parameters
+    ----------
+    f : number or Quantity
+        Frequency (GHz), valid in 1-350 GHz.
+    P : number or Quantity
+        Dry air atmospheric pressure (hPa).
+    rho : number or Quantity, optional
+        Water vapour density (g/m3). Default is 7.5 g/m3.
+    T : number or Quantity, optional
+        Absolute temperature (K). Default is 288.15 K.
+
+
+    Returns
+    -------
+    K_V : Quantity
+        Water vapour mass absorption coefficient (dB m2 / kg).
+
+    References
+    ----------
+    [1] Attenuation by atmospheric gases and related effects:
+    https://www.itu.int/rec/R-REC-P.676/en
+    """
+    type_output = get_input_type(f)
+    f = prepare_quantity(f, u.GHz, 'Frequency')
+    P = prepare_quantity(P, u.hPa, 'Atmospheric pressure (dry air)')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
+    T = prepare_quantity(T, u.K, 'Temperature')
+    val = __model.water_vapour_mass_absorption_coefficient(f, P, rho, T)
+    return prepare_output_array(val, type_output) * u.dB * u.m**2 / u.kg
 
 
 def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None):
