@@ -7082,6 +7082,24 @@ class ITUR618_13TestCase(test.TestCase):
         self.total_attenuation_fcn(
             9.05, 38.7, 29, 20.14348033, 0.001, 1, 0.65, 90,
             0.703128217, 2.56093676, 46.76697248, 2.5142186, 50.09507012)
+        # Regression test for issue #109: P.618-13 must retain the 1% cap
+        # (so p=3% differs from p=5%, while p=0.5% matches p=1%)
+        Ag_05, Ac_05, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 0.5, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        Ag_1, Ac_1, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 1.0, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        Ag_3, Ac_3, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 3.0, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        Ag_5, Ac_5, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 5.0, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        self.assertAlmostEqual(Ag_05.value, Ag_1.value, places=10)
+        self.assertAlmostEqual(Ac_05.value, Ac_1.value, places=10)
+        self.assertGreater(Ag_3.value, Ag_5.value)
+        self.assertGreater(Ac_3.value, Ac_5.value)
 
 
 
@@ -8089,11 +8107,27 @@ class ITUR618_14TestCase(test.TestCase):
             lat, lon, f, el, p, D, eta=eta, tau=tau, R001=R001,
             return_contributions=True)
 
-        self.assertAlmostEqual(A_g.value, val_g, places=5)
-        self.assertAlmostEqual(A_c.value, val_c, places=5)
+        # Under ITU-R P.618-14 Section 2.5 (Eqs. 67-68), cloud and gaseous
+        # attenuation for p < 5% are capped at p = 5% (rather than 1% as in
+        # P.618-13, from which val_g/val_c/val_t were carried over).
+        p_c_g = max(5, p)
+        hs = models.itu1511.topographic_altitude(lat, lon)
+        T = models.itu1510.surface_mean_temperature(lat, lon)
+        P = models.itu835.standard_pressure(hs)
+        V_t = models.itu836.total_water_vapour_content(lat, lon, p_c_g, hs)
+        rho = models.itu836.surface_water_vapour_density(lat, lon, p_c_g, hs)
+        expected_g = models.itu676.gaseous_attenuation_slant_path(
+            f, el, rho, P, T, V_t, hs, mode='approx').value
+        expected_c = models.itu840.cloud_attenuation(
+            lat, lon, el, f, p_c_g).value
+        expected_t = expected_g + np.sqrt(
+            (val_r + expected_c) ** 2 + val_s ** 2)
+
+        self.assertAlmostEqual(A_g.value, expected_g, places=5)
+        self.assertAlmostEqual(A_c.value, expected_c, places=5)
         self.assertAlmostEqual(A_r.value, val_r, places=5)
         self.assertAlmostEqual(A_s.value, val_s, places=5)
-        self.assertAlmostEqual(A.value, val_t, places=5)
+        self.assertAlmostEqual(A.value, expected_t, places=5)
 
     def test_total_attenuation(self):
         self.total_attenuation_fcn(
@@ -8288,6 +8322,39 @@ class ITUR618_14TestCase(test.TestCase):
         self.total_attenuation_fcn(
             9.05, 38.7, 29, 20.14348033, 0.001, 1, 0.65, 90,
             0.703128217, 2.56093676, 46.76697248, 2.5142186, 50.09507012)
+        # Regression test for issue #109: P.618-14 Section 2.5 (Eqs. 67-68)
+        # caps cloud and gaseous attenuation at p = 5% for p < 5%
+        Ag_01, Ac_01, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 0.1, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        Ag_3, Ac_3, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 3.0, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        Ag_5, Ac_5, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 5.0, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        Ag_10, Ac_10, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 10.0, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        self.assertAlmostEqual(Ag_01.value, Ag_5.value, places=10)
+        self.assertAlmostEqual(Ac_01.value, Ac_5.value, places=10)
+        self.assertAlmostEqual(Ag_3.value, Ag_5.value, places=10)
+        self.assertAlmostEqual(Ac_3.value, Ac_5.value, places=10)
+        self.assertLess(Ag_10.value, Ag_5.value)
+        self.assertLess(Ac_10.value, Ac_5.value)
+        # Also verify array p caps elements < 5% while leaving >= 5% uncapped
+        p_arr = np.array([0.1, 3.0, 5.0, 10.0])
+        Ag_arr, Ac_arr, _, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, p_arr, 1, eta=0.65, tau=0,
+            return_contributions=True)
+        np.testing.assert_allclose(
+            Ag_arr.value,
+            [Ag_5.value, Ag_5.value, Ag_5.value, Ag_10.value],
+            rtol=1e-10)
+        np.testing.assert_allclose(
+            Ac_arr.value,
+            [Ac_5.value, Ac_5.value, Ac_5.value, Ac_10.value],
+            rtol=1e-10)
 
 
 # class ITUR840_4TestCase(test.TestCase):
