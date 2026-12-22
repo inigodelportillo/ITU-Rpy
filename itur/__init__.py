@@ -29,7 +29,11 @@ import itur.plotting
 import itur.utils
 
 from .__version__ import __version__
-from .models.itu618 import rain_attenuation, scintillation_attenuation
+from .models.itu618 import (
+    get_version as get_version_618,
+    rain_attenuation,
+    scintillation_attenuation,
+)
 from .models.itu678 import inter_annual_variability, risk_of_exceedance
 from .models.itu676 import (
     gaseous_attenuation_inclined_path,
@@ -198,9 +202,14 @@ def atmospheric_attenuation_slant_path(
 
     # This takes account of the fact that a large part of the cloud attenuation
     # and gaseous attenuation is already included in the rain attenuation
-    # prediction for time percentages below 1%. Eq. 64 and Eq. 65 in
-    # Recommendation ITU 618-12
-    p_c_g = np.maximum(1, p)
+    # prediction for low time percentages.
+    # In Recommendation ITU-R P.618-14 Section 2.5 (Eqs. 67 and 68), cloud and
+    # gaseous attenuation are capped at p = 5% for time percentages below 5%.
+    # Earlier versions (P.618-12/13, Eqs. 64 and 65) capped at 1%.
+    if get_version_618() >= 14:
+        p_c_g = np.maximum(5, p)
+    else:
+        p_c_g = np.maximum(1, p)
 
     # Estimate the ground station altitude
     if hs is None:
