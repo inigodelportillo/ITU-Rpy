@@ -122,6 +122,8 @@ def suite():
     # ITU-R P.1511 tests (Topographic altitude)
     suite.addTest(ITUR1511_1TestCase('test_topographic_altitude'))
     suite.addTest(ITUR1511_2TestCase('test_topographic_altitude'))
+    suite.addTest(ITUR1511_3TestCase('test_topographic_altitude'))
+    suite.addTest(ITUR1511_3TestCase('test_wgs84_geoid_undulation'))
 
     return suite
 
@@ -9611,6 +9613,63 @@ class ITUR1511_2TestCase(test.TestCase):
         self.assertAlmostEqual(
             models.itu1511.topographic_altitude(9.05, 38.7).value,
             2.5398618775, places=4)
+
+
+class ITUR1511_3TestCase(test.TestCase):
+
+    def setUp(self):
+        models.itu1511.change_version(3)
+
+    def test_topographic_altitude(self):
+        cases = [
+            (0, 0.00, 0.00000000),
+            (0, -179.50, 0.00000000),
+            (0, 179.50, 0.00000000),
+            (89.5, -179.50, 0.00000000),
+            (89.5, 179.50, 0.00000000),
+            (-89.5, -179.50, 2.92493359),
+            (-89.5, 179.50, 2.92711719),
+            (51, 10.00, 0.33436719),
+            (-51, -10.00, 0.00000000),
+            (51.5, -0.14, 0.03138298),
+            (41.9, 12.49, 0.04612299),
+            (33.94, 18.43, 0.00000000),
+            (3.133, 101.7, 0.05125146),
+            (28.717, 77.3, 0.20938370),
+            (9.05, 38.7, 2.53986188),
+        ]
+        for lat, lon, expected in cases:
+            self.assertAlmostEqual(
+                models.itu1511.topographic_altitude(lat, lon).value,
+                expected, places=4)
+
+    def test_wgs84_geoid_undulation(self):
+        cases = [
+            (0, 0, 0.0172),
+            (0, -179.5, 0.021),
+            (0, 179.5, 0.0217),
+            (89.5, -179.5, 0.0137),
+            (89.5, 179.5, 0.0137),
+            (-89.5, -179.5, -0.0303),
+            (-89.5, 179.5, -0.0303),
+            (51, 10, 0.047),
+            (-51, -10, 0.0269),
+            (51.5, -0.14, 0.046068),
+            (41.9, 12.49, 0.04838773),
+            (33.94, 18.43, 0.02748001),
+            (3.133, 101.7, -0.00300051),
+            (28.717, 77.3, -0.05251765),
+            (9.05, 38.7, -0.00685035),
+        ]
+        for lat, lon, expected in cases:
+            self.assertAlmostEqual(
+                models.itu1511.wgs84_geoid_undulation(lat, lon).value,
+                expected, places=5)
+        # Verify unsupported versions raise NotImplementedError cleanly
+        models.itu1511.change_version(1)
+        with self.assertRaises(NotImplementedError):
+            models.itu1511.wgs84_geoid_undulation(51.5, -0.14)
+        models.itu1511.change_version(3)
 
 
 class ITURP678_3TestCase(test.TestCase):
