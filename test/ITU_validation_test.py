@@ -4992,6 +4992,31 @@ class ITUR837_7TestCase(test.TestCase):
         self.assertAlmostEqual(
             models.itu837.rainfall_rate(51.5, -0.14, 0.01).value,
             26.48052, places=5)
+        # Explicit 'approx' matches default table lookup
+        self.assertAlmostEqual(
+            models.itu837.rainfall_rate(51.5, -0.14, 0.01, mode='approx').value,
+            26.48052, places=5)
+        # 'exact' runs iterative Annex 1 solver instead of precomputed R001 map
+        r001_exact = models.itu837.rainfall_rate(
+            51.5, -0.14, 0.01, mode='exact').value
+        r001_iter = models.itu837.rainfall_rate(
+            51.5, -0.14, 0.01000000001).value
+        self.assertAlmostEqual(r001_exact, r001_iter, places=4)
+        self.assertNotEqual(r001_exact, 26.48052)
+        with self.assertRaises(ValueError):
+            models.itu837.rainfall_rate(51.5, -0.14, 0.01, mode='invalid')
+        # Verify rain_rate_mode propagates through itu618 and top-level API
+        ar_exact = models.itu618.rain_attenuation(
+            51.5, -0.14, 14.25, 31.07694309, p=0.1, tau=0,
+            rain_rate_mode='exact').value
+        ar_from_r001 = models.itu618.rain_attenuation(
+            51.5, -0.14, 14.25, 31.07694309, p=0.1, tau=0,
+            R001=r001_exact).value
+        self.assertAlmostEqual(ar_exact, ar_from_r001, places=5)
+        _, _, ar_slant, _, _ = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 31.07694309, 0.1, 1, eta=0.65, tau=0,
+            rain_rate_mode='exact', return_contributions=True)
+        self.assertAlmostEqual(ar_slant.value, ar_exact, places=5)
 
 
 class ITUR839_4TestCase(test.TestCase):
