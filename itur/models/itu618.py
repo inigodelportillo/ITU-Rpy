@@ -491,7 +491,7 @@ class _ITU618_13():
             # Step 2: Compute the wet term of the radio refractivity, Nwet,
             # corresponding to es, t and H as given in Recommendation ITU-R
             # P.453.
-            N_wet = wet_term_radio_refractivity(e, T).value
+            N_wet = wet_term_radio_refractivity(e, T + 273.15).value
         else:
             N_wet = map_wet_term_radio_refractivity(lat, lon, 50).value
 
