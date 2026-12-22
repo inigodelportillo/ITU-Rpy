@@ -13,7 +13,9 @@ from astropy import units as u
 from itur.models.itu453 import radio_refractive_index
 from itur.models.itu835 import (standard_pressure, standard_temperature,
                                 standard_water_vapour_density)
-from itur.models.itu836 import total_water_vapour_content
+from itur.models.itu836 import (surface_water_vapour_density,
+                                total_water_vapour_content)
+from itur.models.itu1510 import surface_mean_temperature
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import (prepare_quantity, prepare_output_array, get_input_type,
                         prepare_input_array, load_data, dataset_dir)
@@ -178,9 +180,16 @@ class __ITU676__():
         return fcn(f, P, rho, T)
 
     def zenit_water_vapour_attenuation(
-            self, lat, lon, p, f, V_t=None, h=None):
+            self, lat, lon, p, f, V_t=None, h=None, P=None, rho=None, T=None):
         # Abstract method to compute the water vapour attenuation over the
         # slant path
+        if self.instance.__version__ >= 13:
+            fcn = np.vectorize(self.instance.zenit_water_vapour_attenuation,
+                               excluded=[0, 1, 4, 5, 6, 7, 8],
+                               otypes=[np.ndarray])
+            return np.array(
+                fcn(lat, lon, p, f, V_t, h, P, rho, T).tolist()
+            )
         fcn = np.vectorize(self.instance.zenit_water_vapour_attenuation,
                            excluded=[0, 1, 4, 5], otypes=[np.ndarray])
         return np.array(fcn(lat, lon, p, f, V_t, h).tolist())
@@ -778,33 +787,23 @@ class _ITU676_13_():
 
     @classmethod
     def zenit_water_vapour_attenuation(
-            self, lat, lon, p, f, V_t=None, h=None):
-        f_ref = 20.6        # [GHz]
-        p_ref = 845         # [hPa]
-
+            cls, lat, lon, p, f, V_t=None, h=None,
+            P=None, rho=None, T=None):
         if h is None:
             h = topographic_altitude(lat, lon).value
-
         if V_t is None:
             V_t = total_water_vapour_content(lat, lon, p, h).value
+        if rho is None:
+            rho = surface_water_vapour_density(lat, lon, p, h).value
+        if T is None:
+            T = surface_mean_temperature(lat, lon).to(u.K).value
+        if P is None:
+            # standard_pressure returns total barometric pressure; convert to
+            # dry air pressure so Ps = P + e inside K_V does not double-count e
+            P = standard_pressure(h).value - rho * T / 216.7
 
-        rho_ref = V_t / 2.38
-        t_ref = 14 * np.log(0.22 * V_t / 2.38) + 3    # [Celsius]
-
-        a = (0.2048 * np.exp(- ((f - 22.43) / 3.097)**2) +
-             0.2326 * np.exp(- ((f - 183.5) / 4.096)**2) +
-             0.2073 * np.exp(- ((f - 325) / 3.651)**2) - 0.1113)
-
-        b = 8.741e4 * np.exp(-0.587 * f) + 312.2 * f**(-2.38) + 0.723
-        h = np.clip(h, 0, 4)
-
-        gammaw_approx_vect = np.vectorize(self.gammaw_exact)
-
-        Aw_term1 = (0.0176 * V_t *
-                    gammaw_approx_vect(f, p_ref, rho_ref, t_ref + 273.15) /
-                    gammaw_approx_vect(f_ref, p_ref, rho_ref, t_ref + 273.15))
-
-        return np.where(f < 20, Aw_term1, Aw_term1 * (a * h ** b + 1))
+        kv = cls.water_vapour_mass_absorption_coefficient(f, P, rho, T)
+        return kv * V_t
 
 
 class _ITU676_11_():
@@ -1819,7 +1818,8 @@ def water_vapour_mass_absorption_coefficient(f, P, rho=7.5, T=288.15):
     return prepare_output_array(val, type_output) * u.dB * u.m**2 / u.kg
 
 
-def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None):
+def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None,
+                                   P=None, rho=None, T=None):
     """
     An alternative method may be used to compute the slant path attenuation by
     water vapour, in cases where the integrated water vapour content along the
@@ -1844,6 +1844,16 @@ def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None):
     h : number, sequence, or numpy.ndarray
         Altitude of the receivers. If None, use the topographical altitude as
         described in recommendation ITU-R P.1511
+    P : number or Quantity, optional
+        Dry air atmospheric pressure (hPa), used in ITU-R P.676-13. If None,
+        estimated from ITU-R P.835 standard pressure minus water vapour
+        partial pressure.
+    rho : number or Quantity, optional
+        Surface water vapour density (g/m3), used in ITU-R P.676-13. If None,
+        estimated using Recommendation ITU-R P.836.
+    T : number or Quantity, optional
+        Absolute surface temperature (K), used in ITU-R P.676-13. If None,
+        estimated using Recommendation ITU-R P.1510.
 
 
     Returns
@@ -1859,15 +1869,19 @@ def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None):
     type_output = get_input_type(lat)
     lat = prepare_input_array(lat)
     lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
+    if lon is not None:
+        lon = np.mod(lon, 360)
     f = prepare_quantity(f, u.GHz, 'Frequency')
     V_t = prepare_quantity(
         V_t,
         u.kg / u.m**2,
         'Integrated water vapour content along the path')
     h = prepare_quantity(h, u.km, 'Altitude')
+    P = prepare_quantity(P, u.hPa, 'Atmospheric pressure (dry air)')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
+    T = prepare_quantity(T, u.K, 'Temperature')
     val = __model.zenit_water_vapour_attenuation(
-        lat, lon, p, f, V_t=V_t, h=h)
+        lat, lon, p, f, V_t=V_t, h=h, P=P, rho=rho, T=T)
     return prepare_output_array(val, type_output) * u.dB
 
 
