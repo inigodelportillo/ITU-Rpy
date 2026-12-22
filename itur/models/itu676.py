@@ -158,9 +158,14 @@ class __ITU676__():
         fcn = np.vectorize(self.instance.gaseous_attenuation_inclined_path)
         return fcn(f, el, rho, P, T, h1, h2, mode)
 
-    def gaseous_attenuation_slant_path(self, f, el, rho, P, T, V_t, h, mode):
+    def gaseous_attenuation_slant_path(self, f, el, rho, P, T, V_t, h=None,
+                                       mode='approx', rho_mean=None,
+                                       P_mean=None, T_mean=None):
         # Abstract method to compute the gaseous attenuation over a slant path
         fcn = np.vectorize(self.instance.gaseous_attenuation_slant_path)
+        if self.instance.__version__ >= 13:
+            return fcn(f, el, rho, P, T, V_t, h, mode,
+                       rho_mean, P_mean, T_mean)
         return fcn(f, el, rho, P, T, V_t, h, mode)
 
     def slant_inclined_path_equivalent_height(self, f, P, rho, T):
@@ -668,16 +673,26 @@ class _ITU676_13_():
 
     @classmethod
     def gaseous_attenuation_slant_path(self, f, el, rho, P, T, V_t=None,
-                                       h=None, mode='approx'):
+                                       h=None, mode='approx',
+                                       rho_mean=None, P_mean=None,
+                                       T_mean=None):
+        if rho_mean is None:
+            rho_mean = rho
+        if P_mean is None:
+            P_mean = P
+        if T_mean is None:
+            T_mean = T
+
         if mode == 'approx':
             gamma0, gammaw = self.gaseous_attenuation_approximation(
-                f, el, rho, P, T)
+                f, el, rho_mean, P_mean, T_mean)
 
             h0, hw = self.slant_inclined_path_equivalent_height(f, P, rho, T)
 
             if V_t is not None and h is not None:
-                Aw = self.zenit_water_vapour_attenuation(None, None, None,
-                                                         f, V_t, h)
+                Aw = self.zenit_water_vapour_attenuation(
+                    None, None, None, f, V_t=V_t, h=h,
+                    P=P_mean, rho=rho_mean, T=T_mean)
             else:
                 Aw = gammaw * hw
 
@@ -1619,7 +1634,8 @@ def gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, mode):
 
 
 def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None,
-                                   mode='approx'):
+                                   mode='approx', rho_mean=None, P_mean=None,
+                                   T_mean=None):
     """
     Estimate the attenuation of atmospheric gases on slant paths. This function
     operates in two modes, 'approx', and 'exact':
@@ -1639,7 +1655,7 @@ def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None,
     rho : number or Quantity
         Water vapor density (g/m3)
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa)
     T : number or Quantity
         Absolute temperature (K)
     V_t: number or Quantity (kg/m2)
@@ -1657,6 +1673,18 @@ def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None,
         Mode for the calculation. Valid values are 'approx', 'exact'. If
         'approx' Uses the method in Annex 2 of the recommendation (if any),
         else uses the method described in Section 1. Default, 'approx'
+    rho_mean : number or Quantity, optional
+        Mean surface water vapour density (g/m3) for statistical gaseous
+        attenuation in ITU-R P.676-13 Annex 2 Table 3. If None, defaults to
+        ``rho`` (instantaneous method).
+    P_mean : number or Quantity, optional
+        Mean dry air surface pressure (hPa) for statistical gaseous attenuation
+        in ITU-R P.676-13 Annex 2 Table 3. If None, defaults to ``P``
+        (instantaneous method).
+    T_mean : number or Quantity, optional
+        Mean surface absolute temperature (K) for statistical gaseous
+        attenuation in ITU-R P.676-13 Annex 2 Table 3. If None, defaults to
+        ``T`` (instantaneous method).
 
 
     Returns
@@ -1673,14 +1701,19 @@ def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None,
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
     rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
-    P = prepare_quantity(P, u.hPa, 'Atospheric pressure')
+    P = prepare_quantity(P, u.hPa, 'Atmospheric pressure (dry air)')
     T = prepare_quantity(T, u.K, 'Temperature')
     V_t = prepare_quantity(V_t, u.kg / u.m**2,
                            'Integrated water vapour content')
     h = prepare_quantity(h, u.km, 'Altitude')
+    rho_mean = prepare_quantity(
+        rho_mean, u.g / u.m**3, 'Mean water vapour density')
+    P_mean = prepare_quantity(
+        P_mean, u.hPa, 'Mean atmospheric pressure (dry air)')
+    T_mean = prepare_quantity(T_mean, u.K, 'Mean temperature')
     val = __model.gaseous_attenuation_slant_path(
-        f, el, rho, P, T, V_t, h, mode)
-    
+        f, el, rho, P, T, V_t, h, mode, rho_mean, P_mean, T_mean)
+
     # The values of attenuation cannot be negative. The ITU models end up
     # giving out negative values for certain inputs
     val[val < 0] = 0
