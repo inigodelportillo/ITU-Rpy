@@ -1846,6 +1846,38 @@ class TestFunctionsRecommendation1510(test.TestCase):
             self.test_all_functions_1510()
             self.assertEqual(models.itu1510.get_version(), version)
 
+    def tearDown(self):
+        models.itu1510.change_version(1)
+
+    def test_v0_bilinear_quantity_broadcast_and_month_validation(self):
+        # P.1510-0 uses bilinear interpolation (no +39.8 K bicubic boundary blowup)
+        models.itu1510.change_version(0)
+        t_pole = models.itu1510.surface_mean_temperature(89.5, 0.5)
+        self.assertAlmostEqual(t_pole.value, 258.7667, places=3)
+        t_lon = models.itu1510.surface_mean_temperature(51.5, -0.14)
+        self.assertAlmostEqual(t_lon.value, 282.7240, places=3)
+        self.assertTrue(
+            np.isnan(models.itu1510.surface_mean_temperature(np.nan, 0.0).value))
+
+        # Quantity angles and scalar+array broadcasting
+        models.itu1510.change_version(1)
+        t_ref = models.itu1510.surface_mean_temperature(45.0, 90.0)
+        t_deg = models.itu1510.surface_mean_temperature(
+            45.0 * itur.u.deg, 90.0 * itur.u.deg)
+        t_rad = models.itu1510.surface_mean_temperature(
+            (np.pi / 4) * itur.u.rad, (np.pi / 2) * itur.u.rad)
+        self.assertAlmostEqual(t_deg.value, t_ref.value, places=10)
+        self.assertAlmostEqual(t_rad.value, t_ref.value, places=10)
+
+        t_mix = models.itu1510.surface_mean_temperature(
+            51.5, np.array([-0.14, 12.49]))
+        self.assertEqual(t_mix.shape, (2,))
+
+        # Invalid month index m raises ValueError (including bool/float/0/13)
+        for bad_m in (0, 13, -1, 1.5, True, '1', None):
+            with self.assertRaises(ValueError):
+                models.itu1510.surface_month_mean_temperature(51.5, -0.14, bad_m)
+
 
 class TestFunctionsRecommendation1511(test.TestCase):
     def setUp(self):
@@ -1907,11 +1939,15 @@ class TestFunctionsRecommendation1511(test.TestCase):
         self.assertEqual(len(h_bcast), 2)
         self.assertAlmostEqual(h_bcast.value[0], h_ref.value, places=10)
 
-        # Out-of-bounds latitude returns NaN rather than IndexError
-        self.assertTrue(
-            np.isnan(models.itu1511.topographic_altitude(91.0, 0.0).value))
-        self.assertTrue(
-            np.isnan(models.itu1511.topographic_altitude(-91.0, 0.0).value))
+        # Out-of-bounds latitudes (including polar padding band) & NaN/Inf return NaN
+        for bad_lat, bad_lon in [
+            (91.0, 0.0), (-91.0, 0.0), (-90.1, 0.0), (90.1, 0.0),
+            (np.nan, 0.0), (0.0, np.nan), (51.5, np.inf),
+        ]:
+            self.assertTrue(
+                np.isnan(models.itu1511.topographic_altitude(bad_lat, bad_lon).value))
+            self.assertTrue(
+                np.isnan(models.itu1511.wgs84_geoid_undulation(bad_lat, bad_lon).value))
 
 
 class TestFunctionsRecommendation1144(test.TestCase):
@@ -1925,6 +1961,16 @@ class TestFunctionsRecommendation1144(test.TestCase):
         # Sheared (non-orthogonal) grid must return False
         lats_sheared = lats + 0.5 * lons
         self.assertFalse(models.itu1144.is_regular_grid(lats_sheared, lons))
+
+        # Non-uniform 6x6 grid must not be misclassified as regular by [2:-2] slicing
+        lo6, la6 = np.meshgrid([0, 0.3, 2, 3, 6, 12], [0, 0.4, 2, 5, 9, 18])
+        self.assertFalse(models.itu1144._check_regular_grid(la6, lo6))
+
+        # 1D arrays and mismatched shapes return False cleanly (no IndexError)
+        self.assertFalse(
+            models.itu1144._check_regular_grid(np.arange(10), np.arange(10)))
+        self.assertFalse(
+            models.itu1144.is_regular_grid(np.zeros((4, 4)), np.zeros((4, 5))))
 
     def test_bicubic_boundaries_and_polynomial_exactness(self):
         # 8x8 regular ascending grid representing f(lat, lon) = 2*lat - 3*lon + 5
@@ -1945,8 +1991,19 @@ class TestFunctionsRecommendation1144(test.TestCase):
         expected = 2.0 * pts[:, 0] - 3.0 * pts[:, 1] + 5.0
         np.testing.assert_allclose(interp(pts), expected, atol=1e-12)
 
-        # Out-of-bounds points return NaN
-        oob = np.array([[6.0, 3.0], [1.0, 8.0]])
+        # Descending latitude and longitude grids must match ascending grids
+        interp_desc = models.itu1144.bicubic_2D_interpolator(
+            lats[::-1, ::-1], lons[::-1, ::-1], vals[::-1, ::-1])
+        np.testing.assert_allclose(interp_desc(pts), expected, atol=1e-12)
+
+        # Constant field must preserve exact partition of unity even in outer 1-cell ring
+        interp_const = models.itu1144.bicubic_2D_interpolator(
+            lats, lons, np.full((8, 8), 7.5))
+        ring_pts = np.array([[-2.0 + 1 / 3, 3.5], [-2.0 + 1 / 3, 1 / 3], [4.75, 6.75]])
+        np.testing.assert_allclose(interp_const(ring_pts), 7.5, atol=1e-12)
+
+        # Out-of-bounds, NaN, and +/-Inf points return NaN (never 0.0)
+        oob = np.array([[6.0, 3.0], [1.0, 8.0], [np.nan, 3.0], [1.0, np.inf]])
         self.assertTrue(np.all(np.isnan(interp(oob))))
 
         # P.1510 v0 near prime meridian (London -0.14 deg) must not raise IndexError

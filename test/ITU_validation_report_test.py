@@ -1304,7 +1304,7 @@ class ITUR1511_2TestCase(ITU_TestCase):
             df=df,
             attributes=["lat", "lon"],
             result_value="hs",
-            n_places=4,
+            n_places=5,
         )
 
 
