@@ -1,0 +1,31 @@
+
+Recommendation ITU-R P.841
+--------------------------
+
+This Recommendation provides methods for converting average annual exceedance
+and cumulative probabilities into average annual worst-month statistics, and
+vice versa.
+
+.. include:: itu841_table.rst
+
+Introduction
+************
+
+This module implements Annex 1 of Recommendation ITU-R P.841-7:
+
+* ``conversion_factor``: Two-parameter ``(Q_1, beta)`` conversion factor
+  ``Q(p)`` across all four piecewise probability regimes (Equation 4).
+* ``annual_to_worst_month`` and ``worst_month_to_annual``: Forward and exact
+  inverse conversions for both exceedance probabilities (CCDF) and cumulative
+  probabilities (CDF, Equations 1–6).
+* ``get_parameters``: Lookup of climatic-region and propagation-effect
+  ``(Q_1, beta)`` pairs from Table 1 (including global trans-horizon ``N_s``
+  dependence).
+
+Module description
+******************
+
+.. automodule:: itur.models.itu841
+    :members:
+    :undoc-members:
+    :show-inheritance:
