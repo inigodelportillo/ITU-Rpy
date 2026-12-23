@@ -178,22 +178,22 @@ def prepare_output_array(output_array, type_input=None):
     if isinstance(value, np.ndarray) or isinstance(value, list):
         value = np.array(value).squeeze()
 
-    type_output = get_input_type(output_array)
     # First, cast the output_array to the same type of the input
-    # Check if the output array is a 0-D number and cast it to a float
-    if (type_input in __NUMERIC_TYPES__ and
-        (type_output in __NUMERIC_TYPES__) or
-        ((isinstance(output_array, np.ndarray) and output_array.size == 1) or
-         (not type_output not in __NUMERIC_TYPES__ and
-          len(output_array) == 1))):
-        value = float(value)
+    # Check if the output array is a 0-D / size-1 number and cast it to a float
+    is_size_one = np.asarray(value).size == 1
+    if (type_input in __NUMERIC_TYPES__ and is_size_one) or (
+        type_input not in (list, np.ndarray) and is_size_one
+    ):
+        value = float(np.asarray(value).item())
 
-    # Check if the input array was a list and conver appropriately
+    # Check if the input array was a list and convert appropriately
     elif type_input is list:
         if isinstance(value, np.ndarray):
             value = value.tolist()
+        elif isinstance(value, list):
+            value = value
         else:
-            value = list(value)
+            value = [value]
 
     # Otherwise, we assume that the value already has the required type
     else:
