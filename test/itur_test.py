@@ -1229,6 +1229,57 @@ class TestFunctionsRecommendation836(test.TestCase):
         self.assertEqual(rho_q.unit, itur.u.g / itur.u.m**3)
         self.assertAlmostEqual(rho_q.value, rho_ref.value, places=10)
 
+    def test_broadcasting_clamping_and_nonfinite_p_836(self):
+        models.itu836.change_version(6)
+        # Mixed scalar + array (lat, lon) and 2D outer grid broadcasting
+        for fn in (
+            models.itu836.surface_water_vapour_density,
+            models.itu836.total_water_vapour_content,
+        ):
+            arr_lat = fn(np.array([40.4, 51.5]), -3.7, 50.0, 0.5)
+            self.assertEqual(arr_lat.shape, (2,))
+            self.assertAlmostEqual(
+                arr_lat.value[0], fn(40.4, -3.7, 50.0, 0.5).value, places=10
+            )
+            self.assertAlmostEqual(
+                arr_lat.value[1], fn(51.5, -3.7, 50.0, 0.5).value, places=10
+            )
+
+            # Scalar lat/lon with array alt
+            alts = np.array([0.0, 1.0, 2.0])
+            arr_alt = fn(40.4, -3.7, 50.0, alts)
+            self.assertEqual(arr_alt.shape, (3,))
+            for i, a_i in enumerate(alts):
+                self.assertAlmostEqual(
+                    arr_alt.value[i], fn(40.4, -3.7, 50.0, a_i).value,
+                    places=10
+                )
+
+            # 2D (2, 3) lat/lon with (2, 1) alt
+            lat2 = np.full((2, 3), 40.4)
+            lon2 = np.full((2, 3), -3.7)
+            alt2 = np.array([[0.5], [1.0]])
+            arr_2d = fn(lat2, lon2, 50.0, alt2)
+            self.assertEqual(arr_2d.shape, (2, 3))
+            self.assertAlmostEqual(
+                arr_2d.value[0, 0], fn(40.4, -3.7, 50.0, 0.5).value, places=10
+            )
+            self.assertAlmostEqual(
+                arr_2d.value[1, 2], fn(40.4, -3.7, 50.0, 1.0).value, places=10
+            )
+
+            # Extrapolation past 99% clamped >= 0 while OOB lat stays NaN
+            with warnings.catch_warnings(record=True):
+                warnings.simplefilter("always")
+                v_150 = fn(40.4, -3.7, 150.0, 0.0).value
+                v_oob = fn(95.0, 0.0, 150.0, 0.0).value
+            self.assertGreaterEqual(v_150, 0.0)
+            self.assertTrue(np.isnan(v_oob))
+
+            # Non-finite or non-positive p returns NaN
+            for bad_p in (0.0, -5.0, np.nan, np.inf):
+                self.assertTrue(np.isnan(fn(40.4, -3.7, bad_p, 0.0).value))
+
 
 class TestFunctionsRecommendation837(test.TestCase):
     def setUp(self):
