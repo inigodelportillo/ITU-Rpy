@@ -24,6 +24,9 @@ import warnings
 def __CDF_bivariate_normal__(alpha_x, alpha_y, rho):
     # This function calculates the complementary bivariate normal
     # distribution with limits alpha_x, alpha_y and correlation factor rho
+    if rho >= 1.0 - 1e-15:
+        return float(stats.norm.sf(max(alpha_x, alpha_y)))
+
     def CDF_bivariate_normal_fcn(x, y, rho):
         return np.exp(- (x**2 - 2 * rho * x * y + y**2) /
                       (2. * (1 - rho**2)))
@@ -222,30 +225,32 @@ class _ITU618_13():
         hr = rain_height(lat, lon).value
 
         # Step 2: Compute the slant path length
+        dh = hr - hs
+        dh_pos = np.maximum(dh, 0.0)
         if Ls is None:
             Ls = np.where(
-                el >= 5, (hr - hs) / (np.sin(np.deg2rad(el))),         # Eq. 1
-                2 * (hr - hs) / (((np.sin(np.deg2rad(el)))**2 +
-                                  2 * (hr - hs) / Re)**0.5 + (np.sin(np.deg2rad(el)))))  # Eq. 2
+                el >= 5, dh_pos / (np.sin(np.deg2rad(el))),         # Eq. 1
+                2 * dh_pos / (((np.sin(np.deg2rad(el)))**2 +
+                               2 * dh_pos / Re)**0.5 + (np.sin(np.deg2rad(el)))))  # Eq. 2
 
         # Step 3: Calculate the horizontal projection, LG, of the
         # slant-path length
         Lg = np.abs(Ls * np.cos(np.deg2rad(el)))
 
-        # Obtain the raingall rate, exceeded for 0.01% of an average year,
+        # Obtain the rainfall rate, exceeded for 0.01% of an average year,
         # if not provided, as described in ITU-R P.837.
         if R001 is None:
             R001 = (
                 rainfall_rate(lat, lon, 0.01, mode=rain_rate_mode)
                 .to(u.mm / u.hr)
-                .value + EPSILON
+                .value
             )
 
         # Step 5: Obtain the specific attenuation gammar using the frequency
         # dependent coefficients as given in ITU-R P.838
         # https://www.itu.int/rec/R-REC-P.838-3-200503-I/en
         gammar = rain_specific_attenuation(
-            R001, f, el, tau).to(
+            np.maximum(R001, 0.0), f, el, tau).to(
             u.dB / u.km).value
 
         # Step 6: Calculate the horizontal reduction factor, r0.01,
@@ -255,9 +260,9 @@ class _ITU618_13():
 
         # Step 7: Calculate the vertical adjustment factor, v0.01,
         # for 0.01% of the time:
-        eta = np.rad2deg(np.arctan2(hr - hs, Lg * r001))
+        eta = np.rad2deg(np.arctan2(dh_pos, Lg * r001))
 
-        Delta_h = np.where(hr - hs <= 0, EPSILON, (hr - hs))
+        Delta_h = np.where(dh <= 0, EPSILON, dh)
         Lr = np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)),
                       Delta_h / np.sin(np.deg2rad(el)))
 
@@ -281,14 +286,16 @@ class _ITU618_13():
         else:
             beta = np.where(np.abs(lat) >= 36,
                             np.zeros_like(A001),
-                            np.where((np.abs(lat) < 36) & (el > 25),
+                            np.where((np.abs(lat) < 36) & (el >= 25),
                                      -0.005 * (np.abs(lat) - 36),
                                      -0.005 * (np.abs(lat) - 36) + 1.8 -
                                      4.25 * np.sin(np.deg2rad(el))))
 
-        A = A001 * (p / 0.01)**(
-            -(0.655 + 0.033 * np.log(p) - 0.045 * np.log(A001) -
-              beta * (1 - p) * np.sin(np.deg2rad(el))))
+        with np.errstate(divide='ignore', invalid='ignore'):
+            A = A001 * (p / 0.01)**(
+                -(0.655 + 0.033 * np.log(p) - 0.045 * np.log(A001) -
+                  beta * (1 - p) * np.sin(np.deg2rad(el))))
+            A = np.where((dh <= 0) | (R001 <= 0) | (A001 <= 0), 0.0, A)
 
         return A
 
@@ -309,16 +316,18 @@ class _ITU618_13():
 
         # Step 2: Calculate the parameter alpha using the inverse of the
         # Q-function alpha = Q^{-1}(P0)  -> Q(alpha) = P0
-        alpha = stats.norm.ppf(1 - P0)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            alpha = stats.norm.ppf(1 - np.clip(P0, 0.0, 1.0))
 
         # Step 3: Calculate the spatial correlation function, rho:
         hr = rain_height(lat, lon).value
+        dh_pos = np.maximum(hr - hs, 0.0)
 
         if Ls is None:
             Ls = np.where(
-                el >= 5, (hr - hs) / (np.sin(np.deg2rad(el))),         # Eq. 1
-                2 * (hr - hs) / (((np.sin(np.deg2rad(el)))**2 +
-                                  2 * (hr - hs) / Re)**0.5 + (np.sin(np.deg2rad(el)))))  # Eq. 2
+                el >= 5, dh_pos / (np.sin(np.deg2rad(el))),         # Eq. 1
+                2 * dh_pos / (((np.sin(np.deg2rad(el)))**2 +
+                               2 * dh_pos / Re)**0.5 + (np.sin(np.deg2rad(el)))))  # Eq. 2
 
         d = Ls * np.cos(np.deg2rad(el))
         rho = 0.59 * np.exp(-abs(d) / 31) + 0.41 * np.exp(-abs(d) / 800)
@@ -328,8 +337,14 @@ class _ITU618_13():
         c_B = biva_fcn(alpha, alpha, rho)
 
         # Step 5: Calculate the probability of rain attenuation on the slant
-        # path:
-        P = 1 - (1 - P0) * ((c_B - P0**2) / (P0 * (1 - P0)))**P0
+        # path (for el == 90 deg, P(A > 0) = P0 per P.618-14 Section 2.2.1.2):
+        with np.errstate(divide='ignore', invalid='ignore'):
+            P_calc = 1 - (1 - P0) * ((c_B - P0**2) / (P0 * (1 - P0)))**P0
+            P = np.where(
+                (P0 <= 0) | (hr - hs <= 0),
+                0.0,
+                np.where(P0 >= 1, 1.0, np.where(el >= 90, P0, P_calc))
+            )
         return P
 
     @classmethod
@@ -412,15 +427,16 @@ class _ITU618_13():
                 RuntimeWarning(
                     'The method to compute the cross '
                     'polarization discrimination in recommendation '
-                    'ITU-P 618-12 is only valid for frequency values between'
+                    'ITU-R P.618 is only valid for frequency values between'
                     ' 4 and 55 GHz'))
+            return np.nan
 
         if el > 60:
             warnings.warn(
                 RuntimeWarning(
-                    'The method to compute thecross '
-                    'polarization discrimination in recommendation ITU-P '
-                    '618-12 is only valid for elevation angle values below '
+                    'The method to compute the cross '
+                    'polarization discrimination in recommendation ITU-R '
+                    'P.618 is only valid for elevation angle values below '
                     '60 degrees'))
 
         # In case that the frequency is comprised between 4 and 6 GHz, scaling
@@ -625,14 +641,16 @@ class _ITU618_12():
         else:
             beta = np.where(np.abs(lat) >= 36,
                             np.zeros_like(A001),
-                            np.where((np.abs(lat) < 36) & (el > 25),
+                            np.where((np.abs(lat) < 36) & (el >= 25),
                                      -0.005 * (np.abs(lat) - 36),
                                      -0.005 * (np.abs(lat) - 36) + 1.8 -
                                      4.25 * np.sin(np.deg2rad(el))))
 
-        A = A001 * (p / 0.01)**(-(0.655 + 0.033 * np.log(p) -
-                                  0.045 * np.log(A001) -
-                                  beta * (1 - p) * np.sin(np.deg2rad(el))))
+        with np.errstate(divide='ignore', invalid='ignore'):
+            A = A001 * (p / 0.01)**(-(0.655 + 0.033 * np.log(p) -
+                                      0.045 * np.log(A001) -
+                                      beta * (1 - p) * np.sin(np.deg2rad(el))))
+            A = np.where((hr - hs <= 0) | (R001 <= 0) | (A001 <= 0), 0.0, A)
 
         return A
 
@@ -653,6 +671,10 @@ class _ITU618_12():
     def rain_cross_polarization_discrimination(self, *args, **kwargs):
         return _ITU618_13.rain_cross_polarization_discrimination(*args,
                                                                  **kwargs)
+
+    @classmethod
+    def scintillation_attenuation_sigma(self, *args, **kwargs):
+        return _ITU618_13.scintillation_attenuation_sigma(*args, **kwargs)
 
     @classmethod
     def scintillation_attenuation(self, *args, **kwargs):
@@ -771,17 +793,17 @@ def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None,
     hs = prepare_quantity(
         hs, u.km, 'Heigh above mean sea level of the earth station')
     R001 = prepare_quantity(R001, u.mm / u.hr, 'Point rainfall rate')
-    tau = prepare_quantity(tau, u.one, 'Polarization tilt angle')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     Ls = prepare_quantity(Ls, u.km, 'Slant path length')
 
     val = __model.rain_attenuation(lat, lon, f, el, hs=hs, p=p,
                                    R001=R001, tau=tau, Ls=Ls,
                                    rain_rate_mode=rain_rate_mode)
-    
+
     # The values of attenuation cannot be negative. The ITU models end up
     # giving out negative values for certain inputs
-    val[val < 0] = 0
-    
+    val = np.where(val < 0, 0.0, val)
+
     return prepare_output_array(val, type_output) * u.dB
 
 
@@ -807,7 +829,7 @@ def rain_attenuation_probability(lat, lon, el, hs=None, Ls=None, P0=None):
     Ls : number, sequence, or numpy.ndarray, optional
         Slant path length from the earth station to the rain height (km). If
         data about the rain height is not available, this value is estimated
-        automatically using Recommendation ITU-R P.838
+        automatically using Recommendation ITU-R P.839
     P0 : number, sequence, or numpy.ndarray, optional
         Probability of rain at the earth station, (0 ≤ P0 ≤ 1)
 
@@ -833,10 +855,10 @@ def rain_attenuation_probability(lat, lon, el, hs=None, Ls=None, P0=None):
     lon = np.mod(lon, 360)
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
     hs = prepare_quantity(
-        hs, u.km, 'Heigh above mean sea level of the earth station')
+        hs, u.km, 'Height above mean sea level of the earth station')
     Ls = prepare_quantity(
-        Ls, u.km, 'Heigh above mean sea level of the earth station')
-    P0 = prepare_quantity(P0, u.pct, 'Point rainfall rate')
+        Ls, u.km, 'Slant path length')
+    P0 = prepare_quantity(P0, u.dimensionless_unscaled, 'Probability of rain')
 
     val = __model.rain_attenuation_probability(lat, lon, el, hs, Ls, P0)
 
@@ -905,18 +927,18 @@ def site_diversity_rain_outage_probability(lat1, lon1, a1, el1, lat2,
     https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
     """
     type_output = get_input_type(lat1)
-    lon1 = np.mod(lon1, 360)
     lat1 = prepare_quantity(lat1, u.deg, 'Latitude in ground station 1')
     lon1 = prepare_quantity(lon1, u.deg, 'Longitude in ground station 1')
+    lon1 = np.mod(lon1, 360)
     a1 = prepare_quantity(a1, u.dB, 'Attenuation margin in ground station 1')
 
-    lon2 = np.mod(lon2, 360)
     lat2 = prepare_quantity(lat2, u.deg, 'Latitude in ground station 2')
     lon2 = prepare_quantity(lon2, u.deg, 'Longitude in ground station 2')
+    lon2 = np.mod(lon2, 360)
     a2 = prepare_quantity(a2, u.dB, 'Attenuation margin in ground station 2')
 
     f = prepare_quantity(f, u.GHz, 'Frequency')
-    tau = prepare_quantity(tau, u.one, 'Polarization tilt angle')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     el1 = prepare_quantity(el1, u.deg, 'Elevation angle in ground station 1')
     el2 = prepare_quantity(el2, u.deg, 'Elevation angle in ground station 2')
     hs1 = prepare_quantity(
@@ -995,10 +1017,10 @@ def scintillation_attenuation(lat, lon, f, el, p, D, eta=0.5, T=None,
 
     val = __model.scintillation_attenuation(
         lat, lon, f, el, p, D, eta=eta, T=T, H=H, P=P, hL=hL)
-    
+
     # The values of attenuation cannot be negative. The ITU models end up
     # giving out negative values for certain inputs
-    val[val < 0] = 0
+    val = np.where(val < 0, 0.0, val)
 
     return prepare_output_array(val, type_output) * u.dB
 
@@ -1111,10 +1133,11 @@ def rain_cross_polarization_discrimination(Ap, f, el, p, tau=45):
     https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
     """
     type_output = get_input_type(Ap)
+    Ap = prepare_quantity(Ap, u.dB, 'Rain attenuation')
     Ap = prepare_input_array(Ap)
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(el, u.deg, 'Elevation angle')
-    tau = prepare_quantity(tau, u.one, 'Polarization tilt angle')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     val = __model.rain_cross_polarization_discrimination(Ap, f, el, p, tau=tau)
     return prepare_output_array(val, type_output) * u.dB
 
@@ -1167,7 +1190,7 @@ def fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau):
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
     hs = prepare_quantity(
         hs, u.km, 'Heigh above mean sea level of the earth station')
-    tau = prepare_quantity(tau, u.one, 'Polarization tilt angle')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     sigma_lna, m_lna = __model.fit_rain_attenuation_to_lognormal(
         lat, lon, f, el, hs, P_k, tau)
     return sigma_lna, m_lna
