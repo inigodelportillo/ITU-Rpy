@@ -316,6 +316,7 @@ def topographic_altitude(lat, lon):
     )
     lon_arr = np.mod(lon_arr, 360)
     val = __model.topographic_altitude(lat_arr, lon_arr)
+    val = np.where(np.abs(lat_arr) > 90, np.nan, val)
     return prepare_output_array(val, type_output) * u.km
 
 
@@ -355,4 +356,5 @@ def wgs84_geoid_undulation(lat, lon):
     )
     lon_arr = np.mod(lon_arr, 360)
     val = __model.wgs84_geoid_undulation(lat_arr, lon_arr)
+    val = np.where(np.abs(lat_arr) > 90, np.nan, val)
     return prepare_output_array(val, type_output) * u.km
