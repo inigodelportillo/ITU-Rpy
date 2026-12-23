@@ -532,6 +532,78 @@ class TestFunctionsRecommendation453(test.TestCase):
             models.itu453.saturation_vapour_pressure(
                 15.0, 1013.25, type_hydrometeor='snow')
 
+    def test_dn_log_p_interp_clamping_and_broadcasting(self):
+        for version in (13, 12):
+            models.itu453.change_version(version)
+            # DN65 & DN1 log-p interpolation for non-tabulated and float32 p
+            for fn in (models.itu453.DN65, models.itu453.DN1):
+                v2 = fn(51.5, -0.14, 2.0).value
+                v5 = fn(51.5, -0.14, 5.0).value
+                v3 = fn(51.5, -0.14, 3.0).value
+                expected = v2 + (v5 - v2) * (
+                    (np.log(3.0) - np.log(2.0)) / (np.log(5.0) - np.log(2.0))
+                )
+                self.assertAlmostEqual(v3, expected, places=10)
+
+                v01_f64 = fn(51.5, -0.14, 0.1).value
+                v01_f32 = fn(51.5, -0.14, np.float32(0.1)).value
+                self.assertAlmostEqual(v01_f32, v01_f64, places=5)
+
+                for bad_p in (0.0, -1.0, np.nan, np.inf):
+                    self.assertTrue(np.isnan(fn(51.5, -0.14, bad_p).value))
+
+            # Mixed scalar + array (lat, lon) broadcasting across all 3 maps
+            lons = np.array([-0.14, 12.49])
+            for fn, p_val in (
+                (models.itu453.map_wet_term_radio_refractivity, 50.0),
+                (models.itu453.DN65, 1.0),
+                (models.itu453.DN1, 1.0),
+            ):
+                arr_lon = fn(51.5, lons, p_val)
+                self.assertEqual(arr_lon.shape, (2,))
+                for i, lon_i in enumerate(lons):
+                    self.assertAlmostEqual(
+                        arr_lon.value[i], fn(51.5, lon_i, p_val).value,
+                        places=10
+                    )
+                arr_lat = fn(np.array([51.5, 41.9]), -0.14, p_val)
+                self.assertEqual(arr_lat.shape, (2,))
+                self.assertAlmostEqual(
+                    arr_lat.value[0], fn(51.5, -0.14, p_val).value, places=10
+                )
+                self.assertAlmostEqual(
+                    arr_lat.value[1], fn(41.9, -0.14, p_val).value, places=10
+                )
+
+            # Invalid p <= 0 or non-finite p returns NaN on N_wet for v12 & v13
+            for bad_p in (0.0, -10.0, np.nan, np.inf):
+                self.assertTrue(
+                    np.isnan(
+                        models.itu453.map_wet_term_radio_refractivity(
+                            51.5, -0.14, bad_p
+                        ).value
+                    )
+                )
+
+        # P.453-13: N_wet extrapolated past 99% (e.g. p=100%, 150%) is clamped >= 0
+        # while OOB latitude still returns NaN
+        models.itu453.change_version(13)
+        with warnings.catch_warnings(record=True):
+            warnings.simplefilter("always")
+            n_100 = models.itu453.map_wet_term_radio_refractivity(
+                59.25, 135.0, 100.0
+            ).value
+            n_150 = models.itu453.map_wet_term_radio_refractivity(
+                51.5, -0.14, 150.0
+            ).value
+            n_oob = models.itu453.map_wet_term_radio_refractivity(
+                95.0, 0.0, 100.0
+            ).value
+        self.assertGreaterEqual(n_100, 0.0)
+        self.assertGreaterEqual(n_150, 0.0)
+        self.assertTrue(np.isnan(n_oob))
+
+
 
 class TestFunctionsRecommendation530(test.TestCase):
     def setUp(self):
