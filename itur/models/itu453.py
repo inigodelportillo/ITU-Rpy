@@ -80,6 +80,51 @@ class __ITU453__():
         return np.array(fcn(lat, lon, p).tolist())
 
 
+_DN_AVAILABLE_P = np.array([
+    0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80,
+    90, 95, 98, 99, 99.5, 99.8, 99.9
+])
+_NWET_AVAILABLE_P = np.array([
+    0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80,
+    90, 95, 99
+])
+
+
+def _interpolate_log_p(lat, lon, p, available_p, eval_fn, map_name,
+                       clamp_nonneg=False):
+    if not np.isfinite(p) or p <= 0:
+        return np.full(lat.shape, np.nan, dtype=float)
+
+    if p < available_p[0] or p > available_p[-1]:
+        warnings.warn(
+            RuntimeWarning(
+                f'Recommendation ITU-R P.453 {map_name} digital maps are '
+                f'only defined for probabilities p between '
+                f'{available_p[0]:g}% and {available_p[-1]:g}%'
+            )
+        )
+
+    if p in available_p:
+        res = eval_fn(lat, lon, float(p)).reshape(lat.shape)
+    else:
+        idx = available_p.searchsorted(p, side='right') - 1
+        idx = np.clip(idx, 0, len(available_p) - 2)
+
+        p_below = available_p[idx]
+        p_above = available_p[idx + 1]
+
+        val_a = eval_fn(lat, lon, float(p_above))
+        val_b = eval_fn(lat, lon, float(p_below))
+        res = (val_b + (val_a - val_b) * (
+            (np.log(p) - np.log(p_below)) /
+            (np.log(p_above) - np.log(p_below))
+        )).reshape(lat.shape)
+
+    if clamp_nonneg:
+        res = np.where(np.isnan(res), np.nan, np.maximum(res, 0.0))
+    return res
+
+
 class _ITU453_13_():
 
     def __init__(self):
@@ -92,12 +137,8 @@ class _ITU453_13_():
         self._DN65 = {}
         self._DN1 = {}
 
-    def DN65(self, lat, lon, p):
+    def _eval_DN65(self, lat, lon, p):
         if not self._DN65:
-            ps = [
-                0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80,
-                90, 95, 98, 99, 99.5, 99.8, 99.9
-            ]
             d_dir = os.path.join(
                 dataset_dir,
                 '453/v12_dn65m_%02dd%02d_v1.npz'
@@ -108,7 +149,7 @@ class _ITU453_13_():
             lons = load_data(
                 os.path.join(dataset_dir, '453/v12_lon0d75.npz')
             )
-            for p_loads in ps:
+            for p_loads in _DN_AVAILABLE_P:
                 int_p = p_loads // 1
                 frac_p = round((p_loads % 1.0) * 100)
                 vals = load_data(d_dir % (int_p, frac_p))
@@ -120,12 +161,13 @@ class _ITU453_13_():
             np.array([lat.ravel(), lon.ravel()]).T
         ).reshape(lat.shape)
 
-    def DN1(self, lat, lon, p):
+    def DN65(self, lat, lon, p):
+        return _interpolate_log_p(
+            lat, lon, p, _DN_AVAILABLE_P, self._eval_DN65, 'DN65'
+        )
+
+    def _eval_DN1(self, lat, lon, p):
         if not self._DN1:
-            ps = [
-                0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80,
-                90, 95, 98, 99, 99.5, 99.8, 99.9
-            ]
             d_dir = os.path.join(
                 dataset_dir,
                 '453/v12_dn_%02dd%02d_v1.npz'
@@ -136,7 +178,7 @@ class _ITU453_13_():
             lons = load_data(
                 os.path.join(dataset_dir, '453/v12_lon0d75.npz')
             )
-            for p_loads in ps:
+            for p_loads in _DN_AVAILABLE_P:
                 int_p = p_loads // 1
                 frac_p = round((p_loads % 1.0) * 100)
                 vals = load_data(d_dir % (int_p, frac_p))
@@ -147,6 +189,11 @@ class _ITU453_13_():
         return self._DN1[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T
         ).reshape(lat.shape)
+
+    def DN1(self, lat, lon, p):
+        return _interpolate_log_p(
+            lat, lon, p, _DN_AVAILABLE_P, self._eval_DN1, 'DN1'
+        )
 
     def N_wet(self, lat, lon, p):
         if not self._N_wet:
@@ -240,41 +287,10 @@ class _ITU453_13_():
         return e_s
 
     def map_wet_term_radio_refractivity(self, lat, lon, p):
-        if p <= 0:
-            return np.full(lat.shape, np.nan, dtype=float)
-
-        available_p = np.array([0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10,
-                                20, 30, 50, 60, 70, 80, 90, 95, 99])
-
-        if p < available_p[0] or p > available_p[-1]:
-            warnings.warn(
-                RuntimeWarning(
-                    'Recommendation ITU-R P.453 N_wet digital maps are only '
-                    'defined for probabilities p between 0.1% and 99%'
-                )
-            )
-
-        if p in available_p:
-            p_below = p_above = p
-            pExact = True
-        else:
-            pExact = False
-            idx = available_p.searchsorted(p, side='right') - 1
-            idx = np.clip(idx, 0, len(available_p) - 2)
-
-            p_below = available_p[idx]
-            p_above = available_p[idx + 1]
-
-        N_wet_a = self.N_wet(lat, lon, p_above)
-        if not pExact:
-            N_wet_b = self.N_wet(lat, lon, p_below)
-            res = N_wet_b + (N_wet_a - N_wet_b) * (
-                (np.log(p) - np.log(p_below)) /
-                (np.log(p_above) - np.log(p_below))
-            )
-            return res.reshape(lat.shape)
-        else:
-            return N_wet_a.reshape(lat.shape)
+        return _interpolate_log_p(
+            lat, lon, p, _NWET_AVAILABLE_P, self.N_wet, 'N_wet',
+            clamp_nonneg=True
+        )
 
 
 class _ITU453_12_():
@@ -289,14 +305,12 @@ class _ITU453_12_():
         self._DN65 = {}
         self._DN1 = {}
 
-    def DN65(self, lat, lon, p):
+    def _eval_DN65(self, lat, lon, p):
         if not self._DN65:
-            ps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80,
-                  90, 95, 98, 99, 99.5, 99.8, 99.9]
             d_dir = os.path.join(dataset_dir, '453/v12_dn65m_%02dd%02d_v1.npz')
             lats = load_data(os.path.join(dataset_dir, '453/v12_lat0d75.npz'))
             lons = load_data(os.path.join(dataset_dir, '453/v12_lon0d75.npz'))
-            for p_loads in ps:
+            for p_loads in _DN_AVAILABLE_P:
                 int_p = p_loads // 1
                 frac_p = round((p_loads % 1.0) * 100)
                 vals = load_data(d_dir % (int_p, frac_p))
@@ -306,14 +320,17 @@ class _ITU453_12_():
         return self._DN65[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
-    def DN1(self, lat, lon, p):
+    def DN65(self, lat, lon, p):
+        return _interpolate_log_p(
+            lat, lon, p, _DN_AVAILABLE_P, self._eval_DN65, 'DN65'
+        )
+
+    def _eval_DN1(self, lat, lon, p):
         if not self._DN1:
-            ps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80,
-                  90, 95, 98, 99, 99.5, 99.8, 99.9]
             d_dir = os.path.join(dataset_dir, '453/v12_dn_%02dd%02d_v1.npz')
             lats = load_data(os.path.join(dataset_dir, '453/v12_lat0d75.npz'))
             lons = load_data(os.path.join(dataset_dir, '453/v12_lon0d75.npz'))
-            for p_loads in ps:
+            for p_loads in _DN_AVAILABLE_P:
                 int_p = p_loads // 1
                 frac_p = round((p_loads % 1.0) * 100)
                 vals = load_data(d_dir % (int_p, frac_p))
@@ -322,6 +339,11 @@ class _ITU453_12_():
 
         return self._DN1[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+
+    def DN1(self, lat, lon, p):
+        return _interpolate_log_p(
+            lat, lon, p, _DN_AVAILABLE_P, self._eval_DN1, 'DN1'
+        )
 
     def N_wet(self, lat, lon):
         if not self._N_wet:
@@ -354,6 +376,8 @@ class _ITU453_12_():
         return _ITU453_13_.saturation_vapour_pressure(T, P, type_hydrometeor)
 
     def map_wet_term_radio_refractivity(self, lat, lon, p):
+        if not np.isfinite(p) or p <= 0:
+            return np.full(lat.shape, np.nan, dtype=float)
         return self.N_wet(lat, lon)
 
 
@@ -516,7 +540,7 @@ def water_vapour_pressure(T, P, H, type_hydrometeor='water'):
     """
     T = prepare_quantity(T, u.deg_C, 'Absolute temperature')
     P = prepare_quantity(P, u.hPa, 'Total atmospheric pressure')
-    H = prepare_quantity(H, u.percent, 'Total atmospheric pressure')
+    H = prepare_quantity(H, u.percent, 'Relative humidity')
     val = __model.water_vapour_pressure(T, P, H, type_hydrometeor)
     return val * u.hPa
 
@@ -577,13 +601,16 @@ def map_wet_term_radio_refractivity(lat, lon, p=50):
     https://www.itu.int/rec/R-REC-P.453/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_quantity(lat, u.deg, 'Latitude')
-    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
     p = prepare_quantity(p, u.pct, 'Percentage of time')
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.map_wet_term_radio_refractivity(lat, lon, p)
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.map_wet_term_radio_refractivity(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
@@ -617,13 +644,16 @@ def DN65(lat, lon, p):
 
     """
     type_output = get_input_type(lat)
-    lat = prepare_quantity(lat, u.deg, 'Latitude')
-    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
     p = prepare_quantity(p, u.pct, 'Percentage of time')
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.DN65(lat, lon, p)
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.DN65(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * (1 / u.km)
 
 
@@ -653,11 +683,14 @@ def DN1(lat, lon, p):
     https://www.itu.int/rec/R-REC-P.453/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_quantity(lat, u.deg, 'Latitude')
-    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
     p = prepare_quantity(p, u.pct, 'Percentage of time')
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.DN1(lat, lon, p)
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.DN1(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * (1 / u.km)
