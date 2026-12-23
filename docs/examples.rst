@@ -120,3 +120,123 @@ Shows the recommended pattern for sweeping over both elevation angle (``el``) an
    :alt: 2D atmospheric attenuation sweep
 
    Total atmospheric attenuation contour across elevation angle and unavailability.
+
+
+Inclined-path gaseous attenuation (ITU-R P.676)
+-----------------------------------------------
+
+Computes gaseous attenuation on inclined paths between two altitudes (0-10 km) for ground-to-mountain-relay, ground-to-UAV, and ground-to-aircraft links.
+
+.. literalinclude:: ../examples/inclined_path_airborne.py
+   :language: python
+
+.. figure:: images/inclined_path_airborne.png
+   :scale: 80 %
+   :align: center
+   :figclass: align-center
+   :alt: Inclined-path gaseous attenuation
+
+   Inclined-path gaseous attenuation for 0-2 km, 0-5 km, and 0-10 km links.
+
+
+Radio refractivity & ducting gradients (ITU-R P.453)
+----------------------------------------------------
+
+Maps the wet term of radio refractivity (``N_wet``) and the refractivity gradient in the lowest 65 m (``DN65``), and computes surface refractive index ``n``.
+
+.. literalinclude:: ../examples/radio_refractivity_maps.py
+   :language: python
+
+.. figure:: images/radio_refractivity_maps.png
+   :scale: 85 %
+   :align: center
+   :figclass: align-center
+   :alt: Radio refractivity maps
+
+   Global wet-term radio refractivity (p = 50 %) and 65 m refractivity gradient (p = 1 %).
+
+
+Rain specific attenuation & polarization (ITU-R P.838)
+------------------------------------------------------
+
+Plots specific rain attenuation (dB/km) from 1 to 1000 GHz across rain rates and compares horizontal, circular, and vertical polarizations.
+
+.. literalinclude:: ../examples/rain_specific_attenuation.py
+   :language: python
+
+.. figure:: images/rain_specific_attenuation.png
+   :scale: 85 %
+   :align: center
+   :figclass: align-center
+   :alt: Rain specific attenuation
+
+   Rain specific attenuation vs. frequency and polarization tilt angle.
+
+
+Rain height & cloud attenuation (ITU-R P.839 & P.840)
+-----------------------------------------------------
+
+Maps mean annual rain height (ITU-R P.839) and reduced cloud liquid water content (ITU-R P.840), and compares Q/V-band cloud attenuation models.
+
+.. literalinclude:: ../examples/rain_height_and_clouds.py
+   :language: python
+
+.. figure:: images/rain_height_and_clouds.png
+   :scale: 85 %
+   :align: center
+   :figclass: align-center
+   :alt: Rain height and cloud attenuation
+
+   Global rain height, reduced cloud liquid water, and Q/V-band cloud attenuation in London.
+
+
+Terrestrial diffraction & XPD outage (ITU-R P.530)
+--------------------------------------------------
+
+Computes knife-edge diffraction loss, inverse rain attenuation (exceedance probability for a given fade margin), and clear-air vs. rain XPD outage probabilities.
+
+.. literalinclude:: ../examples/terrestrial_diffraction_and_xpd.py
+   :language: python
+
+.. figure:: images/terrestrial_diffraction_and_xpd.png
+   :scale: 85 %
+   :align: center
+   :figclass: align-center
+   :alt: Terrestrial diffraction and XPD outage
+
+   Knife-edge diffraction loss and terrestrial outage probability vs. fade margin.
+
+
+Satellite downlink budget (Ku, Ka, and Q bands)
+-----------------------------------------------
+
+Combines free-space path loss, total atmospheric attenuation, and atmospheric sky noise temperature to compute downlink ``C/N0`` vs. unavailability.
+
+.. literalinclude:: ../examples/satellite_link_budget.py
+   :language: python
+
+.. figure:: images/satellite_link_budget.png
+   :scale: 85 %
+   :align: center
+   :figclass: align-center
+   :alt: Satellite downlink budget
+
+   Atmospheric attenuation and resulting downlink C/N0 across Ku, Ka, and Q bands.
+
+
+Topographic altitude & geoid undulation (ITU-R P.1511)
+------------------------------------------------------
+
+Maps topographic altitude and WGS84 geoid undulation over South America, and shows the effect of Andes elevation on 20 GHz gaseous attenuation.
+
+.. literalinclude:: ../examples/topographic_altitude_map.py
+   :language: python
+
+.. figure:: images/topographic_altitude_map.png
+   :scale: 85 %
+   :align: center
+   :figclass: align-center
+   :alt: Topographic altitude and geoid undulation
+
+   Topographic altitude, WGS84 geoid undulation, and 20 S Andes transect attenuation.
+
