@@ -13,10 +13,9 @@ from astropy import units as u
 from itur.models.itu453 import radio_refractive_index
 from itur.models.itu835 import (standard_pressure, standard_temperature,
                                 standard_water_vapour_density)
-from itur.models.itu836 import (surface_water_vapour_density,
-                                total_water_vapour_content)
-from itur.models.itu1510 import surface_mean_temperature
+from itur.models.itu836 import total_water_vapour_content
 from itur.models.itu1511 import topographic_altitude
+from itur.models import itu2145
 from itur.utils import (prepare_quantity, prepare_output_array, get_input_type,
                         prepare_input_array, load_data, dataset_dir)
 
@@ -835,18 +834,22 @@ class _ITU676_13_():
     def zenit_water_vapour_attenuation(
             cls, lat, lon, p, f, V_t=None, h=None,
             P=None, rho=None, T=None):
-        if h is None and (V_t is None or rho is None or P is None):
+        if h is None and (V_t is None or rho is None or T is None or P is None):
             h = topographic_altitude(lat, lon).value
         if V_t is None:
-            V_t = total_water_vapour_content(lat, lon, p, h).value
+            V_t = itu2145.total_water_vapour_content(lat, lon, p, h).value
         if rho is None:
-            rho = surface_water_vapour_density(lat, lon, p, h).value
+            rho = itu2145.surface_water_vapour_density(
+                lat, lon, 'mean', h).value
         if T is None:
-            T = surface_mean_temperature(lat, lon).to(u.K).value
+            T = itu2145.surface_temperature(lat, lon, 'mean', h).value
         if P is None:
-            # standard_pressure returns total barometric pressure; convert to
-            # dry air pressure so Ps = P + e inside K_V does not double-count e
-            P = standard_pressure(h).value - rho * T / 216.7
+            # barometric_surface_pressure returns total barometric pressure Ps;
+            # convert to dry air pressure so Ps = P + e inside K_V does not
+            # double-count e
+            Ps = itu2145.barometric_surface_pressure(
+                lat, lon, 'mean', h).value
+            P = Ps - rho * T / 216.7
 
         kv = cls.water_vapour_mass_absorption_coefficient(f, P, rho, T)
         return kv * V_t
@@ -1886,20 +1889,21 @@ def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None,
     V_t : number or Quantity, optional
         Integrated water vapour content along the path (kg/m2 or mm).
         If not provided this value is estimated using Recommendation
-        ITU-R P.836. Default value None
+        ITU-R P.2145 (for P.676-13) or ITU-R P.836 (earlier versions).
+        Default value None
     h : number, sequence, or numpy.ndarray
         Altitude of the receivers. If None, use the topographical altitude as
         described in recommendation ITU-R P.1511
     P : number or Quantity, optional
         Dry air atmospheric pressure (hPa), used in ITU-R P.676-13. If None,
-        estimated from ITU-R P.835 standard pressure minus water vapour
-        partial pressure.
+        estimated from ITU-R P.2145 annual mean barometric surface pressure
+        minus water vapour partial pressure.
     rho : number or Quantity, optional
         Surface water vapour density (g/m3), used in ITU-R P.676-13. If None,
-        estimated using Recommendation ITU-R P.836.
+        estimated from ITU-R P.2145 annual mean surface water vapour density.
     T : number or Quantity, optional
         Absolute surface temperature (K), used in ITU-R P.676-13. If None,
-        estimated using Recommendation ITU-R P.1510.
+        estimated from ITU-R P.2145 annual mean surface temperature.
 
 
     Returns
