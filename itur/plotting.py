@@ -39,9 +39,16 @@ import numpy as np
 try:
     import cartopy.crs as ccrs
     import cartopy.feature as cpf
+    import matplotlib
     plotting_installed = True
-except BaseException:
+except ImportError:
     plotting_installed = False
+
+_PLOT_IN_MAP_INSTALL_MSG = (
+    'Both cartopy and matplotlib must be installed to use '
+    'plot_in_map. To use this function you need to install '
+    'the cartopy and matplotlib libraries.'
+)
 
 
 def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
@@ -68,7 +75,7 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
         Maximum latitude of the data (deg N)
     lon_min :  float
         Minimum longitude of the data (deg E)
-    lat_max :  float
+    lon_max :  float
         Maximum longitude of the data (deg E)
     cbar_text : string
         Colorbar text caption.
@@ -82,15 +89,15 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
     Returns
     -------
     ax : Axes
-        The matploltib axes object
+        The matplotlib axes object
     """
-    import matplotlib.pyplot as plt
-
     if not plotting_installed:
-        raise RuntimeError('Neither cartopy nor matplotlib are installed. '
-                           'Therefore plot_in_map cannot be used. '
-                           'To use this function you need to install '
-                           'the cartopy and matplotlib libraries')
+        raise RuntimeError(_PLOT_IN_MAP_INSTALL_MSG)
+
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as exc:
+        raise RuntimeError(_PLOT_IN_MAP_INSTALL_MSG) from exc
 
     if all([el is None for el in [lat, lon, lat_min, lon_min,
                                   lat_max, lon_max]]):
@@ -100,8 +107,10 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
     elif lat is not None and lon is not None:
         if not (np.shape(lat) == np.shape(lon) and
                 np.shape(lat) == np.shape(data)):
-            raise RuntimeError('Shape of latitude grid is not equal to shape'
-                               'of longitude grid')
+            raise RuntimeError(
+                'Shape of latitude grid must equal the shape of the '
+                'longitude grid and the shape of data'
+            )
         lat_max = np.max(lat)
         lat_min = np.min(lat)
         lon_max = np.max(lon)
@@ -137,7 +146,9 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
 
     cbar = fig.colorbar(im, orientation='horizontal', fraction=0.046, pad=0.08)
     cbar.set_label(cbar_text)
-    fig.show()
+    if (matplotlib.is_interactive() and
+            getattr(fig.canvas, 'manager', None) is not None):
+        fig.show(warn=False)
     return ax
 
 
@@ -165,7 +176,7 @@ def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
         Maximum latitude of the data (deg N)
     lon_min :  float
         Minimum longitude of the data (deg E)
-    lat_max :  float
+    lon_max :  float
         Maximum longitude of the data (deg E)
     cbar_text : string
         Colorbar text caption.
@@ -184,10 +195,12 @@ def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
     try:
         import matplotlib.pyplot as plt
         from mpl_toolkits.basemap import Basemap
-    except BaseException:
-        raise RuntimeError('Basemap is not installed and therefore '
-                           'plot_in_map_basemap cannot be used. To use this '
-                           'function you need to install the basemap library')
+    except ImportError as exc:
+        raise RuntimeError(
+            'Basemap is not installed and therefore '
+            'plot_in_map_basemap cannot be used. To use this '
+            'function you need to install the basemap library'
+        ) from exc
 
     if all([el is None for el in [lat, lon, lat_min, lon_min,
                                   lat_max, lon_max]]):
@@ -197,12 +210,17 @@ def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
     elif lat is not None and lon is not None:
         if not (np.shape(lat) == np.shape(lon) and
                 np.shape(lat) == np.shape(data)):
-            raise RuntimeError('Shape of latitude grid is not equal to shape'
-                               'of longitude grid')
+            raise RuntimeError(
+                'Shape of latitude grid must equal the shape of the '
+                'longitude grid and the shape of data'
+            )
         lat_max = np.max(lat)
         lat_min = np.min(lat)
         lon_max = np.max(lon)
         lon_min = np.min(lon)
+    elif any(el is None for el in [lat_min, lon_min, lat_max, lon_max]):
+        raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
+                         'lon_max}} need to be provided')
 
     if ax is None:
         fig = plt.figure(figsize=figsize)

@@ -36,8 +36,18 @@ class TestPlotInMap:
     def test_raises_when_plotting_not_installed(self, monkeypatch):
         data, lat, lon = _sample_grid()
         monkeypatch.setattr(plotting, 'plotting_installed', False)
+        monkeypatch.setitem(sys.modules, 'matplotlib.pyplot', None)
         with pytest.raises(RuntimeError, match='cartopy'):
             plotting.plot_in_map(data, lat=lat, lon=lon)
+
+    def test_raises_when_matplotlib_not_installed(self, monkeypatch):
+        data, lat, lon = _sample_grid()
+        monkeypatch.setattr(plotting, 'plotting_installed', True)
+        monkeypatch.setitem(sys.modules, 'matplotlib', None)
+        monkeypatch.setitem(sys.modules, 'matplotlib.pyplot', None)
+        with pytest.raises(RuntimeError, match='matplotlib') as exc_info:
+            plotting.plot_in_map(data, lat=lat, lon=lon)
+        assert isinstance(exc_info.value.__cause__, ImportError)
 
     @pytest.mark.skipif(not plotting.plotting_installed,
                         reason='cartopy not installed')
@@ -57,9 +67,15 @@ class TestPlotInMap:
                         reason='cartopy not installed')
     def test_raises_on_mismatched_lat_lon_data_shapes(self):
         data, lat, lon = _sample_grid()
-        with pytest.raises(RuntimeError, match='Shape of latitude grid'):
+        with pytest.raises(
+            RuntimeError,
+            match='Shape of latitude grid.*shape of.*data',
+        ):
             plotting.plot_in_map(data, lat=lat[:-1, :], lon=lon)
-        with pytest.raises(RuntimeError, match='Shape of latitude grid'):
+        with pytest.raises(
+            RuntimeError,
+            match='Shape of latitude grid.*shape of.*data',
+        ):
             plotting.plot_in_map(data[:-1, :], lat=lat, lon=lon)
 
     @pytest.mark.skipif(not plotting.plotting_installed,
@@ -110,6 +126,28 @@ class TestPlotInMap:
         assert len(fig.axes) == 2
         assert fig.axes[1].get_xlabel() == 'Custom Ax'
 
+    @pytest.mark.skipif(not plotting.plotting_installed,
+                        reason='cartopy not installed')
+    def test_plot_in_map_no_noninteractive_warning_under_agg(self, recwarn):
+        assert matplotlib.get_backend().lower() == 'agg'
+        data, lat, lon = _sample_grid()
+
+        plotting.plot_in_map(data, lat=lat, lon=lon)
+        was_interactive = matplotlib.is_interactive()
+        plt.ion()
+        try:
+            plotting.plot_in_map(data, lat=lat, lon=lon)
+        finally:
+            if not was_interactive:
+                plt.ioff()
+
+        noninteractive_warnings = [
+            w for w in recwarn
+            if issubclass(w.category, UserWarning)
+            and 'non-interactive' in str(w.message)
+        ]
+        assert noninteractive_warnings == []
+
 
 class TestPlotInMapBasemap:
 
@@ -130,8 +168,11 @@ class TestPlotInMapBasemap:
     def test_raises_when_basemap_not_installed(self, monkeypatch):
         data, lat, lon = _sample_grid()
         monkeypatch.setitem(sys.modules, 'mpl_toolkits.basemap', None)
-        with pytest.raises(RuntimeError, match='Basemap is not installed'):
+        with pytest.raises(
+            RuntimeError, match='Basemap is not installed'
+        ) as exc_info:
             plotting.plot_in_map_basemap(data, lat=lat, lon=lon)
+        assert isinstance(exc_info.value.__cause__, ImportError)
 
     def test_raises_when_no_coordinates_provided(self, monkeypatch):
         data, _, _ = _sample_grid()
@@ -141,13 +182,31 @@ class TestPlotInMapBasemap:
         with pytest.raises(ValueError, match='need to be provided'):
             plotting.plot_in_map_basemap(data)
 
+    def test_raises_when_partial_bounds_provided(self, monkeypatch):
+        data, lat, _ = _sample_grid()
+        mpl_mod, bm_mod, _, _, _ = self._make_fake_basemap_module()
+        monkeypatch.setitem(sys.modules, 'mpl_toolkits', mpl_mod)
+        monkeypatch.setitem(sys.modules, 'mpl_toolkits.basemap', bm_mod)
+        with pytest.raises(ValueError, match='need to be provided'):
+            plotting.plot_in_map_basemap(data, lat_min=-10, lat_max=10)
+        with pytest.raises(ValueError, match='need to be provided'):
+            plotting.plot_in_map_basemap(data, lat=lat)
+
     def test_raises_on_mismatched_shapes(self, monkeypatch):
         data, lat, lon = _sample_grid()
         mpl_mod, bm_mod, _, _, _ = self._make_fake_basemap_module()
         monkeypatch.setitem(sys.modules, 'mpl_toolkits', mpl_mod)
         monkeypatch.setitem(sys.modules, 'mpl_toolkits.basemap', bm_mod)
-        with pytest.raises(RuntimeError, match='Shape of latitude grid'):
+        with pytest.raises(
+            RuntimeError,
+            match='Shape of latitude grid.*shape of.*data',
+        ):
             plotting.plot_in_map_basemap(data, lat=lat[:-1, :], lon=lon)
+        with pytest.raises(
+            RuntimeError,
+            match='Shape of latitude grid.*shape of.*data',
+        ):
+            plotting.plot_in_map_basemap(data[:-1, :], lat=lat, lon=lon)
 
     def test_plot_in_map_basemap_with_lat_lon(self, monkeypatch):
         data, lat, lon = _sample_grid()
@@ -206,6 +265,17 @@ def test_import_fallback_without_cartopy(monkeypatch):
     monkeypatch.setitem(sys.modules, 'cartopy', None)
     monkeypatch.setitem(sys.modules, 'cartopy.crs', None)
     monkeypatch.setitem(sys.modules, 'cartopy.feature', None)
+    try:
+        reloaded = importlib.reload(plotting)
+        assert reloaded.plotting_installed is False
+    finally:
+        monkeypatch.undo()
+        importlib.reload(plotting)
+
+
+def test_import_fallback_without_matplotlib(monkeypatch):
+    """Reloading itur.plotting without matplotlib sets plotting_installed=False."""
+    monkeypatch.setitem(sys.modules, 'matplotlib', None)
     try:
         reloaded = importlib.reload(plotting)
         assert reloaded.plotting_installed is False
