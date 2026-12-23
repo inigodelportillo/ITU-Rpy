@@ -40,7 +40,7 @@ The following ITU-R Recommendations are implemented in ITU-Rpy (default version 
 *   **ITU-R P.618-14:** Propagation data and prediction methods required for the design of Earth-space telecommunication systems
 *   **ITU-R P.676-13:** Attenuation by atmospheric gases and related effects
 *   **ITU-R P.678-3:** Characterization of the variability of propagation phenomena and estimation of the risk associated with propagation margin
-*   **ITU-R P.835-6:** Reference Standard Atmospheres
+*   **ITU-R P.835-7:** Reference atmospheres (Annexes 1-2)
 *   **ITU-R P.836-6:** Water vapour: surface density and total columnar content
 *   **ITU-R P.837-8:** Characteristics of precipitation for propagation modelling
 *   **ITU-R P.838-3:** Specific attenuation model for rain for use in prediction methods
