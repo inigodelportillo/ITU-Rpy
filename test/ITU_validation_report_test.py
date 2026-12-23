@@ -1427,23 +1427,139 @@ class ITUR1623_1TestCase(ITU_TestCase):
 
 
 class TestValidationReports(HermeticTestCase):
-    @test.skipIf(
-        sys.version_info[0] < 3,
-        "Only supported in Python 3+ (open does not have encoding)",
-    )
-    def test_validation_reports(self):
+    def _assert_recommendation_report(self, test_case_cls, method_names):
         import tempfile
 
-        # Test valid versions and ensure every case in the suite passes
-        suite = create_ITU_suite()
+        suite = ITU_Suite()
+        for method_name in method_names:
+            suite.add_test(test_case_cls(method_name))
+
         result = test.TextTestRunner(verbosity=0).run(suite)
         self.assertTrue(
             result.wasSuccessful(),
-            f"Validation report suite had {len(result.failures)} failure(s) "
-            f"and {len(result.errors)} error(s)",
+            f"{test_case_cls.__name__} report suite had "
+            f"{len(result.failures)} failure(s) and {len(result.errors)} error(s)",
         )
         with tempfile.TemporaryDirectory() as tmp_dir:
             suite.rst_reports(tmp_dir)
+
+    def test_validation_report_itu453_14(self):
+        self._assert_recommendation_report(
+            ITUR453_14TestCase, ["test_wet_term_radio_refractivity"]
+        )
+
+    def test_validation_report_itu618_13(self):
+        self._assert_recommendation_report(
+            ITUR618_13TestCase,
+            [
+                "test_rain_attenuation",
+                "test_rain_probability",
+                "test_scintillation_attenuation",
+                "test_total_attenuation",
+                "test_cross_polarization_discrimination",
+            ],
+        )
+
+    def test_validation_report_itu618_14(self):
+        self._assert_recommendation_report(
+            ITUR618_14TestCase,
+            [
+                "test_rain_attenuation",
+                "test_rain_probability",
+                "test_scintillation_attenuation",
+                "test_total_attenuation",
+                "test_cross_polarization_discrimination",
+            ],
+        )
+
+    def test_validation_report_itu676_12(self):
+        self._assert_recommendation_report(
+            ITUR676_12TestCase,
+            [
+                "test_gamma0",
+                "test_gammaw",
+                "test_gamma",
+                "test_zenith_attenuation",
+                "test_attenuation_gas",
+            ],
+        )
+
+    def test_validation_report_itu676_13(self):
+        self._assert_recommendation_report(
+            ITUR676_13TestCase,
+            ["test_gamma0", "test_gammaw", "test_gamma", "test_attenuation_gas"],
+        )
+
+    def test_validation_report_itu836_6(self):
+        self._assert_recommendation_report(
+            ITUR836_6TestCase,
+            [
+                "test_surface_water_vapour_density_annual",
+                "test_total_water_vapour_content_annual",
+            ],
+        )
+
+    def test_validation_report_itu837_7(self):
+        self._assert_recommendation_report(
+            ITUR837_7TestCase,
+            [
+                "test_rainfall_rate",
+                "test_rainfall_rate_probability",
+                "test_rainfall_rate_R001",
+            ],
+        )
+
+    def test_validation_report_itu838_3(self):
+        self._assert_recommendation_report(
+            ITUR838_3TestCase, ["test_rain_specific_attenuation"]
+        )
+
+    def test_validation_report_itu839_4(self):
+        self._assert_recommendation_report(
+            ITUR839_4TestCase, ["test_isoterm_0_deg", "test_rain_height"]
+        )
+
+    def test_validation_report_itu840_8(self):
+        self._assert_recommendation_report(
+            ITUR840_8TestCase,
+            ["test_columnar_content_reduced_liquid", "test_cloud_attenuation"],
+        )
+
+    def test_validation_report_itu840_9(self):
+        self._assert_recommendation_report(
+            ITUR840_9TestCase,
+            [
+                "test_columnar_content_reduced_liquid",
+                "test_cloud_attenuation",
+                "test_cloud_attenuation_lognormal",
+            ],
+        )
+
+    def test_validation_report_itu1510_1(self):
+        self._assert_recommendation_report(
+            ITUR1510_1TestCase, ["test_surface_mean_temperature"]
+        )
+
+    def test_validation_report_itu1511_1(self):
+        self._assert_recommendation_report(
+            ITUR1511_1TestCase, ["test_topographic_altitude"]
+        )
+
+    def test_validation_report_itu1511_2(self):
+        self._assert_recommendation_report(
+            ITUR1511_2TestCase, ["test_topographic_altitude"]
+        )
+
+    def test_validation_report_itu1623_1(self):
+        self._assert_recommendation_report(
+            ITUR1623_1TestCase,
+            [
+                "test_fade_duration_cummulative_probability",
+                "test_fade_duration_number_fades",
+                "test_fade_duration_probability",
+                "test_fade_duration_total_exceedance_time",
+            ],
+        )
 
     def test_run_raises_on_mismatch(self):
         # Regression test: ITU_TestCase.__run__ must raise AssertionError
