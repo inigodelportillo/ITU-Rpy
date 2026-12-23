@@ -1328,6 +1328,31 @@ class TestFunctionsRecommendation676(test.TestCase):
                 40.0, -3.0, 50.0, 22.235, V_t=0.0, h=0.0)
             self.assertEqual(aw0.value, 0.0)
 
+    def test_slant_exact_station_altitude_h(self):
+        # Exact slant-path integration must honor station altitude h > 0
+        # (monotonically decreasing with h, 0 dB above 100 km, unchanged at h=0)
+        for ver in (10, 11, 12, 13):
+            models.itu676.change_version(ver)
+            a_none = models.itu676.gaseous_attenuation_slant_path(
+                22.235, 30.0, 7.5, 1003.28, 288.15, h=None, mode='exact'
+            ).value
+            a_0 = models.itu676.gaseous_attenuation_slant_path(
+                22.235, 30.0, 7.5, 1003.28, 288.15, h=0.0, mode='exact'
+            ).value
+            a_2 = models.itu676.gaseous_attenuation_slant_path(
+                22.235, 30.0, 7.5, 1003.28, 288.15, h=2.0, mode='exact'
+            ).value
+            a_5 = models.itu676.gaseous_attenuation_slant_path(
+                22.235, 30.0, 7.5, 1003.28, 288.15, h=5.0, mode='exact'
+            ).value
+            a_105 = models.itu676.gaseous_attenuation_slant_path(
+                22.235, 30.0, 7.5, 1003.28, 288.15, h=105.0, mode='exact'
+            ).value
+            self.assertAlmostEqual(a_none, a_0, places=12)
+            self.assertGreater(a_0, a_2)
+            self.assertGreater(a_2, a_5)
+            self.assertGreater(a_5, 0.0)
+            self.assertEqual(a_105, 0.0)
 
 
 class TestFunctionsRecommendation678(test.TestCase):
