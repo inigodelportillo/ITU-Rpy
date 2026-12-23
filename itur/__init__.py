@@ -200,11 +200,14 @@ def atmospheric_attenuation_slant_path(
         warnings.warn(
             RuntimeWarning(
                 "The method to compute the total "
-                "atmospheric attenuation in recommendation ITU-P 618-13 "
+                "atmospheric attenuation in recommendation ITU-R P.618 "
                 "is only recommended for unavailabilities (p) between "
                 "0.001% and 50 %"
             )
         )
+
+    lat = itur.utils.prepare_quantity(lat, u.deg, "Latitude")
+    lon = itur.utils.prepare_quantity(lon, u.deg, "Longitude")
 
     # This takes account of the fact that a large part of the cloud attenuation
     # and gaseous attenuation is already included in the rain attenuation
@@ -282,6 +285,26 @@ def atmospheric_attenuation_slant_path(
 
     # Compute the total attenuation according to P.618 Section 2.5
     A = Ag + np.sqrt((Ar + Ac) ** 2 + As ** 2)
+
+    # Ensure scalar 0 dB contributions match the output array shape
+    target_shape = np.shape(A.value)
+    if not target_shape:
+        base_shape = np.broadcast_shapes(
+            np.shape(lat), np.shape(lon), np.shape(el)
+        )
+        if base_shape:
+            target_shape = base_shape
+            A = np.zeros(target_shape) * u.dB
+
+    if target_shape:
+        if np.ndim(Ag.value) == 0:
+            Ag = np.broadcast_to(Ag.value, target_shape).copy() * u.dB
+        if np.ndim(Ac.value) == 0:
+            Ac = np.broadcast_to(Ac.value, target_shape).copy() * u.dB
+        if np.ndim(Ar.value) == 0:
+            Ar = np.broadcast_to(Ar.value, target_shape).copy() * u.dB
+        if np.ndim(As.value) == 0:
+            As = np.broadcast_to(As.value, target_shape).copy() * u.dB
 
     if return_contributions:
         return Ag, Ac, Ar, As, A

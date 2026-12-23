@@ -6,7 +6,6 @@ from __future__ import print_function
 import numpy as np
 import scipy.stats as stats
 import scipy.special
-import scipy.integrate
 from astropy import units as u
 
 from itur.models.itu453 import water_vapour_pressure,\
@@ -22,23 +21,29 @@ import warnings
 
 
 def __CDF_bivariate_normal__(alpha_x, alpha_y, rho):
-    # This function calculates the complementary bivariate normal
-    # distribution with limits alpha_x, alpha_y and correlation factor rho
-    if rho >= 1.0 - 1e-15:
+    # Complementary bivariate standard normal distribution
+    # P(X > alpha_x, Y > alpha_y) with correlation rho = P(X < -alpha_x, Y < -alpha_y).
+    if np.isnan(alpha_x) or np.isnan(alpha_y) or np.isnan(rho):
+        return np.nan
+    if alpha_x == np.inf or alpha_y == np.inf:
+        return 0.0
+    if alpha_x == -np.inf:
+        return float(stats.norm.sf(alpha_y))
+    if alpha_y == -np.inf:
+        return float(stats.norm.sf(alpha_x))
+    if rho >= 1.0 - 1e-11:
         return float(stats.norm.sf(max(alpha_x, alpha_y)))
+    if rho <= -1.0 + 1e-11:
+        return float(max(0.0, stats.norm.sf(alpha_x) + stats.norm.sf(alpha_y) - 1.0))
 
-    def CDF_bivariate_normal_fcn(x, y, rho):
-        return np.exp(- (x**2 - 2 * rho * x * y + y**2) /
-                      (2. * (1 - rho**2)))
+    return float(
+        stats.multivariate_normal.cdf(
+            [-float(alpha_x), -float(alpha_y)],
+            mean=[0.0, 0.0],
+            cov=[[1.0, float(rho)], [float(rho), 1.0]],
+        )
+    )
 
-    def CDF_bivariate_normal_int(alpha, y, rho):
-        return scipy.integrate.quad(
-            CDF_bivariate_normal_fcn, alpha, np.inf, args=(y, rho))[0]
-
-    return 1 / (2 * np.pi * np.sqrt(1 - rho**2)) * scipy.integrate.quad(
-        lambda y: CDF_bivariate_normal_int(alpha_x, y, rho),
-        alpha_y,
-        np.inf)[0]
 
 
 class _ITU618():
@@ -353,14 +358,24 @@ class _ITU618_13():
         # occurrence for a particular path
 
         # Step 1: Construct the set of pairs [Pi, Ai] where Pi (% of time) is
-        # the probability the attenuation Ai (dB) is exceeded where Pi < P_K
+        # the probability the attenuation Ai (dB) is exceeded where Pi < P_k
         p_i = np.array([0.01, 0.02, 0.03, 0.05,
                         0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10])
         Pi = np.array([p for p in p_i if p < P_k], dtype=float)
+        if len(Pi) < 2:
+            return 0.0, 0.0
+
         Ai = np.array([0 for p in p_i if p < P_k], dtype=float)
 
         for i, p in enumerate(Pi):
             Ai[i] = self.rain_attenuation(lat, lon, f, el, hs, p, tau=tau)
+
+        valid = np.isfinite(Ai) & (Ai > 0)
+        if np.count_nonzero(valid) < 2:
+            return 0.0, 0.0
+
+        Pi = Pi[valid]
+        Ai = Ai[valid]
 
         # Step 2: Transform the set of pairs [Pi, Ai] to [Q^{-1}(Pi/P_k),
         # ln(Ai)]
@@ -392,6 +407,9 @@ class _ITU618_13():
         P_2 = rainfall_probability(lat2, lon2).\
             to(u.dimensionless_unscaled).value
 
+        if P_1 <= 0 or P_2 <= 0:
+            return 0.0
+
         R_1 = stats.norm.ppf(1 - P_1)
         R_2 = stats.norm.ppf(1 - P_2)
         biva_fcn = np.vectorize(__CDF_bivariate_normal__)
@@ -403,9 +421,13 @@ class _ITU618_13():
         sigma_lna2, m_lna2 = self.fit_rain_attenuation_to_lognormal(
             lat2, lon2, f, el2, hs2, P_2 * 100, tau)
 
+        if sigma_lna1 <= 0 or sigma_lna2 <= 0:
+            return 0.0
+
         rho_a = 0.94 * np.exp(-d / 30) + 0.06 * np.exp(-(d / 500)**2)
-        lim_1 = (np.log(a1) - m_lna1) / sigma_lna1
-        lim_2 = (np.log(a2) - m_lna2) / sigma_lna2
+        with np.errstate(divide='ignore'):
+            lim_1 = (np.log(a1) - m_lna1) / sigma_lna1
+            lim_2 = (np.log(a2) - m_lna2) / sigma_lna2
 
         P_a = biva_fcn(lim_1, lim_2, rho_a)
 
@@ -438,6 +460,9 @@ class _ITU618_13():
                     'polarization discrimination in recommendation ITU-R '
                     'P.618 is only valid for elevation angle values below '
                     '60 degrees'))
+
+        if Ap <= 0:
+            return np.inf
 
         # In case that the frequency is comprised between 4 and 6 GHz, scaling
         # is necessary
@@ -582,12 +607,14 @@ class _ITU618_12():
         hr = rain_height(lat, lon).value
 
         # Step 2: Compute the slant path length
+        dh = hr - hs
+        dh_pos = np.maximum(dh, 0.0)
         if Ls is None:
             Ls = np.where(
-                el >= 5, (hr - hs) / (np.sin(np.deg2rad(el))),  # Eq. 1
-                2 * (hr - hs) / (((np.sin(np.deg2rad(el)))**2 +
-                                  2 * (hr - hs) / Re)**0.5 +
-                                 (np.sin(np.deg2rad(el)))))  # Eq. 2
+                el >= 5, dh_pos / (np.sin(np.deg2rad(el))),  # Eq. 1
+                2 * dh_pos / (((np.sin(np.deg2rad(el)))**2 +
+                               2 * dh_pos / Re)**0.5 +
+                              (np.sin(np.deg2rad(el)))))  # Eq. 2
 
         # Step 3: Calculate the horizontal projection, LG, of the
         # slant-path length
@@ -784,8 +811,8 @@ def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None,
     """
     type_output = get_input_type(lat)
 
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
 
     lon = np.mod(lon, 360)
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -849,8 +876,8 @@ def rain_attenuation_probability(lat, lon, el, hs=None, Ls=None, P0=None):
     """
     type_output = get_input_type(lat)
 
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
 
     lon = np.mod(lon, 360)
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
@@ -1002,8 +1029,8 @@ def scintillation_attenuation(lat, lon, f, el, p, D, eta=0.5, T=None,
     """
     type_output = get_input_type(lat)
 
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
 
     lon = np.mod(lon, 360)
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -1076,8 +1103,8 @@ def scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta=0.5, T=None,
     """
     type_output = get_input_type(lat)
 
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
 
     lon = np.mod(lon, 360)
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -1183,8 +1210,9 @@ def fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau):
     https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
 
     """
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    type_output = get_input_type(lat)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
     lon = np.mod(lon, 360)
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
@@ -1193,4 +1221,5 @@ def fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau):
     tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     sigma_lna, m_lna = __model.fit_rain_attenuation_to_lognormal(
         lat, lon, f, el, hs, P_k, tau)
-    return sigma_lna, m_lna
+    return (prepare_output_array(sigma_lna, type_output),
+            prepare_output_array(m_lna, type_output))
