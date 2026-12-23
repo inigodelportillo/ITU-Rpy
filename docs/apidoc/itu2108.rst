@@ -1,0 +1,32 @@
+
+Recommendation ITU-R P.2108
+---------------------------
+
+This Recommendation provides methods to estimate clutter loss for terrestrial,
+Earth-space, and aeronautical propagation paths.
+
+.. include:: itu2108_table.rst
+
+Introduction
+************
+
+This module implements the three clutter loss models in Annex 1 of
+Recommendation ITU-R P.2108:
+
+* **Section 3.1** (``clutter_loss_height_gain``): Height-gain terminal
+  correction model for 30 MHz to 3 GHz across five clutter categories.
+* **Section 3.2** (``clutter_loss_terrestrial``): Statistical clutter loss
+  distribution for terrestrial paths in urban and suburban environments
+  (0.5 to 67 GHz).
+* **Section 3.3** (``clutter_loss_earth_space``, ``los_probability``,
+  ``fresnel_clearance_probability``): Statistical clutter loss model for
+  Earth-space and aeronautical paths (0.5 to 100 GHz in P.2108-2, with the
+  P.2108-1 model retained via ``change_version(1)``).
+
+Module description
+******************
+
+.. automodule:: itur.models.itu2108
+    :members:
+    :undoc-members:
+    :show-inheritance:
