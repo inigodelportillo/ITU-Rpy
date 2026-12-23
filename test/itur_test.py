@@ -1804,6 +1804,50 @@ class TestFunctionsRecommendation836(test.TestCase):
             for bad_p in (0.0, -5.0, np.nan, np.inf):
                 self.assertTrue(np.isnan(fn(40.4, -3.7, bad_p, 0.0).value))
 
+    def test_v4_v5_pin_0dot5_topography(self):
+        # P.836-4 and P.836-5 must use the 0.5 deg TOPO_0DOT5 grid for corner
+        # altitudes even when P.1511 defaults to v3 (avoiding -27% drift at Lhasa)
+        models.itu1511.change_version(3)
+        models.itu836.change_version(6)
+        rho_v6 = models.itu836.surface_water_vapour_density(
+            29.65, 91.1, 50.0, alt=3.65
+        ).value
+        v_v6 = models.itu836.total_water_vapour_content(
+            29.65, 91.1, 50.0, alt=3.65
+        ).value
+
+        models.itu836.change_version(4)
+        self.assertAlmostEqual(
+            models.itu836.surface_water_vapour_density(
+                29.65, 91.1, 50.0, alt=3.65
+            ).value,
+            rho_v6,
+            places=10,
+        )
+        self.assertAlmostEqual(
+            models.itu836.total_water_vapour_content(
+                29.65, 91.1, 50.0, alt=3.65
+            ).value,
+            v_v6,
+            places=10,
+        )
+
+        models.itu836.change_version(5)
+        self.assertAlmostEqual(
+            models.itu836.surface_water_vapour_density(
+                29.65, 91.1, 50.0, alt=3.65
+            ).value,
+            rho_v6,
+            places=3,
+        )
+        self.assertAlmostEqual(
+            models.itu836.total_water_vapour_content(
+                29.65, 91.1, 50.0, alt=3.65
+            ).value,
+            v_v6,
+            places=3,
+        )
+
 
 class TestFunctionsRecommendation837(test.TestCase):
     def setUp(self):
