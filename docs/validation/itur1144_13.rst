@@ -1,0 +1,79 @@
+Validation results ITU-R P.1144-13
+==================================
+
+This page contains the validation examples for Recommendation ITU-R P.1144-13: Guidelines for the application of numerical methods used in propagation methods of Radiocommunication Study Group 3 (Gaussian quadrature nodes and weights).
+
+All test cases were extracted from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+
+.. contents:: Functions tested
+    :depth: 2
+
+
+Function gaussian_quadrature_nodes_weights (X_i)
+------------------------------------------------
+
+The table below contains the results of testing function ``gaussian_quadrature_nodes_weights (X_i)``.
+The test cases were extracted from spreadsheet ``GaussQuadrature_{16,32,64,128,256}.txt`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Compute Gaussian quadrature nodes and weights (ITU-R P.1144-13 §3.3)
+    n = 16  # number of quadrature nodes
+    X, W = itur.models.itu1144.gaussian_quadrature_nodes_weights(n=n)
+    itur_val = X[0]  # 1-based index i = 1
+
+    # Compute error with respect to value in ITU supplemental file
+    ITU_example_val = -0.9894009349916499
+    error = ITU_example_val - itur_val
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur1144_13_gaussian_quadrature_nodes_table.html
+
+
+Function gaussian_quadrature_nodes_weights (W_i)
+------------------------------------------------
+
+The table below contains the results of testing function ``gaussian_quadrature_nodes_weights (W_i)``.
+The test cases were extracted from spreadsheet ``GaussQuadrature_{16,32,64,128,256}.txt`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Compute Gaussian quadrature nodes and weights (ITU-R P.1144-13 §3.3)
+    n = 16  # number of quadrature nodes
+    X, W = itur.models.itu1144.gaussian_quadrature_nodes_weights(n=n)
+    itur_val = W[0]  # 1-based index i = 1
+
+    # Compute error with respect to value in ITU supplemental file
+    ITU_example_val = 0.0271524594117541
+    error = ITU_example_val - itur_val
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur1144_13_gaussian_quadrature_weights_table.html
+
