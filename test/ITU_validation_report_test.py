@@ -567,7 +567,7 @@ class ITUR618_13TestCase(ITU_TestCase):
             df=df,
             attributes=["lat", "lon", "hs", "el", "Ls", "P0"],
             result_value="P_rain",
-            n_places=4,
+            n_places=5,
         )
 
     def test_scintillation_attenuation(self):
@@ -690,7 +690,7 @@ class ITUR618_14TestCase(ITU_TestCase):
             df=df,
             attributes=["lat", "lon", "hs", "el", "Ls", "P0"],
             result_value="P_rain",
-            n_places=4,
+            n_places=5,
         )
 
     def test_scintillation_attenuation(self):
@@ -744,8 +744,8 @@ class ITUR618_14TestCase(ITU_TestCase):
         )
 
         # Run test and generate the report.
-        # Tolerance reflects the remaining <= 0.12 dB A_gas difference because
-        # ITU-R P.676-13 K_V / ITU-R P.2145 maps are not yet on master.
+        # Remaining <= 0.044 dB A_gas difference is from ITU-R P.2145 maps
+        # (not yet implemented; P.835/P.1510/P.836 are used instead).
         self.__run__(
             "itur618_14_total_attenuation",
             test_fcn="atmospheric_attenuation_slant_path",
@@ -754,7 +754,7 @@ class ITUR618_14TestCase(ITU_TestCase):
             result_value="A_total",
             n_places=4,
             extra_kwargs={"rain_rate_mode": "exact"},
-            delta=0.15,
+            delta=0.05,
         )
 
 

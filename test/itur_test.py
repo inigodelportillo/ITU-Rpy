@@ -861,6 +861,91 @@ class TestFunctionsRecommendation618(test.TestCase):
         self.assertTrue(np.isfinite(p_div_q.value))
         self.assertGreater(p_div_q.value, 0.0)
 
+    def test_bivariate_normal_near_zenith_and_small_separation(self):
+        models.itu618.change_version(14)
+        # Near-zenith rain_attenuation_probability must converge smoothly to P(el=90)
+        p_90 = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 90.0, hs=0.1).value
+        p_8999 = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 89.99, hs=0.1).value
+        p_89999 = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 89.999, hs=0.1).value
+        p_899999 = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 89.9999, hs=0.1).value
+        self.assertTrue(np.isfinite(p_899999))
+        self.assertGreaterEqual(p_8999, p_89999)
+        self.assertGreaterEqual(p_89999, p_899999)
+        self.assertAlmostEqual(p_899999, p_90, delta=0.05)
+
+        # Small separation site_diversity must converge smoothly to d=0 (no collapse to 0)
+        p_d0 = models.itu618.site_diversity_rain_outage_probability(
+            25.768, -80.205, 9, 52.4, 25.768, -80.205, 9, 52.4, 14.5, tau=0).value
+        p_d_tiny = models.itu618.site_diversity_rain_outage_probability(
+            25.768, -80.205, 9, 52.4,
+            25.768 + 1e-6 / 111.195, -80.205, 9, 52.4, 14.5, tau=0).value
+        p_d_small = models.itu618.site_diversity_rain_outage_probability(
+            25.768, -80.205, 9, 52.4,
+            25.768 + 1e-3 / 111.195, -80.205, 9, 52.4, 14.5, tau=0).value
+        self.assertAlmostEqual(p_d_tiny, p_d0, places=4)
+        self.assertGreater(p_d_tiny, p_d_small)
+        self.assertGreater(p_d_small, 0.04)
+
+    def test_degenerate_diversity_xpd_quantity_and_v12_warnings(self):
+        models.itu618.change_version(14)
+        # hs >= hr -> site_diversity returns 0.0% (not NaN)
+        p_high = models.itu618.site_diversity_rain_outage_probability(
+            25.768, -80.205, 9, 52.4, 25.463, -80.486, 9, 52.4,
+            14.5, tau=0, hs1=10.0, hs2=10.0)
+        self.assertEqual(p_high.value, 0.0)
+
+        # Degenerate P_k <= 0.02 -> fit returns (0.0, 0.0) and preserves array shape
+        sig, mu = models.itu618.fit_rain_attenuation_to_lognormal(
+            51.5, -0.14, 20.0, 30.0, 0.1, 0.015, 45.0)
+        self.assertEqual(sig, 0.0)
+        self.assertEqual(mu, 0.0)
+        sig_a, mu_a = models.itu618.fit_rain_attenuation_to_lognormal(
+            [51.5, 41.9], [-0.14, 12.49], 20.0, [30.0, 40.0], None, 5.0, 45.0)
+        self.assertEqual(len(sig_a), 2)
+        self.assertEqual(len(mu_a), 2)
+
+        # Ap == 0 -> XPD is +inf (not NaN)
+        xpd_zero = models.itu618.rain_cross_polarization_discrimination(
+            0.0, 14.25, 30.0, 0.01, 45.0)
+        self.assertTrue(np.isposinf(xpd_zero.value))
+
+        # Quantity lat/lon across P.618 wrappers & atmospheric_attenuation_slant_path
+        r_ref = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.01)
+        r_q = models.itu618.rain_attenuation(
+            51.5 * itur.u.deg, -0.14 * itur.u.deg, 20.0, 30.0, p=0.01)
+        self.assertAlmostEqual(r_q.value, r_ref.value, places=10)
+
+        a_ref = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 20.0, 30.0, 1.0, 1.0)
+        a_q = itur.atmospheric_attenuation_slant_path(
+            51.5 * itur.u.deg, -0.14 * itur.u.deg, 20.0, 30.0, 1.0, 1.0)
+        self.assertAlmostEqual(a_q.value, a_ref.value, places=10)
+
+        # 2D array with p > 5% and return_contributions=True must broadcast Ar shape
+        lats = np.array([[51.5, 41.9], [40.4, 35.7]])
+        lons = np.array([[-0.14, 12.49], [-3.7, 139.7]])
+        els = np.full((2, 2), 30.0)
+        Ag, Ac, Ar, As, A = itur.atmospheric_attenuation_slant_path(
+            lats, lons, 20.0, els, 10.0, 1.0, return_contributions=True)
+        for comp in (Ag, Ac, Ar, As, A):
+            self.assertEqual(comp.shape, (2, 2))
+        self.assertTrue(np.all(Ar.value == 0.0))
+
+        # v12 hs >= hr at low elevation must not emit invalid sqrt RuntimeWarning
+        models.itu618.change_version(12)
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            a_v12 = models.itu618.rain_attenuation(
+                51.5, -0.14, 20.0, 1.0, hs=6.0, p=0.01, R001=30.0)
+            sqrt_warnings = [x for x in w if "sqrt" in str(x.message)]
+            self.assertEqual(len(sqrt_warnings), 0)
+        self.assertEqual(a_v12.value, 0.0)
+
+
 
 class TestFunctionsRecommendation676(test.TestCase):
     def setUp(self):
