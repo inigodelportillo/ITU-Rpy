@@ -26,6 +26,7 @@ def get_data_dir():
     """Return the local cache directory used for downloaded ITU-R datasets.
 
     Precedence:
+
     1. ``ITUR_DATA_DIR`` environment variable (if set).
     2. OS-standard user cache directory via ``pooch.os_cache("itur")``.
 
@@ -58,6 +59,7 @@ def _dataset_url(name):
     """Resolve the download URL for a registered dataset archive.
 
     Precedence:
+
     1. ``ITUR_DATA_BASE_URL`` environment variable + archive filename.
     2. Per-entry ``"url"`` override in ``DATA_REGISTRY[name]``.
     3. ``DATA_BASE_URL`` + archive filename.
@@ -379,6 +381,7 @@ def resolve_data_path(path):
     """Resolve an ITU-R data file path, downloading its dataset on demand.
 
     Resolution order:
+
     1. Bundled package data under ``itur/data/`` (always used for bundled
        datasets and developer checkouts with local data).
     2. Local cache directory (``ITUR_DATA_DIR`` or OS cache).

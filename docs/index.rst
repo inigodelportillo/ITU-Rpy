@@ -100,6 +100,6 @@ Other
 
 ITU-Rpy is written in Python 3 and continuously tested with Python 3.10+.
 
-ITU-Rpy has the following dependencies: `numpy`, `scipy`, `pyproj`, and `astropy`. Installing `cartopy` and `matplotlib` is recommended to display results in a map.
+ITU-Rpy has the following dependencies: ``numpy``, ``scipy``, ``pyproj``, ``astropy``, and ``pooch``. Installing ``cartopy`` and ``matplotlib`` is recommended to display results in a map.
 
 
