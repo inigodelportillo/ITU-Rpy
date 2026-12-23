@@ -5,6 +5,7 @@ __all__ = ['itu453', 'itu530', 'itu618', 'itu676', 'itu678', 'itu835',
 import itur.models.itu453
 import itur.models.itu530
 import itur.models.itu618
+import itur.models.itu676
 import itur.models.itu678
 import itur.models.itu835
 import itur.models.itu836

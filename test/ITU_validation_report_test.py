@@ -10,6 +10,11 @@ import unittest as test
 import itur.models as models
 from itur import atmospheric_attenuation_slant_path
 
+try:
+    from test.hermetic import HermeticTestCase
+except ImportError:
+    from hermetic import HermeticTestCase
+
 pd.set_option('display.max_colwidth', None)
 
 basepath = path.dirname(path.realpath(__file__))
@@ -254,7 +259,7 @@ class ITU_Suite(test.TestSuite):
                     fd.write(ret)
 
 
-class ITU_TestCase(test.TestCase):
+class ITU_TestCase(HermeticTestCase):
     report = defaultdict(dict)
 
     def read_csv(self, path_name, columns):
@@ -273,17 +278,8 @@ class ITU_TestCase(test.TestCase):
         return df[columns]
 
     def setUp(self):
+        super().setUp()
         self.tests = []
-        self._saved_versions = {}
-        for name in dir(models):
-            mod = getattr(models, name)
-            if hasattr(mod, "get_version") and hasattr(mod, "change_version"):
-                self._saved_versions[mod] = mod.get_version()
-
-    def tearDown(self):
-        for mod, version in self._saved_versions.items():
-            if mod.get_version() != version:
-                mod.change_version(version)
 
     def __run__(
         self,
@@ -496,6 +492,7 @@ class ITUR453_14TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.453-14"
     itu_description = "The radio refractive index: its formula and refractivity data"
+    MODEL_VERSIONS = {"itu453": 13}
 
     def test_wet_term_radio_refractivity(self):
         # Set the version to the
@@ -525,19 +522,19 @@ class ITUR618_13TestCase(ITU_TestCase):
         "Propagation data and prediction methods required for"
         + " the design of Earth-space telecommunication systems"
     )
-
-    def setUp(self):
-        super().setUp()
-        models.itu453.change_version(13)
-        models.itu618.change_version(13)
-        models.itu676.change_version(12)
-        models.itu836.change_version(6)
-        models.itu837.change_version(7)
-        models.itu838.change_version(3)
-        models.itu839.change_version(4)
-        models.itu840.change_version(8)
-        models.itu1510.change_version(1)
-        models.itu1511.change_version(2)
+    MODEL_VERSIONS = {
+        "itu453": 13,
+        "itu618": 13,
+        "itu676": 12,
+        "itu835": 6,
+        "itu836": 6,
+        "itu837": 7,
+        "itu838": 3,
+        "itu839": 4,
+        "itu840": 8,
+        "itu1510": 1,
+        "itu1511": 2,
+    }
 
     def test_rain_attenuation(self):
         # Set the version to the
@@ -648,19 +645,19 @@ class ITUR618_14TestCase(ITU_TestCase):
         "Propagation data and prediction methods required for"
         + " the design of Earth-space telecommunication systems"
     )
-
-    def setUp(self):
-        super().setUp()
-        models.itu453.change_version(13)
-        models.itu618.change_version(14)
-        models.itu676.change_version(13)
-        models.itu836.change_version(6)
-        models.itu837.change_version(7)
-        models.itu838.change_version(3)
-        models.itu839.change_version(4)
-        models.itu840.change_version(9)
-        models.itu1510.change_version(1)
-        models.itu1511.change_version(3)
+    MODEL_VERSIONS = {
+        "itu453": 13,
+        "itu618": 14,
+        "itu676": 13,
+        "itu835": 6,
+        "itu836": 6,
+        "itu837": 7,
+        "itu838": 3,
+        "itu839": 4,
+        "itu840": 9,
+        "itu1510": 1,
+        "itu1511": 3,
+    }
 
     def test_rain_attenuation(self):
         # Set the version to the
@@ -771,6 +768,14 @@ class ITUR676_12TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.676-12"
     itu_description = "Attenuation by atmospheric gases and related effects"
+    MODEL_VERSIONS = {
+        "itu453": 13,
+        "itu676": 12,
+        "itu835": 6,
+        "itu836": 6,
+        "itu1510": 1,
+        "itu1511": 2,
+    }
 
     def test_gamma0(self):
         # Set the version to the
@@ -879,6 +884,14 @@ class ITUR676_13TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.676-13"
     itu_description = "Attenuation by atmospheric gases and related effects"
+    MODEL_VERSIONS = {
+        "itu453": 13,
+        "itu676": 13,
+        "itu835": 6,
+        "itu836": 6,
+        "itu1510": 1,
+        "itu1511": 3,
+    }
 
     def test_gamma0(self):
         models.itu676.change_version(13)
@@ -954,6 +967,7 @@ class ITUR836_6TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.836-6"
     itu_description = "Water vapour: surface density and total columnar content"
+    MODEL_VERSIONS = {"itu836": 6, "itu1511": 3}
 
     def test_surface_water_vapour_density_annual(self):
         # Set the version to the
@@ -1000,6 +1014,7 @@ class ITUR837_7TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.837-7"
     itu_description = "Characteristics of precipitation for propagation " + "modelling"
+    MODEL_VERSIONS = {"itu837": 7, "itu1510": 1}
 
     def test_rainfall_rate(self):
         # Set the version to the
@@ -1067,6 +1082,7 @@ class ITUR838_3TestCase(ITU_TestCase):
     itu_description = (
         "Specific attenuation model for rain for use in " + "prediction methods"
     )
+    MODEL_VERSIONS = {"itu838": 3}
 
     def test_rain_specific_attenuation(self):
         # Set the version to the
@@ -1093,6 +1109,7 @@ class ITUR839_4TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.839-4"
     itu_description = "Rain height model for prediction methods"
+    MODEL_VERSIONS = {"itu839": 4}
 
     def test_isoterm_0_deg(self):
         # Set the version to the
@@ -1139,6 +1156,7 @@ class ITUR840_8TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.840-8"
     itu_description = "Attenuation due to clouds and fog"
+    MODEL_VERSIONS = {"itu840": 8}
 
     def test_columnar_content_reduced_liquid(self):
         # Set the version to the
@@ -1186,6 +1204,7 @@ class ITUR840_9TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.840-9"
     itu_description = "Attenuation due to clouds and fog"
+    MODEL_VERSIONS = {"itu840": 9}
 
     def test_columnar_content_reduced_liquid(self):
         models.itu840.change_version(9)
@@ -1245,6 +1264,7 @@ class ITUR1510_1TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.1510-1"
     itu_description = "Mean surface temperature"
+    MODEL_VERSIONS = {"itu1510": 1}
 
     def test_surface_mean_temperature(self):
         # Set the version to the
@@ -1269,6 +1289,7 @@ class ITUR1511_1TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.1511-1"
     itu_description = "Topography for Earth-to-space propagation modelling"
+    MODEL_VERSIONS = {"itu1511": 1}
 
     def test_topographic_altitude(self):
         # Set the version to the
@@ -1295,6 +1316,7 @@ class ITUR1511_2TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.1511-2"
     itu_description = "Topography for Earth-to-space propagation modelling"
+    MODEL_VERSIONS = {"itu1511": 2}
 
     def test_topographic_altitude(self):
         # Set the version to the
@@ -1321,6 +1343,7 @@ class ITUR1623_1TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.1623-1"
     itu_description = "Prediction method of fade dynamics on Earth-space paths"
+    MODEL_VERSIONS = {"itu1623": 1}
 
     def test_fade_duration_probability(self):
         # Set the version to the
@@ -1403,7 +1426,7 @@ class ITUR1623_1TestCase(ITU_TestCase):
         )
 
 
-class TestValidationReports(test.TestCase):
+class TestValidationReports(HermeticTestCase):
     @test.skipIf(
         sys.version_info[0] < 3,
         "Only supported in Python 3+ (open does not have encoding)",
@@ -1443,6 +1466,7 @@ class TestValidationReports(test.TestCase):
         finally:
             tc.report[tc.__class__.__name__].pop("test_mismatch", None)
             tc.tearDown()
+            tc.doCleanups()
 
 
 if __name__ == "__main__":

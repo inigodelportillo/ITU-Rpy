@@ -10,6 +10,11 @@ import itur.models as models
 
 from astropy import units as u
 
+try:
+    from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+except ImportError:
+    from hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+
 basepath = os.path.dirname(os.path.realpath(__file__))
 test_data = os.path.join(basepath, 'test_data')
 
@@ -94,7 +99,7 @@ def suite():
     return suite
 
 
-class TestVersions(test.TestCase):
+class TestVersions(HermeticTestCase):
 
     def test_change_to_not_implemented_versions(self):
 
@@ -142,8 +147,36 @@ class TestVersions(test.TestCase):
             self.assertRaises(ValueError,
                               models.itu840.change_version, i)
 
+    def test_hermetic_version_isolation(self):
+        # Verify every model listed in itur.models.__all__ is attached to models
+        for name in models.__all__:
+            self.assertTrue(hasattr(models, name), f"Missing models.{name}")
 
-class TestImportModules(test.TestCase):
+        # Verify HermeticTestCase restores all modified versions after a test
+        before = {
+            "itu676": models.itu676.get_version(),
+            "itu840": models.itu840.get_version(),
+            "itu1511": models.itu1511.get_version(),
+        }
+
+        class _MutatingCase(HermeticTestCase):
+            MODEL_VERSIONS = {"itu676": 11, "itu840": 7, "itu1511": 1}
+
+            def test_mutate(self):
+                self.assertEqual(models.itu676.get_version(), 11)
+                self.assertEqual(models.itu840.get_version(), 7)
+                self.assertEqual(models.itu1511.get_version(), 1)
+                models.itu676.change_version(12)
+
+        res = test.TestResult()
+        _MutatingCase("test_mutate").run(res)
+        self.assertTrue(res.wasSuccessful())
+        self.assertEqual(models.itu676.get_version(), before["itu676"])
+        self.assertEqual(models.itu840.get_version(), before["itu840"])
+        self.assertEqual(models.itu1511.get_version(), before["itu1511"])
+
+
+class TestImportModules(HermeticTestCase):
     """ Tests that all submodules are imporable.
     """
 
@@ -225,9 +258,12 @@ class TestImportModules(test.TestCase):
         import itur.models.itu840
 
 
-class TestIturMainFunctions(test.TestCase):
+class TestIturMainFunctions(HermeticTestCase):
+
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
     def setUp(self):
+        super().setUp()
         self.lat = 0
         self.lon = 0
         self.f = 22 * u.GHz
@@ -275,7 +311,7 @@ class TestIturMainFunctions(test.TestCase):
             D=self.D, include_scintillation=False)
 
 
-class TestIturUtils(test.TestCase):
+class TestIturUtils(HermeticTestCase):
 
     def test_read_file_npy(self):
         path = os.path.join(test_data, 'v3_esalat.npy')
@@ -411,12 +447,12 @@ class TestIturUtils(test.TestCase):
         itur.utils.regular_lat_lon_grid(lon_start_0=False)
 
 
-class TestFunctionsRecommendation453(test.TestCase):
-    def setUp(self):
-        self.versions = [12, 13]
+class TestFunctionsRecommendation453(HermeticTestCase):
+    MODEL_VERSIONS = {'itu453': 13}
 
-    def tearDown(self):
-        models.itu453.change_version(13)
+    def setUp(self):
+        super().setUp()
+        self.versions = [12, 13]
 
     @staticmethod
     def test_all_functions_453():
@@ -605,12 +641,18 @@ class TestFunctionsRecommendation453(test.TestCase):
 
 
 
-class TestFunctionsRecommendation530(test.TestCase):
-    def setUp(self):
-        self.versions = [16, 17]
+class TestFunctionsRecommendation530(HermeticTestCase):
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu530': 17,
+        'itu837': 7,
+        'itu838': 3,
+        'itu1510': 1,
+    }
 
-    def tearDown(self):
-        models.itu530.change_version(17)
+    def setUp(self):
+        super().setUp()
+        self.versions = [16, 17]
 
     @staticmethod
     def test_all_functions_530():
@@ -839,12 +881,12 @@ class TestFunctionsRecommendation530(test.TestCase):
 
 
 
-class TestFunctionsRecommendation618(test.TestCase):
-    def setUp(self):
-        self.versions = [12, 13, 14]
+class TestFunctionsRecommendation618(HermeticTestCase):
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
-    def tearDown(self):
-        models.itu618.change_version(14)
+    def setUp(self):
+        super().setUp()
+        self.versions = [12, 13, 14]
 
     @staticmethod
     def test_all_functions_618():
@@ -1135,12 +1177,19 @@ class TestFunctionsRecommendation618(test.TestCase):
 
 
 
-class TestFunctionsRecommendation676(test.TestCase):
-    def setUp(self):
-        self.versions = [9, 10, 11, 12, 13]
+class TestFunctionsRecommendation676(HermeticTestCase):
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu676': 13,
+        'itu835': 6,
+        'itu836': 6,
+        'itu1510': 1,
+        'itu1511': 3,
+    }
 
-    def tearDown(self):
-        models.itu676.change_version(13)
+    def setUp(self):
+        super().setUp()
+        self.versions = [9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -1355,12 +1404,8 @@ class TestFunctionsRecommendation676(test.TestCase):
             self.assertEqual(a_105, 0.0)
 
 
-class TestFunctionsRecommendation678(test.TestCase):
-    def setUp(self):
-        models.itu678.change_version(3)
-
-    def tearDown(self):
-        models.itu678.change_version(3)
+class TestFunctionsRecommendation678(HermeticTestCase):
+    MODEL_VERSIONS = {'itu678': 3}
 
     def test_poles_and_oob_latitude_678(self):
         # Poles and |lat| in (89.75, 90] must be finite, positive, and
@@ -1482,12 +1527,12 @@ class TestFunctionsRecommendation678(test.TestCase):
             self.assertAlmostEqual(r_b.value[i], 50.0, places=8)
 
 
-class TestFunctionsRecommendation835(test.TestCase):
-    def setUp(self):
-        self.versions = [5, 6]
+class TestFunctionsRecommendation835(HermeticTestCase):
+    MODEL_VERSIONS = {'itu835': 6}
 
-    def tearDown(self):
-        models.itu835.change_version(6)
+    def setUp(self):
+        super().setUp()
+        self.versions = [5, 6]
 
     @staticmethod
     def test_all_functions_835():
@@ -1723,12 +1768,12 @@ class TestFunctionsRecommendation835(test.TestCase):
         )
 
 
-class TestFunctionsRecommendation836(test.TestCase):
-    def setUp(self):
-        self.versions = [4, 5, 6]
+class TestFunctionsRecommendation836(HermeticTestCase):
+    MODEL_VERSIONS = {'itu836': 6, 'itu1511': 3}
 
-    def tearDown(self):
-        models.itu836.change_version(6)
+    def setUp(self):
+        super().setUp()
+        self.versions = [4, 5, 6]
 
     @staticmethod
     def test_all_functions_836():
@@ -1918,12 +1963,12 @@ class TestFunctionsRecommendation836(test.TestCase):
         )
 
 
-class TestFunctionsRecommendation837(test.TestCase):
-    def setUp(self):
-        self.versions = [6, 7]
+class TestFunctionsRecommendation837(HermeticTestCase):
+    MODEL_VERSIONS = {'itu837': 7, 'itu1510': 1}
 
-    def tearDown(self):
-        models.itu837.change_version(7)
+    def setUp(self):
+        super().setUp()
+        self.versions = [6, 7]
 
     @staticmethod
     def test_all_functions_837():
@@ -2141,12 +2186,12 @@ class TestFunctionsRecommendation837(test.TestCase):
                 )
 
 
-class TestFunctionsRecommendation838(test.TestCase):
-    def setUp(self):
-        self.versions = [0, 1, 2, 3]
+class TestFunctionsRecommendation838(HermeticTestCase):
+    MODEL_VERSIONS = {'itu838': 3}
 
-    def tearDown(self):
-        models.itu838.change_version(3)
+    def setUp(self):
+        super().setUp()
+        self.versions = [0, 1, 2, 3]
 
     @staticmethod
     def test_all_functions_838():
@@ -2322,8 +2367,11 @@ class TestFunctionsRecommendation838(test.TestCase):
             self.assertTrue(np.isnan(g_arr.value[2]))
 
 
-class TestFunctionsRecommendation839(test.TestCase):
+class TestFunctionsRecommendation839(HermeticTestCase):
+    MODEL_VERSIONS = {'itu839': 4}
+
     def setUp(self):
+        super().setUp()
         self.versions = [2, 3, 4]
 
     @staticmethod
@@ -2336,9 +2384,6 @@ class TestFunctionsRecommendation839(test.TestCase):
 
         models.itu839.rain_height(lat, lon)
         models.itu839.rain_height([lat, lat], [lon, lon])
-
-    def tearDown(self):
-        models.itu839.change_version(4)
 
     def test_839(self):
 
@@ -2391,12 +2436,12 @@ class TestFunctionsRecommendation839(test.TestCase):
 
 
 
-class TestFunctionsRecommendation840(test.TestCase):
-    def setUp(self):
-        self.versions = [4, 5, 6, 7, 8, 9]
+class TestFunctionsRecommendation840(HermeticTestCase):
+    MODEL_VERSIONS = {'itu840': 9}
 
-    def tearDown(self):
-        models.itu840.change_version(9)
+    def setUp(self):
+        super().setUp()
+        self.versions = [4, 5, 6, 7, 8, 9]
 
     @staticmethod
     def test_all_functions_840():
@@ -2588,6 +2633,7 @@ class TestFunctionsRecommendation840(test.TestCase):
         self.assertEqual(p_clw.shape, (2,))
 
         # atmospheric_attenuation_slant_path broadcasts mixed scalar/array coords
+        self.set_model_versions({'itu530': 17, **SLANT_PATH_VERSIONS})
         a_tot = itur.atmospheric_attenuation_slant_path(
             51.5, lons, 20.0, 30.0, 1.0, 1.0
         )
@@ -2619,8 +2665,11 @@ class TestFunctionsRecommendation840(test.TestCase):
         self.assertTrue(np.isfinite(r_530.value))
 
 
-class TestFunctionsRecommendation1510(test.TestCase):
+class TestFunctionsRecommendation1510(HermeticTestCase):
+    MODEL_VERSIONS = {'itu1510': 1}
+
     def setUp(self):
+        super().setUp()
         self.versions = [0, 1]
 
     @staticmethod
@@ -2644,9 +2693,6 @@ class TestFunctionsRecommendation1510(test.TestCase):
             models.itu1510.change_version(version)
             self.test_all_functions_1510()
             self.assertEqual(models.itu1510.get_version(), version)
-
-    def tearDown(self):
-        models.itu1510.change_version(1)
 
     def test_v0_bilinear_quantity_broadcast_and_month_validation(self):
         # P.1510-0 uses bilinear interpolation (no +39.8 K bicubic boundary blowup)
@@ -2678,12 +2724,12 @@ class TestFunctionsRecommendation1510(test.TestCase):
                 models.itu1510.surface_month_mean_temperature(51.5, -0.14, bad_m)
 
 
-class TestFunctionsRecommendation1511(test.TestCase):
-    def setUp(self):
-        self.versions = [0, 1, 2, 3]
+class TestFunctionsRecommendation1511(HermeticTestCase):
+    MODEL_VERSIONS = {'itu1511': 3}
 
-    def tearDown(self):
-        models.itu1511.change_version(3)
+    def setUp(self):
+        super().setUp()
+        self.versions = [0, 1, 2, 3]
 
     @staticmethod
     def test_all_functions_1511():
@@ -2749,7 +2795,9 @@ class TestFunctionsRecommendation1511(test.TestCase):
                 np.isnan(models.itu1511.wgs84_geoid_undulation(bad_lat, bad_lon).value))
 
 
-class TestFunctionsRecommendation1144(test.TestCase):
+class TestFunctionsRecommendation1144(HermeticTestCase):
+    MODEL_VERSIONS = {'itu1510': 1}
+
     def test_is_regular_grid_small_and_sheared(self):
         # Small 4x4 regular grid must not crash with IndexError
         lon_1d = np.linspace(0.0, 3.0, 4)
@@ -2816,8 +2864,11 @@ class TestFunctionsRecommendation1144(test.TestCase):
             models.itu1510.change_version(1)
 
 
-class TestFunctionsRecommendation1623(test.TestCase):
+class TestFunctionsRecommendation1623(HermeticTestCase):
+    MODEL_VERSIONS = {'itu1623': 1}
+
     def setUp(self):
+        super().setUp()
         self.versions = [0, 1]
 
     @staticmethod
@@ -2903,10 +2954,6 @@ class TestFunctionsRecommendation1623(test.TestCase):
                 A=A_arr, PofA=PofA, el=el, f=f)
             self.assertEqual(grid.shape, (2, 2))
             self.assertAlmostEqual(grid[1, 1], scalar, places=10)
-
-
-    def tearDown(self):
-        models.itu1623.change_version(1)
 
     def test_fade_slope_equations_and_quantities(self):
         models.itu1623.change_version(1)
@@ -3044,13 +3091,13 @@ class TestFunctionsRecommendation1623(test.TestCase):
         self.assertGreater(models.itu1623.Qfunc(10.0), 0.0)
 
 
-class TestFunctionsRecommendation1853(test.TestCase):
+class TestFunctionsRecommendation1853(HermeticTestCase):
+
+    MODEL_VERSIONS = {'itu1853': 1, **SLANT_PATH_VERSIONS}
 
     def setUp(self):
+        super().setUp()
         self.versions = [0, 1]
-
-    def tearDown(self):
-        models.itu1853.change_version(1)
 
     @staticmethod
     def test_all_functions_1853():
