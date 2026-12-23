@@ -5,9 +5,10 @@ It is assumed that the satellite is located in geostationary orbit, at the
 77 W slot, and the link operates at 22.5 GHz with receiver dishes of 1.2 m
 diameter.
 """
-import itur
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
 
 # Obtain the coordinates of the different cities
 cities = {'Boston': (42.36, -71.06),

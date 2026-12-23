@@ -1,23 +1,21 @@
 
 import numpy as np
-import scipy.stats as stats
+from astropy import units as u
+from scipy import stats
 from scipy.signal import lfilter
 
 from itur.models.itu618 import rain_attenuation, scintillation_attenuation_sigma
-from itur.models.itu676 import gamma0_exact, slant_inclined_path_equivalent_height
+from itur.models.itu676 import gamma0_exact, slant_inclined_path_equivalent_height, zenit_water_vapour_attenuation
+from itur.models.itu835 import standard_pressure, standard_water_vapour_density
+from itur.models.itu836 import total_water_vapour_content
+from itur.models.itu837 import rainfall_probability
 from itur.models.itu840 import (
     cloud_attenuation,
     lognormal_approximation_coefficient,
 )
-from itur.models.itu835 import standard_pressure, standard_water_vapour_density
-from itur.models.itu836 import total_water_vapour_content
-from itur.models.itu837 import rainfall_probability
-from itur.models.itu676 import zenit_water_vapour_attenuation
 from itur.models.itu1510 import surface_mean_temperature
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import prepare_quantity
-
-from astropy import units as u
 
 
 def _prepare_sample_count(value, name_val, units=None):
@@ -490,8 +488,7 @@ class _ITU1853_1:
 
         if return_contributions:
             return (Ao + Av)[::Ts], Ac[::Ts], Ar[::Ts], As[::Ts], A[::Ts]
-        else:
-            return A[::Ts]
+        return A[::Ts]
 
 
 class _ITU1853_0:
@@ -547,7 +544,7 @@ def change_version(new_version):
           * 1: Activates Recommendation ITU-R P.1853-1 (02/12) (Superseded)
           * 0: Activates Recommendation ITU-R P.1853-0 (10/09) (Superseded)
     """
-    global __model  # noqa: F824
+    global __model
     __model = __ITU1853(new_version)
 
 
@@ -870,5 +867,4 @@ def total_attenuation_synthesis(
     )
     if return_contributions:
         return tuple([v * u.dB for v in val])
-    else:
-        return val * u.dB
+    return val * u.dB

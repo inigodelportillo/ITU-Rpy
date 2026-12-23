@@ -9,10 +9,11 @@ It compares three airborne/elevated link geometries across 1-100 GHz at
   2. Sea-level ground station to medium-altitude UAV (0 km to 5 km)
   3. Sea-level ground station to commercial aircraft (0 km to 10 km)
 """
-import itur
-import itur.models.itu676 as itu676
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu676
 
 # Standard atmospheric surface parameters
 rho = 7.5 * itur.u.g / itur.u.m ** 3

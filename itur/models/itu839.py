@@ -4,9 +4,7 @@ import numpy as np
 from astropy import units as u
 
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import (prepare_input_array, prepare_output_array,
-                        prepare_quantity, load_data_interpolator,
-                        get_input_type)
+from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 class __ITU839__:
@@ -190,7 +188,7 @@ def change_version(new_version):
           * 3: Activates Recommendation ITU-R P.839-3 (02/01) (Superseded)
           * 2: Activates Recommendation ITU-R P.839-2 (10/99) (Superseded)
     """
-    global __model  # noqa: F824
+    global __model
     __model = __ITU839__(new_version)
 
 

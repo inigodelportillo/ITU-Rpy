@@ -31,52 +31,52 @@ from .data_manager import (
     download_data,
     get_data_dir,
 )
+from .models import itu2145
+from .models.itu618 import get_version as get_version_618
 from .models.itu618 import (
-    get_version as get_version_618,
     rain_attenuation,
     scintillation_attenuation,
-)
-from .models.itu678 import (
-    inter_annual_variability,
-    risk_of_exceedance,
 )
 from .models.itu676 import (
     gaseous_attenuation_inclined_path,
     gaseous_attenuation_slant_path,
     gaseous_attenuation_terrestrial_path,
 )
+from .models.itu678 import (
+    inter_annual_variability,
+    risk_of_exceedance,
+)
 from .models.itu835 import standard_pressure
 from .models.itu836 import surface_water_vapour_density, total_water_vapour_content
 from .models.itu840 import cloud_attenuation
 from .models.itu1510 import surface_mean_temperature
 from .models.itu1511 import topographic_altitude
-from .models import itu2145
 
 AUTHORS = "Inigo del Portillo"
 
 __all__ = [
-    "__version__",
-    "utils",
-    "plotting",
-    "models",
-    "atmospheric_attenuation_slant_path",
-    "download_data",
-    "get_data_dir",
-    "clear_data_cache",
     "DataUnavailableError",
-    "rain_attenuation",
-    "scintillation_attenuation",
-    "inter_annual_variability",
-    "risk_of_exceedance",
+    "__version__",
+    "atmospheric_attenuation_slant_path",
+    "clear_data_cache",
+    "cloud_attenuation",
+    "download_data",
     "gaseous_attenuation_inclined_path",
     "gaseous_attenuation_slant_path",
     "gaseous_attenuation_terrestrial_path",
+    "get_data_dir",
+    "inter_annual_variability",
+    "models",
+    "plotting",
+    "rain_attenuation",
+    "risk_of_exceedance",
+    "scintillation_attenuation",
     "standard_pressure",
-    "surface_water_vapour_density",
-    "total_water_vapour_content",
-    "cloud_attenuation",
     "surface_mean_temperature",
+    "surface_water_vapour_density",
     "topographic_altitude",
+    "total_water_vapour_content",
+    "utils",
 ]
 
 
@@ -392,10 +392,7 @@ def atmospheric_attenuation_slant_path(
     else:
         Ag = 0 * u.dB
 
-    if include_clouds:
-        Ac = cloud_attenuation(lat, lon, el, f, p_c_g)
-    else:
-        Ac = 0 * u.dB
+    Ac = cloud_attenuation(lat, lon, el, f, p_c_g) if include_clouds else 0 * u.dB
 
     if include_scintillation:
         if H is not None:
@@ -442,5 +439,4 @@ def atmospheric_attenuation_slant_path(
 
     if return_contributions:
         return Ag, Ac, Ar, As, A
-    else:
-        return A
+    return A

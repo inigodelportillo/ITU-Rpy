@@ -6,9 +6,31 @@ select = [
     "E",       # pycodestyle errors
     "F",       # Pyflakes
     "W",       # pycodestyle warnings
+    "I",       # isort (import sorting)
     "UP",      # pyupgrade (Python 3.10+ idioms)
     "B",       # flake8-bugbear
+    "C4",      # flake8-comprehensions
+    "ISC002",  # multi-line-implicit-string-concatenation
+    "ISC003",  # explicit-string-concatenation
+    "N804",    # invalid-first-argument-name-for-class-method
     "PIE",     # flake8-pie
+    "SIM",     # flake8-simplify
+    "RET505",  # superfluous-else-return
+    "RET506",  # superfluous-else-raise
+    "PLR0402", # manual-from-import
+    "PLR1704", # redefined-argument-from-local
+    "PLR1714", # repeated-equality-comparison
     "PLW0602", # global-variable-not-assigned
     "PLW0604", # global-at-module-level
+    "PLW2901", # redefined-loop-name
+    "RUF005",  # collection-literal-concatenation
+    "RUF022",  # unsorted-dunder-all
+    "RUF043",  # pytest-raises-ambiguous-pattern
+    "RUF059",  # unused-unpacked-variable
+    "RUF100",  # unused-noqa
+    "RUF102",  # invalid-rule-code
+    "EXE",     # flake8-executable
+]
+ignore = [
+    "SIM300",  # NumPy interval checks like np.logical_and(11 < h_p, h_p <= 20)
 ]

@@ -8,10 +8,11 @@ ITU-R P.1623 (`itur.models.itu1623`):
 These metrics are essential for designing Fade Mitigation Techniques (FMT)
 such as Adaptive Coding and Modulation (ACM) and uplink power control.
 """
-import itur
-import itur.models.itu1623 as itu1623
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu1623
 
 # Link parameters (within ITU-R P.1623 valid range: 10-50 GHz, 5-60 deg)
 f = 20.0 * itur.u.GHz

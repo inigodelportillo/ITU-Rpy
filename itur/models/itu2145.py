@@ -1,8 +1,8 @@
 
 import os
 import warnings
-import numpy as np
 
+import numpy as np
 from astropy import units as u
 
 from itur.models.itu1511 import topographic_altitude
@@ -14,7 +14,6 @@ from itur.utils import (
     prepare_output_array,
     prepare_quantity,
 )
-
 
 _AVAILABLE_P = np.array([
     0.01, 0.02, 0.03, 0.05,

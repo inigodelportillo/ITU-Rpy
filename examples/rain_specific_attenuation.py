@@ -6,10 +6,11 @@ for computing specific attenuation due to rain (dB/km):
   2. Comparison of horizontal (tau = 0 deg), circular (tau = 45 deg), and
      vertical (tau = 90 deg) polarization at 25 mm/h and 20 deg elevation.
 """
-import itur
-import itur.models.itu838 as itu838
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu838
 
 fs = np.logspace(0, 3, 200) * itur.u.GHz  # 1 GHz to 1000 GHz
 el = 20.0 * itur.u.deg

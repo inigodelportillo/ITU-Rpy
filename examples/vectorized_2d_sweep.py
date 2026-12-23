@@ -11,9 +11,10 @@ The script computes total atmospheric attenuation at 20 GHz in Boston across
 elevation angles from 5 to 90 degrees and unavailabilities from 0.01 % to 10 %,
 and renders a 2D contour plot.
 """
-import itur
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
 
 # Ground station coordinates (Boston)
 lat_GS = 42.3601

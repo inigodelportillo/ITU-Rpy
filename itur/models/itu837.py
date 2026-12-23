@@ -2,14 +2,12 @@
 
 import numpy as np
 from astropy import units as u
+from scipy import stats
 from scipy.optimize import bisect
-import scipy.stats as stats
 
-from itur.models.itu1510 import surface_month_mean_temperature
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import (prepare_input_array, prepare_output_array,
-                        load_data_interpolator, prepare_quantity,
-                        get_input_type)
+from itur.models.itu1510 import surface_month_mean_temperature
+from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 class __ITU837:

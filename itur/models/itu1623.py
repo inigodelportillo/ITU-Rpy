@@ -1,12 +1,13 @@
 
 
 import warnings
+
 import numpy as np
 from astropy import units as u
 from scipy.optimize import brentq
 from scipy.special import erfc
 
-from itur.utils import get_input_type, prepare_quantity, prepare_output_array, prepare_input_array
+from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 def Qfunc(z):
@@ -83,7 +84,7 @@ class _ITU1623_1_:
         self.link = "https://www.itu.int/rec/R-REC-P.1623-1-200503-I/en"
 
     @classmethod
-    def fade_duration(self, D_arr, A, el, f, T_tot):
+    def fade_duration(cls, D_arr, A, el, f, T_tot):
         if np.any(f < 10) or np.any(f > 50):
             warnings.warn(
                 'The method to compute fade duration parameters '
@@ -187,7 +188,7 @@ class _ITU1623_1_:
         return np.array([p, F, N, T])
 
     @classmethod
-    def fade_slope(self, z, A, f_B, delta_t):
+    def fade_slope(cls, z, A, f_B, delta_t):
         # Step 1: Calculate F (Eq. 18: sqrt(2*pi^2 / (1/f_B^b + (2*delta_t)^b)^(1/b)))
         b = 2.3
         F = np.sqrt(
@@ -234,7 +235,7 @@ class _ITU1623_1_:
         return p, P, P2, sigma_z
 
     @classmethod
-    def fade_depth(self, N_target, D_target, A, PofA, el, f):
+    def fade_depth(cls, N_target, D_target, A, PofA, el, f):
         # Sort (A, PofA) by ascending attenuation so np.interp is always valid
         A_arr = np.asarray(A, dtype=float)
         PofA_arr = np.asarray(PofA, dtype=float)
@@ -254,7 +255,7 @@ class _ITU1623_1_:
             def delta_N_events(x):
                 P_it = 10 ** np.interp(x, A_sorted, log10_PofA)
                 T_tot_it = (P_it / 100.0) * 365.25 * 86400.0
-                _, _, N_it, _ = self.fade_duration(
+                _, _, N_it, _ = cls.fade_duration(
                     np.atleast_1d(d_t), x, el, f, T_tot_it)
                 return float(n_t - N_it.item())
 

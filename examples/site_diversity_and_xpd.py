@@ -9,11 +9,11 @@ using ITU-R P.618 and ITU-R P.678:
   3. Inter-annual variability and risk of exceedance (`risk_of_exceedance`) from
      Recommendation ITU-R P.678.
 """
-import itur
-import itur.models.itu618 as itu618
-import itur.models.itu678 as itu678
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu618, itu678
 
 # Two ground stations separated by ~25 km (e.g., primary and backup gateway)
 lat1, lon1 = 42.3601, -71.0942  # Boston

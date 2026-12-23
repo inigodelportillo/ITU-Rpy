@@ -6,9 +6,15 @@ import numpy as np
 from astropy import units as u
 
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import (dataset_dir, prepare_input_array, prepare_output_array,
-                        prepare_quantity, load_data, load_data_interpolator,
-                        get_input_type)
+from itur.utils import (
+    dataset_dir,
+    get_input_type,
+    load_data,
+    load_data_interpolator,
+    prepare_input_array,
+    prepare_output_array,
+    prepare_quantity,
+)
 
 
 def _load_840_interpolator(path_lat, path_lon, path_values):
@@ -66,8 +72,7 @@ def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p,
         Lred = Lred_b + (Lred_a - Lred_b) * (np.log(p) - np.log(p_below)) \
             / (np.log(p_above) - np.log(p_below))
         return np.where(np.isnan(Lred), np.nan, np.maximum(Lred, 0.0))
-    else:
-        return Lred_a
+    return Lred_a
 
 
 class __ITU840__:
@@ -758,7 +763,7 @@ def change_version(new_version):
           * 5: Activates Recommendation ITU-R P.840-5 (02/12) (Superseded)
           * 4: Activates Recommendation ITU-R P.840-4 (10/09) (Superseded)
     """
-    global __model  # noqa: F824
+    global __model
     __model = __ITU840__(new_version)
 
 
@@ -836,10 +841,7 @@ def columnar_content_reduced_liquid(lat, lon, p):
     """
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
     lon_val = prepare_quantity(lon, u.deg, 'Longitude')
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    else:
-        type_output = get_input_type(lat)
+    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
     lat_arr, lon_arr = np.broadcast_arrays(
         prepare_input_array(lat_val), prepare_input_array(lon_val)
     )
@@ -904,10 +906,7 @@ def cloud_attenuation(lat, lon, el, f, p, Lred=None):
     """
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
     lon_val = prepare_quantity(lon, u.deg, 'Longitude')
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    else:
-        type_output = get_input_type(lat)
+    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
     lat_arr, lon_arr = np.broadcast_arrays(
         prepare_input_array(lat_val), prepare_input_array(lon_val)
     )
@@ -969,10 +968,7 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
     """
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
     lon_val = prepare_quantity(lon, u.deg, 'Longitude')
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    else:
-        type_output = get_input_type(lat)
+    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
     lat_arr, lon_arr = np.broadcast_arrays(
         prepare_input_array(lat_val), prepare_input_array(lon_val)
     )
@@ -1019,10 +1015,7 @@ def lognormal_approximation_coefficient(lat, lon):
     """
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
     lon_val = prepare_quantity(lon, u.deg, 'Longitude')
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    else:
-        type_output = get_input_type(lat)
+    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
     lat_arr, lon_arr = np.broadcast_arrays(
         prepare_input_array(lat_val), prepare_input_array(lon_val)
     )

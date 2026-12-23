@@ -8,11 +8,11 @@ and ITU-R P.840 (`itur.models.itu840`):
      London using both standard `cloud_attenuation` and
      `cloud_attenuation_lognormal`.
 """
-import itur
-import itur.models.itu839 as itu839
-import itur.models.itu840 as itu840
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu839, itu840
 
 # Global 2-degree grid
 lat, lon = itur.utils.regular_lat_lon_grid(resolution_lat=2.0, resolution_lon=2.0)

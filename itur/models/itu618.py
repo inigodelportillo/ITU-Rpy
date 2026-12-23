@@ -1,18 +1,23 @@
 
-import numpy as np
-import scipy.stats as stats
-from astropy import units as u
+import warnings
 
-from itur.models.itu453 import water_vapour_pressure,\
-    wet_term_radio_refractivity, map_wet_term_radio_refractivity
-from itur.models.itu837 import rainfall_rate, rainfall_probability
+import numpy as np
+from astropy import units as u
+from scipy import stats
+
+from itur.models.itu453 import map_wet_term_radio_refractivity, water_vapour_pressure, wet_term_radio_refractivity
+from itur.models.itu837 import rainfall_probability, rainfall_rate
 from itur.models.itu838 import rain_specific_attenuation
 from itur.models.itu839 import rain_height
 from itur.models.itu1511 import topographic_altitude
-from itur.utils import prepare_input_array, prepare_output_array,\
-    prepare_quantity, compute_distance_earth_to_earth, get_input_type, EPSILON
-
-import warnings
+from itur.utils import (
+    EPSILON,
+    compute_distance_earth_to_earth,
+    get_input_type,
+    prepare_input_array,
+    prepare_output_array,
+    prepare_quantity,
+)
 
 
 def __CDF_bivariate_normal__(alpha_x, alpha_y, rho):
@@ -20,7 +25,7 @@ def __CDF_bivariate_normal__(alpha_x, alpha_y, rho):
     # P(X > alpha_x, Y > alpha_y) with correlation rho = P(X < -alpha_x, Y < -alpha_y).
     if np.isnan(alpha_x) or np.isnan(alpha_y) or np.isnan(rho):
         return np.nan
-    if alpha_x == np.inf or alpha_y == np.inf:
+    if np.inf in (alpha_x, alpha_y):
         return 0.0
     if alpha_x == -np.inf:
         return float(stats.norm.sf(alpha_y))
@@ -117,7 +122,7 @@ class _ITU618:
 #            self.instance = _ITU618_1()
         else:
             raise ValueError(
-                f"Version {version} is not implemented" " for the ITU-R P.618 model."
+                f"Version {version} is not implemented for the ITU-R P.618 model."
             )
 
     @property
@@ -211,7 +216,7 @@ class _ITU618_13:
         self.__version__ = 13
 
     @classmethod
-    def rain_attenuation(self, lat, lon, f, el, hs=None, p=0.01, R001=None,
+    def rain_attenuation(cls, lat, lon, f, el, hs=None, p=0.01, R001=None,
                          tau=45, Ls=None, rain_rate_mode='approx'):
         if np.logical_or(p < 0.001, p > 5).any():
             warnings.warn(
@@ -306,7 +311,7 @@ class _ITU618_13:
         return A
 
     @classmethod
-    def rain_attenuation_probability(self, lat, lon, el, hs=None,
+    def rain_attenuation_probability(cls, lat, lon, el, hs=None,
                                      Ls=None, P0=None):
 
         Re = 8500
@@ -354,7 +359,7 @@ class _ITU618_13:
         return P
 
     @classmethod
-    def fit_rain_attenuation_to_lognormal(self, lat, lon, f, el, hs, P_k, tau):
+    def fit_rain_attenuation_to_lognormal(cls, lat, lon, f, el, hs, P_k, tau):
         # Performs the log-normal fit of rain attenuation vs. probability of
         # occurrence for a particular path
 
@@ -369,7 +374,7 @@ class _ITU618_13:
         Ai = np.array([0 for p in p_i if p < P_k], dtype=float)
 
         for i, p in enumerate(Pi):
-            Ai[i] = self.rain_attenuation(lat, lon, f, el, hs, p, tau=tau)
+            Ai[i] = cls.rain_attenuation(lat, lon, f, el, hs, p, tau=tau)
 
         valid = np.isfinite(Ai) & (Ai > 0)
         if np.count_nonzero(valid) < 2:
@@ -391,7 +396,7 @@ class _ITU618_13:
         return sigma_lna, m_lna
 
     @classmethod
-    def site_diversity_rain_outage_probability(self, lat1, lon1, a1, el1,
+    def site_diversity_rain_outage_probability(cls, lat1, lon1, a1, el1,
                                                lat2, lon2, a2, el2, f, tau=45,
                                                hs1=None, hs2=None):
         # The diversity prediction method assumes a log-normal distribution of
@@ -416,10 +421,10 @@ class _ITU618_13:
         biva_fcn = np.vectorize(__CDF_bivariate_normal__)
         P_r = biva_fcn(R_1, R_2, rho_r)
 
-        sigma_lna1, m_lna1 = self.fit_rain_attenuation_to_lognormal(
+        sigma_lna1, m_lna1 = cls.fit_rain_attenuation_to_lognormal(
             lat1, lon1, f, el1, hs1, P_1 * 100, tau)
 
-        sigma_lna2, m_lna2 = self.fit_rain_attenuation_to_lognormal(
+        sigma_lna2, m_lna2 = cls.fit_rain_attenuation_to_lognormal(
             lat2, lon2, f, el2, hs2, P_2 * 100, tau)
 
         if sigma_lna1 <= 0 or sigma_lna2 <= 0:
@@ -435,7 +440,7 @@ class _ITU618_13:
         return 100 * P_r * P_a
 
     @classmethod
-    def rain_cross_polarization_discrimination(self, Ap, f, el, p, tau):
+    def rain_cross_polarization_discrimination(cls, Ap, f, el, p, tau):
         # Frequency reuse by means of orthogonal polarizations is often used to
         # increase the capacity of space telecommunication systems. This
         # technique is restricted, however, by depolarization on atmospheric
@@ -594,7 +599,7 @@ class _ITU618_12:
         self.__version__ = 12
 
     @classmethod
-    def rain_attenuation(self, lat, lon, f, el, hs=None, p=0.01, R001=None,
+    def rain_attenuation(cls, lat, lon, f, el, hs=None, p=0.01, R001=None,
                          tau=45, Ls=None, rain_rate_mode='approx'):
 
         if p < 0.001 or p > 5:
@@ -690,29 +695,29 @@ class _ITU618_12:
         return A
 
     @classmethod
-    def rain_attenuation_probability(self, *args, **kwargs):
+    def rain_attenuation_probability(cls, *args, **kwargs):
         return _ITU618_13.rain_attenuation_probability(*args, **kwargs)
 
     @classmethod
-    def fit_rain_attenuation_to_lognormal(self, *args, **kwargs):
+    def fit_rain_attenuation_to_lognormal(cls, *args, **kwargs):
         return _ITU618_13.fit_rain_attenuation_to_lognormal(*args, **kwargs)
 
     @classmethod
-    def site_diversity_rain_outage_probability(self, *args, **kwargs):
+    def site_diversity_rain_outage_probability(cls, *args, **kwargs):
         return _ITU618_13.site_diversity_rain_outage_probability(*args,
                                                                  **kwargs)
 
     @classmethod
-    def rain_cross_polarization_discrimination(self, *args, **kwargs):
+    def rain_cross_polarization_discrimination(cls, *args, **kwargs):
         return _ITU618_13.rain_cross_polarization_discrimination(*args,
                                                                  **kwargs)
 
     @classmethod
-    def scintillation_attenuation_sigma(self, *args, **kwargs):
+    def scintillation_attenuation_sigma(cls, *args, **kwargs):
         return _ITU618_13.scintillation_attenuation_sigma(*args, **kwargs)
 
     @classmethod
-    def scintillation_attenuation(self, *args, **kwargs):
+    def scintillation_attenuation(cls, *args, **kwargs):
         return _ITU618_13.scintillation_attenuation(*args, **kwargs)
 
 

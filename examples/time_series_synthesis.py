@@ -13,10 +13,11 @@ for a Ka-band (20 GHz) Earth-space link in Boston, and compares the empirical
 complementary cumulative distribution function (CCDF) of the synthesized
 time series against the long-term ITU-R P.618 prediction.
 """
-import itur
-import itur.models.itu1853 as itu1853
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu1853
 
 # Fix random seed for reproducibility
 itu1853.set_seed(42)

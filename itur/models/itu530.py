@@ -1,16 +1,12 @@
 
 import numpy as np
-
 from astropy import units as u
 
 from itur.models.itu453 import DN65
 from itur.models.itu837 import rainfall_rate
+from itur.models.itu838 import rain_specific_attenuation, rain_specific_attenuation_coefficients
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.models.itu838 import (rain_specific_attenuation,
-                                rain_specific_attenuation_coefficients)
-from itur.utils import (prepare_input_array, prepare_quantity,
-                        get_input_type,
-                        prepare_output_array, load_data_interpolator)
+from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 class __ITU530__:
@@ -97,7 +93,7 @@ class _ITU530_17_:
         self.link = 'https://www.itu.int/rec/R-REC-P.530-17-201712-S/en'
 
     @classmethod
-    def s_a(self, lat, lon):
+    def s_a(cls, lat, lon):
         """
         Standard deviation of terrain heights.
 
@@ -122,7 +118,7 @@ class _ITU530_17_:
     #                               Section 2.2                               #
     ###########################################################################
     @classmethod
-    def fresnel_ellipse_radius(self, d1, d2, f):
+    def fresnel_ellipse_radius(cls, d1, d2, f):
         """
         Compute the Fresnel ellipse radius at a given frequency.
 
@@ -133,7 +129,7 @@ class _ITU530_17_:
         return 17.3 * np.sqrt(d1 * d2 / (f * (d1 + d2)))
 
     @classmethod
-    def diffraction_loss(self, d1, d2, h, f):
+    def diffraction_loss(cls, d1, d2, h, f):
         """
         Compute the diffraction losses at a given frequency.
 
@@ -141,7 +137,7 @@ class _ITU530_17_:
         ITU-R P.530-17. See documentation for function
         'itu530.diffraction_loss'.
         """
-        F1 = self.fresnel_ellipse_radius(d1, d2, f)       # Eq. 2 [m]
+        F1 = cls.fresnel_ellipse_radius(d1, d2, f)       # Eq. 2 [m]
         Ad = -20 * h / F1 + 10                  # Eq. 3 [dB]
         return Ad
 
@@ -149,7 +145,7 @@ class _ITU530_17_:
     #                               Section 2.3                               #
     ###########################################################################
     @classmethod
-    def multipath_loss_for_A(self, lat, lon, h_e, h_r, d, f, A):
+    def multipath_loss_for_A(cls, lat, lon, h_e, h_r, d, f, A):
         """
         Computes the percentage of time that a fade depth A is exceeded
         due to multi-path losses.
@@ -162,7 +158,7 @@ class _ITU530_17_:
         # DN1 point refractivity gradient in the lowest 65 m of the atmosphere
         # not exceeded for 1% of an average year
         # s_a is the area terrain roughness (Note 2: lower bound 1 m)
-        s_a = np.maximum(self.s_a(lat, lon), 1.0)
+        s_a = np.maximum(cls.s_a(lat, lon), 1.0)
         dN1 = DN65(lat, lon, 1).value
         K = 10**(-4.4 - 0.0027 * dN1) * (10 + s_a)**(-0.46)       # Eq. 4 [-]
 
@@ -185,7 +181,7 @@ class _ITU530_17_:
         return p_W
 
     @classmethod
-    def multipath_loss(self, lat, lon, h_e, h_r, d, f, A):
+    def multipath_loss(cls, lat, lon, h_e, h_r, d, f, A):
         """
         Estimate the percentage of time that any fade depth A is exceeded
         in the average worst month.
@@ -196,7 +192,7 @@ class _ITU530_17_:
         """
         # Step 1: Using the method multipath_loss_for_A calculate the
         # multi-path occurrence factor, p0
-        p0 = self.multipath_loss_for_A(
+        p0 = cls.multipath_loss_for_A(
             lat, lon, h_e, h_r, d, f, 0)   # Eq. 10 [%]
 
         # Step 2: Calculate the value of fade depth, At, at which the
@@ -234,10 +230,7 @@ class _ITU530_17_:
     @classmethod
     def _rain_attenuation_001(cls, lat, lon, d, f, el, tau=45, R001=None):
         """Compute A_0.01 (dB) per ITU-R P.530-17 Section 2.4.1 Steps 1-4."""
-        if R001 is None:
-            R001 = rainfall_rate(lat, lon, 0.01).value
-        else:
-            R001 = R001 + np.zeros_like(lat, dtype=float)
+        R001 = rainfall_rate(lat, lon, 0.01).value if R001 is None else R001 + np.zeros_like(lat, dtype=float)
 
         gammar = rain_specific_attenuation(R001, f, el, tau).value
         _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
@@ -253,7 +246,7 @@ class _ITU530_17_:
         return gammar * deff
 
     @classmethod
-    def rain_attenuation(self, lat, lon, d, f, el, p, tau=45, R001=None):
+    def rain_attenuation(cls, lat, lon, d, f, el, p, tau=45, R001=None):
         """
         Estimate long-term statistics of rain attenuation.
 
@@ -261,7 +254,7 @@ class _ITU530_17_:
         ITU-R P.530-17. See documentation for function
         'itu530.rain_attenuation'.
         """
-        A001 = self._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
+        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
 
         # Step 5: Attenuation exceeded for other percentages of time p (Eq. 36)
         f_safe = np.maximum(f, 10.0)
@@ -306,7 +299,7 @@ class _ITU530_17_:
         return p_val
 
     @classmethod
-    def rain_event_count(self, lat, lon, d, f, el, A, tau=45, R001=None):
+    def rain_event_count(cls, lat, lon, d, f, el, A, tau=45, R001=None):
         """
         Estimate the number of fade events exceeding attenuation 'A'
         for 10 seconds or longer.
@@ -317,7 +310,7 @@ class _ITU530_17_:
         """
         # Compute the percentage of time that the rain attenuation A(dB)
         # is exceeded in the average year.
-        p_A = self.inverse_rain_attenuation(lat, lon, d, f, el, Ap=A,
+        p_A = cls.inverse_rain_attenuation(lat, lon, d, f, el, Ap=A,
                                             tau=tau, R001=R001)
 
         # The number of fade events exceeding attenuation A for 10 s or longer
@@ -329,7 +322,7 @@ class _ITU530_17_:
     #                                Section 4                                #
     ###########################################################################
     @classmethod
-    def XPD_outage_clear_air(self, lat, lon, h_e, h_r,
+    def XPD_outage_clear_air(cls, lat, lon, h_e, h_r,
                              d, f, XPD_g, C0_I, XPIF=0):
         """
         Estimate the probability of outage due to cross-polar discrimination
@@ -345,7 +338,7 @@ class _ITU530_17_:
 
         # Step 2: Evaluate the multi-path activity parameter
         # P0 = p_w(0) / 100 is a probability in [0, 1] per Section 4.1 Step 2
-        P0 = self.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0) / 100.0
+        P0 = cls.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0) / 100.0
         eta = 1 - np.exp(-0.2 * P0**0.75)                       # Eq. 102
 
         # Steps 3-5: Substituting Q = -10*log10(kXP * eta / P0) into Eq. (106)
@@ -355,7 +348,7 @@ class _ITU530_17_:
         return np.clip(P_XP, 0.0, 1.0)
 
     @classmethod
-    def XPD_outage_precipitation(self, lat, lon, d, f, el, C0_I, tau=45,
+    def XPD_outage_precipitation(cls, lat, lon, d, f, el, C0_I, tau=45,
                                  U0=15, XPIF=0, R001=None):
         """
         Estimate the probability of outage due to cross-polar discrimination
@@ -368,7 +361,7 @@ class _ITU530_17_:
         """
         # Step 1: Determine the path attenuation, A0.01 (dB), exceeded
         # for 0.01% of the time (Eq. 33)
-        A001 = self._rain_attenuation_001(
+        A001 = cls._rain_attenuation_001(
             lat, lon, d, f, el, tau=tau, R001=R001)
 
         # Step 2: Determine the equivalent path attenuation, Ap
@@ -465,7 +458,7 @@ def change_version(new_version):
           * 17: Activates Recommendation ITU-R P.530-17 (12/17) (Superseded)
           * 16: Activates Recommendation ITU-R P.530-16 (07/15) (Superseded)
     """
-    global __model  # noqa: F824
+    global __model
     __model = __ITU530__(new_version)
 
 

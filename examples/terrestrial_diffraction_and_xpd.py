@@ -8,10 +8,11 @@ functions from Recommendation ITU-R P.530 (`itur.models.itu530`):
   3. Cross-polarization discrimination (XPD) outage probabilities for clear-air
      multipath (`XPD_outage_clear_air`) and precipitation (`XPD_outage_precipitation`).
 """
-import itur
-import itur.models.itu530 as itu530
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu530
 
 lat, lon = 38.7223, -9.1393  # Lisbon
 d_km = 15.0 * itur.u.km

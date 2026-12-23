@@ -8,10 +8,10 @@ import matplotlib
 import numpy as np
 import pytest
 
-import itur.plotting as plotting
+from itur import plotting
 
 matplotlib.use('agg')
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 
 def _sample_grid():
@@ -68,12 +68,12 @@ class TestPlotInMap:
         data, lat, lon = _sample_grid()
         with pytest.raises(
             RuntimeError,
-            match='Shape of latitude grid.*shape of.*data',
+            match=r'Shape of latitude grid.*shape of.*data',
         ):
             plotting.plot_in_map(data, lat=lat[:-1, :], lon=lon)
         with pytest.raises(
             RuntimeError,
-            match='Shape of latitude grid.*shape of.*data',
+            match=r'Shape of latitude grid.*shape of.*data',
         ):
             plotting.plot_in_map(data[:-1, :], lat=lat, lon=lon)
 
@@ -198,12 +198,12 @@ class TestPlotInMapBasemap:
         monkeypatch.setitem(sys.modules, 'mpl_toolkits.basemap', bm_mod)
         with pytest.raises(
             RuntimeError,
-            match='Shape of latitude grid.*shape of.*data',
+            match=r'Shape of latitude grid.*shape of.*data',
         ):
             plotting.plot_in_map_basemap(data, lat=lat[:-1, :], lon=lon)
         with pytest.raises(
             RuntimeError,
-            match='Shape of latitude grid.*shape of.*data',
+            match=r'Shape of latitude grid.*shape of.*data',
         ):
             plotting.plot_in_map_basemap(data[:-1, :], lat=lat, lon=lon)
 
@@ -243,7 +243,7 @@ class TestPlotInMapBasemap:
         monkeypatch.setitem(sys.modules, 'mpl_toolkits', mpl_mod)
         monkeypatch.setitem(sys.modules, 'mpl_toolkits.basemap', bm_mod)
 
-        fig, ax = plt.subplots(1, 1)
+        _fig, ax = plt.subplots(1, 1)
         m = plotting.plot_in_map_basemap(
             data,
             lat_min=-10.0, lat_max=20.0,

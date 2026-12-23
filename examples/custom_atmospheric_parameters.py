@@ -13,12 +13,11 @@ Specifically, it demonstrates:
   3. Switching ITU-R recommendation versions (e.g., P.618-13 vs. P.618-14)
      to inspect differences across revisions.
 """
-import itur
-import itur.models.itu618 as itu618
-import itur.models.itu676 as itu676
-import itur.models.itu835 as itu835
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu618, itu676, itu835
 
 # 1. Override ITU-R digital maps with local measurements (e.g., Denver, CO)
 lat, lon = 39.7392, -104.9903

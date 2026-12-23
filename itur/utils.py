@@ -8,15 +8,14 @@ This utility library for ITU-Rpy contains methods to:
 * Compute distances and elevation angles between points on Earth or in space.
 """
 
-import os
 import numbers
-import numpy as np
+import os
 
-from pyproj import Geod
+import numpy as np
 from astropy import units as u
+from pyproj import Geod
 
 from itur.data_manager import resolve_data_path
-
 
 # Set the basepath for the module and the basepath for the data
 dir_path = os.path.dirname(os.path.realpath(__file__))
@@ -78,8 +77,7 @@ def load_data_interpolator(path_lat, path_lon, path_data, interp_fcn,
     lons = load_data(os.path.join(dataset_dir, path_lon))
     if flip_ud:
         return interp_fcn(np.flipud(lats), lons, np.flipud(vals))
-    else:
-        return interp_fcn(lats, lons, vals)
+    return interp_fcn(lats, lons, vals)
 
 
 def load_data(path, is_text=False, **kwargs):
@@ -150,8 +148,7 @@ def get_input_type(inpt):
     """
     if isinstance(inpt, u.Quantity):
         return type(inpt.value)
-    else:
-        return type(inpt)
+    return type(inpt)
 
 
 def prepare_input_array(input_array):
@@ -195,7 +192,7 @@ def prepare_output_array(output_array, type_input=None):
         unit = None
 
     # Squeeze output array to remove singleton dimensions
-    if isinstance(value, np.ndarray) or isinstance(value, list):
+    if isinstance(value, (np.ndarray, list)):
         value = np.array(value).squeeze()
 
     # First, cast the output_array to the same type of the input
@@ -214,8 +211,7 @@ def prepare_output_array(output_array, type_input=None):
     # Restore units if the input had them
     if unit is not None:
         return value * unit
-    else:
-        return value
+    return value
 
 
 def prepare_quantity(value, units=None, name_val=None):
@@ -248,22 +244,20 @@ def prepare_quantity(value, units=None, name_val=None):
     if isinstance(value, u.Quantity):
         if value.unit == units:
             return value.value
-        elif units in [u.K, u.deg_C, u.Kelvin, u.Celsius, u.imperial.deg_F]:
+        if units in [u.K, u.deg_C, u.Kelvin, u.Celsius, u.imperial.deg_F]:
             return value.to(units, equivalencies=u.temperature()).value
-        else:
-            return value.to(units).value
+        return value.to(units).value
     # Process numbers and numpy arrays
-    elif (
+    if (
         isinstance(value, (numbers.Number, np.number, np.ndarray))
         and units is not None
     ):
         return value
     # Process lists and tuples
-    elif isinstance(value, (list, tuple)) and units is not None:
+    if isinstance(value, (list, tuple)) and units is not None:
         return np.array([prepare_quantity(v, units, name_val) for v in value])
-    else:
-        raise ValueError(f'{name_val} has not the correct format. It must be a value,'
-                         f'sequence, array, or a Quantity with {units} units')
+    raise ValueError(f'{name_val} has not the correct format. It must be a value,'
+                     f'sequence, array, or a Quantity with {units} units')
 
 
 def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid,

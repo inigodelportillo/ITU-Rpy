@@ -1,17 +1,21 @@
 
-import warnings
 import os
+import warnings
+
 import numpy as np
-
-
 from astropy import units as u
 
+from itur.models.itu1144 import bicubic_2D_interpolator, bilinear_2D_interpolator
 from itur.models.itu1511 import topographic_altitude
-from itur.models.itu1144 import (bilinear_2D_interpolator,
-                                 bicubic_2D_interpolator)
-from itur.utils import (prepare_input_array, prepare_output_array,
-                        dataset_dir, prepare_quantity, get_input_type,
-                        load_data, load_data_interpolator)
+from itur.utils import (
+    dataset_dir,
+    get_input_type,
+    load_data,
+    load_data_interpolator,
+    prepare_input_array,
+    prepare_output_array,
+    prepare_quantity,
+)
 
 
 def _load_836_interpolator(path_lat, path_lon, path_values):
@@ -108,10 +112,7 @@ def __interpolator_836__(
         altitude_res = alt_res_fcn(lats, lons)
 
     # Per P.836 Annex 1/2, if alt is None, estimate target altitude from P.1511
-    if alt_b is None:
-        alt_f = topographic_altitude(lat_clamped, lon_f).to(u.km).value.flatten()
-    else:
-        alt_f = alt_b.flatten()
+    alt_f = topographic_altitude(lat_clamped, lon_f).to(u.km).value.flatten() if alt_b is None else alt_b.flatten()
 
     data_a = data_a * np.exp(
         -(alt_f - altitude_res) * 1.0 / VSCH_a

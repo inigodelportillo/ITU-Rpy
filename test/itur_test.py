@@ -1,19 +1,19 @@
 import importlib
 import os
 import sys
-import warnings
-import numpy as np
 import unittest as test
+import warnings
 
-import itur
-import itur.models as models
-
+import numpy as np
 from astropy import units as u
 
+import itur
+from itur import models
+
 try:
-    from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+    from test.hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 except ImportError:
-    from hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+    from hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 
 basepath = os.path.dirname(os.path.realpath(__file__))
 test_data = os.path.join(basepath, 'test_data')
@@ -1183,7 +1183,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         Ag_c, _, _, As_c, A_c = itur.atmospheric_attenuation_slant_path(
             51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=15.0 * itur.u.deg_C,
             return_contributions=True)
-        Ag_k, _, _, As_k, A_k = itur.atmospheric_attenuation_slant_path(
+        Ag_k, _, _, _As_k, _A_k = itur.atmospheric_attenuation_slant_path(
             51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=288.15 * itur.u.K,
             return_contributions=True)
         self.assertGreater(Ag_f.value, 0.1)
@@ -3250,7 +3250,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         sigma_expected = 0.01 * F_expected * A
 
         z = np.linspace(-20 * sigma_expected, 20 * sigma_expected, 4001)
-        p, P, P2, sigma_z = models.itu1623.fade_slope(z, A, f_B, delta_t)
+        p, _P, _P2, sigma_z = models.itu1623.fade_slope(z, A, f_B, delta_t)
         self.assertAlmostEqual(sigma_z, sigma_expected, places=12)
 
         # Eq. (20) PDF integrates to 1.0 over (-inf, inf)
@@ -3259,7 +3259,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
 
         # Eq. (20) PDF equals -dP/dz from Eq. (21)
         dz = 1e-6
-        p0, P_plus, _, _ = models.itu1623.fade_slope(0.05 + dz, A, f_B, delta_t)
+        _p0, P_plus, _, _ = models.itu1623.fade_slope(0.05 + dz, A, f_B, delta_t)
         _, P_minus, _, _ = models.itu1623.fade_slope(0.05 - dz, A, f_B, delta_t)
         p_mid, P_mid, P2_mid, _ = models.itu1623.fade_slope(0.05, A, f_B, delta_t)
         self.assertAlmostEqual(p_mid, -(P_plus - P_minus) / (2 * dz), places=6)
@@ -3305,7 +3305,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         # D < 1 s must warn and stay continuous at D = 1 s (no 0.987 cliff)
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            p, F, N, T = models.itu1623.fade_duration(
+            p, F, _N, _T = models.itu1623.fade_duration(
                 np.array([0.999999, 1.0]), 10.0, 30.0, 20.0, 1e4)
             self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
         self.assertAlmostEqual(p[0], p[1], places=5)
@@ -3314,7 +3314,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         # D <= 0 returns NaN
         with warnings.catch_warnings(record=True):
             warnings.simplefilter("always")
-            p0, F0, N0, T0 = models.itu1623.fade_duration(
+            p0, F0, _N0, _T0 = models.itu1623.fade_duration(
                 np.array([0.0, -5.0]), 10.0, 30.0, 20.0, 1e4)
         self.assertTrue(np.all(np.isnan(p0)))
         self.assertTrue(np.all(np.isnan(F0)))
@@ -3475,15 +3475,15 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         # `Ns` and `Ts`
         cases = [
             ('scintillation_attenuation_synthesis',
-             dict()),
+             {}),
             ('rain_attenuation_synthesis',
-             dict(lat=lat, lon=lon, f=f, el=el, hs=hs)),
+             {'lat': lat, 'lon': lon, 'f': f, 'el': el, 'hs': hs}),
             ('cloud_liquid_water_synthesis',
-             dict(lat=lat, lon=lon)),
+             {'lat': lat, 'lon': lon}),
             ('integrated_water_vapour_synthesis',
-             dict(lat=lat, lon=lon)),
+             {'lat': lat, 'lon': lon}),
             ('total_attenuation_synthesis',
-             dict(lat=lat, lon=lon, f=f, el=el, p=p, D=D)),
+             {'lat': lat, 'lon': lon, 'f': f, 'el': el, 'p': p, 'D': D}),
         ]
 
         models.itu1853.change_version(1)
@@ -3569,7 +3569,7 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
                 return_contributions=True))
 
         models.itu1853.set_seed(42)
-        Ag_90, Ac_90, Ar_90, As_90, A_90 = (
+        Ag_90, _Ac_90, _Ar_90, _As_90, _A_90 = (
             models.itu1853.total_attenuation_synthesis(
                 lat, lon, f, el=90, p=p, D=D, Ns=Ns, hs=hs,
                 return_contributions=True))

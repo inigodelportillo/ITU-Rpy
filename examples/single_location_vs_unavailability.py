@@ -5,10 +5,11 @@ The link is a space-to-Earth link between a ground station in Boston and a
 satellite in GEO orbit (slot 77W). The link operates at 22.5 GHz and the
 receiver antenna has a 1.2 m diameter.
 """
-import itur
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.ticker import ScalarFormatter
+
+import itur
 
 # Ground station coordinates (Boston)
 lat_GS = 42.3601

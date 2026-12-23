@@ -1,13 +1,12 @@
 import os
 import warnings
+
 import numpy as np
 from astropy import units as u
 from scipy.interpolate import RegularGridInterpolator
 from scipy.special import erfc
 
-from itur.utils import (prepare_input_array, prepare_output_array,
-                        prepare_quantity, load_data, dataset_dir,
-                        get_input_type)
+from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 class __ITU678__:

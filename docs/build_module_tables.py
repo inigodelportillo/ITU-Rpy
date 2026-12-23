@@ -25,8 +25,7 @@ def make_rst_table(grid):
 def table_div(num_cols, col_width, header_flag):
     if header_flag == 1:
         return num_cols * ("+" + (col_width) * "=") + "+\n"
-    else:
-        return num_cols * ("+" + (col_width) * "-") + "+\n"
+    return num_cols * ("+" + (col_width) * "-") + "+\n"
 
 
 def normalize_cell(string, length):
@@ -39,8 +38,8 @@ RECs = [453, 530, 618, 676, 678, 835, 836, 837, 838, 839, 840, 1510, 1511, 1623,
 
 def main():
     apidoc_dir = Path(__file__).resolve().parent / "apidoc"
-    for rec in RECs:
-        rec = str(rec)
+    for rec_num in RECs:
+        rec = str(rec_num)
         url = URL.format(rec)
         resp = requests.get(url, timeout=30)
         resp.raise_for_status()

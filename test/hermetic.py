@@ -1,7 +1,7 @@
 """Helpers for hermetic ITU-Rpy tests with explicit model version pinning."""
 import unittest
 
-import itur.models as models
+from itur import models
 
 
 def _discover_versioned_models():

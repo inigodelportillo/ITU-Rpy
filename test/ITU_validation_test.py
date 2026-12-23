@@ -1,16 +1,16 @@
+import sys
 import unittest as test
 
-import itur
-import itur.models as models
-
-import sys
 import numpy as np
 from astropy import units as u
 
+import itur
+from itur import models
+
 try:
-    from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+    from test.hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 except ImportError:
-    from hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+    from hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 
 
 def suite():
@@ -10032,6 +10032,7 @@ class ITUR2145_0TestCase(HermeticTestCase):
     @staticmethod
     def _load_validation_csv(filename):
         import os
+
         import pandas as pd
 
         csv_path = os.path.join(

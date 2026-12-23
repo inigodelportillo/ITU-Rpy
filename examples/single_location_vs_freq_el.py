@@ -11,10 +11,11 @@ For the 'attenuation exceeded for 1% of time of the average year' vs.
 
 The receiver antenna has a 1.2 m diameter in both cases.
 """
-import itur
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.ticker import ScalarFormatter
+
+import itur
 
 # Ground station coordinates (Boston)
 lat_GS = 42.3601
