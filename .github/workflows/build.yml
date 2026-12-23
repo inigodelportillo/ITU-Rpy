@@ -48,10 +48,10 @@ jobs:
       uses: astral-sh/setup-uv@v5
       with:
         enable-cache: true
-        cache-dependency-glob: requirements.txt
+        cache-dependency-glob: pyproject.toml
     - name: Install dependencies
       run: |
-        uv pip install --system pytest pytest-xdist pytest-cov matplotlib cartopy -r requirements.txt
+        uv pip install --system -e ".[dev]"
     - name: Cache ITU-R datasets
       uses: actions/cache@v4
       with:
