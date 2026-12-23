@@ -41,12 +41,37 @@ def get_data_dir():
 
 
 def _is_offline():
+    """Return whether network dataset downloads are disabled via ``ITUR_OFFLINE``.
+
+    Returns
+    -------
+    offline : bool
+        ``True`` if ``ITUR_OFFLINE`` is set to ``'1'``, ``'true'``, or
+        ``'yes'`` (case-insensitive); ``False`` otherwise.
+    """
     return os.environ.get("ITUR_OFFLINE", "").strip().lower() in (
         "1", "true", "yes"
     )
 
 
 def _dataset_url(name):
+    """Resolve the download URL for a registered dataset archive.
+
+    Precedence:
+    1. ``ITUR_DATA_BASE_URL`` environment variable + archive filename.
+    2. Per-entry ``"url"`` override in ``DATA_REGISTRY[name]``.
+    3. ``DATA_BASE_URL`` + archive filename.
+
+    Parameters
+    ----------
+    name : str
+        Dataset identifier present in ``DATA_REGISTRY``.
+
+    Returns
+    -------
+    url : str
+        Full download URL for the dataset ``.tar.gz`` archive.
+    """
     entry = DATA_REGISTRY[name]
     base_override = os.environ.get("ITUR_DATA_BASE_URL")
     if base_override:
@@ -57,7 +82,23 @@ def _dataset_url(name):
 
 
 def _normalize_rel_path(path):
-    """Normalize a relative or ``dataset_dir``-prefixed path into a relative Path."""
+    """Normalize a relative or ``dataset_dir``-prefixed path into a relative Path.
+
+    Handles forward/back slashes, duplicate separators (such as ``676//...``),
+    and absolute paths located under the package's ``itur/data/`` directory.
+    Absolute paths outside ``itur/data/`` are returned unchanged.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Input file path passed to ``load_data`` or ``resolve_data_path``.
+
+    Returns
+    -------
+    normalized : pathlib.Path
+        Relative path under ``itur/data/`` (e.g. ``Path('840/v9_lat.npz')``),
+        or the original absolute ``Path`` if outside ``itur/data/``.
+    """
     raw = str(path).replace("\\", "/")
     p = Path(raw)
     if p.is_absolute():
@@ -69,6 +110,21 @@ def _normalize_rel_path(path):
 
 
 def _marker_matches(dataset_dir, expected_hash):
+    """Check whether ``dataset_dir`` contains a matching SHA-256 marker file.
+
+    Parameters
+    ----------
+    dataset_dir : pathlib.Path
+        Directory of a cached dataset (e.g. ``<cache>/840``).
+    expected_hash : str
+        Expected hash string from ``DATA_REGISTRY`` (``'sha256:<hex>'``).
+
+    Returns
+    -------
+    matches : bool
+        ``True`` if ``dataset_dir / '.sha256'`` exists and equals
+        ``expected_hash``; ``False`` otherwise.
+    """
     marker = dataset_dir / _MARKER_FILENAME
     if not marker.is_file():
         return False
@@ -76,7 +132,30 @@ def _marker_matches(dataset_dir, expected_hash):
 
 
 def _install_extracted_dataset(tmp_extract_dir, name, expected_hash, dataset_dir, force):
-    """Move an extracted dataset atomically into ``dataset_dir`` with its hash marker."""
+    """Move an extracted dataset atomically into ``dataset_dir`` with its hash marker.
+
+    Parameters
+    ----------
+    tmp_extract_dir : pathlib.Path
+        Temporary extraction directory containing ``<name>/``.
+    name : str
+        Dataset identifier matching the top-level directory inside the archive.
+    expected_hash : str
+        Verified archive digest (``'sha256:<hex>'``) written to ``.sha256``.
+    dataset_dir : pathlib.Path
+        Final destination directory inside the local cache.
+    force : bool
+        If ``True``, replace any existing directory at ``dataset_dir``.
+
+    Raises
+    ------
+    DataUnavailableError
+        If the extracted archive does not contain the expected ``<name>/``
+        subdirectory.
+    OSError
+        If the atomic replace fails and no valid dataset is present at
+        ``dataset_dir``.
+    """
     extracted_dir = tmp_extract_dir / name
     if not extracted_dir.is_dir():
         raise DataUnavailableError(
@@ -101,6 +180,10 @@ def _install_extracted_dataset(tmp_extract_dir, name, expected_hash, dataset_dir
 def download_dataset(name, force=False, progressbar=False):
     """Ensure external dataset ``name`` (e.g. ``'840'``) is downloaded and cached.
 
+    Downloads the corresponding ``.tar.gz`` archive via ``pooch``, verifies
+    its pinned SHA-256 digest, atomically extracts it into ``get_data_dir()``,
+    and removes the compressed archive afterward to avoid duplicate disk usage.
+
     Parameters
     ----------
     name : str
@@ -115,6 +198,14 @@ def download_dataset(name, force=False, progressbar=False):
     -------
     dataset_path : pathlib.Path
         Path to the extracted dataset directory in the local cache.
+
+    Raises
+    ------
+    ValueError
+        If ``name`` is not present in ``DATA_REGISTRY``.
+    DataUnavailableError
+        If ``ITUR_OFFLINE`` is enabled and the dataset is not cached, if the
+        download fails, or if the SHA-256 checksum does not match.
     """
     name = str(name)
     if name not in DATA_REGISTRY:
@@ -200,6 +291,13 @@ def download_data(datasets="all", force=False, progressbar=False):
         If ``True``, re-download datasets even if already cached.
     progressbar : bool, optional
         If ``True``, display download progress bars (requires ``tqdm``).
+
+    Raises
+    ------
+    ValueError
+        If any requested dataset name is not in ``DATA_REGISTRY``.
+    DataUnavailableError
+        If a dataset cannot be downloaded or fails integrity verification.
     """
     if datasets == "all":
         names = sorted(DATA_REGISTRY.keys())
@@ -234,7 +332,26 @@ def clear_data_cache(datasets="all"):
 
 
 def _resolve_cached_file(cache_root, cached, dataset_name):
-    """Return ``str(cached)`` if valid in cache, refreshing stale markers when online."""
+    """Validate a cached file and refresh stale datasets when online.
+
+    Manually staged directories without a ``.sha256`` marker are accepted as
+    valid to support offline/air-gapped installations.
+
+    Parameters
+    ----------
+    cache_root : pathlib.Path
+        Root cache directory returned by ``get_data_dir()``.
+    cached : pathlib.Path
+        Full candidate path to the requested file inside ``cache_root``.
+    dataset_name : str
+        Top-level dataset directory name (e.g. ``'840'``).
+
+    Returns
+    -------
+    resolved : str or None
+        Absolute path string if ``cached`` is valid (or was refreshed), or
+        ``None`` if the file is absent or stale while offline.
+    """
     if not cached.is_file():
         return None
     if dataset_name not in DATA_REGISTRY:
@@ -278,6 +395,12 @@ def resolve_data_path(path):
     -------
     resolved : str
         Absolute filesystem path to the requested data file.
+
+    Raises
+    ------
+    DataUnavailableError
+        If the file cannot be found locally and its dataset is unregistered or
+        cannot be downloaded.
     """
     rel = _normalize_rel_path(path)
 

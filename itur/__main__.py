@@ -17,6 +17,18 @@ from itur.data_registry import DATA_REGISTRY
 
 
 def main(argv=None):
+    """Parse CLI arguments and run the requested dataset management command.
+
+    Parameters
+    ----------
+    argv : list of str, optional
+        Command-line arguments to parse. Defaults to ``sys.argv[1:]``.
+
+    Returns
+    -------
+    exit_code : int
+        Process exit status code (``0`` on success).
+    """
     parser = argparse.ArgumentParser(
         prog="python -m itur",
         description="Manage cached ITU-Rpy digital map datasets.",
