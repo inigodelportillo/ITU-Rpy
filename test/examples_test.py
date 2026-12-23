@@ -10,6 +10,11 @@ import numpy as np
 import sys
 import matplotlib.pyplot as plt
 
+try:
+    from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+except ImportError:
+    from hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+
 
 def suite():
     """A test suite for the examples includes in itur. """
@@ -27,7 +32,9 @@ def suite():
     return suite
 
 
-class TestMapAfrica(test.TestCase):
+class TestMapAfrica(HermeticTestCase):
+
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
     @staticmethod
     def test_map_africa():
@@ -75,7 +82,9 @@ class TestMapAfrica(test.TestCase):
                 cmap='RdBu_r')
 
 
-class TestMultipleLocations(test.TestCase):
+class TestMultipleLocations(HermeticTestCase):
+
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
     @staticmethod
     def test_multiple_locations():
@@ -135,7 +144,9 @@ class TestMultipleLocations(test.TestCase):
         plt.tight_layout(rect=(0, 0, 1, 0.85))
 
 
-class TestSingleLocation(test.TestCase):
+class TestSingleLocation(HermeticTestCase):
+
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
     @staticmethod
     def test_single_location():
@@ -180,7 +191,9 @@ class TestSingleLocation(test.TestCase):
         itur.atmospheric_attenuation_slant_path(lat, lon, f, el, p, D)
 
 
-class TestSingleLocationVsFrequency(test.TestCase):
+class TestSingleLocationVsFrequency(HermeticTestCase):
+
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
     @staticmethod
     def test_single_location_vs_f():
@@ -251,7 +264,9 @@ class TestSingleLocationVsFrequency(test.TestCase):
         plt.legend()
 
 
-class TestSingleLocationVsUnavailability(test.TestCase):
+class TestSingleLocationVsUnavailability(HermeticTestCase):
+
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
     @staticmethod
     def test_single_location_vs_p():
@@ -292,7 +307,13 @@ class TestSingleLocationVsUnavailability(test.TestCase):
         plt.legend()
 
 
-class TestGaseousAttenuation(test.TestCase):
+class TestGaseousAttenuation(HermeticTestCase):
+
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu676': 13,
+        'itu835': 6,
+    }
 
     @staticmethod
     def test_gaseous_attenuation():

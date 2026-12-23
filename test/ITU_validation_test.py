@@ -8,6 +8,11 @@ import sys
 import numpy as np
 from astropy import units as u
 
+try:
+    from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+except ImportError:
+    from hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+
 
 def suite():
     """ A test suite for the ITU-P Recommendations. Recommendations tested:
@@ -26,18 +31,6 @@ def suite():
     * ITU-P R-1511-1
     """
     suite = test.TestSuite()
-
-    # Ensure models are in the right version
-    models.itu453.change_version(13)
-    models.itu618.change_version(13)
-    models.itu676.change_version(11)
-    models.itu836.change_version(6)
-    models.itu837.change_version(7)
-    models.itu838.change_version(3)
-    models.itu839.change_version(4)
-    models.itu840.change_version(7)
-    models.itu1510.change_version(1)
-    models.itu1511.change_version(1)
 
     # ITU-R P.676 tests (Gaseous attenuation)
     suite.addTest(ITUR676_9TestCase('test_gammaw'))
@@ -109,7 +102,6 @@ def suite():
     suite.addTest(ITUR840_9TestCase('test_cloud_attenuation_lognormal'))
 
     # ITU-R P.678 tests (Inter-annual variability and risk)
-    models.itu678.change_version(3)
     suite.addTest(ITURP678_3TestCase('test_risk_identity'))
     suite.addTest(ITURP678_3TestCase('test_variance_of_estimation'))
     suite.addTest(ITURP678_3TestCase('test_inter_annual_variability_positive'))
@@ -130,9 +122,8 @@ def suite():
     return suite
 
 
-class ITUR453_12TestCase(test.TestCase):
-    def setUp(self):
-        models.itu453.change_version(12)
+class ITUR453_12TestCase(HermeticTestCase):
+    MODEL_VERSIONS = {'itu453': 12}
 
     def test_wet_term_radio_refractivity(self):
         self.assertAlmostEqual(
@@ -199,9 +190,8 @@ class ITUR453_12TestCase(test.TestCase):
             46.092737, places=5)
 
 
-class ITUR453_13TestCase(test.TestCase):
-    def setUp(self):
-        models.itu453.change_version(13)
+class ITUR453_13TestCase(HermeticTestCase):
+    MODEL_VERSIONS = {'itu453': 13}
 
     def test_wet_term_radio_refractivity(self):
         self.assertAlmostEqual(
@@ -252,11 +242,16 @@ class ITUR453_13TestCase(test.TestCase):
             46.092737, places=5)
 
 
-class ITUR676_9TestCase(test.TestCase):
+class ITUR676_9TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu676.change_version(9)
-        models.itu836.change_version(4)
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu676': 9,
+        'itu835': 6,
+        'itu836': 4,
+        'itu1510': 1,
+        'itu1511': 1,
+    }
 
     def test_gammaw(self):
         # The ITU models are non-sense and believe that the conversion between
@@ -808,12 +803,16 @@ class ITUR676_9TestCase(test.TestCase):
 #            0.43646179,  places=5)
 
 
-class ITUR676_11TestCase(test.TestCase):
+class ITUR676_11TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu676.change_version(11)
-        models.itu836.change_version(6)
-        models.itu1511.change_version(1)
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu676': 11,
+        'itu835': 6,
+        'itu836': 6,
+        'itu1510': 1,
+        'itu1511': 1,
+    }
 
     def test_gammaw_exact(self):
         # The ITU models are non-sense and believe that the conversion between
@@ -3914,7 +3913,7 @@ class ITUR676_11TestCase(test.TestCase):
             0.19997458, places=5)
 
 
-class ITUR676_13TestCase(test.TestCase):
+class ITUR676_13TestCase(HermeticTestCase):
     """Validation tests for ITU-R P.676-13 (08/2022).
 
     Test data sourced from CG-3M3J-13-ValEx-Rev8.3.0.xlsx.
@@ -3926,8 +3925,14 @@ class ITUR676_13TestCase(test.TestCase):
     Pressure convention: P argument = dry air pressure (hPa).
     """
 
-    def setUp(self):
-        models.itu676.change_version(13)
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu676': 13,
+        'itu835': 6,
+        'itu836': 6,
+        'itu1510': 1,
+        'itu1511': 3,
+    }
 
     def test_gamma0_exact(self):
         # Standard conditions from SpAtt sheet: p=1013.25 hPa (dry), rho=7.5 g/m3, T=288.15 K
@@ -4067,10 +4072,9 @@ class ITUR676_13TestCase(test.TestCase):
         self.assertAlmostEqual(ag_stat, expected_ag, places=10)
 
 
-class ITUR836_6TestCase(test.TestCase):
+class ITUR836_6TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu836.change_version(6)
+    MODEL_VERSIONS = {'itu836': 6, 'itu1511': 3}
 
     def test_surface_water_vapour_density(self):
         self.assertAlmostEqual(
@@ -4333,10 +4337,9 @@ class ITUR836_6TestCase(test.TestCase):
             36.4074561, places=5)
 
 
-class ITUR838_3TestCase(test.TestCase):
+class ITUR838_3TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu838.change_version(3)
+    MODEL_VERSIONS = {'itu838': 3}
 
     def test_rain_specific_attenuation(self):
         self.assertAlmostEqual(
@@ -4854,10 +4857,9 @@ class ITUR838_3TestCase(test.TestCase):
             6.833646475, places=5)
 
 
-class ITUR837_6TestCase(test.TestCase):
+class ITUR837_6TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu837.change_version(6)
+    MODEL_VERSIONS = {'itu837': 6}
 
     def test_rainfall_rate(self):
 
@@ -4911,10 +4913,9 @@ class ITUR837_6TestCase(test.TestCase):
             54.6234110, places=5)
 
 
-class ITUR837_7TestCase(test.TestCase):
+class ITUR837_7TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu837.change_version(7)
+    MODEL_VERSIONS = {'itu837': 7, 'itu1510': 1}
 
     def test_rainfall_rate(self):
         self.assertAlmostEqual(
@@ -5081,6 +5082,7 @@ class ITUR837_7TestCase(test.TestCase):
         with self.assertRaises(ValueError):
             models.itu837.rainfall_rate(51.5, -0.14, 0.01, mode='invalid')
         # Verify rain_rate_mode propagates through itu618 and top-level API
+        self.set_model_versions(SLANT_PATH_VERSIONS)
         ar_exact = models.itu618.rain_attenuation(
             51.5, -0.14, 14.25, 31.07694309, p=0.1, tau=0,
             rain_rate_mode='exact').value
@@ -5094,10 +5096,9 @@ class ITUR837_7TestCase(test.TestCase):
         self.assertAlmostEqual(ar_slant.value, ar_exact, places=5)
 
 
-class ITUR839_4TestCase(test.TestCase):
+class ITUR839_4TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu839.change_version(4)
+    MODEL_VERSIONS = {'itu839': 4}
 
     def test_isoterm_0_deg(self):
         self.assertAlmostEqual(
@@ -5200,15 +5201,18 @@ class ITUR839_4TestCase(test.TestCase):
             2.45273333, places=5)
 
 
-class ITUR618_12TestCase(test.TestCase):
+class ITUR618_12TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu618.change_version(12)
-        models.itu453.change_version(12)
-        models.itu838.change_version(3)
-        models.itu836.change_version(5)
-        models.itu837.change_version(6)
-        models.itu840.change_version(6)
+    MODEL_VERSIONS = {
+        'itu453': 12,
+        'itu618': 12,
+        'itu836': 5,
+        'itu837': 6,
+        'itu838': 3,
+        'itu839': 4,
+        'itu840': 6,
+        'itu1511': 1,
+    }
 
     def test_rain_cross_polarization_discrimination(self):
         self.assertAlmostEqual(
@@ -5997,19 +6001,21 @@ class ITUR618_12TestCase(test.TestCase):
             0.313656, places=5)
 
 
-class ITUR618_13TestCase(test.TestCase):
+class ITUR618_13TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu453.change_version(13)
-        models.itu618.change_version(13)
-        models.itu676.change_version(11)
-        models.itu836.change_version(6)
-        models.itu837.change_version(7)
-        models.itu838.change_version(3)
-        models.itu839.change_version(4)
-        models.itu840.change_version(7)
-        models.itu1510.change_version(1)
-        models.itu1511.change_version(1)
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu618': 13,
+        'itu676': 11,
+        'itu835': 6,
+        'itu836': 6,
+        'itu837': 7,
+        'itu838': 3,
+        'itu839': 4,
+        'itu840': 7,
+        'itu1510': 1,
+        'itu1511': 1,
+    }
 
     def test_rain_attenuation(self):
         self.assertAlmostEqual(
@@ -7221,19 +7227,21 @@ class ITUR618_13TestCase(test.TestCase):
 
 
 
-class ITUR618_14TestCase(test.TestCase):
+class ITUR618_14TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu453.change_version(13)
-        models.itu618.change_version(14)
-        models.itu676.change_version(11)
-        models.itu836.change_version(6)
-        models.itu837.change_version(7)
-        models.itu838.change_version(3)
-        models.itu839.change_version(4)
-        models.itu840.change_version(7)
-        models.itu1510.change_version(1)
-        models.itu1511.change_version(1)
+    MODEL_VERSIONS = {
+        'itu453': 13,
+        'itu618': 14,
+        'itu676': 11,
+        'itu835': 6,
+        'itu836': 6,
+        'itu837': 7,
+        'itu838': 3,
+        'itu839': 4,
+        'itu840': 7,
+        'itu1510': 1,
+        'itu1511': 1,
+    }
 
     def test_rain_attenuation(self):
         self.assertAlmostEqual(
@@ -9022,10 +9030,9 @@ class ITUR618_14TestCase(test.TestCase):
 #            1.76286444, places=3)
 
 
-class ITUR840_7TestCase(test.TestCase):
+class ITUR840_7TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu840.change_version(7)
+    MODEL_VERSIONS = {'itu840': 7}
 
     def test_columnar_content_reduced_liquid(self):
         self.assertAlmostEqual(
@@ -9412,10 +9419,9 @@ class ITUR840_7TestCase(test.TestCase):
             3.00278773, places=5)
 
 
-class ITUR840_9TestCase(test.TestCase):
+class ITUR840_9TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu840.change_version(9)
+    MODEL_VERSIONS = {'itu840': 9}
 
     def test_columnar_content_reduced_liquid(self):
         self.assertAlmostEqual(
@@ -9649,10 +9655,9 @@ class ITUR840_9TestCase(test.TestCase):
             0.0, places=5)
 
 
-class ITUR1511_1TestCase(test.TestCase):
+class ITUR1511_1TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu1511.change_version(1)
+    MODEL_VERSIONS = {'itu1511': 1}
 
     def test_topographic_altitude(self):
         self.assertAlmostEqual(
@@ -9681,10 +9686,9 @@ class ITUR1511_1TestCase(test.TestCase):
             0.06916422, places=5)
 
 
-class ITUR1511_2TestCase(test.TestCase):
+class ITUR1511_2TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu1511.change_version(2)
+    MODEL_VERSIONS = {'itu1511': 2}
 
     def test_topographic_altitude(self):
         self.assertAlmostEqual(
@@ -9713,10 +9717,9 @@ class ITUR1511_2TestCase(test.TestCase):
             2.5398618775, places=4)
 
 
-class ITUR1511_3TestCase(test.TestCase):
+class ITUR1511_3TestCase(HermeticTestCase):
 
-    def setUp(self):
-        models.itu1511.change_version(3)
+    MODEL_VERSIONS = {'itu1511': 3}
 
     def test_topographic_altitude(self):
         cases = [
@@ -9770,7 +9773,7 @@ class ITUR1511_3TestCase(test.TestCase):
         models.itu1511.change_version(3)
 
 
-class ITURP678_3TestCase(test.TestCase):
+class ITURP678_3TestCase(HermeticTestCase):
     """
     Validation tests for ITU-R P.678-3 (inter-annual variability and risk).
 
@@ -9784,8 +9787,7 @@ class ITURP678_3TestCase(test.TestCase):
         climatic ratio from the converted NPZ map (0-360 lon convention)
     """
 
-    def setUp(self):
-        models.itu678.change_version(3)
+    MODEL_VERSIONS = {'itu678': 3}
 
     # ------------------------------------------------------------------
     # Test 1: Identity property (stated explicitly in the recommendation)
