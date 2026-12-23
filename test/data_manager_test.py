@@ -171,6 +171,7 @@ class TestDataManager(HermeticTestCase):
             env = {
                 "ITUR_DATA_DIR": str(self.cache_dir),
                 "ITUR_DATA_BASE_URL": srv.base_url,
+                "ITUR_OFFLINE": "",
             }
             with mock.patch.dict(os.environ, env), \
                  mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
@@ -228,6 +229,7 @@ class TestDataManager(HermeticTestCase):
             env = {
                 "ITUR_DATA_DIR": str(self.cache_dir),
                 "ITUR_DATA_BASE_URL": srv.base_url,
+                "ITUR_OFFLINE": "",
             }
             with mock.patch.dict(os.environ, env), \
                  mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
@@ -246,6 +248,7 @@ class TestDataManager(HermeticTestCase):
             env = {
                 "ITUR_DATA_DIR": str(self.cache_dir),
                 "ITUR_DATA_BASE_URL": srv.base_url,
+                "ITUR_OFFLINE": "",
             }
             with mock.patch.dict(os.environ, env), \
                  mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
@@ -269,6 +272,7 @@ class TestDataManager(HermeticTestCase):
             env = {
                 "ITUR_DATA_DIR": str(self.cache_dir),
                 "ITUR_DATA_BASE_URL": srv.base_url,
+                "ITUR_OFFLINE": "",
             }
             with mock.patch.dict(os.environ, env), \
                  mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
@@ -304,6 +308,7 @@ class TestDataManager(HermeticTestCase):
             env = {
                 "ITUR_DATA_DIR": str(self.cache_dir),
                 "ITUR_DATA_BASE_URL": srv.base_url,
+                "ITUR_OFFLINE": "",
             }
             with mock.patch.dict(os.environ, env), \
                  mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
