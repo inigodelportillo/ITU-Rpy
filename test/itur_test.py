@@ -889,6 +889,9 @@ class TestFunctionsRecommendation838(test.TestCase):
     def setUp(self):
         self.versions = [0, 1, 2, 3]
 
+    def tearDown(self):
+        models.itu838.change_version(3)
+
     @staticmethod
     def test_all_functions_838():
 
@@ -915,6 +918,99 @@ class TestFunctionsRecommendation838(test.TestCase):
             models.itu838.change_version(version)
             self.test_all_functions_838()
             self.assertEqual(models.itu838.get_version(), version)
+
+    def test_vectorization_matches_scalar_all_versions(self):
+        freqs = [10.0, 14.25, 29.0]
+        els = [15.0, 32.0, 60.0]
+        taus = [0.0, 45.0, 90.0]
+        rates = [5.0, 10.0, 50.0]
+
+        for version in self.versions:
+            models.itu838.change_version(version)
+
+            # Length-2 arrays (previously silently corrupted k/alpha)
+            k2, a2 = models.itu838.rain_specific_attenuation_coefficients(
+                freqs[:2], els[:2], taus[:2])
+            g2 = models.itu838.rain_specific_attenuation(
+                rates[:2], freqs[:2], els[:2], taus[:2])
+            self.assertEqual(g2.unit, itur.u.dB / itur.u.km)
+            self.assertEqual(k2.shape, (2,))
+            self.assertEqual(a2.shape, (2,))
+            self.assertEqual(g2.shape, (2,))
+
+            # Length-3 arrays (previously crashed with ValueError)
+            k3, a3 = models.itu838.rain_specific_attenuation_coefficients(
+                freqs, els, taus)
+            g3 = models.itu838.rain_specific_attenuation(
+                rates, freqs, els, taus)
+            self.assertEqual(k3.shape, (3,))
+            self.assertEqual(a3.shape, (3,))
+            self.assertEqual(g3.shape, (3,))
+
+            for i in range(3):
+                ks, as_ = models.itu838.rain_specific_attenuation_coefficients(
+                    freqs[i], els[i], taus[i])
+                gs = models.itu838.rain_specific_attenuation(
+                    rates[i], freqs[i], els[i], taus[i])
+                self.assertAlmostEqual(k3[i], ks, places=12)
+                self.assertAlmostEqual(a3[i], as_, places=12)
+                self.assertAlmostEqual(g3.value[i], gs.value, places=12)
+                if i < 2:
+                    self.assertAlmostEqual(k2[i], ks, places=12)
+                    self.assertAlmostEqual(a2[i], as_, places=12)
+                    self.assertAlmostEqual(g2.value[i], gs.value, places=12)
+
+    def test_2d_and_broadcasting(self):
+        models.itu838.change_version(3)
+        f_grid = np.array([[10.0, 20.0], [30.0, 40.0]])
+        k_grid, a_grid = models.itu838.rain_specific_attenuation_coefficients(
+            f_grid, 30.0, 45.0)
+        self.assertEqual(k_grid.shape, (2, 2))
+        self.assertEqual(a_grid.shape, (2, 2))
+        g_grid = models.itu838.rain_specific_attenuation(
+            25.0, f_grid, 30.0, 45.0)
+        self.assertEqual(g_grid.shape, (2, 2))
+        for r in range(2):
+            for c in range(2):
+                gs = models.itu838.rain_specific_attenuation(
+                    25.0, f_grid[r, c], 30.0, 45.0)
+                self.assertAlmostEqual(g_grid.value[r, c], gs.value, places=12)
+
+    def test_quantity_angle_and_frequency_inputs(self):
+        models.itu838.change_version(3)
+        g_ref = models.itu838.rain_specific_attenuation(
+            25.0, 29.0, 32.0, 45.0)
+        g_deg = models.itu838.rain_specific_attenuation(
+            25.0 * itur.u.mm / itur.u.hr,
+            29000.0 * itur.u.MHz,
+            32.0 * itur.u.deg,
+            45.0 * itur.u.deg)
+        g_rad = models.itu838.rain_specific_attenuation(
+            25.0 * itur.u.mm / itur.u.hr,
+            29.0 * itur.u.GHz,
+            np.deg2rad(32.0) * itur.u.rad,
+            np.deg2rad(45.0) * itur.u.rad)
+        self.assertAlmostEqual(g_deg.value, g_ref.value, places=12)
+        self.assertAlmostEqual(g_rad.value, g_ref.value, places=12)
+
+    def test_polarization_symmetry_and_v0_metadata(self):
+        models.itu838.change_version(3)
+        # Circular polarization at el=0 has k = (kH + kV) / 2
+        kH, _ = models.itu838.rain_specific_attenuation_coefficients(20, 0, 0)
+        kV, _ = models.itu838.rain_specific_attenuation_coefficients(20, 0, 90)
+        kC, _ = models.itu838.rain_specific_attenuation_coefficients(20, 0, 45)
+        self.assertAlmostEqual(kC, 0.5 * (kH + kV), places=12)
+
+        # Zenith path (el=90) is independent of tilt angle tau
+        k_z0, a_z0 = models.itu838.rain_specific_attenuation_coefficients(
+            20, 90, 0)
+        k_z90, a_z90 = models.itu838.rain_specific_attenuation_coefficients(
+            20, 90, 90)
+        self.assertAlmostEqual(k_z0, k_z90, places=12)
+        self.assertAlmostEqual(a_z0, a_z90, places=12)
+
+        # P.838-0 approval month is March (3)
+        self.assertEqual(models.itu838._ITU838_0_().month, 3)
 
 
 class TestFunctionsRecommendation839(test.TestCase):
