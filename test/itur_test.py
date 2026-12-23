@@ -1610,6 +1610,76 @@ class TestFunctionsRecommendation1623(test.TestCase):
             self.assertAlmostEqual(grid[1, 1], scalar, places=10)
 
 
+    def tearDown(self):
+        models.itu1623.change_version(1)
+
+    def test_fade_slope_equations_and_quantities(self):
+        models.itu1623.change_version(1)
+        A = 10.0
+        f_B = 0.02
+        delta_t = 2.0
+        b = 2.3
+        # P.1623-1 Eq. (18) & Eq. (19)
+        F_expected = np.sqrt(
+            (2 * np.pi ** 2) / ((1 / f_B ** b) + (2 * delta_t) ** b) ** (1 / b)
+        )
+        sigma_expected = 0.01 * F_expected * A
+
+        z = np.linspace(-20 * sigma_expected, 20 * sigma_expected, 4001)
+        p, P, P2, sigma_z = models.itu1623.fade_slope(z, A, f_B, delta_t)
+        self.assertAlmostEqual(sigma_z, sigma_expected, places=12)
+
+        # Eq. (20) PDF integrates to 1.0 over (-inf, inf)
+        integral = np.trapezoid(p, z) if hasattr(np, "trapezoid") else np.trapz(p, z)
+        self.assertAlmostEqual(integral, 1.0, places=3)
+
+        # Eq. (20) PDF equals -dP/dz from Eq. (21)
+        dz = 1e-6
+        p0, P_plus, _, _ = models.itu1623.fade_slope(0.05 + dz, A, f_B, delta_t)
+        _, P_minus, _, _ = models.itu1623.fade_slope(0.05 - dz, A, f_B, delta_t)
+        p_mid, P_mid, P2_mid, _ = models.itu1623.fade_slope(0.05, A, f_B, delta_t)
+        self.assertAlmostEqual(p_mid, -(P_plus - P_minus) / (2 * dz), places=6)
+        self.assertAlmostEqual(P2_mid, 2.0 * P_mid, places=12)
+
+        # Quantity inputs for z (dB/s), A (dB), f_B (Hz), delta_t (s)
+        p_q, P_q, P2_q, s_q = models.itu1623.fade_slope(
+            0.05 * itur.u.dB / itur.u.s,
+            10.0 * itur.u.dB,
+            0.02 * itur.u.Hz,
+            2.0 * itur.u.s,
+        )
+        self.assertAlmostEqual(p_q, p_mid, places=12)
+        self.assertAlmostEqual(P_q, P_mid, places=12)
+        self.assertAlmostEqual(P2_q, P2_mid, places=12)
+        self.assertAlmostEqual(s_q, sigma_expected, places=12)
+
+    def test_fade_duration_list_and_quantity_inputs(self):
+        models.itu1623.change_version(1)
+        D_list = [10, 60, 300]
+        T_tot = 3600.0
+        p1 = models.itu1623.fade_duration_probability(
+            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz)
+        f1 = models.itu1623.fade_duration_cummulative_probability(
+            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz)
+        n1 = models.itu1623.fade_duration_number_fades(
+            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz,
+            1.0 * itur.u.hr)
+        t1 = models.itu1623.fade_duration_total_exceedance_time(
+            [10.0 * itur.u.s, 1.0 * itur.u.min, 5.0 * itur.u.min],
+            10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz,
+            1.0 * itur.u.hr)
+        t_ref = models.itu1623.fade_duration_total_exceedance_time(
+            np.array(D_list), 10.0, 30.0, 20.0, T_tot)
+        self.assertEqual(len(p1), 3)
+        self.assertEqual(len(f1), 3)
+        self.assertEqual(len(n1), 3)
+        np.testing.assert_allclose(t1.value, t_ref.value, rtol=1e-10)
+        self.assertEqual(t1.unit, itur.u.s)
+
+        # Qfunc must not underflow to 0 at z = 10
+        self.assertGreater(models.itu1623.Qfunc(10.0), 0.0)
+
+
 class TestFunctionsRecommendation1853(test.TestCase):
 
     def setUp(self):
