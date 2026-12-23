@@ -48,6 +48,7 @@ def suite():
     suite.addTest(TestFunctionsRecommendation1853("test_1853"))
     suite.addTest(TestFunctionsRecommendation1853("test_sample_arguments_accept_quantities"))
     suite.addTest(TestFunctionsRecommendation2108("test_2108"))
+    suite.addTest(TestFunctionsRecommendation2109("test_2109"))
     suite.addTest(TestFunctionsRecommendation2145("test_2145"))
 
     # Basic import module functionality
@@ -56,6 +57,7 @@ def suite():
     suite.addTest(TestImportModules("test_import_itur_plotting"))
     suite.addTest(TestImportModules("test_import_itur_models"))
     suite.addTest(TestImportModules("test_import_itur_models_2145"))
+    suite.addTest(TestImportModules("test_import_itur_models_2109"))
     suite.addTest(TestImportModules("test_import_itur_models_2108"))
     suite.addTest(TestImportModules("test_import_itur_models_1853"))
     suite.addTest(TestImportModules("test_import_itur_models_1623"))
@@ -143,6 +145,8 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu1853.change_version, 2)
         self.assertRaises(ValueError, models.itu2108.change_version, 0)
         self.assertRaises(ValueError, models.itu2108.change_version, 3)
+        self.assertRaises(ValueError, models.itu2109.change_version, 1)
+        self.assertRaises(ValueError, models.itu2109.change_version, 3)
         self.assertRaises(ValueError, models.itu2145.change_version, 1)
 
     def test_hermetic_version_isolation(self):
@@ -286,6 +290,11 @@ class TestImportModules(HermeticTestCase):
     @staticmethod
     def test_import_itur_models_2108():
         mod = importlib.import_module("itur.models.itu2108")
+        assert mod is not None
+
+    @staticmethod
+    def test_import_itur_models_2109():
+        mod = importlib.import_module("itur.models.itu2109")
         assert mod is not None
 
     @staticmethod
@@ -3901,6 +3910,59 @@ class TestFunctionsRecommendation2108(HermeticTestCase):
             models.itu2108.los_probability(30.0)
         with self.assertRaises(NotImplementedError):
             models.itu2108.fresnel_clearance_probability(10.0, 30.0)
+
+
+class TestFunctionsRecommendation2109(HermeticTestCase):
+    MODEL_VERSIONS = {"itu2109": 2}
+
+    def setUp(self):
+        super().setUp()
+        self.versions = [2]
+
+    @staticmethod
+    def test_all_functions_2109():
+        models.itu2109.building_entry_loss(28.0 * u.GHz, el=0.0 * u.deg, p=50.0, building_type="traditional")
+        models.itu2109.building_entry_loss(28.0 * u.GHz, el=30.0 * u.deg, p=90.0, building_type="thermally-efficient")
+
+    def test_2109(self):
+        for version in self.versions:
+            models.itu2109.change_version(version)
+            self.test_all_functions_2109()
+            self.assertEqual(models.itu2109.get_version(), version)
+
+    def test_building_entry_loss_properties_units_and_validation(self):
+        # Thermally-efficient buildings have higher median loss than traditional
+        l_trad = models.itu2109.building_entry_loss(10.0, el=0.0, p=50.0, building_type="traditional")
+        l_te = models.itu2109.building_entry_loss(10.0, el=0.0, p=50.0, building_type="thermally-efficient")
+        self.assertGreater(l_te.value, l_trad.value)
+
+        # Elevation angle enters via |el| (symmetric for +/- elevation)
+        l_pos = models.itu2109.building_entry_loss(28.0, el=30.0, p=50.0)
+        l_neg = models.itu2109.building_entry_loss(28.0, el=-30.0, p=50.0)
+        l_rad = models.itu2109.building_entry_loss(28000.0 * u.MHz, el=np.deg2rad(30.0) * u.rad, p=0.5 * u.one)
+        self.assertAlmostEqual(l_pos.value, l_neg.value, places=12)
+        self.assertAlmostEqual(l_pos.value, l_rad.value, places=12)
+        self.assertGreater(l_pos.value, models.itu2109.building_entry_loss(28.0, el=0.0, p=50.0).value)
+
+        # Monotonicity in probability p and vectorized broadcasting
+        p_arr = np.array([1.0, 10.0, 50.0, 90.0, 99.0])
+        l_arr = models.itu2109.building_entry_loss(28.0, el=15.0, p=p_arr)
+        self.assertEqual(l_arr.shape, p_arr.shape)
+        self.assertTrue(np.all(np.diff(l_arr.value) > 0.0))
+
+        # Aliases and invalid inputs
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(5.0, building_type="te").value,
+            models.itu2109.building_entry_loss(5.0, building_type="thermally_efficient").value,
+            places=12,
+        )
+        with self.assertRaises(ValueError):
+            models.itu2109.building_entry_loss(5.0, building_type="glass")
+        with self.assertRaises(TypeError):
+            models.itu2109.building_entry_loss(5.0, building_type=1)
+        for bad_p in (0.0, 100.0, -5.0, 105.0):
+            with self.assertRaises(ValueError):
+                models.itu2109.building_entry_loss(5.0, p=bad_p)
 
 
 if __name__ == "__main__":

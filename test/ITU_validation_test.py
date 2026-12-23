@@ -7660,6 +7660,24 @@ class TestITU2108Validation(HermeticTestCase):
         np.testing.assert_allclose(got, expected, atol=1e-10, rtol=1e-10)
 
 
+class TestITU2109Validation(HermeticTestCase):
+    MODEL_VERSIONS = {"itu2109": 2}
+
+    def test_p2109_2_building_entry_loss_official_bel_workbook(self):
+        # Official reference values from ITU-R Clutter_and_BEL_V2.xlsx (BEL sheet)
+        from pathlib import Path
+
+        path = Path(__file__).resolve().parent / "test_data" / "2109" / "ITURP2109-2_BEL.csv"
+        data = np.loadtxt(path, delimiter=",", skiprows=1)
+        f, el, p, expected_trad, expected_te = data.T
+
+        got_trad = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="traditional").value
+        got_te = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="thermally-efficient").value
+
+        np.testing.assert_allclose(got_trad, expected_trad, atol=1e-9, rtol=1e-9)
+        np.testing.assert_allclose(got_te, expected_te, atol=1e-9, rtol=1e-9)
+
+
 if __name__ == "__main__":
     suite = suite()
     print("Validation tests for the ITU-R models")
