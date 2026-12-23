@@ -49,9 +49,7 @@ def _is_offline():
         ``True`` if ``ITUR_OFFLINE`` is set to ``'1'``, ``'true'``, or
         ``'yes'`` (case-insensitive); ``False`` otherwise.
     """
-    return os.environ.get("ITUR_OFFLINE", "").strip().lower() in (
-        "1", "true", "yes"
-    )
+    return os.environ.get("ITUR_OFFLINE", "").strip().lower() in ("1", "true", "yes")
 
 
 def _dataset_url(name):
@@ -159,13 +157,9 @@ def _install_extracted_dataset(tmp_extract_dir, name, expected_hash, dataset_dir
     """
     extracted_dir = tmp_extract_dir / name
     if not extracted_dir.is_dir():
-        raise DataUnavailableError(
-            f"Archive for '{name}' did not contain expected directory '{name}/'."
-        )
+        raise DataUnavailableError(f"Archive for '{name}' did not contain expected directory '{name}/'.")
 
-    (extracted_dir / _MARKER_FILENAME).write_text(
-        expected_hash + "\n", encoding="utf-8"
-    )
+    (extracted_dir / _MARKER_FILENAME).write_text(expected_hash + "\n", encoding="utf-8")
 
     if dataset_dir.exists() and (force or not _marker_matches(dataset_dir, expected_hash)):
         shutil.rmtree(dataset_dir, ignore_errors=True)
@@ -211,9 +205,7 @@ def download_dataset(name, force=False, progressbar=False):
     name = str(name)
     if name not in DATA_REGISTRY:
         valid = ", ".join(sorted(DATA_REGISTRY))
-        raise ValueError(
-            f"Unknown ITU-R dataset '{name}'. Valid datasets: {valid}"
-        )
+        raise ValueError(f"Unknown ITU-R dataset '{name}'. Valid datasets: {valid}")
 
     entry = DATA_REGISTRY[name]
     filename = entry["filename"]
@@ -244,9 +236,7 @@ def download_dataset(name, force=False, progressbar=False):
 
     size_mb = entry.get("size_mb")
     size_hint = f" (~{size_mb:.1f} MB)" if size_mb else ""
-    logger.info(
-        "Downloading ITU-R P.%s dataset%s from %s ...", name, size_hint, url
-    )
+    logger.info("Downloading ITU-R P.%s dataset%s from %s ...", name, size_hint, url)
 
     retriever = pooch.create(
         path=cache_root,
@@ -262,15 +252,11 @@ def download_dataset(name, force=False, progressbar=False):
             processor=pooch.Untar(extract_dir=tmp_rel),
             progressbar=progressbar,
         )
-        _install_extracted_dataset(
-            tmp_extract_dir, name, expected_hash, dataset_dir, force
-        )
+        _install_extracted_dataset(tmp_extract_dir, name, expected_hash, dataset_dir, force)
     except DataUnavailableError:
         raise
     except Exception as exc:
-        raise DataUnavailableError(
-            f"Failed to download ITU-R dataset '{name}' from {url}: {exc}"
-        ) from exc
+        raise DataUnavailableError(f"Failed to download ITU-R dataset '{name}' from {url}: {exc}") from exc
     finally:
         shutil.rmtree(tmp_extract_dir, ignore_errors=True)
         # Remove the compressed archive once extracted to avoid storing 2x data.
@@ -429,6 +415,4 @@ def resolve_data_path(path):
         if cached.is_file():
             return str(cached)
 
-    raise DataUnavailableError(
-        f"ITU-R data file '{rel}' not found in {bundled} or {cached}."
-    )
+    raise DataUnavailableError(f"ITU-R data file '{rel}' not found in {bundled} or {cached}.")

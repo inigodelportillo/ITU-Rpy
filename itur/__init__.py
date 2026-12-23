@@ -82,19 +82,13 @@ __all__ = [
 
 def _total_to_dry_pressure(P_total, rho, T):
     """Convert total barometric pressure (hPa) to dry air pressure (hPa)."""
-    p_tot = utils.prepare_quantity(
-        P_total, u.hPa, "Average surface pressure"
-    )
-    rho_val = utils.prepare_quantity(
-        rho, u.g / u.m**3, "Water vapor density"
-    )
+    p_tot = utils.prepare_quantity(P_total, u.hPa, "Average surface pressure")
+    rho_val = utils.prepare_quantity(rho, u.g / u.m**3, "Water vapor density")
     t_k = utils.prepare_quantity(T, u.K, "Average surface temperature")
     return (p_tot - rho_val * t_k / 216.7) * u.hPa
 
 
-def _compute_gaseous_attenuation_v14(
-    lat, lon, f, el, p_c_g, hs, mode, rho, P, T, V_t
-):
+def _compute_gaseous_attenuation_v14(lat, lon, f, el, p_c_g, hs, mode, rho, P, T, V_t):
     """Compute slant-path gaseous attenuation for ITU-R P.618-14 / P.676-13.
 
     Uses Recommendation ITU-R P.2145-0 digital maps for missing surface
@@ -112,24 +106,13 @@ def _compute_gaseous_attenuation_v14(
         rho_p = itu2145.surface_water_vapour_density(lat, lon, p_c_g, hs)
         rho_mean = itu2145.surface_water_vapour_density(lat, lon, "mean", hs)
     else:
-        rho_p = rho_mean = (
-            utils.prepare_quantity(
-                rho, u.g / u.m**3, "Water vapor density"
-            )
-            * u.g
-            / u.m**3
-        )
+        rho_p = rho_mean = utils.prepare_quantity(rho, u.g / u.m**3, "Water vapor density") * u.g / u.m**3
 
     if P is None:
         P_tot_p = itu2145.barometric_surface_pressure(lat, lon, p_c_g, hs)
         P_tot_mean = itu2145.barometric_surface_pressure(lat, lon, "mean", hs)
     else:
-        P_tot_p = P_tot_mean = (
-            utils.prepare_quantity(
-                P, u.hPa, "Average surface pressure"
-            )
-            * u.hPa
-        )
+        P_tot_p = P_tot_mean = utils.prepare_quantity(P, u.hPa, "Average surface pressure") * u.hPa
 
     P_p = _total_to_dry_pressure(P_tot_p, rho_p, T_p)
     P_mean = _total_to_dry_pressure(P_tot_mean, rho_mean, T_mean)
@@ -324,14 +307,7 @@ def atmospheric_attenuation_slant_path(
         hs = topographic_altitude(lat, lon)
 
     # Normalize explicit T input (bare numeric input is in deg C per docstring)
-    T_user = (
-        None
-        if T is None
-        else utils.prepare_quantity(
-            T, u.deg_C, "Average surface temperature"
-        )
-        * u.deg_C
-    )
+    T_user = None if T is None else utils.prepare_quantity(T, u.deg_C, "Average surface temperature") * u.deg_C
 
     # Compute the attenuation components
     # Per ITU-R P.618-14 Section 2.5:
@@ -343,16 +319,10 @@ def atmospheric_attenuation_slant_path(
             Ar = 0 * u.dB
         elif use_v14 and np.any(p_arr > 5):
             p_rain = np.where(p_arr > 5, 5.0, p_arr)
-            Ar = rain_attenuation(
-                lat, lon, f, el, hs, p_rain, R001, tau, Ls,
-                rain_rate_mode=rain_rate_mode
-            )
+            Ar = rain_attenuation(lat, lon, f, el, hs, p_rain, R001, tau, Ls, rain_rate_mode=rain_rate_mode)
             Ar = np.where(p_arr > 5, 0.0, Ar.value) * u.dB
         else:
-            Ar = rain_attenuation(
-                lat, lon, f, el, hs, p, R001, tau, Ls,
-                rain_rate_mode=rain_rate_mode
-            )
+            Ar = rain_attenuation(lat, lon, f, el, hs, p, R001, tau, Ls, rain_rate_mode=rain_rate_mode)
     else:
         Ar = 0 * u.dB
 
@@ -368,27 +338,13 @@ def atmospheric_attenuation_slant_path(
             if P_scin is None:
                 P_scin = P_mean_2145
         else:
-            T_gas = (
-                surface_mean_temperature(lat, lon)
-                if T_user is None
-                else T_user
-            )
+            T_gas = surface_mean_temperature(lat, lon) if T_user is None else T_user
             P_gas = standard_pressure(hs) if P is None else P
-            V_t_gas = (
-                total_water_vapour_content(lat, lon, p_c_g, hs)
-                if V_t is None
-                else V_t
-            )
-            rho_gas = (
-                surface_water_vapour_density(lat, lon, p_c_g, hs)
-                if rho is None
-                else rho
-            )
+            V_t_gas = total_water_vapour_content(lat, lon, p_c_g, hs) if V_t is None else V_t
+            rho_gas = surface_water_vapour_density(lat, lon, p_c_g, hs) if rho is None else rho
             T_scin = T_gas
             P_scin = P_gas
-            Ag = gaseous_attenuation_slant_path(
-                f, el, rho_gas, P_gas, T_gas, V_t_gas, hs, mode
-            )
+            Ag = gaseous_attenuation_slant_path(f, el, rho_gas, P_gas, T_gas, V_t_gas, hs, mode)
     else:
         Ag = 0 * u.dB
 
@@ -397,32 +353,20 @@ def atmospheric_attenuation_slant_path(
     if include_scintillation:
         if H is not None:
             if T_scin is None:
-                T_scin = (
-                    itu2145.surface_temperature(lat, lon, "mean", hs)
-                    if use_v14
-                    else surface_mean_temperature(lat, lon)
-                )
+                T_scin = itu2145.surface_temperature(lat, lon, "mean", hs) if use_v14 else surface_mean_temperature(lat, lon)
             if P_scin is None:
-                P_scin = (
-                    itu2145.barometric_surface_pressure(lat, lon, "mean", hs)
-                    if use_v14
-                    else standard_pressure(hs)
-                )
-        As = scintillation_attenuation(
-            lat, lon, f, el, p, D, eta, T_scin, H, P_scin, hL
-        )
+                P_scin = itu2145.barometric_surface_pressure(lat, lon, "mean", hs) if use_v14 else standard_pressure(hs)
+        As = scintillation_attenuation(lat, lon, f, el, p, D, eta, T_scin, H, P_scin, hL)
     else:
         As = 0 * u.dB
 
     # Compute the total attenuation according to P.618 Section 2.5
-    A = Ag + np.sqrt((Ar + Ac) ** 2 + As ** 2)
+    A = Ag + np.sqrt((Ar + Ac) ** 2 + As**2)
 
     # Ensure scalar 0 dB contributions match the output array shape
     target_shape = np.shape(A.value)
     if not target_shape:
-        base_shape = np.broadcast_shapes(
-            np.shape(lat), np.shape(lon), np.shape(el)
-        )
+        base_shape = np.broadcast_shapes(np.shape(lat), np.shape(lon), np.shape(el))
         if base_shape:
             target_shape = base_shape
             A = np.zeros(target_shape) * u.dB

@@ -8,6 +8,7 @@ ITU-R P.1623 (`itur.models.itu1623`):
 These metrics are essential for designing Fade Mitigation Techniques (FMT)
 such as Adaptive Coding and Modulation (ACM) and uplink power control.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -49,8 +50,8 @@ ax2.legend()
 
 # 2. Fade slope distribution (valid for 10-30 GHz, 10-50 deg, delta_t in 2-200 s)
 z = np.linspace(0.0, 0.5, 100)  # fade slope in dB/s
-f_B = 0.02 * itur.u.Hz          # 3-dB cutoff frequency of low-pass filter
-delta_t = 2.0 * itur.u.s        # integration time
+f_B = 0.02 * itur.u.Hz  # 3-dB cutoff frequency of low-pass filter
+delta_t = 2.0 * itur.u.s  # integration time
 
 for A in [3, 6, 10]:
     _, _, P_abs_slope, _ = itu1623.fade_slope(z, A, f_B, delta_t)

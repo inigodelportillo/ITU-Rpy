@@ -1,5 +1,3 @@
-
-
 import warnings
 
 import numpy as np
@@ -54,10 +52,7 @@ class __ITU1623__:
         elif version == 0:
             self.instance = _ITU1623_0_()
         else:
-            raise ValueError(
-                f"Version {version} is not implemented for the "
-                f"ITU-R P.1623 model."
-            )
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.1623 model.")
 
     @property
     def __version__(self):
@@ -87,18 +82,18 @@ class _ITU1623_1_:
     def fade_duration(cls, D_arr, A, el, f, T_tot):
         if np.any(f < 10) or np.any(f > 50):
             warnings.warn(
-                'The method to compute fade duration parameters '
-                'in Recommendation ITU-R P.1623-1 is only '
-                'recommended for frequencies in the 10-50GHz range',
+                "The method to compute fade duration parameters "
+                "in Recommendation ITU-R P.1623-1 is only "
+                "recommended for frequencies in the 10-50GHz range",
                 RuntimeWarning,
                 stacklevel=2,
             )
 
         if np.any(el < 5) or np.any(el > 60):
             warnings.warn(
-                'The method to compute fade duration parameters '
-                'in Recommendation ITU-R P.1623-1 is only '
-                'recommended for elevation angles in the 5-60deg range',
+                "The method to compute fade duration parameters "
+                "in Recommendation ITU-R P.1623-1 is only "
+                "recommended for elevation angles in the 5-60deg range",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -106,9 +101,9 @@ class _ITU1623_1_:
         D_arr = np.asarray(D_arr, dtype=float)
         if np.any(D_arr < 1):
             warnings.warn(
-                'The method to compute fade duration parameters '
-                'in Recommendation ITU-R P.1623-1 is only '
-                'recommended for durations D >= 1 s',
+                "The method to compute fade duration parameters "
+                "in Recommendation ITU-R P.1623-1 is only "
+                "recommended for durations D >= 1 s",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -125,43 +120,40 @@ class _ITU1623_1_:
 
         # Step 3: Calculate the exponent γ of the power-law distribution of
         # the fraction of fading time due to fades of short duration:
-        gamma = 0.055 * (f ** 0.65) * (A ** (-0.003))
+        gamma = 0.055 * (f**0.65) * (A ** (-0.003))
 
         # Step 4: Calculate the boundary between short and long fade
         # durations, Dt:
         p_1 = (0.885 * gamma) - 0.814
-        p_2 = (-1.05 * (gamma ** 2)) + (2.23 * gamma) - 1.61
-        D_t = D_0 * np.exp(p_1 * sigma ** 2 + p_2 * sigma - 0.39)
+        p_2 = (-1.05 * (gamma**2)) + (2.23 * gamma) - 1.61
+        D_t = D_0 * np.exp(p_1 * sigma**2 + p_2 * sigma - 0.39)
 
         # Step 5: Calculate the mean duration D2 of the log-normal distribution
         # of the probability of occurrence of fading events of long duration:
-        D_2 = D_0 * np.exp(-(sigma ** 2))
+        D_2 = D_0 * np.exp(-(sigma**2))
 
         # Step 6: Calculate the fraction of time k due to fades of duration
         # less than Dt:
         Q_1 = Qfunc((np.log(D_t) - np.log(D_0)) / sigma)
         Q_2 = Qfunc((np.log(D_t) - np.log(D_2)) / sigma)
-        k = 1. / (1 + ((np.sqrt(D_0 * D_2) *
-                        (1 - gamma) * Q_1) / (D_t * gamma * Q_2)))
+        k = 1.0 / (1 + ((np.sqrt(D_0 * D_2) * (1 - gamma) * Q_1) / (D_t * gamma * Q_2)))
 
         # Step 7: Calculate the probability of occurrence of fade events
         # duration d longer than D given that attenuation a is greater than A:
         invalid_D = ~np.isfinite(D_arr) | (D_arr <= 0)
         D_safe = np.where(invalid_D, 1.0, D_arr)
 
-        Q_ratio_p = (Qfunc(np.log(D_safe / D_2) / sigma) /
-                     Qfunc(np.log(D_t / D_2) / sigma))
+        Q_ratio_p = Qfunc(np.log(D_safe / D_2) / sigma) / Qfunc(np.log(D_t / D_2) / sigma)
 
         p = np.where(
             D_safe <= D_t,
-            D_safe ** -gamma,
-            (D_t ** -gamma) * Q_ratio_p,
+            D_safe**-gamma,
+            (D_t**-gamma) * Q_ratio_p,
         )
 
         # Step 8: Calculate the cumulative probability of exceedance, i.e. the
         # total fraction of fade time due to fades of duration d longer than D:
-        Q_ratio_F = (Qfunc(np.log(D_safe / D_0) / sigma) /
-                     Qfunc(np.log(D_t / D_0) / sigma))
+        Q_ratio_F = Qfunc(np.log(D_safe / D_0) / sigma) / Qfunc(np.log(D_t / D_0) / sigma)
 
         F = np.where(
             D_safe <= D_t,
@@ -191,9 +183,7 @@ class _ITU1623_1_:
     def fade_slope(cls, z, A, f_B, delta_t):
         # Step 1: Calculate F (Eq. 18: sqrt(2*pi^2 / (1/f_B^b + (2*delta_t)^b)^(1/b)))
         b = 2.3
-        F = np.sqrt(
-            (2 * np.pi ** 2) / ((1 / f_B ** b) + (2 * delta_t) ** b) ** (1 / b)
-        )   # eq. 18
+        F = np.sqrt((2 * np.pi**2) / ((1 / f_B**b) + (2 * delta_t) ** b) ** (1 / b))  # eq. 18
 
         # Step 2: Calculate STD of the conditional fade slope
         # s is a parameter which depends on climate and elevation angle; an
@@ -214,23 +204,15 @@ class _ITU1623_1_:
         # Step 3a: Calculate the conditional probability density function (Eq. 20)
         z_over_sigmaz = z / sigma_z
         abs_z_over_sigmaz = np.abs(z) / sigma_z
-        p = 2 / (np.pi * sigma_z * (1 + z_over_sigmaz ** 2) ** 2)  # eq. 20
+        p = 2 / (np.pi * sigma_z * (1 + z_over_sigmaz**2) ** 2)  # eq. 20
 
         # Step 3b: Calculate P(ζ | A), the conditional complementary cumulative
         # distribution function that fade slope ζ is exceeded for attenuation A:
-        P = (
-            0.5
-            - z_over_sigmaz / (np.pi * (1 + z_over_sigmaz ** 2))
-            - (np.arctan(z_over_sigmaz) / np.pi)
-        )
+        P = 0.5 - z_over_sigmaz / (np.pi * (1 + z_over_sigmaz**2)) - (np.arctan(z_over_sigmaz) / np.pi)
 
         # Step 3b2: Calculate P(|ζ| | A), the conditional probability that the
         # absolute value of fade slope ζ is exceeded for attenuation A:
-        P2 = (
-            1
-            - 2 * abs_z_over_sigmaz / (np.pi * (1 + abs_z_over_sigmaz ** 2))
-            - (2 * np.arctan(abs_z_over_sigmaz) / np.pi)
-        )
+        P2 = 1 - 2 * abs_z_over_sigmaz / (np.pi * (1 + abs_z_over_sigmaz**2)) - (2 * np.arctan(abs_z_over_sigmaz) / np.pi)
 
         return p, P, P2, sigma_z
 
@@ -248,15 +230,13 @@ class _ITU1623_1_:
 
         # Each (N_target, D_target) pair is an independent bounded 1-D root
         # problem on [a_lo, a_hi]. Broadcast the targets and solve each pair.
-        n_target, d_target = np.broadcast_arrays(np.atleast_1d(N_target),
-                                                 np.atleast_1d(D_target))
+        n_target, d_target = np.broadcast_arrays(np.atleast_1d(N_target), np.atleast_1d(D_target))
 
         def solve(n_t, d_t):
             def delta_N_events(x):
                 P_it = 10 ** np.interp(x, A_sorted, log10_PofA)
                 T_tot_it = (P_it / 100.0) * 365.25 * 86400.0
-                _, _, N_it, _ = cls.fade_duration(
-                    np.atleast_1d(d_t), x, el, f, T_tot_it)
+                _, _, N_it, _ = cls.fade_duration(np.atleast_1d(d_t), x, el, f, T_tot_it)
                 return float(n_t - N_it.item())
 
             f_lo = delta_N_events(a_lo)
@@ -267,16 +247,14 @@ class _ITU1623_1_:
                 return a_hi
             if not (np.isfinite(f_lo) and np.isfinite(f_hi)) or f_lo * f_hi > 0:
                 warnings.warn(
-                    f"Target N={n_t} at D={d_t} s is outside the "
-                    f"reachable fade depth range [{a_lo}, {a_hi}] dB.",
+                    f"Target N={n_t} at D={d_t} s is outside the reachable fade depth range [{a_lo}, {a_hi}] dB.",
                     RuntimeWarning,
                     stacklevel=2,
                 )
                 return np.nan
             return float(brentq(delta_N_events, a_lo, a_hi, xtol=1e-12, rtol=1e-12))
 
-        a_min = np.array([solve(n_t, d_t) for n_t, d_t
-                          in zip(n_target.ravel(), d_target.ravel(), strict=True)])
+        a_min = np.array([solve(n_t, d_t) for n_t, d_t in zip(n_target.ravel(), d_target.ravel(), strict=True)])
 
         if np.ndim(N_target) == 0 and np.ndim(D_target) == 0:
             return a_min.item()
@@ -372,10 +350,10 @@ def fade_duration_probability(D, A, el, f):
     """
     type_output = get_input_type(D)
 
-    D = prepare_quantity(D, u.s, 'Event duration')
-    A = prepare_quantity(A, u.dB, 'Attenuation threshold')
-    el = prepare_quantity(el, u.deg, 'Elevation angle')
-    f = prepare_quantity(f, u.GHz, 'Frequency')
+    D = prepare_quantity(D, u.s, "Event duration")
+    A = prepare_quantity(A, u.dB, "Attenuation threshold")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    f = prepare_quantity(f, u.GHz, "Frequency")
 
     val = __model.fade_duration(D, A, el, f, 1)[0]
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
@@ -413,10 +391,10 @@ def fade_duration_cummulative_probability(D, A, el, f):
     """
     type_output = get_input_type(D)
 
-    D = prepare_quantity(D, u.s, 'Event duration')
-    A = prepare_quantity(A, u.dB, 'Attenuation threshold')
-    el = prepare_quantity(el, u.deg, 'Elevation angle')
-    f = prepare_quantity(f, u.GHz, 'Frequency')
+    D = prepare_quantity(D, u.s, "Event duration")
+    A = prepare_quantity(A, u.dB, "Attenuation threshold")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    f = prepare_quantity(f, u.GHz, "Frequency")
 
     val = __model.fade_duration(D, A, el, f, 1)[1]
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
@@ -465,11 +443,11 @@ def fade_duration_number_fades(D, A, el, f, T_tot):
     https://www.itu.int/rec/R-REC-P.1623/en
     """
     type_output = get_input_type(D)
-    D = prepare_input_array(prepare_quantity(D, u.s, 'Event duration'))
-    A = prepare_quantity(A, u.dB, 'Attenuation threshold')
-    el = prepare_quantity(el, u.deg, 'Elevation angle')
-    f = prepare_quantity(f, u.GHz, 'Frequency')
-    T_tot = prepare_quantity(T_tot, u.s, 'Total exceedance time')
+    D = prepare_input_array(prepare_quantity(D, u.s, "Event duration"))
+    A = prepare_quantity(A, u.dB, "Attenuation threshold")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    T_tot = prepare_quantity(T_tot, u.s, "Total exceedance time")
 
     val = __model.fade_duration(D, A, el, f, T_tot)[2]
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
@@ -518,11 +496,11 @@ def fade_duration_total_exceedance_time(D, A, el, f, T_tot):
     """
     type_output = get_input_type(D)
 
-    D = prepare_quantity(D, u.s, 'Event duration')
-    A = prepare_quantity(A, u.dB, 'Attenuation threshold')
-    el = prepare_quantity(el, u.deg, 'Elevation angle')
-    f = prepare_quantity(f, u.GHz, 'Frequency')
-    T_tot = prepare_quantity(T_tot, u.s, 'Total exceedance time')
+    D = prepare_quantity(D, u.s, "Event duration")
+    A = prepare_quantity(A, u.dB, "Attenuation threshold")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    T_tot = prepare_quantity(T_tot, u.s, "Total exceedance time")
 
     val = __model.fade_duration(D, A, el, f, T_tot)[3]
     return prepare_output_array(val, type_output) * u.s
@@ -585,11 +563,11 @@ def fade_duration(D, A, el, f, T_tot):
     """
     get_input_type(D)
 
-    D = prepare_quantity(D, u.s, 'Event duration')
-    A = prepare_quantity(A, u.dB, 'Attenuation threshold')
-    el = prepare_quantity(el, u.deg, 'Elevation angle')
-    f = prepare_quantity(f, u.GHz, 'Frequency')
-    T_tot = prepare_quantity(T_tot, u.s, 'Total exceedance time')
+    D = prepare_quantity(D, u.s, "Event duration")
+    A = prepare_quantity(A, u.dB, "Attenuation threshold")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    T_tot = prepare_quantity(T_tot, u.s, "Total exceedance time")
 
     val = __model.fade_duration(D, A, el, f, T_tot)
     return val
@@ -663,10 +641,10 @@ def fade_slope(z, A, f_B, delta_t):
     https://www.itu.int/rec/R-REC-P.1623/en
     """
     get_input_type(z)
-    z = prepare_quantity(z, u.dB / u.s, 'Fade slope values')
-    A = prepare_quantity(A, u.dB, 'Attenuation threshold')
-    delta_t = prepare_quantity(delta_t, u.s, 'Time interval')
-    f_B = prepare_quantity(f_B, u.Hz, 'Cut-off Frequency')
+    z = prepare_quantity(z, u.dB / u.s, "Fade slope values")
+    A = prepare_quantity(A, u.dB, "Attenuation threshold")
+    delta_t = prepare_quantity(delta_t, u.s, "Time interval")
+    f_B = prepare_quantity(f_B, u.Hz, "Cut-off Frequency")
 
     val = __model.fade_slope(z, A, f_B, delta_t)
     return val
@@ -731,11 +709,11 @@ def fade_depth(N_target, D_target, A, PofA, el, f):
     [1] Prediction method of fade dynamics on Earth-space paths:
     https://www.itu.int/rec/R-REC-P.1623/en
     """
-    D_target = prepare_quantity(D_target, u.s, 'Event duration')
-    A = prepare_quantity(A, u.dB, 'Attenuation distribution')
-    PofA = prepare_quantity(PofA, u.percent, 'Probability that A is exceeded')
-    el = prepare_quantity(el, u.deg, 'Elevation angle')
-    f = prepare_quantity(f, u.GHz, 'Frequency')
+    D_target = prepare_quantity(D_target, u.s, "Event duration")
+    A = prepare_quantity(A, u.dB, "Attenuation distribution")
+    PofA = prepare_quantity(PofA, u.percent, "Probability that A is exceeded")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    f = prepare_quantity(f, u.GHz, "Frequency")
 
     val = __model.fade_depth(N_target, D_target, A, PofA, el, f)
     return val

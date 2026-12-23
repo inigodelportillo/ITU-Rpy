@@ -13,6 +13,7 @@ for a Ka-band (20 GHz) Earth-space link in Boston, and compares the empirical
 complementary cumulative distribution function (CCDF) of the synthesized
 time series against the long-term ITU-R P.618 prediction.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 

@@ -16,7 +16,7 @@ try:
 except ImportError:
     from hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 
-pd.set_option('display.max_colwidth', None)
+pd.set_option("display.max_colwidth", None)
 
 basepath = path.dirname(path.realpath(__file__))
 test_data = path.join(basepath, "test_data")
@@ -270,9 +270,7 @@ class ITU_Suite(test.TestSuite):
         for test_name, test_case in self.test_cases.items():
             ret = test_case.produce_rst_report(path_report)
             if path_report:
-                fpath = path.join(
-                    path_report, test_name.lower().replace("testcase", "") + ".rst"
-                )
+                fpath = path.join(path_report, test_name.lower().replace("testcase", "") + ".rst")
                 with open(fpath, "w", encoding="utf-8") as fd:
                     fd.write(ret)
 
@@ -283,14 +281,10 @@ class ITU_TestCase(HermeticTestCase):
     def read_csv(self, path_name, columns):
         self.path_name = path_name
         try:
-            df = pd.read_csv(
-                path_name, sep=",", skiprows=range(1, 2), encoding="utf-8"
-            )
+            df = pd.read_csv(path_name, sep=",", skiprows=range(1, 2), encoding="utf-8")
             units = pd.read_csv(path_name, sep=",", nrows=2, encoding="utf-8")
         except UnicodeDecodeError:
-            df = pd.read_csv(
-                path_name, sep=",", skiprows=range(1, 2), encoding="cp1252"
-            )
+            df = pd.read_csv(path_name, sep=",", skiprows=range(1, 2), encoding="cp1252")
             units = pd.read_csv(path_name, sep=",", nrows=2, encoding="cp1252")
         self.units = dict(units[columns].iloc[0])
         return df[columns]
@@ -374,9 +368,7 @@ class ITU_TestCase(HermeticTestCase):
             summary = "\n".join(failures[:10])
             if len(failures) > 10:
                 summary += f"\n... and {len(failures) - 10} more failures"
-            self.fail(
-                f"{test_name} failed {len(failures)}/{len(res)} rows:\n{summary}"
-            )
+            self.fail(f"{test_name} failed {len(failures)}/{len(res)} rows:\n{summary}")
 
     def generate_code_example(self, report):
         """Generate a code example of the call used for this function
@@ -436,7 +428,6 @@ class ITU_TestCase(HermeticTestCase):
         ret.append(desc_validation.format(self.itu_name, self.itu_description))
 
         for test_name in self.report[self.__class__.__name__]:
-
             # Create HTML table for this test
             report = self.report[self.__class__.__name__][test_name]
             table = self.create_html_table(report, include_header=True)
@@ -507,7 +498,6 @@ class ITU_TestCase(HermeticTestCase):
 
 
 class ITUR453_14TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.453-14"
     itu_description = "The radio refractive index: its formula and refractivity data"
     MODEL_VERSIONS = {"itu453": 13}
@@ -534,11 +524,9 @@ class ITUR453_14TestCase(ITU_TestCase):
 
 
 class ITUR618_13TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.618-13"
     itu_description = (
-        "Propagation data and prediction methods required for"
-         " the design of Earth-space telecommunication systems"
+        "Propagation data and prediction methods required for the design of Earth-space telecommunication systems"
     )
     MODEL_VERSIONS = {
         "itu453": 13,
@@ -657,11 +645,9 @@ class ITUR618_13TestCase(ITU_TestCase):
 
 
 class ITUR618_14TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.618-14"
     itu_description = (
-        "Propagation data and prediction methods required for"
-         " the design of Earth-space telecommunication systems"
+        "Propagation data and prediction methods required for the design of Earth-space telecommunication systems"
     )
     MODEL_VERSIONS = {
         "itu453": 13,
@@ -781,7 +767,6 @@ class ITUR618_14TestCase(ITU_TestCase):
 
 
 class ITUR676_12TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.676-12"
     itu_description = "Attenuation by atmospheric gases and related effects"
     MODEL_VERSIONS = {
@@ -799,9 +784,7 @@ class ITUR676_12TestCase(ITU_TestCase):
 
         path_file = "676/ITURP676-12_gamma.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma0"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma0"])
 
         # Run test and generate the report
         self.__run__(
@@ -819,9 +802,7 @@ class ITUR676_12TestCase(ITU_TestCase):
 
         path_file = "676/ITURP676-12_gamma.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gammaw"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gammaw"])
 
         # Run test and generate the report
         self.__run__(
@@ -839,9 +820,7 @@ class ITUR676_12TestCase(ITU_TestCase):
 
         path_file = "676/ITURP676-12_gamma.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma"])
 
         # Run test and generate the report
         self.__run__(
@@ -897,7 +876,6 @@ class ITUR676_12TestCase(ITU_TestCase):
 
 
 class ITUR676_13TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.676-13"
     itu_description = "Attenuation by atmospheric gases and related effects"
     MODEL_VERSIONS = {
@@ -914,9 +892,7 @@ class ITUR676_13TestCase(ITU_TestCase):
         models.itu676.change_version(13)
 
         path_file = "676/ITURP676-13_gamma.csv"
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma0"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma0"])
 
         self.__run__(
             "itur676_13_gamma0",
@@ -931,9 +907,7 @@ class ITUR676_13TestCase(ITU_TestCase):
         models.itu676.change_version(13)
 
         path_file = "676/ITURP676-13_gamma.csv"
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gammaw"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gammaw"])
 
         self.__run__(
             "itur676_13_gammaw",
@@ -948,9 +922,7 @@ class ITUR676_13TestCase(ITU_TestCase):
         models.itu676.change_version(13)
 
         path_file = "676/ITURP676-13_gamma.csv"
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["f", "P", "rho", "T", "gamma"])
 
         self.__run__(
             "itur676_13_gamma",
@@ -981,7 +953,6 @@ class ITUR676_13TestCase(ITU_TestCase):
 
 
 class ITUR836_6TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.836-6"
     itu_description = "Water vapour: surface density and total columnar content"
     MODEL_VERSIONS = {"itu836": 6, "itu1511": 3}
@@ -992,9 +963,7 @@ class ITUR836_6TestCase(ITU_TestCase):
 
         path_file = "836/ITURP836-6_surface_water_vapour_density_annual.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "alt", "p", "rho"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "alt", "p", "rho"])
 
         # Run test and generate the report
         self.__run__(
@@ -1012,9 +981,7 @@ class ITUR836_6TestCase(ITU_TestCase):
 
         path_file = "836/ITURP836-6_total_water_vapour_content_annual.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "alt", "p", "V"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "alt", "p", "V"])
 
         # Run test and generate the report
         self.__run__(
@@ -1028,7 +995,6 @@ class ITUR836_6TestCase(ITU_TestCase):
 
 
 class ITUR837_7TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.837-7"
     itu_description = "Characteristics of precipitation for propagation " + "modelling"
     MODEL_VERSIONS = {"itu837": 7, "itu1510": 1}
@@ -1039,9 +1005,7 @@ class ITUR837_7TestCase(ITU_TestCase):
 
         path_file = "837/ITURP837-7_rainfall_rate.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "p", "Rp"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "p", "Rp"])
 
         # Run test and generate the report
         self.__run__(
@@ -1060,9 +1024,7 @@ class ITUR837_7TestCase(ITU_TestCase):
 
         path_file = "837/ITURP837-7_rainfall_rate_R001.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "p", "Rp"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "p", "Rp"])
 
         # Run test and generate the report
         self.__run__(
@@ -1094,11 +1056,8 @@ class ITUR837_7TestCase(ITU_TestCase):
 
 
 class ITUR838_3TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.838-3"
-    itu_description = (
-        "Specific attenuation model for rain for use in " + "prediction methods"
-    )
+    itu_description = "Specific attenuation model for rain for use in " + "prediction methods"
     MODEL_VERSIONS = {"itu838": 3}
 
     def test_rain_specific_attenuation(self):
@@ -1107,9 +1066,7 @@ class ITUR838_3TestCase(ITU_TestCase):
 
         path_file = "838/ITURP838-3_rain_specific_attenuation.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["el", "f", "R", "tau", "gamma_r"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["el", "f", "R", "tau", "gamma_r"])
 
         # Run test and generate the report
         self.__run__(
@@ -1123,7 +1080,6 @@ class ITUR838_3TestCase(ITU_TestCase):
 
 
 class ITUR839_4TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.839-4"
     itu_description = "Rain height model for prediction methods"
     MODEL_VERSIONS = {"itu839": 4}
@@ -1134,9 +1090,7 @@ class ITUR839_4TestCase(ITU_TestCase):
 
         path_file = "839/ITURP839-4_rain_height.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "h0"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "h0"])
 
         # Run test and generate the report
         self.__run__(
@@ -1154,9 +1108,7 @@ class ITUR839_4TestCase(ITU_TestCase):
 
         path_file = "839/ITURP839-4_rain_height.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "hr"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "hr"])
 
         # Run test and generate the report
         self.__run__(
@@ -1170,7 +1122,6 @@ class ITUR839_4TestCase(ITU_TestCase):
 
 
 class ITUR840_8TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.840-8"
     itu_description = "Attenuation due to clouds and fog"
     MODEL_VERSIONS = {"itu840": 8}
@@ -1181,9 +1132,7 @@ class ITUR840_8TestCase(ITU_TestCase):
 
         path_file = "840/ITURP840-8_columnar_content_reduced_liquid.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "p", "Lred"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "p", "Lred"])
 
         # Run test and generate the report
         self.__run__(
@@ -1218,7 +1167,6 @@ class ITUR840_8TestCase(ITU_TestCase):
 
 
 class ITUR840_9TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.840-9"
     itu_description = "Attenuation due to clouds and fog"
     MODEL_VERSIONS = {"itu840": 9}
@@ -1227,9 +1175,7 @@ class ITUR840_9TestCase(ITU_TestCase):
         models.itu840.change_version(9)
 
         path_file = "840/ITURP840-9_columnar_content_reduced_liquid.csv"
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "p", "Lred"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "p", "Lred"])
 
         self.__run__(
             "itur840_9_columnar_content_reduced_liquid",
@@ -1278,7 +1224,6 @@ class ITUR840_9TestCase(ITU_TestCase):
 
 
 class ITUR1510_1TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.1510-1"
     itu_description = "Mean surface temperature"
     MODEL_VERSIONS = {"itu1510": 1}
@@ -1303,7 +1248,6 @@ class ITUR1510_1TestCase(ITU_TestCase):
 
 
 class ITUR1511_1TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.1511-1"
     itu_description = "Topography for Earth-to-space propagation modelling"
     MODEL_VERSIONS = {"itu1511": 1}
@@ -1314,9 +1258,7 @@ class ITUR1511_1TestCase(ITU_TestCase):
 
         path_file = "1511/ITURP1511-1_topographic_altitude.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "hs"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "hs"])
 
         # Run test and generate the report
         self.__run__(
@@ -1330,7 +1272,6 @@ class ITUR1511_1TestCase(ITU_TestCase):
 
 
 class ITUR1511_2TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.1511-2"
     itu_description = "Topography for Earth-to-space propagation modelling"
     MODEL_VERSIONS = {"itu1511": 2}
@@ -1341,9 +1282,7 @@ class ITUR1511_2TestCase(ITU_TestCase):
 
         path_file = "1511/ITURP1511-2_topographic_altitude.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["lat", "lon", "hs"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["lat", "lon", "hs"])
 
         # Run test and generate the report
         self.__run__(
@@ -1357,7 +1296,6 @@ class ITUR1511_2TestCase(ITU_TestCase):
 
 
 class ITUR1623_1TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.1623-1"
     itu_description = "Prediction method of fade dynamics on Earth-space paths"
     MODEL_VERSIONS = {"itu1623": 1}
@@ -1368,9 +1306,7 @@ class ITUR1623_1TestCase(ITU_TestCase):
 
         path_file = "1623/ITURP1623-1_fade_duration_params.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["D", "A", "el", "f", "P"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["D", "A", "el", "f", "P"])
 
         # Run test and generate the report
         self.__run__(
@@ -1388,9 +1324,7 @@ class ITUR1623_1TestCase(ITU_TestCase):
 
         path_file = "1623/ITURP1623-1_fade_duration_params.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["D", "A", "el", "f", "F"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["D", "A", "el", "f", "F"])
 
         # Run test and generate the report
         self.__run__(
@@ -1408,9 +1342,7 @@ class ITUR1623_1TestCase(ITU_TestCase):
 
         path_file = "1623/ITURP1623-1_fade_duration_params.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["D", "A", "el", "f", "T_tot", "T"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["D", "A", "el", "f", "T_tot", "T"])
 
         # Run test and generate the report
         self.__run__(
@@ -1428,9 +1360,7 @@ class ITUR1623_1TestCase(ITU_TestCase):
 
         path_file = "1623/ITURP1623-1_number_of_fades.csv"
         # Read the test data
-        df = self.read_csv(
-            path.join(test_data, path_file), columns=["D", "A", "el", "f", "T_tot", "N"]
-        )
+        df = self.read_csv(path.join(test_data, path_file), columns=["D", "A", "el", "f", "T_tot", "N"])
 
         # Run test and generate the report
         self.__run__(
@@ -1444,12 +1374,8 @@ class ITUR1623_1TestCase(ITU_TestCase):
 
 
 class ITUR2145_0TestCase(ITU_TestCase):
-
     itu_name = "ITU-R P.2145-0"
-    itu_description = (
-        "Digital maps related to the calculation of gaseous attenuation "
-        "and related effects"
-    )
+    itu_description = "Digital maps related to the calculation of gaseous attenuation and related effects"
     MODEL_VERSIONS = {"itu2145": 0, "itu1511": 3}
 
     def test_barometric_surface_pressure(self):
@@ -1521,9 +1447,7 @@ class ITUR2145_0TestCase(ITU_TestCase):
     def test_barometric_surface_pressure_mean(self):
         models.itu2145.change_version(0)
         df = self.read_csv(
-            path.join(
-                test_data, "2145/ITURP2145-0_barometric_surface_pressure_mean.csv"
-            ),
+            path.join(test_data, "2145/ITURP2145-0_barometric_surface_pressure_mean.csv"),
             columns=["lat", "lon", "alt", "P"],
         )
         self.__run__(
@@ -1588,11 +1512,9 @@ class ITUR2145_0TestCase(ITU_TestCase):
 
 
 class End2EndTestCase(ITU_TestCase):
-
     itu_name = "End-to-End Attenuation Components (ITU-R P.618-14)"
     itu_description = (
-        "End-to-end slant-path attenuation validation broken down by "
-        "gaseous, cloud, rain, scintillation, and total components"
+        "End-to-end slant-path attenuation validation broken down by gaseous, cloud, rain, scintillation, and total components"
     )
     MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
@@ -1704,16 +1626,13 @@ class TestValidationReports(HermeticTestCase):
         result = test.TextTestRunner(verbosity=0).run(suite)
         self.assertTrue(
             result.wasSuccessful(),
-            f"{test_case_cls.__name__} report suite had "
-            f"{len(result.failures)} failure(s) and {len(result.errors)} error(s)",
+            f"{test_case_cls.__name__} report suite had {len(result.failures)} failure(s) and {len(result.errors)} error(s)",
         )
         with tempfile.TemporaryDirectory() as tmp_dir:
             suite.rst_reports(tmp_dir)
 
     def test_validation_report_itu453_14(self):
-        self._assert_recommendation_report(
-            ITUR453_14TestCase, ["test_wet_term_radio_refractivity"]
-        )
+        self._assert_recommendation_report(ITUR453_14TestCase, ["test_wet_term_radio_refractivity"])
 
     def test_validation_report_itu618_13(self):
         self._assert_recommendation_report(
@@ -1777,14 +1696,10 @@ class TestValidationReports(HermeticTestCase):
         )
 
     def test_validation_report_itu838_3(self):
-        self._assert_recommendation_report(
-            ITUR838_3TestCase, ["test_rain_specific_attenuation"]
-        )
+        self._assert_recommendation_report(ITUR838_3TestCase, ["test_rain_specific_attenuation"])
 
     def test_validation_report_itu839_4(self):
-        self._assert_recommendation_report(
-            ITUR839_4TestCase, ["test_isoterm_0_deg", "test_rain_height"]
-        )
+        self._assert_recommendation_report(ITUR839_4TestCase, ["test_isoterm_0_deg", "test_rain_height"])
 
     def test_validation_report_itu840_8(self):
         self._assert_recommendation_report(
@@ -1803,19 +1718,13 @@ class TestValidationReports(HermeticTestCase):
         )
 
     def test_validation_report_itu1510_1(self):
-        self._assert_recommendation_report(
-            ITUR1510_1TestCase, ["test_surface_mean_temperature"]
-        )
+        self._assert_recommendation_report(ITUR1510_1TestCase, ["test_surface_mean_temperature"])
 
     def test_validation_report_itu1511_1(self):
-        self._assert_recommendation_report(
-            ITUR1511_1TestCase, ["test_topographic_altitude"]
-        )
+        self._assert_recommendation_report(ITUR1511_1TestCase, ["test_topographic_altitude"])
 
     def test_validation_report_itu1511_2(self):
-        self._assert_recommendation_report(
-            ITUR1511_2TestCase, ["test_topographic_altitude"]
-        )
+        self._assert_recommendation_report(ITUR1511_2TestCase, ["test_topographic_altitude"])
 
     def test_validation_report_itu1623_1(self):
         self._assert_recommendation_report(

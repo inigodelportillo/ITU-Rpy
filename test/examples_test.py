@@ -1,4 +1,5 @@
 """Tests that execute every example script in ``examples/`` end-to-end."""
+
 import runpy
 from pathlib import Path
 
@@ -20,19 +21,18 @@ EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 # Examples that request a dense global grid (e.g. 0.5-degree resolution) are
 # clamped to a coarser grid during tests so CI stays fast and memory-light
 # while still exercising the full script end-to-end.
-COARSE_GRID_EXAMPLES = frozenset({
-    "itu_837_rainfall_map.py",
-    "itu_1510_mean_surface_temperature.py",
-})
+COARSE_GRID_EXAMPLES = frozenset(
+    {
+        "itu_837_rainfall_map.py",
+        "itu_1510_mean_surface_temperature.py",
+    }
+)
 COARSE_GRID_MIN_RESOLUTION = 2.0
 
 
 def _discover_example_scripts():
     """Return a sorted list of all runnable Python scripts in ``examples/``."""
-    return sorted(
-        path for path in EXAMPLES_DIR.glob("*.py")
-        if path.name != "__init__.py"
-    )
+    return sorted(path for path in EXAMPLES_DIR.glob("*.py") if path.name != "__init__.py")
 
 
 def _requires_cartopy(script_path):
@@ -42,6 +42,7 @@ def _requires_cartopy(script_path):
 
 def _make_coarse_grid_wrapper(orig_fn, min_resolution=COARSE_GRID_MIN_RESOLUTION):
     """Wrap ``regular_lat_lon_grid`` to clamp grid resolution for fast tests."""
+
     def _coarse_regular_lat_lon_grid(
         resolution_lat=1,
         resolution_lon=1,

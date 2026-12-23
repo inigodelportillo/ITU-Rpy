@@ -26,6 +26,8 @@ jobs:
       run: uv pip install --system ruff
     - name: Lint with ruff
       run: ruff check .
+    - name: Check formatting with ruff
+      run: ruff format --check .
 
   build:
     runs-on: ubuntu-latest

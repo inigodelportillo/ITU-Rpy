@@ -42,8 +42,7 @@ def is_regular_grid(lats_o, lons_o):
         return False
 
     # Orthogonality check: latitudes constant along rows, longitudes along cols
-    if not (np.allclose(np.diff(lats_o, axis=1), 0, atol=1e-7) and
-            np.allclose(np.diff(lons_o, axis=0), 0, atol=1e-7)):
+    if not (np.allclose(np.diff(lats_o, axis=1), 0, atol=1e-7) and np.allclose(np.diff(lons_o, axis=0), 0, atol=1e-7)):
         return False
 
     Delta_lons = np.unique(np.diff(lons_o, axis=1))
@@ -116,10 +115,7 @@ def _nearest_2D_interpolator_reg(lats_o, lons_o, values):
 
 def _nearest_2D_interpolator_arb(lats_o, lons_o, values):
     return lambda x: griddata(
-        (
-            np.ascontiguousarray(lats_o.ravel()),
-            np.ascontiguousarray(lons_o.ravel())
-        ),
+        (np.ascontiguousarray(lats_o.ravel()), np.ascontiguousarray(lons_o.ravel())),
         np.ascontiguousarray(values.ravel()),
         (x[:, 0], x[:, 1]),
         "nearest",
@@ -180,10 +176,7 @@ def _bilinear_2D_interpolator_reg(lats_o, lons_o, values):
 
 def _bilinear_2D_interpolator_arb(lats_o, lons_o, values):
     return lambda x: griddata(
-        (
-            np.ascontiguousarray(lats_o.ravel()),
-            np.ascontiguousarray(lons_o.ravel())
-        ),
+        (np.ascontiguousarray(lats_o.ravel()), np.ascontiguousarray(lons_o.ravel())),
         np.ascontiguousarray(values.ravel()),
         (x[:, 0], x[:, 1]),
         "linear",
@@ -227,10 +220,7 @@ def bicubic_2D_interpolator(lats_o, lons_o, values):
 
 def _bicubic_2D_interpolator_arb(lats_o, lons_o, values):
     return lambda x: griddata(
-        (
-            np.ascontiguousarray(lats_o.ravel()),
-            np.ascontiguousarray(lons_o.ravel())
-        ),
+        (np.ascontiguousarray(lats_o.ravel()), np.ascontiguousarray(lons_o.ravel())),
         np.ascontiguousarray(values.ravel()),
         (x[:, 0], x[:, 1]),
         "cubic",
@@ -275,20 +265,12 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
         lon = vect_arr[:, 1]
 
         out_of_bounds = (
-            ~np.isfinite(lat) | ~np.isfinite(lon) |
-            (lat < lat_min) | (lat > lat_max) |
-            (lon < lon_min) | (lon > lon_max)
+            ~np.isfinite(lat) | ~np.isfinite(lon) | (lat < lat_min) | (lat > lat_max) | (lon < lon_min) | (lon > lon_max)
         )
 
         # Make sure that we do not hit out-of-bounds or negative wrap indices
-        R = (
-            (np.searchsorted(lat_row, lat, "right") - 1)
-            + (np.searchsorted(lat_row, lat, "left") - 1)
-        ) // 2
-        C = (
-            (np.searchsorted(lon_row, lon, "right") - 1)
-            + (np.searchsorted(lon_row, lon, "left") - 1)
-        ) // 2
+        R = ((np.searchsorted(lat_row, lat, "right") - 1) + (np.searchsorted(lat_row, lat, "left") - 1)) // 2
+        C = ((np.searchsorted(lon_row, lon, "right") - 1) + (np.searchsorted(lon_row, lon, "left") - 1)) // 2
 
         R = np.clip(R, 0, values.shape[0] - 4)
         C = np.clip(C, 0, values.shape[1] - 4)
@@ -308,40 +290,15 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
         wr3 = K(r - (R + 3))
         wr_sum = wr0 + wr1 + wr2 + wr3
 
-        RI_Rc = (
-            values[R, C] * wc0
-            + values[R, C + 1] * wc1
-            + values[R, C + 2] * wc2
-            + values[R, C + 3] * wc3
-        )
-        RI_R1c = (
-            values[R + 1, C] * wc0
-            + values[R + 1, C + 1] * wc1
-            + values[R + 1, C + 2] * wc2
-            + values[R + 1, C + 3] * wc3
-        )
-        RI_R2_c = (
-            values[R + 2, C] * wc0
-            + values[R + 2, C + 1] * wc1
-            + values[R + 2, C + 2] * wc2
-            + values[R + 2, C + 3] * wc3
-        )
-        RI_R3_c = (
-            values[R + 3, C] * wc0
-            + values[R + 3, C + 1] * wc1
-            + values[R + 3, C + 2] * wc2
-            + values[R + 3, C + 3] * wc3
-        )
+        RI_Rc = values[R, C] * wc0 + values[R, C + 1] * wc1 + values[R, C + 2] * wc2 + values[R, C + 3] * wc3
+        RI_R1c = values[R + 1, C] * wc0 + values[R + 1, C + 1] * wc1 + values[R + 1, C + 2] * wc2 + values[R + 1, C + 3] * wc3
+        RI_R2_c = values[R + 2, C] * wc0 + values[R + 2, C + 1] * wc1 + values[R + 2, C + 2] * wc2 + values[R + 2, C + 3] * wc3
+        RI_R3_c = values[R + 3, C] * wc0 + values[R + 3, C + 1] * wc1 + values[R + 3, C + 2] * wc2 + values[R + 3, C + 3] * wc3
 
         # Normalize by weight sum (identically 1.0 in interior, >= 1.0 in outer ring)
         # so partition of unity holds even in the unpadded outer 1-cell ring.
         with np.errstate(divide="ignore", invalid="ignore"):
-            res = (
-                RI_Rc * wr0
-                + RI_R1c * wr1
-                + RI_R2_c * wr2
-                + RI_R3_c * wr3
-            ) / (wc_sum * wr_sum)
+            res = (RI_Rc * wr0 + RI_R1c * wr1 + RI_R2_c * wr2 + RI_R3_c * wr3) / (wc_sum * wr_sum)
         res = np.where(out_of_bounds, np.nan, res)
         return res
 

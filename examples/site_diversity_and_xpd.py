@@ -9,6 +9,7 @@ using ITU-R P.618 and ITU-R P.678:
   3. Inter-annual variability and risk of exceedance (`risk_of_exceedance`) from
      Recommendation ITU-R P.678.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -35,12 +36,12 @@ A_single = itu618.rain_attenuation(lat1, lon1, f, el1, p=p_single, tau=tau)
 # Interpolate single-site outage probability at each margin
 P_out_single = np.interp(margins_db, A_single.value[::-1], p_single[::-1])
 
-P_out_joint = np.array([
-    itu618.site_diversity_rain_outage_probability(
-        lat1, lon1, a, el1, lat2, lon2, a, el2, f, tau=tau
-    ).value
-    for a in margins_db
-])
+P_out_joint = np.array(
+    [
+        itu618.site_diversity_rain_outage_probability(lat1, lon1, a, el1, lat2, lon2, a, el2, f, tau=tau).value
+        for a in margins_db
+    ]
+)
 
 # 2. Rain Cross-Polarization Discrimination (XPD) vs. unavailability (0.001% to 5%)
 p_vec = np.logspace(-2.5, np.log10(5.0), 40)

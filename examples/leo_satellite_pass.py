@@ -14,6 +14,7 @@ Note: `itur` requires elevation angles >= 5 degrees for the ITU-R P.618 / P.676
 approximated slant-path models. Here we filter the pass to elevation angles
 above 5 degrees.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -43,10 +44,7 @@ el = el[mask]
 R_E = 6371.0
 el_rad = np.deg2rad(el)
 h_km = h_sat.to(itur.u.km).value
-slant_range_km = (
-    np.sqrt((R_E * np.sin(el_rad)) ** 2 + 2 * R_E * h_km + h_km ** 2)
-    - R_E * np.sin(el_rad)
-)
+slant_range_km = np.sqrt((R_E * np.sin(el_rad)) ** 2 + 2 * R_E * h_km + h_km**2) - R_E * np.sin(el_rad)
 
 # Link parameters (Ka-band downlink)
 f = 20.0 * itur.u.GHz

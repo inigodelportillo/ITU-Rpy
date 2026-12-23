@@ -36,20 +36,31 @@ try:
     import cartopy.crs as ccrs
     import cartopy.feature as cpf
     import matplotlib
+
     plotting_installed = True
 except ImportError:
     plotting_installed = False
 
 _PLOT_IN_MAP_INSTALL_MSG = (
-    'Both cartopy and matplotlib must be installed to use '
-    'plot_in_map. To use this function you need to install '
-    'the cartopy and matplotlib libraries.'
+    "Both cartopy and matplotlib must be installed to use "
+    "plot_in_map. To use this function you need to install "
+    "the cartopy and matplotlib libraries."
 )
 
 
-def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
-                lon_min=None, lon_max=None, cbar_text='', ax=None,
-                figsize=(6, 4), **kwargs):
+def plot_in_map(
+    data,
+    lat=None,
+    lon=None,
+    lat_min=None,
+    lat_max=None,
+    lon_min=None,
+    lon_max=None,
+    cbar_text="",
+    ax=None,
+    figsize=(6, 4),
+    **kwargs,
+):
     """Plot the values in ``data`` on a map using ``cartopy``.
 
     The map uses a PlateCarree projection. Either
@@ -95,29 +106,22 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
     except ImportError as exc:
         raise RuntimeError(_PLOT_IN_MAP_INSTALL_MSG) from exc
 
-    if all(el is None for el in [lat, lon, lat_min, lon_min,
-                                  lat_max, lon_max]):
-        raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
-                         'lon_max}} need to be provided')
+    if all(el is None for el in [lat, lon, lat_min, lon_min, lat_max, lon_max]):
+        raise ValueError("Either {{lat, lon}} or {{lat_min, lon_min, lat_max,lon_max}} need to be provided")
 
     if lat is not None and lon is not None:
-        if not (np.shape(lat) == np.shape(lon) and
-                np.shape(lat) == np.shape(data)):
-            raise RuntimeError(
-                'Shape of latitude grid must equal the shape of the '
-                'longitude grid and the shape of data'
-            )
+        if not (np.shape(lat) == np.shape(lon) and np.shape(lat) == np.shape(data)):
+            raise RuntimeError("Shape of latitude grid must equal the shape of the longitude grid and the shape of data")
         lat_max = np.max(lat)
         lat_min = np.min(lat)
         lon_max = np.max(lon)
         lon_min = np.min(lon)
     elif any(el is None for el in [lat_min, lon_min, lat_max, lon_max]):
-        raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
-                         'lon_max}} need to be provided')
+        raise ValueError("Either {{lat, lon}} or {{lat_min, lon_min, lat_max,lon_max}} need to be provided")
     else:
         lon, lat = np.meshgrid(
-            np.linspace(lon_min, lon_max, np.shape(data)[1]),
-            np.linspace(lat_max, lat_min, np.shape(data)[0]))
+            np.linspace(lon_min, lon_max, np.shape(data)[1]), np.linspace(lat_max, lat_min, np.shape(data)[0])
+        )
 
     if ax is None:
         fig = plt.figure(figsize=figsize)
@@ -126,31 +130,37 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
     else:
         fig = ax.get_figure()
 
-    ax.set_extent([lon_min, lon_max, lat_min, lat_max],
-                  crs=ccrs.PlateCarree())
-    ax.coastlines(color='grey', linewidth=0.8)
-    ax.add_feature(cpf.BORDERS, edgecolor='grey')
+    ax.set_extent([lon_min, lon_max, lat_min, lat_max], crs=ccrs.PlateCarree())
+    ax.coastlines(color="grey", linewidth=0.8)
+    ax.add_feature(cpf.BORDERS, edgecolor="grey")
 
     parallels = np.arange(-80, 81, 20)
-    meridians = np.arange(-180., 181., 30.)
+    meridians = np.arange(-180.0, 181.0, 30.0)
 
-    ax.gridlines(xlocs=meridians, ylocs=parallels, draw_labels=True,
-                 color='white', linestyle=':', linewidth=0.2)
+    ax.gridlines(xlocs=meridians, ylocs=parallels, draw_labels=True, color="white", linestyle=":", linewidth=0.2)
 
-    im = ax.contourf(lon, lat, data, 100, transform=ccrs.PlateCarree(),
-                     **kwargs)
+    im = ax.contourf(lon, lat, data, 100, transform=ccrs.PlateCarree(), **kwargs)
 
-    cbar = fig.colorbar(im, orientation='horizontal', fraction=0.046, pad=0.08)
+    cbar = fig.colorbar(im, orientation="horizontal", fraction=0.046, pad=0.08)
     cbar.set_label(cbar_text)
-    if (matplotlib.is_interactive() and
-            getattr(fig.canvas, 'manager', None) is not None):
+    if matplotlib.is_interactive() and getattr(fig.canvas, "manager", None) is not None:
         fig.show(warn=False)
     return ax
 
 
-def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
-                        lat_max=None, lon_min=None, lon_max=None,
-                        cbar_text='', ax=None, figsize=(6, 4), **kwargs):
+def plot_in_map_basemap(
+    data,
+    lat=None,
+    lon=None,
+    lat_min=None,
+    lat_max=None,
+    lon_min=None,
+    lon_max=None,
+    cbar_text="",
+    ax=None,
+    figsize=(6, 4),
+    **kwargs,
+):
     """Plot the values in ``data`` on a map using ``basemap``.
 
     The map uses an equidistant cylindrical projection. Either
@@ -193,49 +203,40 @@ def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
         from mpl_toolkits.basemap import Basemap
     except ImportError as exc:
         raise RuntimeError(
-            'Basemap is not installed and therefore '
-            'plot_in_map_basemap cannot be used. To use this '
-            'function you need to install the basemap library'
+            "Basemap is not installed and therefore "
+            "plot_in_map_basemap cannot be used. To use this "
+            "function you need to install the basemap library"
         ) from exc
 
-    if all(el is None for el in [lat, lon, lat_min, lon_min,
-                                  lat_max, lon_max]):
-        raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
-                         'lon_max}} need to be provided')
+    if all(el is None for el in [lat, lon, lat_min, lon_min, lat_max, lon_max]):
+        raise ValueError("Either {{lat, lon}} or {{lat_min, lon_min, lat_max,lon_max}} need to be provided")
 
     if lat is not None and lon is not None:
-        if not (np.shape(lat) == np.shape(lon) and
-                np.shape(lat) == np.shape(data)):
-            raise RuntimeError(
-                'Shape of latitude grid must equal the shape of the '
-                'longitude grid and the shape of data'
-            )
+        if not (np.shape(lat) == np.shape(lon) and np.shape(lat) == np.shape(data)):
+            raise RuntimeError("Shape of latitude grid must equal the shape of the longitude grid and the shape of data")
         lat_max = np.max(lat)
         lat_min = np.min(lat)
         lon_max = np.max(lon)
         lon_min = np.min(lon)
     elif any(el is None for el in [lat_min, lon_min, lat_max, lon_max]):
-        raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
-                         'lon_max}} need to be provided')
+        raise ValueError("Either {{lat, lon}} or {{lat_min, lon_min, lat_max,lon_max}} need to be provided")
 
     if ax is None:
         fig = plt.figure(figsize=figsize)
         ax = fig.add_subplot(111)
 
-    m = Basemap(ax=ax, projection='cyl', llcrnrlat=lat_min,
-                urcrnrlat=lat_max, llcrnrlon=lon_min, urcrnrlon=lon_max,
-                resolution='l')
+    m = Basemap(
+        ax=ax, projection="cyl", llcrnrlat=lat_min, urcrnrlat=lat_max, llcrnrlon=lon_min, urcrnrlon=lon_max, resolution="l"
+    )
 
-    m.drawcoastlines(color='grey', linewidth=0.8)
-    m.drawcountries(color='grey', linewidth=0.8)
+    m.drawcoastlines(color="grey", linewidth=0.8)
+    m.drawcountries(color="grey", linewidth=0.8)
     parallels = np.arange(-80, 81, 20)
-    m.drawparallels(parallels, labels=[1, 0, 0, 1], dashes=[2, 1],
-                    linewidth=0.2, color='white')
-    meridians = np.arange(0., 360., 30.)
-    m.drawmeridians(meridians, labels=[1, 0, 0, 1], dashes=[2, 1],
-                    linewidth=0.2, color='white')
+    m.drawparallels(parallels, labels=[1, 0, 0, 1], dashes=[2, 1], linewidth=0.2, color="white")
+    meridians = np.arange(0.0, 360.0, 30.0)
+    m.drawmeridians(meridians, labels=[1, 0, 0, 1], dashes=[2, 1], linewidth=0.2, color="white")
 
     im = m.imshow(np.flipud(data), **kwargs)
-    cbar = m.colorbar(im, location='bottom', pad="8%")
+    cbar = m.colorbar(im, location="bottom", pad="8%")
     cbar.set_label(cbar_text)
     return m

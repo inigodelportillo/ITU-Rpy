@@ -1,4 +1,5 @@
 """Pytest configuration ensuring model versions never leak between tests."""
+
 import pytest
 
 try:

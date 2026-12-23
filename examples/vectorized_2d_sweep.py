@@ -11,6 +11,7 @@ The script computes total atmospheric attenuation at 20 GHz in Boston across
 elevation angles from 5 to 90 degrees and unavailabilities from 0.01 % to 10 %,
 and renders a 2D contour plot.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -37,9 +38,7 @@ hs_vec = np.full_like(els, hs.value) * hs.unit
 # Loop over `p` while keeping `el` vectorized
 A_grid = np.zeros((len(ps), len(els)))
 for i, p in enumerate(ps):
-    A_grid[i, :] = itur.atmospheric_attenuation_slant_path(
-        lat_vec, lon_vec, f, els, p, D, hs=hs_vec
-    ).value
+    A_grid[i, :] = itur.atmospheric_attenuation_slant_path(lat_vec, lon_vec, f, els, p, D, hs=hs_vec).value
 
 print(f"Computed 2D attenuation grid of shape {A_grid.shape} (p x el)")
 print(f"Min attenuation (p=10%, el=90 deg): {A_grid[-1, -1]:.2f} dB")

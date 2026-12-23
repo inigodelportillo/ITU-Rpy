@@ -16,11 +16,11 @@ lat = 42.3601
 lon = -71.0942
 
 # Link parameters
-el = 60                # Elevation angle equal to 60 degrees
+el = 60  # Elevation angle equal to 60 degrees
 f = 22.5 * itur.u.GHz  # Frequency equal to 22.5 GHz
-D = 1 * itur.u.m       # Receiver antenna diameter of 1 m
-p = 0.1                # We compute values exceeded during 0.1% of the average
-                       # year
+D = 1 * itur.u.m  # Receiver antenna diameter of 1 m
+p = 0.1  # We compute values exceeded during 0.1% of the average
+# year
 
 # Compute atmospheric parameters
 hs = itur.topographic_altitude(lat, lon)
@@ -31,13 +31,9 @@ rho_sa = itur.models.itu835.water_vapour_density(lat, hs)
 T_sa = itur.models.itu835.temperature(lat, hs)
 V = itur.models.itu836.total_water_vapour_content(lat, lon, p, hs)
 
-print(
-    f"The ITU recommendations predict the following values for the point located at coordinates ({lat}, {lon})"
-)
+print(f"The ITU recommendations predict the following values for the point located at coordinates ({lat}, {lon})")
 
-print(
-    f"  - Height above sea level                      [ITU-R P.1511]  {hs.to(itur.u.m):.1f}"
-)
+print(f"  - Height above sea level                      [ITU-R P.1511]  {hs.to(itur.u.m):.1f}")
 T_C = T.to(itur.u.Celsius, equivalencies=itur.u.temperature())
 print(f"  - Surface mean temperature                    [ITU-R P.1510]  {T_C:.1f}")
 print(f"  - Surface pressure                            [ITU-R P.835]   {P:.1f}")

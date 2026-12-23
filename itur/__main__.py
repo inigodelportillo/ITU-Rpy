@@ -44,11 +44,7 @@ def main(argv=None):
         "datasets",
         nargs="*",
         default=["all"],
-        help=(
-            "Datasets to download ('all' or any of: "
-            + ", ".join(sorted(DATA_REGISTRY))
-            + ")."
-        ),
+        help=("Datasets to download ('all' or any of: " + ", ".join(sorted(DATA_REGISTRY)) + ")."),
     )
     dl.add_argument(
         "--force",

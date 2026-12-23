@@ -1,4 +1,5 @@
 """Helpers for hermetic ITU-Rpy tests with explicit model version pinning."""
+
 import unittest
 
 from itur import models

@@ -1,5 +1,3 @@
-
-
 import os
 
 import numpy as np
@@ -19,7 +17,7 @@ from itur.utils import (
 
 def _load_topo_interpolator():
     """Build bicubic interpolator for the 1/12-deg Earth2014 topography grid."""
-    vals = load_data(os.path.join(dataset_dir, '1511/v2_topo.npz'))
+    vals = load_data(os.path.join(dataset_dir, "1511/v2_topo.npz"))
     lat_1d = np.linspace(90.0 + 1.5 / 12.0, -90.0 - 1.5 / 12.0, vals.shape[0])
     lon_1d = np.linspace(-180.0 - 1.5 / 12.0, 180.0 + 1.5 / 12.0, vals.shape[1])
     lon_g, lat_g = np.meshgrid(lon_1d, lat_1d)
@@ -28,7 +26,7 @@ def _load_topo_interpolator():
 
 def _load_egm2008_interpolator():
     """Build bicubic interpolator for the 1/12-deg EGM2008 geoid undulation grid."""
-    vals = load_data(os.path.join(dataset_dir, '1511/v2_egm2008.npz'))
+    vals = load_data(os.path.join(dataset_dir, "1511/v2_egm2008.npz"))
     lat_1d = np.linspace(90.0 + 2.0 / 12.0, -90.0 - 2.0 / 12.0, vals.shape[0])
     lon_1d = np.linspace(-180.0 - 2.0 / 12.0, 180.0 + 2.0 / 12.0, vals.shape[1])
     lon_g, lat_g = np.meshgrid(lon_1d, lat_1d)
@@ -47,6 +45,7 @@ class __ITU1511:
        * P.1511-1 (07/15) (Superseded)
        * P.1511-0 (02/01) (Superseded)
     """
+
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.1511 recommendation.
 
@@ -60,10 +59,7 @@ class __ITU1511:
         elif version == 0:
             self.instance = _ITU1511_0_()
         else:
-            raise ValueError(
-                'Version ' + str(version) + ' is not implemented'
-                ' for the ITU-R P.1511 model.'
-            )
+            raise ValueError("Version " + str(version) + " is not implemented for the ITU-R P.1511 model.")
 
     @property
     def __version__(self):
@@ -92,7 +88,7 @@ class _ITU1511_3_:
         self.__version__ = 3
         self.year = 2024
         self.month = 8
-        self.link = 'https://www.itu.int/rec/R-REC-P.1511-3-202408-I/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.1511-3-202408-I/en"
 
         self._altitude = None
         self._wgs84_undulation = None
@@ -101,16 +97,14 @@ class _ITU1511_3_:
         if not self._altitude:
             self._altitude = _load_topo_interpolator()
 
-        return self._altitude(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._altitude(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def wgs84_geoid_undulation(self, lat, lon):
         if not self._wgs84_undulation:
             self._wgs84_undulation = _load_egm2008_interpolator()
 
         lon = np.where(lon > 180, lon - 360, lon)
-        return self._wgs84_undulation(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape) / 1000
+        return self._wgs84_undulation(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape) / 1000
 
     def topographic_altitude(self, lat_d, lon_d):
         """
@@ -136,7 +130,7 @@ class _ITU1511_2_:
         self.__version__ = 2
         self.year = 2019
         self.month = 8
-        self.link = 'https://www.itu.int/rec/R-REC-P.1511-2-201908-S/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.1511-2-201908-S/en"
 
         self._altitude = None
         self._wgs84_undulation = None
@@ -145,16 +139,14 @@ class _ITU1511_2_:
         if not self._altitude:
             self._altitude = _load_topo_interpolator()
 
-        return self._altitude(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._altitude(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def wgs84_geoid_undulation(self, lat, lon):
         if not self._wgs84_undulation:
             self._wgs84_undulation = _load_egm2008_interpolator()
 
         lon = np.where(lon > 180, lon - 360, lon)
-        return self._wgs84_undulation(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape) / 1000
+        return self._wgs84_undulation(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape) / 1000
 
     def topographic_altitude(self, lat_d, lon_d):
         """
@@ -181,18 +173,17 @@ class _ITU1511_1_:
         self.__version__ = 1
         self.year = 2015
         self.month = 7
-        self.link = 'https://www.itu.int/rec/R-REC-P.1511-1-201507-S/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.1511-1-201507-S/en"
 
         self._altitude = None
 
     def altitude(self, lat, lon):
         if not self._altitude:
             self._altitude = load_data_interpolator(
-                '1511/v1_lat.npz', '1511/v1_lon.npz',
-                '1511/v1_topo_0dot5.npz', bicubic_2D_interpolator)
+                "1511/v1_lat.npz", "1511/v1_lon.npz", "1511/v1_topo_0dot5.npz", bicubic_2D_interpolator
+            )
 
-        return self._altitude(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._altitude(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def topographic_altitude(self, lat_d, lon_d):
         """
@@ -202,10 +193,7 @@ class _ITU1511_1_:
         return self.altitude(lat_d, lon_d)
 
     def wgs84_geoid_undulation(self, lat, lon):
-        raise NotImplementedError(
-            'WGS 84 geoid undulation is only available in ITU-R P.1511-2 '
-            'and later.'
-        )
+        raise NotImplementedError("WGS 84 geoid undulation is only available in ITU-R P.1511-2 and later.")
 
 
 class _ITU1511_0_:
@@ -221,18 +209,17 @@ class _ITU1511_0_:
         self.__version__ = 0
         self.year = 2001
         self.month = 2
-        self.link = 'https://www.itu.int/rec/R-REC-P.1511-0-200102-S/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.1511-0-200102-S/en"
 
         self._altitude = None
 
     def altitude(self, lat, lon):
         if not self._altitude:
             self._altitude = load_data_interpolator(
-                '1511/v1_lat.npz', '1511/v1_lon.npz',
-                '1511/v1_topo_0dot5.npz', bicubic_2D_interpolator)
+                "1511/v1_lat.npz", "1511/v1_lon.npz", "1511/v1_topo_0dot5.npz", bicubic_2D_interpolator
+            )
 
-        return self._altitude(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._altitude(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def topographic_altitude(self, lat_d, lon_d):
         """
@@ -242,10 +229,7 @@ class _ITU1511_0_:
         return self.altitude(lat_d, lon_d)
 
     def wgs84_geoid_undulation(self, lat, lon):
-        raise NotImplementedError(
-            'WGS 84 geoid undulation is only available in ITU-R P.1511-2 '
-            'and later.'
-        )
+        raise NotImplementedError("WGS 84 geoid undulation is only available in ITU-R P.1511-2 and later.")
 
 
 __model = __ITU1511()
@@ -304,13 +288,11 @@ def topographic_altitude(lat, lon):
     https://www.itu.int/rec/R-REC-P.1511/en
     """
     type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
     if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
         type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(
-        prepare_input_array(lat_val), prepare_input_array(lon_val)
-    )
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
     lon_arr = np.mod(lon_arr, 360)
     val = __model.topographic_altitude(lat_arr, lon_arr)
     val = np.where(np.abs(lat_arr) > 90, np.nan, val)
@@ -342,13 +324,11 @@ def wgs84_geoid_undulation(lat, lon):
     https://www.itu.int/rec/R-REC-P.1511/en
     """
     type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
     if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
         type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(
-        prepare_input_array(lat_val), prepare_input_array(lon_val)
-    )
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
     lon_arr = np.mod(lon_arr, 360)
     val = __model.wgs84_geoid_undulation(lat_arr, lon_arr)
     val = np.where(np.abs(lat_arr) > 90, np.nan, val)

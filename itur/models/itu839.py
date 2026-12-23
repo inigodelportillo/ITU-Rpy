@@ -1,5 +1,3 @@
-
-
 import numpy as np
 from astropy import units as u
 
@@ -21,6 +19,7 @@ class __ITU839__:
        * P.839-0 (03/92) (Superseded)
        * P.839-1 (08/97) (Superseded)
     """
+
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.839 recommendation.
 
@@ -31,14 +30,12 @@ class __ITU839__:
             self.instance = _ITU839_3_()
         elif version == 2:
             self.instance = _ITU839_2_()
-#        elif version == 1:
-#            self.instance = _ITU839_1()
-#        elif version == 0:
-#            self.instance = _ITU839_0()
+        #        elif version == 1:
+        #            self.instance = _ITU839_1()
+        #        elif version == 0:
+        #            self.instance = _ITU839_0()
         else:
-            raise ValueError(
-                f"Version {version} is not implemented for the ITU-R P.839 model."
-            )
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.839 model.")
 
         self._zero_isoterm_data = {}
 
@@ -56,24 +53,21 @@ class __ITU839__:
 
 
 class _ITU839_4_:
-
     def __init__(self):
         self.__version__ = 4
         self.year = 2013
         self.month = 9
-        self.link = 'https://www.itu.int/rec/R-REC-P.839-4-201309-I/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.839-4-201309-I/en"
 
         self._zero_isoterm_data = {}
 
     def isoterm_0(self, lat, lon):
         if not self._zero_isoterm_data:
             self._zero_isoterm_data = load_data_interpolator(
-                '839/v4_esalat.npz', '839/v4_esalon.npz',
-                '839/v4_esa0height.npz', bilinear_2D_interpolator,
-                flip_ud=False)
+                "839/v4_esalat.npz", "839/v4_esalon.npz", "839/v4_esa0height.npz", bilinear_2D_interpolator, flip_ud=False
+            )
 
-        return self._zero_isoterm_data(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._zero_isoterm_data(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def rain_height(self, lat_d, lon_d):
         """The rain height is computed as
@@ -86,24 +80,21 @@ class _ITU839_4_:
 
 
 class _ITU839_3_:
-
     def __init__(self):
         self.__version__ = 3
         self.year = 2001
         self.month = 2
-        self.link = 'https://www.itu.int/rec/R-REC-P.839-3-200102-S/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.839-3-200102-S/en"
 
         self._zero_isoterm_data = {}
 
     def isoterm_0(self, lat, lon):
         if not self._zero_isoterm_data:
             self._zero_isoterm_data = load_data_interpolator(
-                '839/v3_esalat.npz', '839/v3_esalon.npz',
-                '839/v3_esa0height.npz', bilinear_2D_interpolator,
-                flip_ud=False)
+                "839/v3_esalat.npz", "839/v3_esalon.npz", "839/v3_esa0height.npz", bilinear_2D_interpolator, flip_ud=False
+            )
 
-        return self._zero_isoterm_data(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._zero_isoterm_data(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def rain_height(self, lat_d, lon_d):
         """
@@ -117,12 +108,11 @@ class _ITU839_3_:
 
 
 class _ITU839_2_:
-
     def __init__(self):
         self.__version__ = 2
         self.year = 1999
         self.month = 10
-        self.link = 'https://www.itu.int/rec/R-REC-P.839-2-199910-S/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.839-2-199910-S/en"
 
     @staticmethod
     def isoterm_0(lat_d, lon_d):
@@ -131,7 +121,8 @@ class _ITU839_2_:
         per ITU-R P.839-2 Recommends 1.
         """
         h0 = np.where(
-            lat_d > 23, 5.0 - 0.075 * (lat_d - 23.0),
+            lat_d > 23,
+            5.0 - 0.075 * (lat_d - 23.0),
             np.where(
                 np.logical_and(-21 <= lat_d, lat_d <= 23),
                 5.0,
@@ -226,13 +217,11 @@ def isoterm_0(lat, lon):
     https://www.itu.int/rec/R-REC-P.839/en
     """
     type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
     if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
         type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(
-        prepare_input_array(lat_val), prepare_input_array(lon_val)
-    )
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
     lon_arr = np.mod(lon_arr, 360)
     val = __model.isoterm_0(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.km
@@ -267,13 +256,11 @@ def rain_height(lat, lon):
     https://www.itu.int/rec/R-REC-P.839/en
     """
     type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
     if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
         type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(
-        prepare_input_array(lat_val), prepare_input_array(lon_val)
-    )
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
     lon_arr = np.mod(lon_arr, 360)
     val = __model.rain_height(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.km

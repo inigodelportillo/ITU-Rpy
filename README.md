@@ -28,6 +28,7 @@ python -m itur download all
 or from Python:
 ```python
 import itur
+
 itur.download_data("all")  # or e.g. itur.download_data(["840", "837"])
 ```
 Set `ITUR_DATA_DIR` to customize the cache location, or `ITUR_OFFLINE=1` to disable network downloads.
@@ -59,18 +60,17 @@ The following code example shows the usage of ITU-Rpy. More examples can be foun
 ```python
 import itur
 
-f = 22.5 * itur.u.GHz    # Link frequency
-D = 1 * itur.u.m         # Size of the receiver antenna
-el = 60                  # Elevation angle constant of 60 degrees
-p = 3                    # Percentage of time that attenuation values are exceeded
+f = 22.5 * itur.u.GHz  # Link frequency
+D = 1 * itur.u.m  # Size of the receiver antenna
+el = 60  # Elevation angle constant of 60 degrees
+p = 3  # Percentage of time that attenuation values are exceeded
 
 # Generate a regular grid of latitude and longitude points with 1-degree resolution
 lat, lon = itur.utils.regular_lat_lon_grid()
 
 # Compute the atmospheric attenuation
 Att = itur.atmospheric_attenuation_slant_path(lat, lon, f, el, p, D)
-itur.plotting.plot_in_map(Att.value, lat, lon,
-                          cbar_text='Atmospheric attenuation [dB]')
+itur.plotting.plot_in_map(Att.value, lat, lon, cbar_text="Atmospheric attenuation [dB]")
 ```
 which produces:
 ![Attenuation world map](https://raw.githubusercontent.com/inigodelportillo/ITU-Rpy/master/docs/images/att_world.png)

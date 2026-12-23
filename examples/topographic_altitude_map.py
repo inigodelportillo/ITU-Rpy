@@ -6,6 +6,7 @@ for terrain and geoid modeling over South America and the Andes:
   3. Effect of terrain altitude on Ka-band (20 GHz) gaseous attenuation along
      an East-West transect across the Andes at 20 deg S latitude.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -14,8 +15,7 @@ from itur.models import itu676, itu835, itu1511
 
 # Regional grid over South America (0.5 deg resolution)
 lat, lon = itur.utils.regular_lat_lon_grid(
-    lat_min=-55, lat_max=15, lon_min=-85, lon_max=-30,
-    resolution_lat=0.5, resolution_lon=0.5
+    lat_min=-55, lat_max=15, lon_min=-85, lon_max=-30, resolution_lat=0.5, resolution_lon=0.5
 )
 
 hs_map = itu1511.topographic_altitude(lat, lon)
@@ -30,9 +30,7 @@ hs_tr = itu1511.topographic_altitude(lats_tr, lons_tr)
 P_tr = itu835.standard_pressure(hs_tr)
 T_tr = itu835.standard_temperature(hs_tr)
 rho_tr = itu835.standard_water_vapour_density(hs_tr)
-Ag_tr = itu676.gaseous_attenuation_slant_path(
-    20.0 * itur.u.GHz, 45.0 * itur.u.deg, rho_tr, P_tr, T_tr, h=hs_tr, mode="approx"
-)
+Ag_tr = itu676.gaseous_attenuation_slant_path(20.0 * itur.u.GHz, 45.0 * itur.u.deg, rho_tr, P_tr, T_tr, h=hs_tr, mode="approx")
 
 fig = plt.figure(figsize=(10, 8.8))
 gs = fig.add_gridspec(2, 2, height_ratios=[1.35, 1])
