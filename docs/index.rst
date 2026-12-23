@@ -63,7 +63,7 @@ Table of Contents
 .. toctree::
    :titlesonly:
    :caption: First steps
-   :maxdepth: 1
+   :maxdepth: 2
 
    installation
    quickstart

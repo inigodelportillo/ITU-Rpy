@@ -55,7 +55,11 @@ p_lt = 0.001
 pr_vals = np.linspace(0.0002, 0.0025, 50)
 risk = itu678.risk_of_exceedance(p_lt, pr_vals, lat1, lon1)
 
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.8))
+fig = plt.figure(figsize=(10, 7.8))
+gs = fig.add_gridspec(2, 2)
+ax1 = fig.add_subplot(gs[0, 0])
+ax2 = fig.add_subplot(gs[0, 1])
+ax3 = fig.add_subplot(gs[1, :])
 
 ax1.semilogy(margins_db, P_out_single, "o-", label="Single site")
 ax1.semilogy(margins_db, P_out_joint, "s-", label="2-site diversity (~25 km)")

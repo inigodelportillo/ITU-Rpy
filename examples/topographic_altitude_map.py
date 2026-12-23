@@ -36,10 +36,15 @@ Ag_tr = itu676.gaseous_attenuation_slant_path(
     20.0 * itur.u.GHz, 45.0 * itur.u.deg, rho_tr, P_tr, T_tr, h=hs_tr, mode="approx"
 )
 
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.5))
+fig = plt.figure(figsize=(10, 8.8))
+gs = fig.add_gridspec(2, 2, height_ratios=[1.35, 1])
+ax1 = fig.add_subplot(gs[0, 0])
+ax2 = fig.add_subplot(gs[0, 1])
+ax3 = fig.add_subplot(gs[1, :])
 
 im1 = ax1.pcolormesh(lon, lat, hs_map.value, shading="auto", cmap="terrain")
 fig.colorbar(im1, ax=ax1, label="Altitude [km]")
+ax1.set_aspect("equal")
 ax1.axhline(-20.0, color="red", linestyle="--", linewidth=1, label="20 S transect")
 ax1.set_title("Topographic Altitude (ITU-R P.1511)")
 ax1.set_xlabel("Longitude [deg]")
@@ -48,6 +53,7 @@ ax1.legend(loc="lower right")
 
 im2 = ax2.pcolormesh(lon, lat, geoid_map.value, shading="auto", cmap="coolwarm")
 fig.colorbar(im2, ax=ax2, label="Geoid undulation [m]")
+ax2.set_aspect("equal")
 ax2.set_title("WGS84 Geoid Undulation (ITU-R P.1511)")
 ax2.set_xlabel("Longitude [deg]")
 ax2.set_ylabel("Latitude [deg]")
