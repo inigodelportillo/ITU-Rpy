@@ -1685,6 +1685,9 @@ class TestFunctionsRecommendation1853(test.TestCase):
     def setUp(self):
         self.versions = [0, 1]
 
+    def tearDown(self):
+        models.itu1853.change_version(1)
+
     @staticmethod
     def test_all_functions_1853():
         lat = 51
@@ -1772,6 +1775,94 @@ class TestFunctionsRecommendation1853(test.TestCase):
         with self.assertRaises(ValueError):
             models.itu1853.scintillation_attenuation_synthesis(
                 Ns=Ns, Ts=np.array([1, 2]))
+        with self.assertRaises(ValueError):
+            models.itu1853.scintillation_attenuation_synthesis(Ns=0)
+        with self.assertRaises(ValueError):
+            models.itu1853.scintillation_attenuation_synthesis(Ns=Ns, Ts=0)
+        with self.assertRaises(ValueError):
+            models.itu1853.scintillation_attenuation_synthesis(Ns=Ns, f_c=0)
+
+    def test_scintillation_synthesis_statistics_and_spectrum(self):
+        from scipy.signal import welch
+
+        models.itu1853.change_version(1)
+        models.itu1853.set_seed(42)
+        sci = models.itu1853.scintillation_attenuation_synthesis(
+            Ns=50000, f_c=0.1, Ts=1)
+        self.assertEqual(sci.unit, itur.u.dimensionless_unscaled)
+        self.assertEqual(len(sci), 50000)
+        self.assertLess(abs(np.mean(sci.value)), 0.05)
+        self.assertAlmostEqual(np.std(sci.value), 1.0, delta=0.05)
+
+        # High-frequency PSD roll-off must match f^(-8/3) (~ -2.667)
+        freqs, psd = welch(sci.value, fs=1.0, nperseg=4096)
+        mask = (freqs >= 0.15) & (freqs <= 0.45)
+        slope = np.polyfit(np.log10(freqs[mask]), np.log10(psd[mask]), 1)[0]
+        self.assertAlmostEqual(slope, -8.0 / 3.0, delta=0.25)
+
+        # Verify Ts > 1 scales frequency axis properly and accepts Quantity f_c
+        models.itu1853.set_seed(123)
+        sci_ts2 = models.itu1853.scintillation_attenuation_synthesis(
+            Ns=50000, f_c=100 * itur.u.mHz, Ts=2)
+        self.assertAlmostEqual(np.std(sci_ts2.value), 1.0, delta=0.05)
+        freqs2, psd2 = welch(sci_ts2.value, fs=0.5, nperseg=4096)
+        mask2 = (freqs2 >= 0.13) & (freqs2 <= 0.23)
+        slope2 = np.polyfit(
+            np.log10(freqs2[mask2]), np.log10(psd2[mask2]), 1)[0]
+        self.assertAlmostEqual(slope2, -8.0 / 3.0, delta=0.3)
+
+    def test_water_vapour_synthesis_weibull_inversion(self):
+        # For G_v = 0 (n = zeros), Q(0) = 0.5, so V = lambda * (-ln(0.5))^(1/k)
+        models.itu1853.change_version(1)
+        lat, lon = 40.4, -3.7
+        kappa, lambd = (
+            models.itu1853._ITU1853_1.integrated_water_vapour_coefficients(
+                lat, np.mod(lon, 360)))
+        V = models.itu1853.integrated_water_vapour_synthesis(
+            lat, lon, Ns=10, n=np.zeros(10))
+        expected = lambd * (-np.log(0.5)) ** (1.0 / kappa)
+        np.testing.assert_allclose(V.value, expected, rtol=1e-12)
+
+    def test_total_attenuation_synthesis_physics_and_units(self):
+        models.itu1853.change_version(1)
+        lat, lon = 40.4, -3.7
+        f = 20 * itur.u.GHz
+        p = 1.0
+        D = 1.0 * itur.u.m
+        hs = 0.5 * itur.u.km
+        Ns = 2000
+
+        models.itu1853.set_seed(42)
+        Ag_30, Ac_30, Ar_30, As_30, A_30 = (
+            models.itu1853.total_attenuation_synthesis(
+                lat, lon, f, el=30, p=p, D=D, Ns=Ns, hs=hs,
+                return_contributions=True))
+
+        models.itu1853.set_seed(42)
+        Ag_90, Ac_90, Ar_90, As_90, A_90 = (
+            models.itu1853.total_attenuation_synthesis(
+                lat, lon, f, el=90, p=p, D=D, Ns=Ns, hs=hs,
+                return_contributions=True))
+
+        # Gaseous attenuation (Ao + Av) must scale exactly as 1 / sin(el)
+        np.testing.assert_allclose(
+            Ag_30.value / Ag_90.value, 1.0 / np.sin(np.deg2rad(30)),
+            rtol=1e-10)
+        # Total equals sum of contributions
+        np.testing.assert_allclose(
+            A_30.value, (Ag_30 + Ac_30 + Ar_30 + As_30).value, rtol=1e-12)
+        # Scintillation std must be physically realistic (not ~1e-5 or 10x)
+        std_as = np.std(As_30.value)
+        self.assertGreater(std_as, 0.02)
+        self.assertLess(std_as, 0.5)
+
+        # Passing H explicitly uses Tm in deg C (not Kelvin ~288 C)
+        models.itu1853.set_seed(42)
+        _, _, _, As_H, _ = models.itu1853.total_attenuation_synthesis(
+            lat, lon, f, el=30, p=p, D=D, Ns=Ns, hs=hs, H=70,
+            return_contributions=True)
+        self.assertLess(np.std(As_H.value), 1.0)
+        self.assertGreater(np.std(As_H.value), 0.02)
 
 
 if __name__ == '__main__':
