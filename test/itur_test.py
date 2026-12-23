@@ -3056,6 +3056,39 @@ class TestFunctionsRecommendation1853(test.TestCase):
         )
         self.assertGreater(np.mean(Ag_wet.value), np.mean(Ag_dry.value))
 
+    def test_rain_wet_climate_ts_length_and_cloud_tail_1853(self):
+        models.itu1853.change_version(1)
+        # High-rain site (P_rain > 10%) must not trigger P.618 p > 5% warning
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            models.itu1853.set_seed(42)
+            Ar = models.itu1853.rain_attenuation_synthesis(
+                -66.0, -66.0, 20.0, 30.0, 0.1, Ns=500, Ts=10
+            )
+            p618_warns = [x for x in w if 'P.618' in str(x.message)]
+            self.assertEqual(len(p618_warns), 0)
+        self.assertEqual(len(Ar), 500)
+        self.assertTrue(np.all(np.isfinite(Ar.value)))
+
+        # Ts > 1 produces exact requested length Ns without huge allocations
+        models.itu1853.set_seed(42)
+        L_ts = models.itu1853.cloud_liquid_water_synthesis(
+            40.4, -3.7, Ns=300, Ts=60
+        )
+        V_ts = models.itu1853.integrated_water_vapour_synthesis(
+            40.4, -3.7, Ns=300, Ts=300
+        )
+        self.assertEqual(len(L_ts), 300)
+        self.assertEqual(len(V_ts), 300)
+        self.assertTrue(np.all(np.isfinite(L_ts.value)))
+        self.assertTrue(np.all(np.isfinite(V_ts.value)))
+
+        # Extreme positive Gaussian tail in cloud_liquid_water_synthesis stays finite
+        L_ext = models.itu1853.cloud_liquid_water_synthesis(
+            40.4, -3.7, Ns=1, n=np.full(5, 100.0)
+        )
+        self.assertTrue(np.all(np.isfinite(L_ext.value)))
+
 
 if __name__ == '__main__':
 
