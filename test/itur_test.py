@@ -864,7 +864,10 @@ class TestFunctionsRecommendation618(test.TestCase):
 
 class TestFunctionsRecommendation676(test.TestCase):
     def setUp(self):
-        self.versions = [9, 10, 11, 12]
+        self.versions = [9, 10, 11, 12, 13]
+
+    def tearDown(self):
+        models.itu676.change_version(13)
 
     @staticmethod
     def test_all_functions_676():
@@ -973,6 +976,85 @@ class TestFunctionsRecommendation676(test.TestCase):
             models.itu676.change_version(version)
             self.test_all_functions_676()
             self.assertEqual(models.itu676.get_version(), version)
+
+    def test_gamma_approx_delegation_and_v9_tables(self):
+        # v12 and v13 gamma0_approx / gammaw_approx must return their own component
+        for ver in (12, 13):
+            models.itu676.change_version(ver)
+            with warnings.catch_warnings(record=True):
+                warnings.simplefilter("always")
+                g0_ap = models.itu676.gamma0_approx(183.31, 1003.28, 7.5, 288.15)
+                gw_ap = models.itu676.gammaw_approx(60.0, 1003.28, 7.5, 288.15)
+            g0_ex = models.itu676.gamma0_exact(183.31, 1003.28, 7.5, 288.15)
+            gw_ex = models.itu676.gammaw_exact(60.0, 1003.28, 7.5, 288.15)
+            self.assertAlmostEqual(g0_ap.value, g0_ex.value, places=12)
+            self.assertAlmostEqual(gw_ap.value, gw_ex.value, places=12)
+            self.assertLess(g0_ap.value, 0.1)
+            self.assertLess(gw_ap.value, 1.0)
+
+        # v9 path methods must use v9 spectroscopic tables (not v10)
+        models.itu676.change_version(9)
+        g_v9 = models.itu676.gamma_exact(60.0, 1003.28, 7.5, 288.15).value
+        a_v9 = models.itu676.gaseous_attenuation_terrestrial_path(
+            1.0, 60.0, 0.0, 7.5, 1003.28, 288.15, mode='exact').value
+        self.assertAlmostEqual(a_v9, g_v9, places=10)
+
+    def test_slant_exact_p_dry_and_vt_without_h(self):
+        models.itu676.change_version(13)
+        # Official ITU-R P.676-13 Annex 1 ValEx: f=28 GHz, el=30 deg, rho=7.5 -> 0.470811734728705 dB
+        a_ex = models.itu676.gaseous_attenuation_slant_path(
+            28.0, 30.0, 7.5, 1013.25, 288.15, mode='exact')
+        self.assertAlmostEqual(a_ex.value, 0.470811734728705, places=10)
+
+        # v13 slant_path approx must honor V_t even when h=None
+        a_no_vt = models.itu676.gaseous_attenuation_slant_path(
+            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=None, h=None, mode='approx')
+        a_with_vt = models.itu676.gaseous_attenuation_slant_path(
+            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=40.0, h=None, mode='approx')
+        a_with_vt_h = models.itu676.gaseous_attenuation_slant_path(
+            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=40.0, h=0.0, mode='approx')
+        self.assertAlmostEqual(a_with_vt.value, a_with_vt_h.value, places=12)
+        self.assertGreater(a_with_vt.value, a_no_vt.value * 1.5)
+
+    def test_inclined_path_exact_symmetry_zenith_and_warnings(self):
+        models.itu676.change_version(13)
+        # mode='exact' must include water vapour attenuation (not gammaw=0)
+        a_ex = models.itu676.gaseous_attenuation_inclined_path(
+            22.235, 30.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode='exact')
+        self.assertGreater(a_ex.value, 0.3)
+
+        # h1 > h2 must be positive and symmetric with h1 < h2 (including low el)
+        a_up = models.itu676.gaseous_attenuation_inclined_path(
+            22.235, 30.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode='approx')
+        a_dn = models.itu676.gaseous_attenuation_inclined_path(
+            22.235, 30.0, 7.5, 1003.28, 288.15, 2.0, 0.5, mode='approx')
+        self.assertAlmostEqual(a_up.value, a_dn.value, places=12)
+        with warnings.catch_warnings(record=True):
+            warnings.simplefilter("always")
+            a_low_dn = models.itu676.gaseous_attenuation_inclined_path(
+                22.235, 1.0, 7.5, 1003.28, 288.15, 2.0, 0.5, mode='approx')
+        self.assertTrue(np.isfinite(a_low_dn.value))
+        self.assertGreater(a_low_dn.value, 0.0)
+
+        # el == 90 deg and terrestrial el == 0 deg must emit no elevation warnings
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            a_zen = models.itu676.gaseous_attenuation_inclined_path(
+                22.235, 90.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode='approx')
+            a_ter = models.itu676.gaseous_attenuation_terrestrial_path(
+                1.0, 22.235, 0.0, 7.5, 1003.28, 288.15)
+            el_warns = [x for x in w if "elevation" in str(x.message)]
+            self.assertEqual(len(el_warns), 0)
+        self.assertGreater(a_zen.value, 0.0)
+        self.assertGreater(a_ter.value, 0.0)
+
+        # V_t == 0 -> 0.0 dB (not NaN) across all versions
+        for ver in (9, 10, 11, 12, 13):
+            models.itu676.change_version(ver)
+            aw0 = models.itu676.zenit_water_vapour_attenuation(
+                40.0, -3.0, 50.0, 22.235, V_t=0.0, h=0.0)
+            self.assertEqual(aw0.value, 0.0)
+
 
 
 class TestFunctionsRecommendation835(test.TestCase):
