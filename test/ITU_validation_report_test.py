@@ -103,7 +103,7 @@ def create_ITU_suite():
     * ITU-R P.839-4
     * ITU-R P.840-8 / P.840-9
     * ITU-R P.1510-1
-    * ITU-R P.1511-1 / P.1511-2
+    * ITU-R P.1511-1 / P.1511-2 / P.1511-3
     * ITU-R P.1623-1
     """
     suite = ITU_Suite()
@@ -165,6 +165,8 @@ def create_ITU_suite():
     # ITU-R P.1511
     suite.add_test(ITUR1511_1TestCase("test_topographic_altitude"))
     suite.add_test(ITUR1511_2TestCase("test_topographic_altitude"))
+    suite.add_test(ITUR1511_3TestCase("test_topographic_altitude"))
+    suite.add_test(ITUR1511_3TestCase("test_wgs84_geoid_undulation"))
 
     # ITU-R P.1623
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_cummulative_probability"))
@@ -1295,6 +1297,39 @@ class ITUR1511_2TestCase(ITU_TestCase):
         )
 
 
+class ITUR1511_3TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.1511-3"
+    itu_description = "Topography for Earth-space propagation modelling"
+    MODEL_VERSIONS = {"itu1511": 3}
+
+    def test_topographic_altitude(self):
+        models.itu1511.change_version(3)
+        df = self.read_csv(test_data / "1511/ITURP1511-3_topographic_altitude.csv", columns=["lat", "lon", "hs"])
+        self.__run__(
+            "itur1511_3_topographic_altitude",
+            test_fcn="models.itu1511.topographic_altitude",
+            df=df,
+            attributes=["lat", "lon"],
+            result_value="hs",
+            n_places=8,
+        )
+
+    def test_wgs84_geoid_undulation(self):
+        models.itu1511.change_version(3)
+        df = self.read_csv(
+            test_data / "1511/ITURP1511-3_wgs84_geoid_undulation.csv",
+            columns=["lat", "lon", "hEGM2008"],
+        )
+        self.__run__(
+            "itur1511_3_wgs84_geoid_undulation",
+            test_fcn="models.itu1511.wgs84_geoid_undulation",
+            df=df,
+            attributes=["lat", "lon"],
+            result_value="hEGM2008",
+            n_places=8,
+        )
+
+
 class ITUR1623_1TestCase(ITU_TestCase):
     itu_name = "ITU-R P.1623-1"
     itu_description = "Prediction method of fade dynamics on Earth-space paths"
@@ -1713,6 +1748,12 @@ class TestValidationReports(HermeticTestCase):
 
     def test_validation_report_itu1511_2(self):
         self._assert_recommendation_report(ITUR1511_2TestCase, ["test_topographic_altitude"])
+
+    def test_validation_report_itu1511_3(self):
+        self._assert_recommendation_report(
+            ITUR1511_3TestCase,
+            ["test_topographic_altitude", "test_wgs84_geoid_undulation"],
+        )
 
     def test_validation_report_itu1623_1(self):
         self._assert_recommendation_report(
