@@ -1,0 +1,83 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "itur"
+dynamic = ["version"]
+description = "A python implementation of the ITU-R P. Recommendations"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE.txt"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Inigo del Portillo", email = "inigo.del.portillo@gmail.com" },
+]
+keywords = ["atmospheric-propagation", "attenuation", "communications", "itu-r"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Telecommunications Industry",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "astropy",
+    "scipy",
+    "numpy",
+    "pyproj",
+    "pooch",
+]
+
+[project.optional-dependencies]
+plotting = [
+    "matplotlib",
+    "cartopy",
+]
+docs = [
+    "sphinx>=7.0,<9",
+    "sphinx-rtd-theme>=2.0",
+]
+dev = [
+    "pytest",
+    "pytest-xdist",
+    "pytest-cov",
+    "pandas",
+    "matplotlib",
+    "cartopy",
+    "build",
+    "twine",
+    "ruff",
+]
+
+[project.urls]
+Homepage = "https://github.com/inigodelportillo/ITU-Rpy"
+Documentation = "https://itu-rpy.readthedocs.io/"
+Source = "https://github.com/inigodelportillo/ITU-Rpy"
+"Bug Reports" = "https://github.com/inigodelportillo/ITU-Rpy/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "itur.__version__.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["itur*"]
+
+[tool.setuptools.package-data]
+# Only bundle small datasets (< 1.2 MB combined) directly in the wheel.
+# Large digital map datasets (453, 836, 837, 840, 1510, 1511, 2145) remain
+# checked into git as the canonical source for GitHub Release archives
+# (`data-*`) and are downloaded on first use via `itur.data_manager`.
+itur = [
+    "data/530/*.npz",
+    "data/676/*.txt",
+    "data/678/*.npz",
+    "data/839/*.npz",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+pythonpath = ["."]
