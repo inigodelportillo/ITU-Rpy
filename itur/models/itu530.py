@@ -6,7 +6,6 @@ from __future__ import print_function
 import numpy as np
 
 from astropy import units as u
-from scipy.optimize import bisect
 
 from itur.models.itu453 import DN65
 from itur.models.itu837 import rainfall_rate
@@ -166,13 +165,13 @@ class _ITU530_17_():
         # Step 1: Estimate the geoclimatic factor K
         # DN1 point refractivity gradient in the lowest 65 m of the atmosphere
         # not exceeded for 1% of an average year
-        # s_a is the area terrain roughness
-        s_a = self.s_a(lat, lon)
+        # s_a is the area terrain roughness (Note 2: lower bound 1 m)
+        s_a = np.maximum(self.s_a(lat, lon), 1.0)
         dN1 = DN65(lat, lon, 1).value
         K = 10**(-4.4 - 0.0027 * dN1) * (10 + s_a)**(-0.46)       # Eq. 4 [-]
 
         # Step 2: Calculate the magnitude of the path inclination
-        # Eq. 5 [mrad]
+        # Eq. 6 [mrad]
         e_p = np.abs(h_r - h_e) / d
 
         # Step 3: For detailed link design applications calculate the
@@ -187,11 +186,11 @@ class _ITU530_17_():
     @classmethod
     def multipath_loss(self, lat, lon, h_e, h_r, d, f, A):
         """
-        Estimate the number of fade events exceeding attenuation 'A'
-        for 10 seconds or longer.
+        Estimate the percentage of time that any fade depth A is exceeded
+        in the average worst month.
 
         Implementation of 'multipath_loss' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.multipath_loss'
         """
         # Step 1: Using the method multipath_loss_for_A calculate the
@@ -207,14 +206,15 @@ class _ITU530_17_():
         # Step 3: Calculate the percentage of time that A is exceeded in the
         # average worst month:
         def step_3b(p_0, At, A):
-            p_t = p_0 * 10 ** (-At / 10)
-            qa_p = -20 * np.log10(-np.log((100 - p_t) / 100)) / At
-            q_t = ((qa_p - 2) /
-                   ((1 + 0.3 * 10 ** (-At / 20)) * 10 ** (-0.016 * At)) -
-                   4.3 * (10**(-At / 20) + At / 800))
-            q_a = 2 + (1 + 0.3 * 10**(-A / 20)) * (10**(-0.016 * A)) *\
-                (q_t + 4.3 * (10**(-A / 20) + A / 800))
-            p_W = 100 * (1 - np.exp(-10 ** (-q_a * A / 20)))
+            with np.errstate(divide='ignore', invalid='ignore'):
+                p_t = np.minimum(p_0 * 10 ** (-At / 10), 99.9999)
+                qa_p = -20 * np.log10(-np.log((100 - p_t) / 100)) / At
+                q_t = ((qa_p - 2) /
+                       ((1 + 0.3 * 10 ** (-At / 20)) * 10 ** (-0.016 * At)) -
+                       4.3 * (10**(-At / 20) + At / 800))
+                q_a = 2 + (1 + 0.3 * 10**(-A / 20)) * (10**(-0.016 * A)) *\
+                    (q_t + 4.3 * (10**(-A / 20) + A / 800))
+                p_W = 100 * (1 - np.exp(-10 ** (-q_a * A / 20)))
             return p_W
 
         p_W = np.where(A >= At, p0 * 10 ** (-A / 10), step_3b(p0, At, A))
@@ -225,95 +225,74 @@ class _ITU530_17_():
     #                               Section 2.4                               #
     ###########################################################################
     @classmethod
+    def _rain_attenuation_001(cls, lat, lon, d, f, el, tau=45, R001=None):
+        """Compute A_0.01 (dB) per ITU-R P.530-17 Section 2.4.1 Steps 1-4."""
+        if R001 is None:
+            R001 = rainfall_rate(lat, lon, 0.01).value
+
+        gammar = rain_specific_attenuation(R001, f, el, tau).value
+        _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
+
+        # Step 3 (Eq. 32): if denominator < 0.4, use r = 2.5
+        denom = (0.477 * d ** 0.633 * R001 ** (0.073 * alpha) *
+                 f ** 0.123 - 10.579 * (1 - np.exp(-0.024 * d)))
+        with np.errstate(divide='ignore', invalid='ignore'):
+            r = np.where(denom < 0.4, 2.5, 1.0 / denom)
+        deff = r * d
+
+        # Step 4 (Eq. 33)
+        return gammar * deff
+
+    @classmethod
     def rain_attenuation(self, lat, lon, d, f, el, p, tau=45, R001=None):
         """
         Estimate long-term statistics of rain attenuation.
 
         Implementation of 'rain_attenuation' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.rain_attenuation'
         """
-        # Step 1: Obtain the rain rate R0.01 exceeded for 0.01% of the time
-        # (with an integration time of 1 min).
-        if R001 is None:
-            R001 = rainfall_rate(lat, lon, 0.01).value
+        A001 = self._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
 
-        # Step 2: Compute the specific attenuation, 'gammar' (dB/km) for the
-        # frequency, polarization and rain rate of interest using
-        # Recommendation ITU-R P.838
-        gammar = rain_specific_attenuation(R001, f, el, tau).value
-        _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
-
-        # Step 3: Compute the effective path length, 'deff', of the link by
-        # multiplying the actual path length d by a distance factor r
-        r = 1 / (0.477 * d ** 0.633 * R001 ** (0.073 * alpha) *
-                 f**(0.123) - 10.579 * (1 - np.exp(-0.024 * d)))  # Eq. 32 [-]
-        deff = np.minimum(r, 2.5) * d
-
-        # Step 4: An estimate of the path attenuation exceeded for 0.01% of
-        # the time is given by:
-        A001 = gammar * deff                                    # Eq. 33 [dB]
-
-        # Step 5: The attenuation exceeded for other percentages of time p in
-        # the range 0.001% to 1% may be deduced from the following power law
-        C0 = np.where(f >= 10, 0.12 + 0.4 * (np.log10(f / 10)**0.8), 0.12)
-        # Eq. 35a [-]
+        # Step 5: Attenuation exceeded for other percentages of time p
+        f_safe = np.maximum(f, 10.0)
+        C0 = np.where(f >= 10, 0.12 + 0.4 * (np.log10(f_safe / 10.0) ** 0.8), 0.12)
         C1 = (0.07**C0) * (0.12**(1 - C0))
-        # Eq. 35b [-]
         C2 = 0.855 * C0 + 0.546 * (1 - C0)
-        C3 = 0.139 * C0 + 0.043 * (1 - C0)                      # Eq. 35c [-]
-        Ap = A001 * C1 * p ** (- (C2 + C3 * np.log10(p)))       # Eq. 34 [dB]
+        C3 = 0.139 * C0 + 0.043 * (1 - C0)
+        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))       # Eq. 34 [dB]
         return Ap
 
-    @staticmethod
+    @classmethod
     def inverse_rain_attenuation(
-            lat, lon, d, f, el, Ap, tau=45, R001=None):
+            cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
         """
         Estimate the percentage of time a given attenuation is exceeded due to
-        rain events.
+        rain events using the closed-form inversion of Eq. (34).
 
         Implementation of 'inverse_rain_attenuation' method for
-        recommendation ITU-P R.530-16. See documentation for function
+        recommendation ITU-R P.530-17. See documentation for function
         'ITUR530.inverse_rain_attenuation'
         """
+        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
 
-        # Step 1: Obtain the rain rate R0.01 exceeded for 0.01% of the time
-        # (with an integration time of 1 min).
-        if R001 is None:
-            R001 = rainfall_rate(lat, lon, 0.01).value
-
-        # Step 2: Compute the specific attenuation, 'gammar' (dB/km) for the
-        # frequency, polarization and rain rate of interest using
-        # Recommendation ITU-R P.838
-        gammar = rain_specific_attenuation(R001, f, el, tau).value
-        _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
-
-        # Step 3: Compute the effective path length, 'deff', of the link by
-        # multiplying the actual path length d by a distance factor r
-        r = 1 / (0.477 * d ** 0.633 * R001 ** (0.073 * alpha) *
-                 f**(0.123) - 10.579 * (1 - np.exp(-0.024 * d)))  # Eq. 32 [-]
-        deff = np.minimum(r, 2.5) * d
-
-        # Step 4: An estimate of the path attenuation exceeded for 0.01% of
-        # the time is given by:
-        A001 = gammar * deff                                    # Eq. 33 [dB]
-
-        # Step 5: The attenuation exceeded for other percentages of time p in
-        # the range 0.001% to 1% may be deduced from the following power law
-        C0 = np.where(f >= 10, 0.12 + 0.4 * (np.log10(f / 10)**0.8), 0.12)
-        # Eq. 35a [-]
+        f_safe = np.maximum(f, 10.0)
+        C0 = np.where(f >= 10, 0.12 + 0.4 * (np.log10(f_safe / 10.0) ** 0.8), 0.12)
         C1 = (0.07**C0) * (0.12**(1 - C0))
-        # Eq. 35b [-]
         C2 = 0.855 * C0 + 0.546 * (1 - C0)
-        C3 = 0.139 * C0 + 0.043 * (1 - C0)                      # Eq. 35c [-]
+        C3 = 0.139 * C0 + 0.043 * (1 - C0)
 
-        def func_bisect(p):
-            return A001 * C1 * p ** (- (C2 + C3 * np.log10(p))) - Ap
-        
-        if np.sign(func_bisect(1e-9)) == np.sign(func_bisect(100)): 
-            return 0
+        # Eq. (34): C3 * x^2 + C2 * x + log10(Ap / (A001 * C1)) = 0, x = log10(p)
+        # Physical decreasing branch corresponds to the positive root
+        with np.errstate(divide='ignore', invalid='ignore'):
+            log_ratio = np.log10(Ap / (A001 * C1))
+            disc = C2 ** 2 - 4.0 * C3 * log_ratio
+            x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
+            p_val = np.clip(10.0 ** x, 0.0, 100.0)
+            p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
+            p_val = np.where(Ap <= 0, 100.0, p_val)
 
-        return bisect(func_bisect, 1e-9, 100)
+        return p_val
 
     @classmethod
     def rain_event_count(self, lat, lon, d, f, el, A, tau=45, R001=None):
@@ -322,11 +301,11 @@ class _ITU530_17_():
         for 10 seconds or longer.
 
         Implementation of 'rain_event_count' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.rain_event_count'
         """
-        # Compute the the percentage of time that the rain attenuation A(dB)
-        # exceeded in the average year.
+        # Compute the percentage of time that the rain attenuation A(dB)
+        # is exceeded in the average year.
         p_A = self.inverse_rain_attenuation(lat, lon, d, f, el, Ap=A,
                                             tau=tau, R001=R001)
 
@@ -347,27 +326,27 @@ class _ITU530_17_():
         required.
 
         Implementation of 'XPD_outage_clear_air' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.XPD_outage_clear_air'
         """
         # Step 1
         XPD_0 = np.where(XPD_g <= 35, XPD_g + 5, 40)            # Eq. 101
 
-        # Step 2: Evaluate the multi-path activity parameter:
-        P0 = self.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0)
+        # Step 2: Evaluate the multi-path activity parameter
+        # P0 = p_w(0) / 100 is a probability in [0, 1] per Section 4.1 Step 2
+        P0 = self.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0) / 100.0
         eta = 1 - np.exp(-0.2 * P0**0.75)                       # Eq. 102
 
         # Step 3:
         kXP = 0.7                                               # Eq. 104
-        Q = - 10 * np.log10(kXP * eta / P0)                     # Eq. 103
+        Q = -10 * np.log10(kXP * eta / P0)                      # Eq. 103
 
         # Step 4: Derive the parameter C:
         C = XPD_0 + Q                                           # Eq. 105
 
-        # Step 5: Calculate the probability of outage PXP due to clear-air
-        # cross-polarization:
+        # Step 5: Calculate the probability of outage PXP (dimensionless)
         M_XPD = C - C0_I + XPIF
-        P_XP = P0 * 10 ** (- M_XPD / 10)                       # Eq. 106 [%]
+        P_XP = P0 * 10 ** (-M_XPD / 10)                         # Eq. 106 [-]
         return P_XP
 
     @classmethod
@@ -379,24 +358,24 @@ class _ITU530_17_():
         required.
 
         Implementation of 'XPD_outage_precipitation' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.XPD_outage_precipitation'
         """
         # Step 1: Determine the path attenuation, A0.01 (dB), exceeded
-        # for 0.01% of the time
-        A001 = self.rain_attenuation(lat, lon, d, f, el, 0.01)
+        # for 0.01% of the time (Eq. 33)
+        A001 = self._rain_attenuation_001(lat, lon, d, f, el, tau=tau)
 
         # Step 2: Determine the equivalent path attenuation, Ap
         U = U0 + 30 * np.log10(f)
-        V = np.where(f < 20, 12.8 * f**0.19, 22.6)
+        V = np.where(f <= 20, 12.8 * f**0.19, 22.6)
         Ap = 10 ** ((U - C0_I + XPIF) / V)                     # Eq. 112
 
         # Step 3: Determine parameters m and n
-        m = min(23.26 * np.log10(Ap / (0.12 * A001)), 40)      # Eq. 113
-        n = (-12.7 + np.sqrt(161.23 - 4 * m)) / 2              # Eq. 114
+        m = np.minimum(23.26 * np.log10(Ap / (0.12 * A001)), 40.0)  # Eq. 113
+        n = (-12.7 + np.sqrt(161.23 - 4 * m)) / 2                   # Eq. 114
 
-        # Step 4 : Determine the outage probability
-        P_XPR = 10**(n - 2)                                    # Eq. 115 [%]
+        # Step 4: Determine the outage probability (dimensionless)
+        P_XPR = 10**(n - 2)                                         # Eq. 115 [-]
         return P_XPR
 
 
@@ -411,7 +390,7 @@ class _ITU530_16():
         self._s_a = {}
 
     @staticmethod
-    def s_a(self, *args, **kwargs):
+    def s_a(*args, **kwargs):
         return _ITU530_17_.s_a(*args, **kwargs)
 
     ###########################################################################
@@ -568,7 +547,7 @@ def diffraction_loss(d1, d2, h, f):
     f = prepare_quantity(f, u.GHz, 'Frequency')
 
     val = __model.diffraction_loss(d1, d2, h, f)
-    return prepare_output_array(val, type_output) * u.m
+    return prepare_output_array(val, type_output) * u.dB
 
 
 def multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A):
@@ -576,8 +555,8 @@ def multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A):
 
     Method for predicting the single-frequency (or narrow-band) fading
     distribution at large fade depths in the average worst month in any part
-    of the world. Given a fade depth value 'A', determines the amount of time
-    it will be exceeded during a year
+    of the world. Given a fade depth value 'A', determines the percentage of
+    time it will be exceeded in the average worst month.
 
     This method does not make use of the path profile and can be used for
     initial planning, licensing, or design purposes.
@@ -753,6 +732,8 @@ def rain_attenuation(lat, lon, d, f, el, p, tau=45, R001=None):
     d = prepare_quantity(d, u.km, 'Distance between antennas')
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(el, u.deg, 'Elevation Angle')
+    p = prepare_quantity(p, u.percent, 'Percentage of time')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     R001 = prepare_quantity(R001, u.mm / u.hr, 'Rainfall Rate')
 
     val = __model.rain_attenuation(lat, lon, d, f, el, p, tau, R001)
@@ -815,6 +796,7 @@ def inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau=45, R001=None):
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(el, u.deg, 'Elevation Angle')
     Ap = prepare_quantity(Ap, u.dB, 'Fade depth')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     R001 = prepare_quantity(R001, u.mm / u.hr, 'Rainfall Rate')
 
     val = __model.inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau, R001)
@@ -860,8 +842,9 @@ def rain_event_count(lat, lon, d, f, el, A, tau=45, R001=None):
 
     Returns
     -------
-    p: Quantity
-        Percentage of time that the attenuation A is exceeded.
+    N10s: Quantity
+        Number of fade events exceeding attenuation A for 10 seconds or longer
+        in an average year (dimensionless)
 
 
     References
@@ -877,10 +860,11 @@ def rain_event_count(lat, lon, d, f, el, A, tau=45, R001=None):
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(el, u.deg, 'Elevation Angle')
     A = prepare_quantity(A, u.dB, 'Fade depth')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     R001 = prepare_quantity(R001, u.mm / u.hr, 'Rainfall Rate')
 
     val = __model.rain_event_count(lat, lon, d, f, el, A, tau, R001)
-    return prepare_output_array(val, type_output) * u.percent
+    return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
 def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0):
@@ -922,7 +906,7 @@ def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0):
     Returns
     -------
     p_XP: Quantity
-        Probability of outage due to clear-air cross-polarization
+        Probability of outage due to clear-air cross-polarization [%]
 
 
     References
@@ -947,7 +931,7 @@ def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0):
 
     val = __model.XPD_outage_clear_air(
         lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF)
-    return prepare_output_array(val, type_output) * u.percent
+    return prepare_output_array(val * 100.0, type_output) * u.percent
 
 
 def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
@@ -990,7 +974,7 @@ def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
     Returns
     -------
     p_XP: Quantity
-        Probability of outage due to precipitation cross-polarization
+        Probability of outage due to precipitation cross-polarization [%]
 
 
     References
@@ -1004,10 +988,13 @@ def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
     lon = np.mod(lon, 360)
     d = prepare_quantity(d, u.km, 'Distance between antennas')
     f = prepare_quantity(f, u.GHz, 'Frequency')
+    el = prepare_quantity(el, u.deg, 'Elevation Angle')
     C0_I = prepare_quantity(C0_I, u.dB, 'Carrier-to-interference ratio')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     U0 = prepare_quantity(U0, u.dB, 'Coefficient for the CPA')
     XPIF = prepare_quantity(
         XPIF, u.dB, 'Cross-polarization improvement factor')
 
-    val = __model.XPD_outage_precipitation(lat, lon, d, f, C0_I, tau, U0, XPIF)
-    return prepare_output_array(val, type_output) * u.percent
+    val = __model.XPD_outage_precipitation(
+        lat, lon, d, f, el, C0_I, tau, U0, XPIF)
+    return prepare_output_array(val * 100.0, type_output) * u.percent
