@@ -39,6 +39,7 @@ def suite():
     suite.addTest(TestFunctionsRecommendation838("test_838"))
     suite.addTest(TestFunctionsRecommendation839("test_839"))
     suite.addTest(TestFunctionsRecommendation840("test_840"))
+    suite.addTest(TestFunctionsRecommendation841("test_841"))
     suite.addTest(TestFunctionsRecommendation1510("test_1510"))
     suite.addTest(TestFunctionsRecommendation1511("test_1511"))
     suite.addTest(TestFunctionsRecommendation1623("test_1623"))
@@ -67,6 +68,7 @@ def suite():
     suite.addTest(TestImportModules("test_import_itur_models_838"))
     suite.addTest(TestImportModules("test_import_itur_models_839"))
     suite.addTest(TestImportModules("test_import_itur_models_840"))
+    suite.addTest(TestImportModules("test_import_itur_models_841"))
 
     # Test version of itur
     suite.addTest(TestImportModules("test_version"))
@@ -123,6 +125,9 @@ class TestVersions(HermeticTestCase):
 
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu840.change_version, i)
+
+        self.assertRaises(ValueError, models.itu841.change_version, 6)
+        self.assertRaises(ValueError, models.itu841.change_version, 8)
 
         self.assertRaises(ValueError, models.itu678.change_version, 2)
         self.assertRaises(ValueError, models.itu1510.change_version, 2)
@@ -257,6 +262,11 @@ class TestImportModules(HermeticTestCase):
     @staticmethod
     def test_import_itur_models_840():
         mod = importlib.import_module("itur.models.itu840")
+        assert mod is not None
+
+    @staticmethod
+    def test_import_itur_models_841():
+        mod = importlib.import_module("itur.models.itu841")
         assert mod is not None
 
     @staticmethod
@@ -3345,6 +3355,95 @@ class TestFunctionsRecommendation2145(HermeticTestCase):
         fresh = models.itu2145._ITU2145_0()
         fresh.barometric_surface_pressure(np.array([[51.5]]), np.array([[-0.14]]), "mean", np.array([[0.0]]))
         self.assertEqual(list(fresh._P.keys()), ["mean"])
+
+
+class TestFunctionsRecommendation841(HermeticTestCase):
+    MODEL_VERSIONS = {"itu841": 7}
+
+    def setUp(self):
+        super().setUp()
+        self.versions = [7]
+
+    @staticmethod
+    def test_all_functions_841():
+        Q_1, beta = models.itu841.get_parameters("global", "rain_slant")
+        models.itu841.conversion_factor(0.1, Q_1=Q_1, beta=beta)
+        models.itu841.annual_to_worst_month(0.1, Q_1=Q_1, beta=beta)
+        models.itu841.worst_month_to_annual(0.5, Q_1=Q_1, beta=beta)
+
+    def test_841(self):
+        for version in self.versions:
+            models.itu841.change_version(version)
+            self.test_all_functions_841()
+            self.assertEqual(models.itu841.get_version(), version)
+
+    def test_conversion_factor_all_regimes_and_continuity(self):
+        Q_1, beta = 2.85, 0.13
+        p_0 = (Q_1 / 12.0) ** (1.0 / beta)
+        Q_3 = Q_1 * (3.0 ** (-beta))
+
+        # Branch 1 (p <= p_0): Q = 12
+        self.assertAlmostEqual(models.itu841.conversion_factor(0.0).value, 12.0, places=12)
+        self.assertAlmostEqual(models.itu841.conversion_factor(p_0).value, 12.0, places=12)
+        # Branch 2 (p_0 < p <= 3): Q = Q_1 * p^(-beta)
+        self.assertAlmostEqual(models.itu841.conversion_factor(1.0).value, Q_1, places=12)
+        self.assertAlmostEqual(models.itu841.conversion_factor(3.0).value, Q_3, places=12)
+        # Branch 3 (3 < p <= 30): Q = Q_3
+        self.assertAlmostEqual(models.itu841.conversion_factor(15.0).value, Q_3, places=12)
+        self.assertAlmostEqual(models.itu841.conversion_factor(30.0).value, Q_3, places=12)
+        # Branch 4 (30 < p <= 100): approaches Q = 1 at p = 100%
+        self.assertAlmostEqual(models.itu841.conversion_factor(100.0).value, 1.0, places=12)
+
+        # Continuity across breakpoints
+        for bp in (p_0, 3.0, 30.0):
+            q_lo = models.itu841.conversion_factor(bp * (1.0 - 1e-9)).value
+            q_hi = models.itu841.conversion_factor(bp * (1.0 + 1e-9)).value
+            self.assertAlmostEqual(q_lo, q_hi, places=6)
+
+    def test_eqs_7_8_9_cumulative_and_exact_roundtrip(self):
+        # Verify P.841-7 Equations (7), (8), and (9)
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0, Q_1=2.85, beta=0.13).value, 0.30, places=2)
+        Q_trop, b_trop = models.itu841.get_parameters("tropical_temperate_frequent_rain", "rain_rate")
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0, Q_1=Q_trop, beta=b_trop).value, 0.30, places=2)
+        Q_dry, b_dry = models.itu841.get_parameters("dry_temperate_polar_desert", "rain_rate")
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0, Q_1=Q_dry, beta=b_dry).value, 0.19, places=2)
+
+        # Exact roundtrip across all 4 piecewise branches (exceedance and cumulative)
+        p_vals = np.array([0.0, 1e-6, 1e-4, 0.01, 0.1, 1.0, 3.0, 10.0, 30.0, 50.0, 80.0, 100.0])
+        pw = models.itu841.annual_to_worst_month(p_vals)
+        p_back = models.itu841.worst_month_to_annual(pw)
+        np.testing.assert_allclose(p_back.value, p_vals, atol=1e-11, rtol=1e-11)
+
+        # Cumulative probability conversion (P.841-7 Eqs. 2-3)
+        q_vals = 100.0 - p_vals
+        qw = models.itu841.annual_to_worst_month(q_vals, cumulative=True)
+        np.testing.assert_allclose(qw.value, 100.0 - pw.value, atol=1e-12)
+        q_back = models.itu841.worst_month_to_annual(qw, cumulative=True)
+        np.testing.assert_allclose(q_back.value, q_vals, atol=1e-11, rtol=1e-11)
+
+        # Table 1 trans-horizon with N_s and high-Q1 region (pw_30 > 100)
+        Q_th, b_th = models.itu841.get_parameters("global", "trans_horizon_land", N_s=300.0)
+        self.assertAlmostEqual(Q_th, 5.8 - 0.03 * np.exp(4.0), places=12)
+        self.assertEqual(b_th, 0.13)
+
+        Q_kg, b_kg = models.itu841.get_parameters("kyrgyzstan_mountainous", "rain_rate")
+        pw_kg = models.itu841.annual_to_worst_month(np.array([0.1, 5.0, 25.0]), Q_1=Q_kg, beta=b_kg)
+        self.assertEqual(pw_kg[2].value, 100.0)
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(pw_kg[0], Q_1=Q_kg, beta=b_kg).value, 0.1, places=10)
+
+        # Validation errors
+        with self.assertRaises(ValueError):
+            models.itu841.get_parameters("global", "trans_horizon_land")
+        with self.assertRaises(ValueError):
+            models.itu841.get_parameters("atlantis", "rain_slant")
+        with self.assertRaises(ValueError):
+            models.itu841.annual_to_worst_month(-0.1)
+        with self.assertRaises(ValueError):
+            models.itu841.worst_month_to_annual(101.0)
+        with self.assertRaises(ValueError):
+            models.itu841.conversion_factor(1.0, Q_1=15.0)
+        with self.assertRaises(ValueError):
+            models.itu841.conversion_factor(1.0, beta=0.0)
 
 
 if __name__ == "__main__":
