@@ -22,12 +22,15 @@ jobs:
       uses: astral-sh/setup-uv@v5
       with:
         enable-cache: true
-    - name: Install ruff
-      run: uv pip install --system ruff
+        cache-dependency-glob: pyproject.toml
+    - name: Install lint and type-check tools
+      run: uv pip install --system ruff mypy numpy astropy matplotlib
     - name: Lint with ruff
       run: ruff check .
     - name: Check formatting with ruff
       run: ruff format --check .
+    - name: Type-check with mypy
+      run: mypy
 
   build:
     runs-on: ubuntu-latest

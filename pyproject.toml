@@ -52,6 +52,7 @@ dev = [
     "build",
     "twine",
     "ruff",
+    "mypy",
 ]
 
 [project.urls]
@@ -81,3 +82,19 @@ itur = [
 [tool.pytest.ini_options]
 testpaths = ["test"]
 pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.10"
+files = [
+    "itur/_typing.py",
+    "itur/data_registry.py",
+    "itur/data_manager.py",
+    "itur/utils.py",
+    "itur/plotting.py",
+    "itur/__init__.py",
+]
+follow_imports = "silent"
+ignore_missing_imports = true
+disallow_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
