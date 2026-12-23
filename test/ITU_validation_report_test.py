@@ -25,7 +25,7 @@ html_path = path.join(basepath, "../docs/validation")
 desc_validation = """This page contains the validation examples for Recommendation {0}: {1}.
 
 All test cases were extracted from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
 
 .. contents:: Functions tested
     :depth: 2
@@ -34,11 +34,11 @@ All test cases were extracted from the
 
 desc_test_case = """The table below contains the results of testing function ``{0}``.
 The test cases were extracted from spreadsheet ``{1}`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
-errors (green = pass, errors are negligible, red = fail, relative error is
+errors (green = pass, errors are negligible; red = fail, relative error is
 above 0.01%).
 
 In addition, the code snippet below shows an example of how to generate the
@@ -91,17 +91,19 @@ html_footer = """
 
 
 def create_ITU_suite():
-    """A test suite for the ITU-P Recommendations. Recommendations tested:
-    * ITU-P R-676-11
-    * ITU-P R-618-13
-    * ITU-P R-618-14
-    * ITU-P R-453-14
-    * ITU-P R-837-7
-    * ITU-P R-838-3
-    * ITU-P R-839-4
-    * ITU-P R-840-8
-    * ITU-P R-1511-1
-    * ITU-P R-1511-2
+    """A test suite for the ITU-R P. Recommendations. Recommendations tested:
+
+    * ITU-R P.676-12 / P.676-13
+    * ITU-R P.618-13 / P.618-14
+    * ITU-R P.453-14
+    * ITU-R P.836-6
+    * ITU-R P.837-7
+    * ITU-R P.838-3
+    * ITU-R P.839-4
+    * ITU-R P.840-8 / P.840-9
+    * ITU-R P.1510-1
+    * ITU-R P.1511-1 / P.1511-2
+    * ITU-R P.1623-1
     """
     suite = ITU_Suite()
 

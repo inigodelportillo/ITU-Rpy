@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""``itur.plotting`` provides convenient function to plot maps in ITU-Rpy.
+"""``itur.plotting`` provides convenient functions to plot maps in ITU-Rpy.
 
 This submodule uses ``matplotlib`` and ``cartopy`` as the default library to
 plot maps. Alternatively, the user can use ``basemap`` (if installed).
@@ -11,20 +11,20 @@ temperature on the Earth.
 
     import itur
 
-    # Generate a regular grid of latitude and longitudes with 0.1 degree
-    #  resolution.
+    # Generate a regular grid of latitudes and longitudes with 0.1-degree
+    # resolution.
     lat, lon = itur.utils.regular_lat_lon_grid(resolution_lat=0.1,
                                                resolution_lon=0.1)
 
     # Compute the surface mean temperature
     T = itur.models.itu1510.surface_mean_temperature(lat, lon)
 
-    # Display the results in a map (using cartopy)
+    # Display the results on a map (using cartopy)
     ax = itur.plotting.plot_in_map(
             T, lat, lon, cmap='jet', vmin=230, vmax=310,
             cbar_text='Annual mean surface temperature [K]')
 
-    # Display the results in a map (using basemap)
+    # Display the results on a map (using basemap)
     ax = itur.plotting.plot_in_map_basemap(
             T, lat, lon, cmap='jet', vmin=230, vmax=310,
             cbar_text='Annual mean surface temperature [K]')
@@ -54,9 +54,9 @@ _PLOT_IN_MAP_INSTALL_MSG = (
 def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
                 lon_min=None, lon_max=None, cbar_text='', ax=None,
                 figsize=(6, 4), **kwargs):
-    """Plot the values in `data` in a map using ``cartopy``.
+    """Plot the values in ``data`` on a map using ``cartopy``.
 
-    The map uses an PlateCarree projection. Either
+    The map uses a PlateCarree projection. Either
     {``lat``, ``lon``} or {``lat_min``, ``lat_max``, ``lon_min``, ``lon_max``}
     need to be provided as inputs. This function requires that ``cartopy``
     and ``matplotlib`` are installed.
@@ -65,31 +65,31 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
     ----------
     data : np.ndarray
         Data values to be plotted.
-    lat : np.ndarray
-        Matrix with the latitudes for each point in data (deg N)
-    lon : np.ndarray
-        Matrix with the longitudes for each point in data (deg E)
-    lat_min :  float
-        Minimum latitude of the data (deg N)
-    lat_max :  float
-        Maximum latitude of the data (deg N)
-    lon_min :  float
-        Minimum longitude of the data (deg E)
-    lon_max :  float
-        Maximum longitude of the data (deg E)
-    cbar_text : string
+    lat : np.ndarray, optional
+        Matrix with the latitudes for each point in data (deg N).
+    lon : np.ndarray, optional
+        Matrix with the longitudes for each point in data (deg E).
+    lat_min : float, optional
+        Minimum latitude of the data (deg N).
+    lat_max : float, optional
+        Maximum latitude of the data (deg N).
+    lon_min : float, optional
+        Minimum longitude of the data (deg E).
+    lon_max : float, optional
+        Maximum longitude of the data (deg E).
+    cbar_text : string, optional
         Colorbar text caption.
-    ax : Axes
-        matplotlib axes where the data will be plotted.
-    figsize : tuple
-        Dimensions of the Figure
-    **kwargs: dict
-        Key-value arguments that will be passed to the contourf function.
+    ax : Axes, optional
+        Matplotlib axes where the data will be plotted.
+    figsize : tuple, optional
+        Dimensions of the figure.
+    **kwargs : dict
+        Key-value arguments passed to the ``contourf`` function.
 
     Returns
     -------
     ax : Axes
-        The matplotlib axes object
+        The matplotlib axes object.
     """
     if not plotting_installed:
         raise RuntimeError(_PLOT_IN_MAP_INSTALL_MSG)
@@ -155,42 +155,42 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
 def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
                         lat_max=None, lon_min=None, lon_max=None,
                         cbar_text='', ax=None, figsize=(6, 4), **kwargs):
-    """Plot the values in `data` in a map using ``basemap``.
+    """Plot the values in ``data`` on a map using ``basemap``.
 
     The map uses an equidistant cylindrical projection. Either
     {``lat``, ``lon``} or {``lat_min``, ``lat_max``, ``lon_min``, ``lon_max``}
-    to be provided as inputs. This function requires that ``basemap`` and
+    need to be provided as inputs. This function requires that ``basemap`` and
     ``matplotlib`` are installed.
 
     Parameters
     ----------
     data : np.ndarray
         Data values to be plotted.
-    lat : np.ndarray
-        Matrix with the latitudes for each point in data (deg N)
-    lon : np.ndarray
-        Matrix with the longitudes for each point in data (deg E)
-    lat_min :  float
-        Minimum latitude of the data (deg N)
-    lat_max :  float
-        Maximum latitude of the data (deg N)
-    lon_min :  float
-        Minimum longitude of the data (deg E)
-    lon_max :  float
-        Maximum longitude of the data (deg E)
-    cbar_text : string
+    lat : np.ndarray, optional
+        Matrix with the latitudes for each point in data (deg N).
+    lon : np.ndarray, optional
+        Matrix with the longitudes for each point in data (deg E).
+    lat_min : float, optional
+        Minimum latitude of the data (deg N).
+    lat_max : float, optional
+        Maximum latitude of the data (deg N).
+    lon_min : float, optional
+        Minimum longitude of the data (deg E).
+    lon_max : float, optional
+        Maximum longitude of the data (deg E).
+    cbar_text : string, optional
         Colorbar text caption.
-    ax : Axes
-        matplotlib axes where the data will be plotted.
-    figsize : tuple
-        Dimensions of the Figure
-    **kwargs: dict
-        Key-value arguments that will be passed to the imshow function.
+    ax : Axes, optional
+        Matplotlib axes where the data will be plotted.
+    figsize : tuple, optional
+        Dimensions of the figure.
+    **kwargs : dict
+        Key-value arguments passed to the ``imshow`` function.
 
     Returns
     -------
     m : Basemap
-        The map object generated by Basemap
+        The map object generated by Basemap.
     """
     try:
         import matplotlib.pyplot as plt

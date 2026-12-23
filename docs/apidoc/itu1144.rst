@@ -11,7 +11,7 @@ particular applications as well as the limits, required input information, and o
 Introduction
 ************
 
-Recommendation ITU-R P.1144 provides . In particular, the recommendation describes how to perform bi-linear and bi-cubic interpolation over the geophysical maps included in other recommendations.
+Recommendation ITU-R P.1144 provides guidelines for the application of numerical and interpolation methods used in ITU-R Study Group 3 propagation recommendations. In particular, the recommendation describes how to perform bilinear and bicubic interpolation over the geophysical maps included in other recommendations.
 
 Module description
 ******************

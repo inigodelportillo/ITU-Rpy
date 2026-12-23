@@ -47,12 +47,12 @@ def _prepare_sample_count(value, name_val, units=None):
 
 
 class __ITU1853:
-
-    """Tropospheric attenuation time series synthesis
+    """Tropospheric attenuation time series synthesis.
 
     Available versions include:
-    * P.1853-0 (10/09) (Superseded)
-    * P.1853-1 (02/12) (Current version)
+
+       * P.1853-0 (10/09) (Superseded)
+       * P.1853-1 (02/12) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -143,7 +143,7 @@ class _ITU1853_1:
         self.__version__ = 1
         self.year = 2012
         self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.1853-1-201202-I/en"
+        self.link = "https://www.itu.int/rec/R-REC-P.1853-1-201202-S/en"
 
     @staticmethod
     def rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, tau=45, Ts=1, n=None):
@@ -220,9 +220,8 @@ class _ITU1853_1:
     @staticmethod
     def scintillation_attenuation_synthesis(Ns, f_c=0.1, Ts=1):
         """
-        For Earth-space paths, the time series synthesis method is valid for
-        frequencies between 4 GHz and 55 GHz and elevation angles between
-        5 deg and 90 deg.
+        Synthesize a zero-mean, unit-variance normalized scintillation time
+        series per Recommendation ITU-R P.1853-1 Section 2.2.
         """
         if not np.isfinite(f_c) or f_c <= 0:
             raise ValueError(
@@ -506,7 +505,7 @@ class _ITU1853_0:
         self.__version__ = 0
         self.year = 2009
         self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.1853-0-200910-I/en"
+        self.link = "https://www.itu.int/rec/R-REC-P.1853-0-200910-S/en"
 
     @staticmethod
     def rain_attenuation_synthesis(*args, **kwargs):
@@ -519,22 +518,22 @@ class _ITU1853_0:
     @staticmethod
     def cloud_liquid_water_synthesis(*args, **kwargs):
         raise NotImplementedError(
-            "Recommendation ITU-R P.1853 does not specify a method to compute "
-            "time series for the cloud liquid water content."
+            "Recommendation ITU-R P.1853-0 does not specify a method to "
+            "compute time series for the cloud liquid water content."
         )
 
     @staticmethod
     def integrated_water_vapour_synthesis(*args, **kwargs):
         raise NotImplementedError(
-            "Recommendation ITU-R P.1853 does not specify a method to compute "
-            "time series for the water vapour content."
+            "Recommendation ITU-R P.1853-0 does not specify a method to "
+            "compute time series for the water vapour content."
         )
 
     @staticmethod
     def total_attenuation_synthesis(*args, **kwargs):
         raise NotImplementedError(
-            "Recommendation ITU-R P.1853 does not specify a method to compute "
-            "time series for the total atmospheric attenuation."
+            "Recommendation ITU-R P.1853-0 does not specify a method to "
+            "compute time series for the total atmospheric attenuation."
         )
 
 
@@ -545,14 +544,14 @@ def change_version(new_version):
     """
     Change the version of the ITU-R P.1853 recommendation currently being used.
 
-
     Parameters
     ----------
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 1:  Activates recommendation ITU-R P.1853-1 (02/12) (Current version)
-          * 0:  Activates recommendation ITU-R P.1853-0 (10/09) (Superseded)
+
+          * 1: Activates Recommendation ITU-R P.1853-1 (02/12) (Superseded)
+          * 0: Activates Recommendation ITU-R P.1853-0 (10/09) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU1853(new_version)
@@ -564,9 +563,8 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
-
     """
     global __model  # noqa: F824
     return __model.__version__
@@ -579,7 +577,7 @@ def set_seed(seed):
     Parameters
     ----------
     seed : int
-        Seed used to generate random numbers
+        Seed used to generate random numbers.
     """
     __model.set_seed(seed)
 
@@ -588,43 +586,40 @@ def rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
     """
     A method to generate a synthetic time series of rain attenuation values.
 
-
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     f : number or Quantity
-        Frequency (GHz)
-    el : sequence, or number
-        Elevation angle (degrees)
-    hs : number, sequence, or numpy.ndarray, optional
-        Heigh above mean sea level of the earth station (km). If local data for
-        the earth station height above mean sea level is not available, an
+        Frequency (GHz).
+    el : sequence or number
+        Elevation angle (degrees).
+    hs : number, sequence, numpy.ndarray, or None
+        Height above mean sea level of the earth station (km). If None, an
         estimate is obtained from the maps of topographic altitude
         given in Recommendation ITU-R P.1511.
     Ns : int
-        Number of samples. Must be a whole number
-    Ts : int or Quantity
+        Number of samples. Must be a whole number.
+    Ts : int or Quantity, optional
         Time step between consecutive samples (seconds). Must be a
-        whole number of samples
+        whole number of seconds. Default is 1 s.
     tau : number, optional
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
-    n : list, np.array, optional
-        Additive White Gaussian Noise used as input for the
-
+        (tau = 45 deg for circular polarization). Default value is 45.
+    n : list or numpy.ndarray, optional
+        Additive white Gaussian noise sequence used as input for the
+        time series synthesis. If None, a sequence is generated internally.
 
     Returns
     -------
-    rain_att: numpy.ndarray
-        Synthesized rain attenuation time series (dB)
-
+    rain_att : Quantity
+        Synthesized rain attenuation time series (dB).
 
     References
     ----------
-    [1] Characteristics of precipitation for propagation modelling
+    [1] Time series synthesis of tropospheric impairments:
     https://www.itu.int/rec/R-REC-P.1853/en
     """
     global __model  # noqa: F824
@@ -634,7 +629,7 @@ def rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
     lon = np.mod(lon, 360)
     f = prepare_quantity(f, u.GHz, "Frequency")
     el = prepare_quantity(el, u.deg, "Elevation angle")
-    hs = prepare_quantity(hs, u.km, "Heigh above mean sea level of the earth station")
+    hs = prepare_quantity(hs, u.km, "Height above mean sea level of the earth station")
     tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
     Ns = _prepare_sample_count(Ns, "Number of samples")
     Ts = _prepare_sample_count(Ts, "Time step between samples", u.second)
@@ -649,23 +644,21 @@ def scintillation_attenuation_synthesis(Ns, f_c=0.1, Ts=1):
     A method to generate a synthetic zero-mean, unit-variance normalized
     scintillation time series.
 
-
     Parameters
     ----------
     Ns : int
-        Number of samples. Must be a whole number
-    f_c : float or Quantity
-        Cut-off frequency for the low pass filter (Hz)
-    Ts : int or Quantity
+        Number of samples. Must be a whole number.
+    f_c : float or Quantity, optional
+        Cut-off frequency for the low-pass filter (Hz). Default is 0.1 Hz.
+    Ts : int or Quantity, optional
         Time step between consecutive samples (seconds). Must be a
-        whole number of samples
+        whole number of seconds. Default is 1 s.
 
     Returns
     -------
-    sci_att: Quantity
+    sci_att : Quantity
         Synthesized zero-mean, unit-variance normalized scintillation time
-        series (dimensionless)
-
+        series (dimensionless).
 
     References
     ----------
@@ -686,26 +679,25 @@ def integrated_water_vapour_synthesis(lat, lon, Ns, Ts=1, n=None):
     reproduces the spectral characteristics and the distribution of water
     vapour content.
 
-
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     Ns : int
-        Number of samples. Must be a whole number
-    Ts : int or Quantity
+        Number of samples. Must be a whole number.
+    Ts : int or Quantity, optional
         Time step between consecutive samples (seconds). Must be a
-        whole number of samples
-    n : list, np.array, optional
-        Additive White Gaussian Noise used as input for the
+        whole number of seconds. Default is 1 s.
+    n : list or numpy.ndarray, optional
+        Additive white Gaussian noise sequence used as input for the
+        time series synthesis. If None, a sequence is generated internally.
 
     Returns
     -------
-    V: Quantity
-        Synthesized water vapour content time series (kg/m2)
-
+    V : Quantity
+        Synthesized water vapour content time series (kg/m^2).
 
     References
     ----------
@@ -731,22 +723,22 @@ def cloud_liquid_water_synthesis(lat, lon, Ns, Ts=1, n=None):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     Ns : int
-        Number of samples. Must be a whole number
-    Ts : int or Quantity
+        Number of samples. Must be a whole number.
+    Ts : int or Quantity, optional
         Time step between consecutive samples (seconds). Must be a
-        whole number of samples
-    n : list, np.array, optional
-        Additive White Gaussian Noise used as input for the
+        whole number of seconds. Default is 1 s.
+    n : list or numpy.ndarray, optional
+        Additive white Gaussian noise sequence used as input for the
+        time series synthesis. If None, a sequence is generated internally.
 
     Returns
     -------
-    L: Quantity
-        Synthesized cloud liquid water time series (kg/m2)
-
+    L : Quantity
+        Synthesized cloud liquid water time series (kg/m^2).
 
     References
     ----------
@@ -792,58 +784,59 @@ def total_attenuation_synthesis(
     Parameters
     ----------
     lat : number
-        Latitudes of the receiver points
+        Latitude of the receiver point (deg).
     lon : number
-        Longitudes of the receiver points
+        Longitude of the receiver point (deg).
     f : number or Quantity
-        Frequency (GHz)
-    el : number
-        Elevation angle (degrees)
-    p : number
-        Percentage of the time the rain attenuation value is exceeded.
-    D: number or Quantity
-        Physical diameter of the earth-station antenna (m)
+        Frequency (GHz).
+    el : number or Quantity
+        Elevation angle (degrees).
+    p : number or Quantity
+        Percentage of time the rain attenuation value is exceeded (%).
+    D : number or Quantity
+        Physical diameter of the earth-station antenna (m).
     Ns : int
-        Number of samples. Must be a whole number
-    Ts : int or Quantity
+        Number of samples. Must be a whole number.
+    Ts : int or Quantity, optional
         Time step between consecutive samples (seconds). Must be a
-        whole number of samples
-    tau : number, optional
+        whole number of seconds. Default is 1 s.
+    hs : number or Quantity, optional
+        Height above mean sea level of the earth station (km). If local data
+        for the earth station height above mean sea level are not available,
+        an estimate is obtained from the maps of topographic altitude given
+        in Recommendation ITU-R P.1511.
+    tau : number or Quantity, optional
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
-    hs : number, sequence, or numpy.ndarray, optional
-        Heigh above mean sea level of the earth station (km). If local data for
-        the earth station height above mean sea level is not available, an
-        estimate is obtained from the maps of topographic altitude
-        given in Recommendation ITU-R P.1511.
-    eta: number, optional
-        Antenna efficiency. Default value 0.65
+        (tau = 45 deg for circular polarization). Default value is 45.
+    eta : number, optional
+        Antenna efficiency. Default value is 0.65.
     rho : number or Quantity, optional
-        Water vapor density (g/m3). If not provided, an estimate is obtained
-        from Recommendation Recommendation ITU-R P.836.
-    H: number, sequence, or numpy.ndarray, optional
-        Average surface relative humidity (%) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    P: number, sequence, or numpy.ndarray, optional
+        Water vapour density (g/m^3). If not provided, an estimate is obtained
+        from the reference standard atmosphere in Recommendation ITU-R P.835.
+    H : number or Quantity, optional
+        Average surface relative humidity (%) at the site. If None, uses
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    P : number or Quantity, optional
         Average surface pressure (hPa) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    hL : number, optional
-        Height of the turbulent layer (m). Default value 1000 m
-    return_contributions: bool, optional
-        Determines whether individual contributions from gases, rain, clouds
-        and scintillation are returned in addition ot the total attenuation
+        reference standard atmosphere in Recommendation ITU-R P.835.
+    hL : number or Quantity, optional
+        Height of the turbulent layer (m). Default value is 1000 m.
+    return_contributions : bool, optional
+        Determines whether individual contributions from gases, clouds, rain,
+        and scintillation are returned in addition to the total attenuation
         (True), or just the total atmospheric attenuation (False).
-        Default is False
+        Default is False.
 
     Returns
-    ---------
+    -------
     A : Quantity
-        Synthesized total atmospheric attenuation time series (dB)
-
-    Ag, Ac, Ar, As, A : tuple
-        Synthesized Gaseous, Cloud, Rain, Scintillation contributions to total
-        attenuation time series, and synthesized total attenuation time seires
-        (dB).
+        Synthesized total atmospheric attenuation time series (dB), returned
+        when ``return_contributions`` is False.
+    Ag, Ac, Ar, As, A : tuple of Quantity
+        Synthesized gaseous, cloud, rain, and scintillation contributions to
+        total attenuation time series, and synthesized total attenuation time
+        series (dB), returned when ``return_contributions`` is True.
 
     References
     ----------
@@ -859,7 +852,7 @@ def total_attenuation_synthesis(
     el = prepare_quantity(el, u.deg, "Elevation angle")
     p = prepare_quantity(p, u.percent, "Exceedance probability")
     D = prepare_quantity(D, u.m, "Antenna diameter")
-    hs = prepare_quantity(hs, u.km, "Heigh above mean sea level of the earth station")
+    hs = prepare_quantity(hs, u.km, "Height above mean sea level of the earth station")
     tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
     eta = prepare_quantity(eta, u.one, "Antenna efficiency")
     rho = prepare_quantity(rho, u.g / u.m**3, "Water vapor density")

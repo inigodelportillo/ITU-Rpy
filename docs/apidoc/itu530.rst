@@ -18,7 +18,7 @@ The propagation loss on a terrestrial line-of-sight path relative to the free-sp
     * attenuation due to precipitation;
     * attenuation due to sand and dust storms.
 
-Each of these contributions has its own characteristics as a function of frequency, path length and geographic location. These are described in the paragraphs that follow.
+Each of these contributions has its own characteristics as a function of frequency, path length, and geographic location.
 
 Module description
 ******************

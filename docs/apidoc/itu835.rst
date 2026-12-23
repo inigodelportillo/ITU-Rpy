@@ -9,7 +9,7 @@ This Recommendation provides expressions and data for reference standard atmosph
 Introduction
 ************
 
-This recommendation provides the equations to determine the temperature, pressure and water-vapour pressure as a function of altitude,  as described in the `U.S. Standard Atmosphere 1976 <https://ntrs.nasa.gov/api/citations/19770009539/downloads/19770009539.pdf?attachment=true>`_. These values should be used for calculating gaseous attenuation when more reliable local data are not available.
+This recommendation provides the equations to determine the temperature, pressure, and water-vapour pressure as a function of altitude, as described in the `U.S. Standard Atmosphere 1976 <https://ntrs.nasa.gov/api/citations/19770009539/downloads/19770009539.pdf?attachment=true>`_. These values should be used for calculating gaseous attenuation when more reliable local data are not available.
 
 
 Module description

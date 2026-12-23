@@ -426,8 +426,8 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          *  0: Activates recommendation ITU-R P.2145-0 (08/22) (Current version)
 
+          * 0: Activates Recommendation ITU-R P.2145-0 (08/22) (Current version)
     """
     global __model
     __model = __ITU2145(new_version)
@@ -439,7 +439,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__

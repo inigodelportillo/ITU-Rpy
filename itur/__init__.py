@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-ITU-RPy is a python implementation of the ITU-P R Recommendations.
+ITU-Rpy is a Python implementation of the ITU-R P. Recommendations.
 
 ITU-Rpy can be used to compute atmospheric attenuation for Earth-to-space
 and horizontal paths, for frequencies in the GHz range.
 
-The propagation loss on an Earth-space path and a horizontal-path, relative to
+The propagation loss on an Earth-space path or a horizontal path, relative to
 the free-space loss, is the sum of different contributions, namely:
- * attenuation by atmospheric gases;
- * attenuation by rain, other precipitation and clouds;
- * scintillation and multipath effects;
- * attenuation by sand and dust storms.
+
+* attenuation by atmospheric gases;
+* attenuation by rain, other precipitation and clouds;
+* scintillation and multipath effects;
+* attenuation by sand and dust storms.
 
 Each of these contributions has its own characteristics as a function of
-frequency, geographic location and elevation angle. ITU-Rpy allows for fast,
-vectorial computation of the different contributions to the atmospheric
+frequency, geographic location, and elevation angle. ITU-Rpy allows for fast,
+vectorial computation of the different contributions to atmospheric
 attenuation.
 """
 from __future__ import absolute_import, division, print_function
@@ -182,119 +183,118 @@ def atmospheric_attenuation_slant_path(
 
     This function provides estimates of the long-term statistics of
     the slant-path atmospheric attenuation at a given location, for
-    frequencies up to 55 GHz and percentages of time 0.001% < `p` < 50%.
+    frequencies up to 55 GHz and percentages of time 0.001% < ``p`` < 50%.
 
     The model used is based on the guidelines provided in Section 2 of
-    ITU-R P.618. If optional values are not provided they will be
+    ITU-R P.618. If optional values are not provided, they are
     automatically computed using the procedures described in other ITU-R P.
     recommendations.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg)
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg)
     f : number or Quantity
         Frequency (GHz)
     el : sequence, number or Quantity
         Elevation angle (degrees)
     p : number
-        Percentage of the time the rain attenuation value is exceeded.
-    D: number or Quantity
+        Percentage of the time the attenuation value is exceeded (%)
+    D : number or Quantity
         Physical diameter of the earth-station antenna (m)
     hs : number, sequence, or numpy.ndarray, optional
         Height above mean sea level of the earth station (km). If local data for
-        the earth station height above mean sea level is not available, an
+        the earth station height above mean sea level are not available, an
         estimate is obtained from the maps of topographic altitude
         given in Recommendation ITU-R P.1511.
     rho : number or Quantity, optional
-        Water vapor density (g/m3). If not provided, an estimate is obtained
-        from Recommendation ITU-R P.2145 (for P.618-14) or ITU-R P.836
-        (for earlier versions).
-    R001: number  or Quantity, optional
-        Point rainfall rate for the location for 0.01% of an average year \
+        Water vapour density (g/m3). If not provided, an estimate is obtained
+        from Recommendation ITU-R P.2145 (for P.618-14) or Recommendation
+        ITU-R P.836 (for earlier versions).
+    R001 : number or Quantity, optional
+        Point rainfall rate for the location for 0.01% of an average year
         (mm/h). If not provided, an estimate is obtained from Recommendation
         ITU-R P.837. Some useful values:
-            * 0.25 mm/h : Drizzle
-            *  2.5 mm/h : Light rain
-            * 12.5 mm/h : Medium rain
-            * 25.0 mm/h : Heavy rain
-            * 50.0 mm/h : Downpour
-            * 100  mm/h : Tropical
-            * 150  mm/h : Monsoon
-    eta: number, optional
-        Antenna efficiency. Default value 0.5 (conservative estimate)
-    T: number, sequence, or numpy.ndarray, optional
+
+        * 0.25 mm/h : Drizzle
+        * 2.5 mm/h : Light rain
+        * 12.5 mm/h : Medium rain
+        * 25.0 mm/h : Heavy rain
+        * 50.0 mm/h : Downpour
+        * 100 mm/h : Tropical
+        * 150 mm/h : Monsoon
+    eta : number, optional
+        Antenna efficiency. Default value is 0.5 (conservative estimate).
+    T : number, sequence, or numpy.ndarray, optional
         Average surface ambient temperature (°C) at the site. If None, uses
-        ITU-R P.2145 (for P.618-14) or ITU-R P.1510 (for earlier versions).
-    H: number, sequence, or numpy.ndarray, optional
+        Recommendation ITU-R P.2145 (for P.618-14) or Recommendation
+        ITU-R P.1510 (for earlier versions).
+    H : number, sequence, or numpy.ndarray, optional
         Average surface relative humidity (%) at the site. If None, uses
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    P: number, sequence, or numpy.ndarray, optional
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    P : number, sequence, or numpy.ndarray, optional
         Average surface total (barometric) pressure (hPa) at the site. If None,
-        uses ITU-R P.2145 (for P.618-14) or ITU-R P.835 (for earlier versions).
+        uses Recommendation ITU-R P.2145 (for P.618-14) or Recommendation
+        ITU-R P.835 (for earlier versions).
     hL : number, optional
-        Height of the turbulent layer (m). Default value 1000 m
-    Ls :number, optional
-        Slant path length (km). If not provided, it will be computed using the
+        Height of the turbulent layer (m). Default value is 1000 m.
+    Ls : number, optional
+        Slant path length (km). If not provided, it is computed using the
         rain height and the elevation angle. The ITU model does not require
         this parameter as an input.
     tau : number, optional
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
+        (tau = 45 deg for circular polarization). Default value is 45.
     V_t : number or Quantity, optional
         Integrated water vapour content along the path (kg/m2 or mm).
-        If not provided this value is estimated using Recommendation
-        ITU-R P.2145 (for P.618-14) or ITU-R P.836 (for earlier versions).
-        Default value None
+        If not provided, this value is estimated using Recommendation
+        ITU-R P.2145 (for P.618-14) or Recommendation ITU-R P.836
+        (for earlier versions). Default value is None.
     mode : string, optional
         Mode for the calculation of gaseous attenuation. Valid values are
-        'approx', 'exact'. If 'approx' Uses the method in Annex 2 of
-        Recommendation ITU-R P.676, else uses the method described in
-        Section 1. Default, 'approx'
+        ``'approx'`` and ``'exact'``. If ``'approx'``, uses the method in
+        Annex 2 of Recommendation ITU-R P.676; otherwise uses the line-by-line
+        method described in Annex 1. Default is ``'approx'``.
     rain_rate_mode : string, optional
         Mode for calculating the rainfall rate R001 if not provided. Valid
         values are ``'approx'`` (precomputed R001 table from ITU-R P.837
         Annex 1 Note 1) or ``'exact'`` (iterative procedure from ITU-R P.837
         Annex 1). Default is ``'approx'``.
-    return_contributions: bool, optional
-        Determines whether individual contributions from gases, rain, clouds
+    return_contributions : bool, optional
+        Determines whether individual contributions from gases, clouds, rain,
         and scintillation are returned in addition to the total attenuation
         (True), or just the total atmospheric attenuation (False).
-        Default is False
-    include_rain: bool, optional
+        Default is False.
+    include_rain : bool, optional
         Determines whether to include the rain contribution in the total
-        atmospheric attenuation calculation or not. Default is True
-    include_gas: bool, optional
+        atmospheric attenuation calculation. Default is True.
+    include_gas : bool, optional
         Determines whether to include the gaseous contribution in the total
-        atmospheric attenuation calculation or not. Default is True
-    include_scintillation: bool, optional
+        atmospheric attenuation calculation. Default is True.
+    include_scintillation : bool, optional
         Determines whether to include the scintillation contribution in the
-        total atmospheric attenuation calculation or not. Default is True
-    include_clouds: bool, optional
-        Determines whether to include the clouds contribution in the total
-        atmospheric attenuation calculation or not. Default is True
-
+        total atmospheric attenuation calculation. Default is True.
+    include_clouds : bool, optional
+        Determines whether to include the cloud contribution in the total
+        atmospheric attenuation calculation. Default is True.
 
     Returns
     -------
     A : Quantity
-        Total atmospheric attenuation (dB)
-
-    Ag, Ac, Ar, As, A : tuple
-        Gaseous, Cloud, Rain, Scintillation contributions to total attenuation,
-        and total attenuation (dB)
-
-
+        Total atmospheric attenuation (dB) (when ``return_contributions=False``)
+    Ag, Ac, Ar, As, A : tuple of Quantity
+        Gaseous, cloud, rain, and scintillation contributions to total
+        attenuation, and total attenuation (dB) (when
+        ``return_contributions=True``)
 
     References
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
-
-
     """
     if np.logical_or(p < 0.001, p > 50).any():
         warnings.warn(

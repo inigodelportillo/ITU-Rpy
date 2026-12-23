@@ -5,7 +5,7 @@ propagation effects. These methods are based on those in Recommendation
 ITU-R P.1144-7.
 
 References
---------
+----------
 [1] Guide to the application of the propagation methods of Radiocommunication
 Study Group 3: https://www.itu.int/rec/R-REC-P.1144/en
 """
@@ -26,18 +26,17 @@ def is_regular_grid(lats_o, lons_o):
     between consecutive values is constant across the grid and the axes are
     orthogonal.
 
-
     Parameters
-    -----------
+    ----------
     lats_o : numpy.ndarray
-        Grid of latitude coordinates
+        Grid of latitude coordinates.
     lons_o : numpy.ndarray
-        Grid of longitude coordinates
-
+        Grid of longitude coordinates.
 
     Returns
-    --------
-        is_regular: boolean
+    -------
+    is_regular : bool
+        True if both grids are regular and orthogonal, False otherwise.
     """
     lats_o = np.asarray(lats_o)
     lons_o = np.asarray(lons_o)
@@ -73,10 +72,11 @@ def _check_regular_grid(lats_o, lons_o):
 
 def nearest_2D_interpolator(lats_o, lons_o, values):
     """
-    Produces a 2D interpolator function using the nearest value interpolation
-    method. If the grids are regular grids, uses the
-    scipy.interpolate.RegularGridInterpolator,
-    otherwise, scipy.interpolate.griddata
+    Produce a 2D interpolator function using nearest-neighbour interpolation.
+
+    If the grids are regular, this uses
+    ``scipy.interpolate.RegularGridInterpolator``; otherwise, it uses
+    ``scipy.interpolate.griddata``.
 
     Values can be interpolated from the returned function as follows:
 
@@ -85,21 +85,19 @@ def nearest_2D_interpolator(lats_o, lons_o, values):
       f = nearest_2D_interpolator(lat_origin, lon_origin, values_origin)
       interp_values = f(points)
 
-
     Parameters
-    -----------
-    lats_o: numpy.ndarray
-        Latitude coordinates of the values used by the interpolator
-    lons_o: numpy.ndarray
-        Longitude coordinates of the values used by the interpolator
-    values: numpy.ndarray
-        Values used by the interpolator
-
+    ----------
+    lats_o : numpy.ndarray
+        Latitude coordinates of the values used by the interpolator.
+    lons_o : numpy.ndarray
+        Longitude coordinates of the values used by the interpolator.
+    values : numpy.ndarray
+        Values used by the interpolator.
 
     Returns
-    --------
-    interpolator: function
-        Nearest neighbour interpolator function
+    -------
+    interpolator : callable
+        Nearest-neighbour interpolator function.
     """
     # Determine if we are dealing with a regular grid
     if _check_regular_grid(lats_o, lons_o):
@@ -140,10 +138,11 @@ def _nearest_2D_interpolator_arb(lats_o, lons_o, values):
 
 def bilinear_2D_interpolator(lats_o, lons_o, values):
     """
-    Produces a 2D interpolator function using the bilinear interpolation
-    method. If the grids are regular grids, uses the
-    scipy.interpolate.RegularGridInterpolator,
-    otherwise, scipy.interpolate.griddata
+    Produce a 2D interpolator function using bilinear interpolation.
+
+    If the grids are regular, this uses
+    ``scipy.interpolate.RegularGridInterpolator``; otherwise, it uses
+    ``scipy.interpolate.griddata``.
 
     Values can be interpolated from the returned function as follows:
 
@@ -152,21 +151,19 @@ def bilinear_2D_interpolator(lats_o, lons_o, values):
       f = bilinear_2D_interpolator(lat_origin, lon_origin, values_origin)
       interp_values = f(points)
 
-
     Parameters
-    -----------
-    lats_o: numpy.ndarray
-        Latitude coordinates of the values used by the interpolator
-    lons_o: numpy.ndarray
-        Longitude coordinates of the values used by the interpolator
-    values: numpy.ndarray
-        Values used by the interpolator
-
+    ----------
+    lats_o : numpy.ndarray
+        Latitude coordinates of the values used by the interpolator.
+    lons_o : numpy.ndarray
+        Longitude coordinates of the values used by the interpolator.
+    values : numpy.ndarray
+        Values used by the interpolator.
 
     Returns
-    --------
-    interpolator: function
-        Bilinear interpolator function
+    -------
+    interpolator : callable
+        Bilinear interpolator function.
     """
     if _check_regular_grid(lats_o, lons_o):
         return _bilinear_2D_interpolator_reg(lats_o, lons_o, values)
@@ -206,8 +203,7 @@ def _bilinear_2D_interpolator_arb(lats_o, lons_o, values):
 
 def bicubic_2D_interpolator(lats_o, lons_o, values):
     """
-    Produces a 2D interpolator function using the bicubic interpolation
-    method.
+    Produce a 2D interpolator function using bicubic interpolation.
 
     Values can be interpolated from the returned function as follows:
 
@@ -216,21 +212,19 @@ def bicubic_2D_interpolator(lats_o, lons_o, values):
       f = bicubic_2D_interpolator(lat_origin, lon_origin, values_origin)
       interp_values = f(points)
 
-
     Parameters
-    -----------
-    lats_o: numpy.ndarray
-        Latitude coordinates of the values used by the interpolator
-    lons_o: numpy.ndarray
-        Longitude coordinates of the values used by the interpolator
-    values: numpy.ndarray
-        Values used by the interpolator
-
+    ----------
+    lats_o : numpy.ndarray
+        Latitude coordinates of the values used by the interpolator.
+    lons_o : numpy.ndarray
+        Longitude coordinates of the values used by the interpolator.
+    values : numpy.ndarray
+        Values used by the interpolator.
 
     Returns
-    --------
-    interpolator: function
-        Bicubic interpolator function
+    -------
+    interpolator : callable
+        Bicubic interpolator function.
     """
     if _check_regular_grid(lats_o, lons_o) and lats_o.shape[0] >= 4 and lats_o.shape[1] >= 4:
         return _bicubic_2D_interpolator_reg(lats_o, lons_o, values)

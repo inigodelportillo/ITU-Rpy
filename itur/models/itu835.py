@@ -15,15 +15,15 @@ from itur.utils import (prepare_input_array,
 class __ITU835__():
     """Class to model the ITU-R P.835 recommendation.
 
-    The procedures to compute the reference standard atmosphere parameters
-    presented in these versions are identical to those included in version
-    ITU-R P.835.
+    Reference standard atmospheres for radio wave propagation calculations.
 
     Available versions:
-       * P.835-6 (12/17) (Current version)
+
+       * P.835-6 (12/17) (Superseded)
        * P.835-5 (02/12) (Superseded)
 
     Not available versions:
+
        * P.835-1 (08/94) (Superseded)
        * P.835-2 (08/97) (Superseded)
        * P.835-3 (10/99) (Superseded)
@@ -78,7 +78,7 @@ class _ITU835_6():
         self.__version__ = 6
         self.year = 2017
         self.month = 12
-        self.link = 'https://www.itu.int/rec/R-REC-P.835-6-201712-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.835-6-201712-S/en'
 
     @staticmethod
     def standard_temperature(h, T_0=288.15):
@@ -458,7 +458,7 @@ class _ITU835_6():
             np.where(np.logical_and(10 < h, h <= 100), 0.0, np.nan))
 
     def temperature(self, lat, h, season='summer'):
-        """ Section 2 of Recommendation ITU-R P.835-6."""
+        """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
         if season == 'summer':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_temperature(h),
@@ -472,11 +472,11 @@ class _ITU835_6():
                     np.abs(lat) < 45, self.mid_latitude_temperature_winter(h),
                     self.high_latitude_temperature_winter(h)))
         else:
-            raise ValueError("The value for argument 'season' is not correct."
+            raise ValueError("The value for argument 'season' is not correct. "
                              "Valid values are 'summer' and 'winter'.")
 
     def pressure(self, lat, h, season='summer'):
-        """ Section 2 of Recommendation ITU-R P.835-6."""
+        """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
         if season == 'summer':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_pressure(h),
@@ -490,11 +490,11 @@ class _ITU835_6():
                     np.abs(lat) < 45, self.mid_latitude_pressure_winter(h),
                     self.high_latitude_pressure_winter(h)))
         else:
-            raise ValueError("The value for argument 'season' is not correct."
-                             "Valid values are 'summer' and 'winter'")
+            raise ValueError("The value for argument 'season' is not correct. "
+                             "Valid values are 'summer' and 'winter'.")
 
     def water_vapour_density(self, lat, h, season='summer'):
-        """ Section 2 of Recommendation ITU-R P.835-6."""
+        """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
         if season == 'summer':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_water_vapour(h),
@@ -508,8 +508,8 @@ class _ITU835_6():
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_winter(h),
                     self.high_latitude_water_vapour_winter(h)))
         else:
-            raise ValueError("The value for argument 'season' is not correct."
-                             "Valid values are 'summer' and 'winter'")
+            raise ValueError("The value for argument 'season' is not correct. "
+                             "Valid values are 'summer' and 'winter'.")
 
 
 class _ITU835_5():
@@ -760,7 +760,7 @@ class _ITU835_5():
             np.where(np.logical_and(10 < h, h <= 100), 0.0, np.nan))
 
     def temperature(self, lat, h, season='summer'):
-        """ Section 2 of Recommendation ITU-R P.835-5."""
+        """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
         if season == 'summer':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_temperature(h),
@@ -774,11 +774,11 @@ class _ITU835_5():
                     np.abs(lat) < 45, self.mid_latitude_temperature_winter(h),
                     self.high_latitude_temperature_winter(h)))
         else:
-            raise ValueError("The value for argument 'season' is not correct."
-                             "Valid values are 'summer' and 'winter'")
+            raise ValueError("The value for argument 'season' is not correct. "
+                             "Valid values are 'summer' and 'winter'.")
 
     def pressure(self, lat, h, season='summer'):
-        """ Section 2, 3, 4 of Recommendation ITU-R P.835-5."""
+        """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
         if season == 'summer':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_pressure(h),
@@ -792,11 +792,11 @@ class _ITU835_5():
                     np.abs(lat) < 45, self.mid_latitude_pressure_winter(h),
                     self.high_latitude_pressure_winter(h)))
         else:
-            raise ValueError("The value for argument 'season' is not correct."
-                             "Valid values are 'summer' and 'winter'")
+            raise ValueError("The value for argument 'season' is not correct. "
+                             "Valid values are 'summer' and 'winter'.")
 
     def water_vapour_density(self, lat, h, season='summer'):
-        """ Section 2 of Recommendation ITU-R P.835-5."""
+        """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
         if season == 'summer':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_water_vapour(h),
@@ -810,8 +810,8 @@ class _ITU835_5():
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_winter(h),
                     self.high_latitude_water_vapour_winter(h)))
         else:
-            raise ValueError("The value for argument 'season' is not correct."
-                             "Valid values are 'summer' and 'winter'")
+            raise ValueError("The value for argument 'season' is not correct. "
+                             "Valid values are 'summer' and 'winter'.")
 
 
 __model = __ITU835__()
@@ -829,8 +829,9 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          *  6: Activates recommendation ITU-R P.835-6 (12/17) (Current version)
-          *  5: Activates recommendation ITU-R P.835-5 (02/12) (Superseded)
+
+          * 6: Activates Recommendation ITU-R P.835-6 (12/17) (Superseded)
+          * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU835__(new_version)
@@ -843,43 +844,39 @@ def get_version():
 
     Returns
     -------
-    version: int
-       The version of the ITU-R P.835 recommendation being used.
+    version : int
+        The version of the ITU-R P.835 recommendation being used.
     """
     global __model  # noqa: F824
     return __model.__version__
 
 
 def temperature(lat, h, season='summer'):
-    """ Determine the temperature at a given latitude and height.
+    """Determine the temperature at a given latitude and height.
 
     Method to determine the temperature as a function of altitude and latitude,
     for calculating gaseous attenuation along an Earth-space path. This method
     is recommended when more reliable local data are not available.
 
-
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     h : number or Quantity
-        Height (km)
-    season : string
-        Season of the year (available values, 'summer', and 'winter').
-        Default 'summer'
-
+        Height (km).
+    season : string, optional
+        Season of the year (available values: ``'summer'`` and ``'winter'``).
+        Default is ``'summer'``.
 
     Returns
     -------
-    T: Quantity
-        Temperature (K)
-
+    T : Quantity
+        Temperature (K).
 
     References
     ----------
-    [1] Reference Standard Atmospheres
+    [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
-
     """
     global __model  # noqa: F824
     type_output = get_input_type(lat)
@@ -890,7 +887,7 @@ def temperature(lat, h, season='summer'):
 
 
 def pressure(lat, h, season='summer'):
-    """ Determine the atmospheric pressure at a given latitude and height.
+    """Determine the atmospheric pressure at a given latitude and height.
 
     Method to determine the pressure as a function of altitude and latitude,
     for calculating gaseous attenuation along an Earth-space path.
@@ -899,23 +896,21 @@ def pressure(lat, h, season='summer'):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     h : number or Quantity
-        Height (km)
-    season : string
-        Season of the year (available values, 'summer', and 'winter').
-        Default 'summer'
-
+        Height (km).
+    season : string, optional
+        Season of the year (available values: ``'summer'`` and ``'winter'``).
+        Default is ``'summer'``.
 
     Returns
     -------
-    P: Quantity
-        Pressure (hPa)
-
+    P : Quantity
+        Pressure (hPa).
 
     References
     ----------
-    [1] Reference Standard Atmospheres
+    [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
     global __model  # noqa: F824
@@ -927,34 +922,31 @@ def pressure(lat, h, season='summer'):
 
 
 def water_vapour_density(lat, h, season='summer'):
-    """ Determine the water vapour density at a given latitude and height.
+    """Determine the water vapour density at a given latitude and height.
 
     Method to determine the water-vapour density as a
     function of altitude and latitude, for calculating gaseous attenuation
     along an Earth-space path. This method is recommended when more reliable
     local data are not available.
 
-
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     h : number or Quantity
-        Height (km)
-    season : string
-        Season of the year (available values, 'summer', and 'winter').
-        Default 'summer'
-
+        Height (km).
+    season : string, optional
+        Season of the year (available values: ``'summer'`` and ``'winter'``).
+        Default is ``'summer'``.
 
     Returns
     -------
-    rho: Quantity
-        Water vapour density (g/m^3)
-
+    rho : Quantity
+        Water vapour density (g/m^3).
 
     References
     ----------
-    [1] Reference Standard Atmospheres
+    [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
     global __model  # noqa: F824
@@ -966,31 +958,29 @@ def water_vapour_density(lat, h, season='summer'):
 
 
 def standard_temperature(h, T_0=288.15):
-    """ Determine the standard temperature at a given height.
+    """Determine the standard temperature at a given height.
 
-    Method to compute the temperature of an standard atmosphere at
+    Method to compute the temperature of a standard atmosphere at
     a given height. The reference standard atmosphere is based on the United
     States Standard Atmosphere, 1976, in which the atmosphere is divided into
-    seven successive layers showing linear variation with temperature.
-
+    seven successive layers showing linear variation of temperature with
+    height.
 
     Parameters
     ----------
     h : number or Quantity
-        Height (km)
-    T_0 : number or Quantity
-        Surface temperature (K)
-
+        Height (km).
+    T_0 : number or Quantity, optional
+        Surface temperature (K). Default is 288.15 K.
 
     Returns
     -------
-    T: Quantity
-        Temperature (K)
-
+    T : Quantity
+        Temperature (K).
 
     References
     ----------
-    [1] Reference Standard Atmospheres
+    [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
     global __model  # noqa: F824
@@ -1003,35 +993,32 @@ def standard_temperature(h, T_0=288.15):
 
 
 def standard_pressure(h, T_0=288.15, P_0=1013.25):
-    """ Determine the standard pressure at a given height.
+    """Determine the standard pressure at a given height.
 
-    Method to compute the total atmopsheric pressure of an standard atmosphere
+    Method to compute the total atmospheric pressure of a standard atmosphere
     at a given height.
 
     The reference standard atmosphere is based on the United States Standard
     Atmosphere, 1976, in which the atmosphere is divided into seven successive
-    layers showing linear variation with temperature.
-
+    layers showing linear variation of temperature with height.
 
     Parameters
     ----------
     h : number or Quantity
-        Height (km)
-    T_0 : number or Quantity
-        Surface temperature (K)
-    P_0 : number or Quantity
-        Surface pressure (hPa)
-
+        Height (km).
+    T_0 : number or Quantity, optional
+        Surface temperature (K). Default is 288.15 K.
+    P_0 : number or Quantity, optional
+        Surface pressure (hPa). Default is 1013.25 hPa.
 
     Returns
     -------
-    P: Quantity
-        Pressure (hPa)
-
+    P : Quantity
+        Pressure (hPa).
 
     References
     ----------
-    [1] Reference Standard Atmospheres
+    [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
     global __model  # noqa: F824
@@ -1045,32 +1032,29 @@ def standard_pressure(h, T_0=288.15, P_0=1013.25):
 
 
 def standard_water_vapour_density(h, h_0=2, rho_0=7.5):
-    """ Determine the standard water vapour density at a given height.
+    """Determine the standard water vapour density at a given height.
 
     The reference standard atmosphere is based on the United States Standard
     Atmosphere, 1976, in which the atmosphere is divided into seven successive
-    layers showing linear variation with temperature.
-
+    layers showing linear variation of temperature with height.
 
     Parameters
     ----------
     h : number or Quantity
-        Height (km)
-    h_0 : number or Quantity
-        Scale height (km)
-    rho_0 : number or Quantity
-        Surface water vapour density (g/m^3)
-
+        Height (km).
+    h_0 : number or Quantity, optional
+        Scale height (km). Default is 2 km.
+    rho_0 : number or Quantity, optional
+        Surface water vapour density (g/m^3). Default is 7.5 g/m^3.
 
     Returns
     -------
-    rho: Quantity
-        Water vapour density (g/m^3)
-
+    rho : Quantity
+        Water vapour density (g/m^3).
 
     References
     ----------
-    [1] Reference Standard Atmospheres
+    [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
     global __model  # noqa: F824
@@ -1091,28 +1075,25 @@ def standard_water_vapour_pressure(h, h_0=2, rho_0=7.5):
 
     The reference standard atmosphere is based on the United States Standard
     Atmosphere, 1976, in which the atmosphere is divided into seven successive
-    layers showing linear variation with temperature.
-
+    layers showing linear variation of temperature with height.
 
     Parameters
     ----------
     h : number or Quantity
-        Height (km)
-    h_0 : number or Quantity
-        Scale height (km)
-    rho_0 : number or Quantity
-        Surface water vapour density (g/m^3)
-
+        Height (km).
+    h_0 : number or Quantity, optional
+        Scale height (km). Default is 2 km.
+    rho_0 : number or Quantity, optional
+        Surface water vapour density (g/m^3). Default is 7.5 g/m^3.
 
     Returns
     -------
-    e: Quantity
-        Water vapour pressure (hPa)
-
+    e : Quantity
+        Water vapour pressure (hPa).
 
     References
     ----------
-    [1] Reference Standard Atmospheres
+    [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
     global __model  # noqa: F824

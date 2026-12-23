@@ -14,12 +14,12 @@ from itur.utils import (prepare_input_array, prepare_output_array,
 
 
 class __ITU1510__():
-
-    """Annual mean surface temperature
+    """Annual mean surface temperature.
 
     Available versions include:
-    * P.1510-1 (06/17) (Current version)
-    * P.1510-0 (02/01) (Superseded)
+
+       * P.1510-1 (06/17) (Current version)
+       * P.1510-0 (02/01) (Superseded)
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.1510 recommendation.
@@ -58,8 +58,7 @@ class _ITU1510_1_():
         self.__version__ = 1
         self.year = 2017
         self.month = 6
-        self.link = 'https://www.itu.int/rec/R-REC-P.1510/' +\
-                    'recommendation.asp?lang=en&parent=R-REC-P.1510-1-201706-I'
+        self.link = 'https://www.itu.int/rec/R-REC-P.1510-1-201706-I/en'
 
         self.__months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         self._temperature = {}
@@ -102,7 +101,7 @@ class _ITU1510_1_():
     def surface_mean_temperature(self, lat, lon):
         """
         Method to compute the annual mean surface temperature (K) at 2 m
-        above the surface of the Earth
+        above the surface of the Earth.
         """
         return self.temperature(lat, lon)
 
@@ -116,8 +115,7 @@ class _ITU1510_0_():
         self.__version__ = 0
         self.year = 2001
         self.month = 2
-        self.link = 'https://www.itu.int/rec/R-REC-P.1510/' +\
-                    'recommendation.asp?lang=en&parent=R-REC-P.1510-0-200102-I'
+        self.link = 'https://www.itu.int/rec/R-REC-P.1510-0-200102-S/en'
 
         self._temperature = {}
 
@@ -133,7 +131,7 @@ class _ITU1510_0_():
     def surface_month_mean_temperature(self, lat, lon, m):
         raise NotImplementedError(
             f"The monthly mean temperature is not implemented in "
-            f"recommendation ITU-R P.1510-{self.__version__}"
+            f"Recommendation ITU-R P.1510-{self.__version__}."
         )
 
 
@@ -144,7 +142,6 @@ def change_version(new_version):
     """
     Change the version of the ITU-R P.1510 recommendation currently being used.
 
-
     This function changes the model used for the ITU-R P.1510 recommendation
     to a different version.
 
@@ -154,8 +151,8 @@ def change_version(new_version):
         Number of the version to use.
         Valid values are:
 
-        * 1: Activates recommendation ITU-R P.1510-1 (06/17) (Current version)
-        * 0: Activates recommendation ITU-R P.1510-0 (02/01) (Superseded)
+        * 1: Activates Recommendation ITU-R P.1510-1 (06/17) (Current version)
+        * 0: Activates Recommendation ITU-R P.1510-0 (02/01) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU1510__(new_version)
@@ -167,7 +164,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -178,28 +175,24 @@ def surface_mean_temperature(lat, lon):
     Annual mean surface temperature (K) at 2 m above the surface of the Earth.
 
     A method to estimate the annual mean surface temperature (K) at 2 m
-    above the surface of the Earth
-
+    above the surface of the Earth.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
 
     Returns
     -------
-    annual_temperature: numpy.ndarray
+    annual_temperature : Quantity
         Annual mean surface temperature (K). Same dimensions as lat and lon.
-
 
     References
     ----------
-    [1] Annual mean surface temperature:
+    [1] Mean surface temperature:
     https://www.itu.int/rec/R-REC-P.1510/en
-
     """
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
@@ -219,30 +212,26 @@ def surface_month_mean_temperature(lat, lon, m):
     Monthly mean surface temperature (K) at 2 m above the surface of the Earth.
 
     A method to estimate the monthly mean surface temperature (K) at 2 m
-    above the surface of the Earth
-
+    above the surface of the Earth.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    m : integer
-      Index of the month (1=Jan, 2=Feb, 3=Mar, 4=Apr, ...)
-
+        Longitudes of the receiver points (deg).
+    m : int
+        Index of the month (1=Jan, 2=Feb, ..., 12=Dec).
 
     Returns
     -------
-    monthly_temperature: numpy.ndarray
+    monthly_temperature : Quantity
         Monthly mean surface temperature (K). Same dimensions as lat and lon.
-
 
     References
     ----------
-    [1] Annual mean surface temperature:
+    [1] Mean surface temperature:
     https://www.itu.int/rec/R-REC-P.1510/en
-
     """
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')

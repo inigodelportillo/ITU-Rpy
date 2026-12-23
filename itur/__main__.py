@@ -3,6 +3,8 @@
 
 Examples
 --------
+.. code-block:: bash
+
     python -m itur download all
     python -m itur download 840 836
     python -m itur cache-dir

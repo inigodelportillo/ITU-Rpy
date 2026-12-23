@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-""" This example shows how to compute the 'attenuation exceeded for 0.1 % of
+"""This example shows how to compute the 'attenuation exceeded for 1% of
 time of the average year' vs. 'frequency' and 'elevation angle'
 for a single location.
 
-For the 'attenuation exceeded for 0.1 % of time of the average year' vs.
-'frequency' case the link is assume to be a space-to-Earth link between
-a ground station in Boston and a satellite in GEO orbit (slot 77W).
+For the 'attenuation exceeded for 1% of time of the average year' vs.
+'frequency' case the link is assumed to be a space-to-Earth link between
+a ground station in Boston and a satellite in GEO orbit (slot 77 W).
 
-For the 'attenuation exceeded for 0.1 % of time of the average year' vs.
+For the 'attenuation exceeded for 1% of time of the average year' vs.
 'elevation' case, the link operates at 22.5 GHz.
 
 The receiver antenna has a 1.2 m diameter in both cases.

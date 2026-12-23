@@ -14,14 +14,15 @@ from itur.utils import (prepare_input_array, prepare_quantity, load_data,
 
 
 class __ITU453__():
-    """ Private class to model the ITU-R P.453 recommendations.
+    """Private class to model the ITU-R P.453 recommendations.
 
-    Implementation of the methods in Recommendation ITU-R P.453
-    "The radio refractive index: its formula and refractivity data"
+    Implementation of the methods in Recommendation ITU-R P.453:
+    "The radio refractive index: its formula and refractivity data".
 
     Available versions:
-       * P.453-13 (12/17)
-       * P.453-12 (09/16)
+
+    * P.453-13 (12/17)
+    * P.453-12 (09/16)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -131,7 +132,7 @@ class _ITU453_13_():
         self.__version__ = 13
         self.year = 2017
         self.month = 12
-        self.link = 'https://www.itu.int/rec/R-REC-P.453-13-201712-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.453-13-201712-S/en'
 
         self._N_wet = {}
         self._DN65 = {}
@@ -299,7 +300,7 @@ class _ITU453_12_():
         self.__version__ = 12
         self.year = 2016
         self.month = 9
-        self.link = 'https://www.itu.int/rec/R-REC-P.453-12-201609-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.453-12-201609-S/en'
 
         self._N_wet = {}
         self._DN65 = {}
@@ -395,11 +396,10 @@ def change_version(new_version):
     Parameters
     ----------
     new_version : int
-        Number of the version to use.
-        Valid values are:
-          * 13: Activates recommendation ITU-R P.453-13 (12/17)
-          * 12: Activates recommendation ITU-R P.453-12 (07/15)
+        Number of the version to use. Valid values are:
 
+        * 13: Activates recommendation ITU-R P.453-13 (12/17)
+        * 12: Activates recommendation ITU-R P.453-12 (09/16)
     """
     global __model
     __model = __ITU453__(new_version)
@@ -411,8 +411,8 @@ def get_version():
 
     Returns
     -------
-    version: int
-       The version of the ITU-R P.453 recommendation being used.
+    version : int
+        The version of the ITU-R P.453 recommendation being used.
     """
     return __model.__version__
 
@@ -423,23 +423,19 @@ def wet_term_radio_refractivity(e, T):
     Parameters
     ----------
     e : number or Quantity
-        Water vapour pressure  (hPa)
+        Water vapour pressure (hPa).
     T : number or Quantity
-        Absolute temperature (K)
-
+        Absolute temperature (K).
 
     Returns
     -------
-    N_wet: Quantity
-        Wet term of the radio refractivity (-)
-
-
+    N_wet : Quantity
+        Wet term of the radio refractivity (-).
 
     References
     ----------
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
-
     """
     e = prepare_quantity(e, u.hPa, 'Water vapour pressure ')
     T = prepare_quantity(T, u.K, 'Absolute temperature')
@@ -453,23 +449,19 @@ def dry_term_radio_refractivity(Pd, T):
     Parameters
     ----------
     Pd : number or Quantity
-        Dry atmospheric pressure (hPa)
+        Dry atmospheric pressure (hPa).
     T : number or Quantity
-        Absolute temperature (K)
-
+        Absolute temperature (K).
 
     Returns
     -------
-    N_dry: Quantity
-        Dry term of the radio refractivity (-)
-
-
+    N_dry : Quantity
+        Dry term of the radio refractivity (-).
 
     References
     ----------
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
-
     """
     Pd = prepare_quantity(Pd, u.hPa, 'Dry atmospheric pressure')
     T = prepare_quantity(T, u.K, 'Absolute temperature')
@@ -483,25 +475,21 @@ def radio_refractive_index(Pd, e, T):
     Parameters
     ----------
     Pd : number or Quantity
-        Dry atmospheric pressure (hPa)
+        Dry atmospheric pressure (hPa).
     e : number or Quantity
-        Water vapour pressure  (hPa)
+        Water vapour pressure (hPa).
     T : number or Quantity
-        Absolute temperature (K)
-
+        Absolute temperature (K).
 
     Returns
     -------
-    n: Quantity
-        Radio refractive index (-)
-
-
+    n : Quantity
+        Radio refractive index (-).
 
     References
     ----------
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
-
     """
     Pd = prepare_quantity(Pd, u.hPa, 'Dry atmospheric pressure')
     e = prepare_quantity(e, u.hPa, 'Water vapour pressure ')
@@ -516,29 +504,26 @@ def water_vapour_pressure(T, P, H, type_hydrometeor='water'):
     Parameters
     ----------
     T : number or Quantity
-        Absolute temperature (C)
+        Temperature (°C).
     P : number or Quantity
-        Total atmospheric pressure (hPa)
+        Total atmospheric pressure (hPa).
     H : number or Quantity
-        Relative humidity (%)
-    type_hydrometeor : string
-        Type of hydrometeor. Valid strings are 'water' and 'ice'
-
+        Relative humidity (%).
+    type_hydrometeor : string, optional
+        Type of hydrometeor. Valid values are ``'water'`` and ``'ice'``.
+        Default is ``'water'``.
 
     Returns
     -------
-    e: Quantity
-        Water vapour pressure (hPa)
-
-
+    e : Quantity
+        Water vapour pressure (hPa).
 
     References
     ----------
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
-
     """
-    T = prepare_quantity(T, u.deg_C, 'Absolute temperature')
+    T = prepare_quantity(T, u.deg_C, 'Temperature')
     P = prepare_quantity(P, u.hPa, 'Total atmospheric pressure')
     H = prepare_quantity(H, u.percent, 'Relative humidity')
     val = __model.water_vapour_pressure(T, P, H, type_hydrometeor)
@@ -551,49 +536,45 @@ def saturation_vapour_pressure(T, P, type_hydrometeor='water'):
     Parameters
     ----------
     T : number or Quantity
-        Absolute temperature (C)
+        Temperature (°C).
     P : number or Quantity
-        Total atmospheric pressure (hPa)
-    type_hydrometeor : string
-        Type of hydrometeor. Valid strings are 'water' and 'ice'
-
+        Total atmospheric pressure (hPa).
+    type_hydrometeor : string, optional
+        Type of hydrometeor. Valid values are ``'water'`` and ``'ice'``.
+        Default is ``'water'``.
 
     Returns
     -------
-    e_s: Quantity
-        Saturation water vapour pressure (hPa)
-
-
+    e_s : Quantity
+        Saturation water vapour pressure (hPa).
 
     References
     ----------
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
-
     """
-    T = prepare_quantity(T, u.deg_C, 'Absolute temperature')
+    T = prepare_quantity(T, u.deg_C, 'Temperature')
     P = prepare_quantity(P, u.hPa, 'Total atmospheric pressure')
     val = __model.saturation_vapour_pressure(T, P, type_hydrometeor)
     return val * u.hPa
 
 
 def map_wet_term_radio_refractivity(lat, lon, p=50):
-    """Determine the wet term of the radio refractivity.
+    """Determine the wet term of the radio refractivity from digital maps.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
+    p : number or Quantity, optional
+        Percentage of time of the average year (%). Default is 50.
 
     Returns
     -------
-    N_wet: Quantity
-        Wet term of the radio refractivity (-)
-
-
+    N_wet : Quantity
+        Wet term of the radio refractivity (-).
 
     References
     ----------
@@ -615,33 +596,32 @@ def map_wet_term_radio_refractivity(lat, lon, p=50):
 
 
 def DN65(lat, lon, p):
-    """Determine the statistics of the vertical gradient of radio
-       refractivity in the lower 65 m from the surface of the Earth.
+    """Determine the vertical refractivity gradient in the lowest 65 m.
+
+    Computes the statistics of the vertical gradient of radio refractivity
+    in the lowest 65 m from the surface of the Earth.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points (deg)
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points (deg)
+        Longitudes of the receiver points (deg).
     p : number or Quantity
-        Percentage of time not exceeded for p% of the average year (%)
-
+        Percentage of time of the average year that the refractivity gradient
+        is not exceeded (%).
 
     Returns
     -------
-    DN65_p: Quantity
+    DN65_p : Quantity
         Vertical gradient of radio refractivity in the lowest 65 m from the
-        surface of the Earth not exceeded for p% of the average year
-        (N-units/km)
-
-
+        surface of the Earth not exceeded for ``p`` % of the average year
+        (N-units/km).
 
     References
     ----------
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
-
     """
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
@@ -658,24 +638,26 @@ def DN65(lat, lon, p):
 
 
 def DN1(lat, lon, p):
-    """Determine the statistics of the vertical gradient of radio
-       refractivity over 1 km layer from the surface.
+    """Determine the vertical refractivity gradient over a 1 km surface layer.
+
+    Computes the statistics of the vertical gradient of radio refractivity
+    over a 1 km layer from the surface of the Earth.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points (deg)
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points (deg)
+        Longitudes of the receiver points (deg).
     p : number or Quantity
-        Percentage of time exceeded for p% of the average year (%)
-
+        Percentage of time of the average year that the refractivity gradient
+        is exceeded (%).
 
     Returns
     -------
-    DN1_p: Quantity
+    DN1_p : Quantity
         Vertical gradient of radio refractivity over a 1 km layer from the
-        surface exceeded for p% of the average year (N-units/km)
+        surface exceeded for ``p`` % of the average year (N-units/km).
 
     References
     ----------

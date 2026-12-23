@@ -2,7 +2,7 @@
 """
 This example demonstrates fade dynamics modeling using Recommendation
 ITU-R P.1623 (`itur.models.itu1623`):
-  1. Cumulative exceedance probability of fade duration P(d > D | a > A).
+  1. Cumulative exceedance probability of fade duration F(d > D | a > A).
   2. Number of fades exceeding duration D in a reference period (1 average year).
   3. Conditional fade slope exceedance probability P(|zeta| > z | A).
 
@@ -30,13 +30,13 @@ ax2 = fig.add_subplot(gs[0, 1])
 ax3 = fig.add_subplot(gs[1, :])
 
 for A in thresholds:
-    P_d = itu1623.fade_duration_cummulative_probability(durations, A, el, f)
+    F_d = itu1623.fade_duration_cummulative_probability(durations, A, el, f)
     N_d = itu1623.fade_duration_number_fades(durations, A, el, f, T_tot)
-    ax1.loglog(durations, P_d, label=f"A = {A} dB")
+    ax1.loglog(durations, F_d, label=f"A = {A} dB")
     ax2.loglog(durations, N_d, label=f"A = {A} dB")
 
 ax1.set_xlabel("Fade duration D [s]")
-ax1.set_ylabel("P(d > D | a > A)")
+ax1.set_ylabel("F(d > D | a > A)")
 ax1.set_title("Fade Duration Exceedance Probability")
 ax1.grid(True, which="both", linestyle=":")
 ax1.legend()

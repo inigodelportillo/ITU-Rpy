@@ -7,7 +7,7 @@ The ground station is located in Boston (GPS coordinates 42.3601, -71.0942) and
 the link operates at a frequency of 22.5 GHz, elevation angle of 60 degrees,
 and with a receiver antenna of 1 m diameter.
 
-Values exceeded during 0.1 % of the average year are reported.
+Values exceeded during 0.1% of the average year are reported.
 """
 
 import itur
@@ -20,7 +20,7 @@ lon = -71.0942
 el = 60                # Elevation angle equal to 60 degrees
 f = 22.5 * itur.u.GHz  # Frequency equal to 22.5 GHz
 D = 1 * itur.u.m       # Receiver antenna diameter of 1 m
-p = 0.1                # We compute values exceeded during 0.1 % of the average
+p = 0.1                # We compute values exceeded during 0.1% of the average
                        # year
 
 # Compute atmospheric parameters
@@ -37,7 +37,7 @@ print(
 )
 
 print(
-    f"  - Height above the sea level                  [ITU-R P.1511]  {hs.to(itur.u.m):.1f}"
+    f"  - Height above sea level                      [ITU-R P.1511]  {hs.to(itur.u.m):.1f}"
 )
 T_C = T.to(itur.u.Celsius, equivalencies=itur.u.temperature())
 print(f"  - Surface mean temperature                    [ITU-R P.1510]  {T_C:.1f}")
@@ -45,7 +45,7 @@ print(f"  - Surface pressure                            [ITU-R P.835]   {P:.1f}"
 T_sa_C = T_sa.to(itur.u.Celsius, equivalencies=itur.u.temperature())
 print(f"  - Standard surface temperature                [ITU-R P.835]   {T_sa_C:.1f}")
 print(f"  - Standard water vapour density               [ITU-R P.835]   {rho_sa:.1f}")
-print(f"  - Water vapor density (p={p}%)                [ITU-R P.836]   {rho_p:.1f}")
+print(f"  - Water vapour density (p={p}%)               [ITU-R P.836]   {rho_p:.1f}")
 print(f"  - Total water vapour content (p={p}%)         [ITU-R P.836]   {V:.1f}")
 
 # Compute rain and cloud-related parameters
@@ -63,7 +63,7 @@ print(f"  - Rainfall rate exceeded for p={p}%           [ITU-R P.837]   {R001:.1
 print(f"  - 0 degree C isotherm height                  [ITU-R P.839]   {h_0:.1f}")
 print(f"  - Rain height                                 [ITU-R P.839]   {h_rain:.1f}")
 print(f"  - Columnar content of reduced liquid (p={p}%) [ITU-R P.840]   {L_red:.1f}")
-print(f"  - Zenit water vapour attenuation (p={p}%)     [ITU-R P.676]   {A_w:.1f}")
+print(f"  - Zenith water vapour attenuation (p={p}%)    [ITU-R P.676]   {A_w:.1f}")
 
 # Compute attenuation values
 A_g = itur.gaseous_attenuation_slant_path(f, el, rho_p, P, T)
@@ -80,6 +80,6 @@ print(
 
 print(f"  - Rain attenuation                            [ITU-R P.618]   {A_r:.1f}")
 print(f"  - Gaseous attenuation                         [ITU-R P.676]   {A_g:.1f}")
-print(f"  - Clouds attenuation                          [ITU-R P.840]   {A_c:.1f}")
+print(f"  - Cloud attenuation                           [ITU-R P.840]   {A_c:.1f}")
 print(f"  - Scintillation attenuation                   [ITU-R P.618]   {A_s:.1f}")
 print(f"  - Total atmospheric attenuation               [ITU-R P.618]   {A_t:.1f}")

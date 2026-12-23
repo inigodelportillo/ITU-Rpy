@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-""" This example shows how to compute the anuaml mean surface temperature
+"""This example shows how to compute the annual mean surface temperature
 over a large region of the Earth.
 
-This image is similar to the one plotted in page 3 of Recommendation
+This image is similar to the one plotted on page 3 of Recommendation
 ITU-R P.1510-1.
 """
 import itur

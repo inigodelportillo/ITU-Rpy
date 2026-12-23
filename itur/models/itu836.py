@@ -159,14 +159,16 @@ def __interpolator_836__(
 class __ITU836():
     """Private class to model the ITU-R P.836 recommendations.
 
-    Water vapour: surface density and total columnar content
+    Water vapour: surface density and total columnar content.
 
     Available versions:
+
        * P.836-6 (12/17) (Current version)
        * P.836-5 (09/13) (Superseded)
        * P.836-4 (10/09) (Superseded)
 
     Not available versions:
+
        * P.836-0 (03/92) (Superseded)
        * P.836-1 (08/97) (Superseded)
        * P.836-2 (02/01) (Superseded)
@@ -426,7 +428,7 @@ class _ITU836_4():
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     # The procedure to compute the surface water vapour density and the
-    # total water vapour content is similar to the ones in recommendation
+    # total water vapour content is similar to the one in Recommendation
     # ITU-R P.836-5.
     def surface_water_vapour_density(self, lat, lon, p, alt=None):
         return __interpolator_836__(
@@ -455,10 +457,10 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          *  6: Activates recommendation ITU-R P.836-6 (12/17) (Current version)
-          *  5: Activates recommendation ITU-R P.836-5 (09/13) (Superseded)
-          *  4: Activates recommendation ITU-R P.836-4 (10/09) (Superseded)
 
+          * 6: Activates Recommendation ITU-R P.836-6 (12/17) (Current version)
+          * 5: Activates Recommendation ITU-R P.836-5 (09/13) (Superseded)
+          * 4: Activates Recommendation ITU-R P.836-4 (10/09) (Superseded)
     """
     global __model
     __model = __ITU836(new_version)
@@ -470,7 +472,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -486,25 +488,23 @@ def surface_water_vapour_density(lat, lon, p, alt=None):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points (deg)
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points (deg)
+        Longitudes of the receiver points (deg).
     p : number or Quantity
-        Percentage of time exceeded for p% of the average year (%)
+        Percentage of time of the average year exceeded (%).
     alt : number, sequence, or numpy.ndarray, optional
-        Altitude of the receivers (km). If None, use the topographical altitude
-        as described in recommendation ITU-R P.1511
-
+        Altitude of the receivers (km). If None, uses the topographical
+        altitude as described in Recommendation ITU-R P.1511.
 
     Returns
     -------
-    rho: Quantity
-       Surface water vapour density (g/m3)
-
+    rho : Quantity
+        Surface water vapour density (g/m^3).
 
     References
     ----------
-    [1] Water vapour: surface density and total columnar content
+    [1] Water vapour: surface density and total columnar content:
     https://www.itu.int/rec/R-REC-P.836/en
     """
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
@@ -542,25 +542,23 @@ def total_water_vapour_content(lat, lon, p, alt=None):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points (deg)
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points (deg)
+        Longitudes of the receiver points (deg).
     p : number or Quantity
-        Percentage of time exceeded for p% of the average year (%)
+        Percentage of time of the average year exceeded (%).
     alt : number, sequence, or numpy.ndarray, optional
-        Altitude of the receivers (km). If None, use the topographical altitude
-        as described in recommendation ITU-R P.1511
-
+        Altitude of the receivers (km). If None, uses the topographical
+        altitude as described in Recommendation ITU-R P.1511.
 
     Returns
     -------
-    V: Quantity
-       Total water vapour content (kg/m2)
-
+    V : Quantity
+        Total water vapour content (kg/m^2).
 
     References
     ----------
-    [1] Water vapour: surface density and total columnar content
+    [1] Water vapour: surface density and total columnar content:
     https://www.itu.int/rec/R-REC-P.836/en
     """
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')

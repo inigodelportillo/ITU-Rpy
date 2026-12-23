@@ -16,8 +16,8 @@ from itur.utils import get_input_type, prepare_quantity, prepare_output_array, p
 def Qfunc(z):
     """Tail distribution function of the standard normal distribution.
 
-    Q(z) is the probability that a normal (Gaussian) random variable will
-    a value larger than z standard deviations
+    Q(z) is the probability that a standard normal (Gaussian) random variable
+    will obtain a value larger than z standard deviations above the mean.
 
     The Q-function can be expressed in terms of the complementary error
     function as
@@ -28,13 +28,13 @@ def Qfunc(z):
 
     Parameters
     ----------
-    z: float
+    z : float
         Value to evaluate Q at.
 
     Returns
     -------
     q : float
-        Value of the Q function evaluated at z.
+        Value of the Q-function evaluated at z.
     """
     return 0.5 * erfc(z / np.sqrt(2))
 
@@ -43,9 +43,9 @@ class __ITU1623__:
     """Prediction method of fade dynamics on Earth-space paths.
 
     Available versions:
-    * P.1623-0 (04/03) (Superseded)
-    * P.1623-1 (03/05) (Current version)
 
+       * P.1623-0 (04/03) (Superseded)
+       * P.1623-1 (03/05) (Current version)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -92,7 +92,7 @@ class _ITU1623_1_:
             warnings.warn(
                 RuntimeWarning(
                     'The method to compute fade duration parameters '
-                    'in recommendation ITU-R P.1623-1 is only '
+                    'in Recommendation ITU-R P.1623-1 is only '
                     'recommended for frequencies in the 10-50GHz range'
                 )
             )
@@ -101,7 +101,7 @@ class _ITU1623_1_:
             warnings.warn(
                 RuntimeWarning(
                     'The method to compute fade duration parameters '
-                    'in recommendation ITU-R P.1623-1 is only '
+                    'in Recommendation ITU-R P.1623-1 is only '
                     'recommended for elevation angles in the 5-60deg range'
                 )
             )
@@ -111,7 +111,7 @@ class _ITU1623_1_:
             warnings.warn(
                 RuntimeWarning(
                     'The method to compute fade duration parameters '
-                    'in recommendation ITU-R P.1623-1 is only '
+                    'in Recommendation ITU-R P.1623-1 is only '
                     'recommended for durations D >= 1 s'
                 )
             )
@@ -322,8 +322,9 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 1: Activates recommendation ITU-R P.1623-1 (03/2005) (Current version)
-          * 0: Activates recommendation ITU-R P.1623-0 (04/2003) (Superseded)
+
+          * 1: Activates Recommendation ITU-R P.1623-1 (03/2005) (Current version)
+          * 0: Activates Recommendation ITU-R P.1623-0 (04/2003) (Superseded)
     """
     global __model
     __model = __ITU1623__(new_version)
@@ -335,7 +336,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -353,27 +354,25 @@ def fade_duration_probability(D, A, el, f):
 
     Parameters
     ----------
-    D: number, sequence, or numpy.ndarray
-        Event durations, array, (s)
-    A: number
-        Attenuation threshold, scalar, (dB)
-    el: number
-        Elevation angle towards the satellite, deg (5 - 60)
-    f:  number
-        Frequency, GHz (between 10 and 50 GHz)
+    D : number, sequence, or numpy.ndarray
+        Event durations (s).
+    A : number or Quantity
+        Attenuation threshold, scalar (dB).
+    el : number or Quantity
+        Elevation angle towards the satellite, deg (5 to 60).
+    f : number or Quantity
+        Frequency, GHz (between 10 and 50 GHz).
 
     Returns
     -------
-    p: number, sequence, or numpy.ndarray
-        Probability of occurence of fade events of duration d longer than D
-        given a>A, P(d > D|a > A)
-
+    p : Quantity
+        Probability of occurrence of fade events of duration d longer than D
+        given a > A, P(d > D | a > A).
 
     References
     ----------
     [1] Prediction method of fade dynamics on Earth-space paths:
     https://www.itu.int/rec/R-REC-P.1623/en
-
     """
     type_output = get_input_type(D)
 
@@ -390,33 +389,31 @@ def fade_duration_cummulative_probability(D, A, el, f):
     """Compute the cumulative probability of exceedance of fades of duration
     longer than D.
 
-    Compute the cummulative exceedance probability F(d > D|a > A),
+    Compute the cumulative exceedance probability F(d > D | a > A),
     the total fraction (between 0 and 1) of fade time due to fades of duration
     d longer than D (s), given that the attenuation a is greater than A (dB).
 
     Parameters
     ----------
-    D: number, sequence, or numpy.ndarray
-        Event durations, array, (s)
-    A: number
-        Attenuation threshold, scalar, (dB)
-    el: number
-        Elevation angle towards the satellite, deg (5 - 60)
-    f:  number
-        Frequency, GHz (between 10 and 50 GHz)
+    D : number, sequence, or numpy.ndarray
+        Event durations (s).
+    A : number or Quantity
+        Attenuation threshold, scalar (dB).
+    el : number or Quantity
+        Elevation angle towards the satellite, deg (5 to 60).
+    f : number or Quantity
+        Frequency, GHz (between 10 and 50 GHz).
 
     Returns
     -------
-
-    F:  number, sequence, or numpy.ndarray
+    F : Quantity
         Cumulative probability of exceedance, total fraction of fade time
-        due to fades of d > D
+        due to fades of duration d > D.
 
     References
     ----------
     [1] Prediction method of fade dynamics on Earth-space paths:
     https://www.itu.int/rec/R-REC-P.1623/en
-
     """
     type_output = get_input_type(D)
 
@@ -432,44 +429,44 @@ def fade_duration_cummulative_probability(D, A, el, f):
 def fade_duration_number_fades(D, A, el, f, T_tot):
     """Compute the number of fades of duration longer than D.
 
-    For a given reference period, the number of fades of duration longer
-    D is estimated by multiplying the probability of occurrence P(d > D|a > A)
+    For a given reference period, the number of fades of duration longer than
+    D is estimated by multiplying the probability of occurrence P(d > D | a > A)
     by the total number of fades exceeding the threshold, Ntot(A).
 
     Parameters
     ----------
-    D: number, sequence, or numpy.ndarray
-        Event durations, array, (s)
-    A: number
-        Attenuation threshold, scalar, (dB)
-    el: number
-        Elevation angle towards the satellite, deg (5 - 60)
-    f:  number
-        Frequency, GHz (between 10 and 50 GHz)
-    T_tot: number
-        Total fade time from cumulative distribution (P(A)/100)*Reference time
-        period. T_tot should be obtained from local data. If this long-term
-        statistic is not available, an estimate can be calculated from
-        Recommendation ITU-R P.618. In this case the procedure consists in
-        calculating the CDF of total attenuation, deriving the percentage of
-        time the considered attenuation threshold A is exceeded and then the
-        associated total exceedance time T_tot for the reference period
-        considered.
+    D : number, sequence, or numpy.ndarray
+        Event durations (s).
+    A : number or Quantity
+        Attenuation threshold, scalar (dB).
+    el : number or Quantity
+        Elevation angle towards the satellite, deg (5 to 60).
+    f : number or Quantity
+        Frequency, GHz (between 10 and 50 GHz).
+    T_tot : number or Quantity
+        Total fade time from cumulative distribution ``(P(A) / 100) *``
+        reference time period (s). ``T_tot`` should be obtained from local
+        data. If this long-term statistic is not available, an estimate can be
+        calculated from Recommendation ITU-R P.618. In this case the procedure
+        consists of calculating the CDF of total attenuation, deriving the
+        percentage of time the considered attenuation threshold A is exceeded,
+        and then the associated total exceedance time ``T_tot`` for the
+        reference period considered.
 
         For a reference period of a year,
-        T_tot = ((100-availability_in_pctg)/100)*365.25*24*3600   [s]
-
+        ``T_tot = ((100 - availability_in_pctg) / 100) * 365.25 * 24 * 3600``
+        (s).
 
     Returns
     -------
-    N:  Total number of fades of duration d longer than D, for a given
-        threshold A
+    N : Quantity
+        Total number of fades of duration d longer than D for a given
+        threshold A.
 
     References
     ----------
     [1] Prediction method of fade dynamics on Earth-space paths:
     https://www.itu.int/rec/R-REC-P.1623/en
-
     """
     type_output = get_input_type(D)
     D = prepare_input_array(prepare_quantity(D, u.s, 'Event duration'))
@@ -486,42 +483,42 @@ def fade_duration_total_exceedance_time(D, A, el, f, T_tot):
     """Compute the total exceedance time of fades of duration longer than D.
 
     The total exceedance time due to fade events of duration longer than D is
-    obtained by multiplying the fraction of time F(d > D|a > A) by the total
+    obtained by multiplying the fraction of time F(d > D | a > A) by the total
     time that the threshold is exceeded, Ttot(A).
 
     Parameters
     ----------
-    D: number, sequence, or numpy.ndarray
-        Event durations, array, (s)
-    A: number
-        Attenuation threshold, scalar, (dB)
-    el: number
-        Elevation angle towards the satellite, deg (5 - 60)
-    f:  number
-        Frequency, GHz (between 10 and 50 GHz)
-    T_tot: number
-        Total fade time from cumulative distribution (P(A)/100)*Reference time
-        period. T_tot should be obtained from local data. If this long-term
-        statistic is not available, an estimate can be calculated from
-        Recommendation ITU-R P.618. In this case the procedure consists in
-        calculating the CDF of total attenuation, deriving the percentage of
-        time the considered attenuation threshold A is exceeded and then the
-        associated total exceedance time T_tot for the reference period
-        considered.
+    D : number, sequence, or numpy.ndarray
+        Event durations (s).
+    A : number or Quantity
+        Attenuation threshold, scalar (dB).
+    el : number or Quantity
+        Elevation angle towards the satellite, deg (5 to 60).
+    f : number or Quantity
+        Frequency, GHz (between 10 and 50 GHz).
+    T_tot : number or Quantity
+        Total fade time from cumulative distribution ``(P(A) / 100) *``
+        reference time period (s). ``T_tot`` should be obtained from local
+        data. If this long-term statistic is not available, an estimate can be
+        calculated from Recommendation ITU-R P.618. In this case the procedure
+        consists of calculating the CDF of total attenuation, deriving the
+        percentage of time the considered attenuation threshold A is exceeded,
+        and then the associated total exceedance time ``T_tot`` for the
+        reference period considered.
 
         For a reference period of a year,
-        T_tot = ((100-availability_in_pctg)/100)*365.25*24*3600   [s]
+        ``T_tot = ((100 - availability_in_pctg) / 100) * 365.25 * 24 * 3600``
+        (s).
 
     Returns
     -------
-    T:    Total fading time due to fades of d > D for A threshold.
-
+    T : Quantity
+        Total fading time (s) due to fades of duration d > D for threshold A.
 
     References
     ----------
     [1] Prediction method of fade dynamics on Earth-space paths:
     https://www.itu.int/rec/R-REC-P.1623/en
-
     """
     type_output = get_input_type(D)
 
@@ -536,56 +533,59 @@ def fade_duration_total_exceedance_time(D, A, el, f, T_tot):
 
 
 def fade_duration(D, A, el, f, T_tot):
-    """Compute the probability of occurrence of fades of duration longer than D.
+    """Compute fade duration statistics for fades of duration longer than D.
 
     Compute the probability of occurrence of fades of duration d longer than
-    D (s), given that the attenuation a is greater than A (dB) and
-    F(d > D|a > A), the cumulative exceedance probability, or, equivalently,
+    D (s), given that the attenuation a is greater than A (dB), and
+    F(d > D | a > A), the cumulative exceedance probability, or, equivalently,
     the total fraction (between 0 and 1) of fade time due to fades of duration
     d longer than D (s), given that the attenuation a is greater than A (dB).
 
-    The function also returns other parameters associated to the fade duration
-    prediction method. See ITU-R P.1623 Annex 1 Section 2.2
+    The function also returns other parameters associated with the fade
+    duration prediction method. See ITU-R P.1623 Annex 1 Section 2.2.
 
     Parameters
     ----------
-    D: number, sequence, or numpy.ndarray
-        Event durations, array, (s)
-    A: number
-        Attenuation threshold, scalar, (dB)
-    el: number
-        Elevation angle towards the satellite, deg (5 - 60)
-    f:  number
-        Frequency, GHz (between 10 and 50 GHz)
-    T_tot: number
-        Total fade time from cumulative distribution (P(A)/100)*Reference time
-        period. T_tot should be obtained from local data. If this long-term
-        statistic is not available, an estimate can be calculated from
-        Recommendation ITU-R P.618. In this case the procedure consists in
-        calculating the CDF of total attenuation, deriving the percentage of
-        time the considered attenuation threshold A is exceeded and then the
-        associated total exceedance time T_tot for the reference period
-        considered.
+    D : number, sequence, or numpy.ndarray
+        Event durations (s).
+    A : number or Quantity
+        Attenuation threshold, scalar (dB).
+    el : number or Quantity
+        Elevation angle towards the satellite, deg (5 to 60).
+    f : number or Quantity
+        Frequency, GHz (between 10 and 50 GHz).
+    T_tot : number or Quantity
+        Total fade time from cumulative distribution ``(P(A) / 100) *``
+        reference time period (s). ``T_tot`` should be obtained from local
+        data. If this long-term statistic is not available, an estimate can be
+        calculated from Recommendation ITU-R P.618. In this case the procedure
+        consists of calculating the CDF of total attenuation, deriving the
+        percentage of time the considered attenuation threshold A is exceeded,
+        and then the associated total exceedance time ``T_tot`` for the
+        reference period considered.
 
         For a reference period of a year,
-        T_tot = ((100-availability_in_pctg)/100)*365.25*24*3600   [s]
+        ``T_tot = ((100 - availability_in_pctg) / 100) * 365.25 * 24 * 3600``
+        (s).
 
     Returns
     -------
-    p:    probability of occurence of fade events of
-             duration d longer than D given a>A, P(d > D|a > A)
-    F:    cumulative probability of exceedance, total
-          fraction of fade time due to fades of d > D
-    N:    total number of fades of duration d longer than D, for a given
-        threshold A
-    T:    total fading time due to fades of d > D for A threshold
-
+    p : numpy.ndarray
+        Probability of occurrence of fade events of duration d longer than D
+        given a > A, P(d > D | a > A).
+    F : numpy.ndarray
+        Cumulative probability of exceedance, total fraction of fade time due
+        to fades of duration d > D.
+    N : numpy.ndarray
+        Total number of fades of duration d longer than D for a given
+        threshold A.
+    T : numpy.ndarray
+        Total fading time (s) due to fades of duration d > D for threshold A.
 
     References
     ----------
     [1] Prediction method of fade dynamics on Earth-space paths:
     https://www.itu.int/rec/R-REC-P.1623/en
-
     """
     get_input_type(D)
 
@@ -602,55 +602,60 @@ def fade_duration(D, A, el, f, T_tot):
 def fade_slope(z, A, f_B, delta_t):
     """Compute the probability of exceeding a value of fade slope.
 
-    Fade slope is defined as the rate of change of attenuation with time
-    information about the expected fade slope is essential to assess the
+    Fade slope is defined as the rate of change of attenuation with time.
+    Information about the expected fade slope is essential to assess the
     required minimum tracking rate of a fade mitigation system.
     The model is valid for the following ranges of parameters:
+
         * frequencies from 10 to 30 GHz
         * elevation angles from 10° to 50°.
 
-    See ITU-R P.1623 Annex 1 Section 3.2
+    See ITU-R P.1623 Annex 1 Section 3.2.
 
     Parameters
     ----------
-    z: number, sequence, or numpy.ndarray
-        array of fade slope values (dB/s)
-    A: number
-        attenuation threshold, scalar, dB (range 0 - 20 dB)
-    f_B: number
-        3 dB cut-off frequency of the low pass filter (Hz, range 0.001 - 1)
+    z : number, sequence, or numpy.ndarray
+        Fade slope values (dB/s).
+    A : number or Quantity
+        Attenuation threshold, scalar, dB (range 0 to 20 dB).
+    f_B : number or Quantity
+        3 dB cut-off frequency of the low-pass filter (Hz, range 0.001 to 1)
         used to remove tropospheric scintillation and rapid variations of rain
         attenuation from the signal. Experimental results show that a 3 dB
         cut-off frequency of 0.02 Hz allows scintillation and rapid variations
         of rain attenuation to be filtered out adequately.
-    delta_t: number
-        Time interval length over which fade slope is calculated (s), 2-200 s
+    delta_t : number or Quantity
+        Time interval length over which fade slope is calculated (s), 2 to
+        200 s.
 
     Returns
     -------
-    p: conditional  probability (probability  density  function)
-       that the fade slope is equal to the fade slope for
-       a given attenuation value, A
-    P: conditional probability (complementary cumulative
-       distribution function)that the fade slope is exceeded
-       for a given attenuation value, A
-    P2: conditional probability that the absolute value of
-        the fade slope is exceeded for a given attenuation
-        value, A
-    sigma_z: standard deviation of the conditional fade slope
+    p : float or numpy.ndarray
+        Conditional probability (probability density function) of fade slope z
+        for a given attenuation value A.
+    P : float or numpy.ndarray
+        Conditional probability (complementary cumulative distribution
+        function) that the fade slope z is exceeded for a given attenuation
+        value A.
+    P2 : float or numpy.ndarray
+        Conditional probability that the absolute value of the fade slope
+        ``|z|`` is exceeded for a given attenuation value A.
+    sigma_z : float or numpy.ndarray
+        Standard deviation of the conditional fade slope (dB/s).
 
-    Remark
-    ------
+    Notes
+    -----
     The output is a tuple of 4 elements.
 
-    Example
-    -------
+    Examples
+    --------
 
     .. code-block:: python
 
+        import numpy as np
         import itur.models.itu1623 as itu1623
 
-        z = np.linspace(-2,2,100)
+        z = np.linspace(-2, 2, 100)
         A = 10
         f_B = 0.02
         delta_t = 2
@@ -672,45 +677,47 @@ def fade_slope(z, A, f_B, delta_t):
 
 
 def fade_depth(N_target, D_target, A, PofA, el, f):
-    """Compute the maximum fade a link must tolerate given a target outage
-    intensity value (number of events) and a target duration of event.
+    """Compute the minimum attenuation a link must tolerate given a target
+    outage intensity (number of events) and a target event duration.
 
-    The fade depth is computed by numerical solution of the fade_duration
+    The fade depth is computed by numerical solution of the fade duration
     problem.
 
-    See ITU-R P.1623 Annex 1 Section 2.2
+    See ITU-R P.1623 Annex 1 Section 2.2.
 
     Parameters
     ----------
     N_target : number, sequence, or numpy.ndarray
-        Target outage intensity (number of events)
+        Target outage intensity (OI) (number of events).
     D_target : number, sequence, or numpy.ndarray
-        Event duration (seconds). Broadcast against `N_target`; each resulting
-        pair is solved independently
+        Event duration (seconds). Broadcast against ``N_target``; each
+        resulting pair is solved independently.
     A : number, sequence, or numpy.ndarray
-        Attenuation distribution (CDF, A) for the link under analysis
+        Attenuation distribution (CDF, A) for the link under analysis (dB).
     PofA : number, sequence, or numpy.ndarray
-        Probability that A is exceeded (CDF, probability)
-    el : number
-        Elevation angle (deg)
-    f : number
-        Frequency (GHz)
+        Probability that A is exceeded (CDF, probability, %).
+    el : number or Quantity
+        Elevation angle (deg).
+    f : number or Quantity
+        Frequency (GHz).
 
     Returns
     -------
-    a_min: number or numpy.ndarray
-        Minimum attenuation the link must tolerate to meet the OI target.
-        A scalar if both `N_target` and `D_target` are scalars, otherwise an
-        array with their broadcast shape
+    a_min : float or numpy.ndarray
+        Minimum attenuation (dB) the link must tolerate to meet the outage
+        intensity target. A scalar if both ``N_target`` and ``D_target`` are
+        scalars, otherwise an array with their broadcast shape.
 
-    Remark
-    ------
-    This function uses scipy's brentq root finder.
+    Notes
+    -----
+    This function uses ``scipy.optimize.brentq`` root finder.
 
-    Example
-    -------
+    Examples
+    --------
+
     .. code-block:: python
 
+        import numpy as np
         import itur.models.itu1623 as itu1623
 
         N_target = 25
@@ -721,8 +728,7 @@ def fade_depth(N_target, D_target, A, PofA, el, f):
                       14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8, 58.8])
         el = 38.5
         f = 28
-        itu1623.fade_depth(N_target, D_target, A, PofA, el, f) # 21.6922280
-
+        itu1623.fade_depth(N_target, D_target, A, PofA, el, f)  # 21.6922280
 
     References
     ----------

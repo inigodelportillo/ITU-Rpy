@@ -21,13 +21,12 @@ class __ITU530__():
     """Private class to model the ITU-R P.530 recommendations.
 
     Propagation data and prediction methods required for the design of
-    terrestrial line-of-sight systems
+    terrestrial line-of-sight systems.
 
     Available versions:
-       * P.530-17 (12/17) (Current version)
-       * P.530-16 (07/15) (Superseded)
 
-    Not available versions:
+       * P.530-17 (12/17) (Superseded)
+       * P.530-16 (07/15) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -131,9 +130,9 @@ class _ITU530_17_():
         """
         Compute the Fresnel ellipse radius at a given frequency.
 
-        Implementation of 'fresnel_ellipse_radius' method for recommendation
+        Implementation of 'fresnel_ellipse_radius' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.fresnel_ellipse_radius'
+        'itu530.fresnel_ellipse_radius'.
         """
         return 17.3 * np.sqrt(d1 * d2 / (f * (d1 + d2)))
 
@@ -142,9 +141,9 @@ class _ITU530_17_():
         """
         Compute the diffraction losses at a given frequency.
 
-        Implementation of 'diffraction_loss' method for recommendation
+        Implementation of 'diffraction_loss' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.diffraction_loss'
+        'itu530.diffraction_loss'.
         """
         F1 = self.fresnel_ellipse_radius(d1, d2, f)       # Eq. 2 [m]
         Ad = -20 * h / F1 + 10                  # Eq. 3 [dB]
@@ -159,9 +158,9 @@ class _ITU530_17_():
         Computes the percentage of time that a fade depth A is exceeded
         due to multi-path losses.
 
-        Implementation of 'multipath_loss_for_A' method for recommendation
+        Implementation of 'multipath_loss_for_A' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.multipath_loss_for_A'
+        'itu530.multipath_loss_for_A'.
         """
         # Step 1: Estimate the geoclimatic factor K
         # DN1 point refractivity gradient in the lowest 65 m of the atmosphere
@@ -195,9 +194,9 @@ class _ITU530_17_():
         Estimate the percentage of time that any fade depth A is exceeded
         in the average worst month.
 
-        Implementation of 'multipath_loss' method for recommendation
+        Implementation of 'multipath_loss' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.multipath_loss'
+        'itu530.multipath_loss'.
         """
         # Step 1: Using the method multipath_loss_for_A calculate the
         # multi-path occurrence factor, p0
@@ -262,9 +261,9 @@ class _ITU530_17_():
         """
         Estimate long-term statistics of rain attenuation.
 
-        Implementation of 'rain_attenuation' method for recommendation
+        Implementation of 'rain_attenuation' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.rain_attenuation'
+        'itu530.rain_attenuation'.
         """
         A001 = self._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
 
@@ -286,8 +285,8 @@ class _ITU530_17_():
         rain events using the closed-form inversion of Eq. (34).
 
         Implementation of 'inverse_rain_attenuation' method for
-        recommendation ITU-R P.530-17. See documentation for function
-        'ITUR530.inverse_rain_attenuation'
+        Recommendation ITU-R P.530-17. See documentation for function
+        'itu530.inverse_rain_attenuation'.
         """
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
 
@@ -316,9 +315,9 @@ class _ITU530_17_():
         Estimate the number of fade events exceeding attenuation 'A'
         for 10 seconds or longer.
 
-        Implementation of 'rain_event_count' method for recommendation
+        Implementation of 'rain_event_count' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.rain_event_count'
+        'itu530.rain_event_count'.
         """
         # Compute the percentage of time that the rain attenuation A(dB)
         # is exceeded in the average year.
@@ -341,9 +340,9 @@ class _ITU530_17_():
         reduction due to clear-air effects, assuming that a target C0_I is
         required.
 
-        Implementation of 'XPD_outage_clear_air' method for recommendation
+        Implementation of 'XPD_outage_clear_air' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.XPD_outage_clear_air'
+        'itu530.XPD_outage_clear_air'.
         """
         # Step 1
         XPD_0 = np.where(XPD_g <= 35, XPD_g + 5, 40)            # Eq. 101
@@ -367,9 +366,9 @@ class _ITU530_17_():
         reduction due to precipitation effects, assuming that a target C0_I is
         required.
 
-        Implementation of 'XPD_outage_precipitation' method for recommendation
+        Implementation of 'XPD_outage_precipitation' method for Recommendation
         ITU-R P.530-17. See documentation for function
-        'ITUR530.XPD_outage_precipitation'
+        'itu530.XPD_outage_precipitation'.
         """
         # Step 1: Determine the path attenuation, A0.01 (dB), exceeded
         # for 0.01% of the time (Eq. 33)
@@ -465,10 +464,10 @@ def change_version(new_version):
     Parameters
     ----------
     new_version : int
-        Number of the version to use.
-        Valid values are:
-          * 17: Activates recommendation ITU-R P.530-17 (12/17) (Current version)
-          * 16: Activates recommendation ITU-R P.530-16 (07/15) (Superseded)
+        Number of the version to use. Valid values are:
+
+          * 17: Activates Recommendation ITU-R P.530-17 (12/17) (Superseded)
+          * 16: Activates Recommendation ITU-R P.530-16 (07/15) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU530__(new_version)
@@ -480,8 +479,8 @@ def get_version():
 
     Returns
     -------
-    version: int
-       The version of the ITU-R P.530 recommendation being used.
+    version : int
+        The version of the ITU-R P.530 recommendation being used.
     """
     return __model.__version__
 
@@ -492,18 +491,16 @@ def fresnel_ellipse_radius(d1, d2, f):
     Parameters
     ----------
     d1 : number, sequence, or numpy.ndarray
-        Distances from the first terminal to the path obstruction. [km]
+        Distances from the first terminal to the path obstruction [km].
     d2 : number, sequence, or numpy.ndarray
-        Distances from the second terminal to the path obstruction. [km]
-    f : number
-        Frequency of the link [GHz]
-
+        Distances from the second terminal to the path obstruction [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
 
     Returns
     -------
-    F1: Quantity
-       Radius of the first Fresnel ellipsoid [m]
-
+    F1 : Quantity
+        Radius of the first Fresnel ellipsoid [m].
 
     References
     ----------
@@ -522,29 +519,26 @@ def fresnel_ellipse_radius(d1, d2, f):
 def diffraction_loss(d1, d2, h, f):
     """Estimate the diffraction loss over average terrain.
 
-    Diffraction loss over average terrain. This value is valid for losses
-    greater than 15 dB.
-
+    Computes the diffraction loss over average terrain. This value is valid
+    for losses greater than 15 dB.
 
     Parameters
     ----------
     d1 : number, sequence, or numpy.ndarray
-        Distances from the first terminal to the path obstruction. [km]
+        Distances from the first terminal to the path obstruction [km].
     d2 : number, sequence, or numpy.ndarray
-        Distances from the second terminal to the path obstruction. [km]
+        Distances from the second terminal to the path obstruction [km].
     h : number, sequence, or numpy.ndarray
-        Height difference between most significant path blockage
-        and the path trajectory. h is negative if the top of the obstruction
-        of interest is above the virtual line-of-sight. [m]
-    f : number
-        Frequency of the link [GHz]
-
+        Height difference between the most significant path blockage
+        and the path trajectory. ``h`` is negative if the top of the
+        obstruction of interest is above the virtual line-of-sight [m].
+    f : number or Quantity
+        Frequency of the link [GHz].
 
     Returns
     -------
-    A_d: Quantity
-        Diffraction loss over average terrain  [dB]
-
+    A_d : Quantity
+        Diffraction loss over average terrain [dB].
 
     References
     ----------
@@ -566,7 +560,7 @@ def multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A):
 
     Method for predicting the single-frequency (or narrow-band) fading
     distribution at large fade depths in the average worst month in any part
-    of the world. Given a fade depth value 'A', determines the percentage of
+    of the world. Given a fade depth value ``A``, determines the percentage of
     time it will be exceeded in the average worst month.
 
     This method does not make use of the path profile and can be used for
@@ -574,34 +568,31 @@ def multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A):
 
     This method is only valid for small percentages of time.
 
-    Multi-path fading and enhancement only need to be calculated for path
+    Multipath fading and enhancement only need to be calculated for path
     lengths longer than 5 km, and can be set to zero for shorter paths.
-
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    h_e : number
-        Emitter antenna height (above the sea level) [m]
-    h_r : number
-        Receiver antenna height (above the sea level) [m]
+        Longitudes of the receiver points (deg).
+    h_e : number or Quantity
+        Emitter antenna height (above sea level) [m].
+    h_r : number or Quantity
+        Receiver antenna height (above sea level) [m].
     d : number, sequence, or numpy.ndarray
-        Distances between antennas [km]
-    f : number
-        Frequency of the link [GHz]
-    A : number
-         Fade depth [dB]
-
+        Distances between antennas [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
+    A : number or Quantity
+        Fade depth [dB].
 
     Returns
     -------
-    p_w: Quantity
-         percentage of time that fade depth A is exceeded in the average
-         worst month  [%]
-
+    p_w : Quantity
+        Percentage of time that fade depth ``A`` is exceeded in the average
+        worst month [%].
 
     References
     ----------
@@ -629,41 +620,38 @@ def multipath_loss(lat, lon, h_e, h_r, d, f, A):
     """Estimate the percentage of time that any fade depth is exceeded.
 
     Method for predicting the percentage of time that any fade depth is
-    exceeded. This method combines the deep fading distribution given in the
-    multipath_loss_for_A' and an empirical interpolation procedure for shallow
-    fading down to 0 dB.
+    exceeded. This method combines the deep fading distribution given by
+    ``multipath_loss_for_A`` and an empirical interpolation procedure for
+    shallow fading down to 0 dB.
 
     This method does not make use of the path profile and can be used for
     initial planning, licensing, or design purposes.
 
-    Multi-path fading and enhancement only need to be calculated for path
+    Multipath fading and enhancement only need to be calculated for path
     lengths longer than 5 km, and can be set to zero for shorter paths.
-
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    h_e : number
-        Emitter antenna height (above the sea level) [m]
-    h_r : number
-        Receiver antenna height (above the sea level) [m]
+        Longitudes of the receiver points (deg).
+    h_e : number or Quantity
+        Emitter antenna height (above sea level) [m].
+    h_r : number or Quantity
+        Receiver antenna height (above sea level) [m].
     d : number, sequence, or numpy.ndarray
-        Distances between antennas [km]
-    f : number
-        Frequency of the link [GHz]
-    A : number
-         Fade depth [dB]
-
+        Distances between antennas [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
+    A : number or Quantity
+        Fade depth [dB].
 
     Returns
     -------
-    p_w: Quantity
-         percentage of time that fade depth A is exceeded in the average
-         worst month  [%]
-
+    p_w : Quantity
+        Percentage of time that fade depth ``A`` is exceeded in the average
+        worst month [%].
 
     References
     ----------
@@ -690,48 +678,45 @@ def multipath_loss(lat, lon, h_e, h_r, d, f, A):
 def rain_attenuation(lat, lon, d, f, el, p, tau=45, R001=None):
     """Estimate long-term statistics of rain attenuation.
 
-    Attenuation can also
-    occur as a result of absorption and scattering by such hydro-meteors as
-    rain, snow, hail and fog. Although rain attenuation can be ignored at
-    frequencies below about 5 GHz, it must be included in design calculations
-    at higher frequencies, where its importance increases rapidly.
-
+    Attenuation occurs as a result of absorption and scattering by hydrometeors
+    such as rain, snow, hail, and fog. Although rain attenuation can be ignored
+    at frequencies below about 5 GHz, it must be included in design
+    calculations at higher frequencies, where its importance increases rapidly.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     d : number, sequence, or numpy.ndarray
-        Path length [km]
-    f : number
-        Frequency of the link [GHz]
-    el : sequence, or number
-        Elevation angle (degrees)
-    p : number
-        Percentage of the time the rain attenuation value is exceeded.
-    R001: number, optional
+        Path length [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
+    p : number or Quantity
+        Percentage of the time the rain attenuation value is exceeded [%].
+    tau : number or Quantity, optional
+        Polarization tilt angle relative to the horizontal (degrees)
+        (tau = 45 deg for circular polarization). Default value is 45.
+    R001 : number or Quantity, optional
         Point rainfall rate for the location for 0.01% of an average year
         (mm/h). If not provided, an estimate is obtained from Recommendation
-        Recommendation ITU-R P.837. Some useful values:
-            * 0.25 mm/h : Drizzle
-            *  2.5 mm/h : Light rain
-            * 12.5 mm/h : Medium rain
-            * 25.0 mm/h : Heavy rain
-            * 50.0 mm/h : Downpour
-            * 100  mm/h : Tropical
-            * 150  mm/h : Monsoon
-    tau : number, optional
-        Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
+        ITU-R P.837. Some useful values:
 
+        * 0.25 mm/h : Drizzle
+        * 2.5 mm/h : Light rain
+        * 12.5 mm/h : Medium rain
+        * 25.0 mm/h : Heavy rain
+        * 50.0 mm/h : Downpour
+        * 100 mm/h : Tropical
+        * 150 mm/h : Monsoon
 
     Returns
     -------
-    A_r: Quantity
-         Attenuation exceeded during p percent of the time  [dB]
-
+    A_r : Quantity
+        Attenuation exceeded during ``p`` percent of the time [dB].
 
     References
     ----------
@@ -757,45 +742,43 @@ def rain_attenuation(lat, lon, d, f, el, p, tau=45, R001=None):
 def inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau=45, R001=None):
     """Estimate the percentage of time a given attenuation is exceeded.
 
-    Estimate the percentage of time a given attenuation is exceeded due to
-    rain events.
-
+    Estimates the percentage of time a given attenuation ``Ap`` is exceeded
+    due to rain events.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     d : number, sequence, or numpy.ndarray
-        Path length [km]
-    f : number
-        Frequency of the link [GHz]
-    el : sequence, or number
-        Elevation angle (degrees)
-    Ap : number
-        Fade depth
-    R001: number, optional
+        Path length [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
+    Ap : number or Quantity
+        Fade depth [dB].
+    tau : number or Quantity, optional
+        Polarization tilt angle relative to the horizontal (degrees)
+        (tau = 45 deg for circular polarization). Default value is 45.
+    R001 : number or Quantity, optional
         Point rainfall rate for the location for 0.01% of an average year
         (mm/h). If not provided, an estimate is obtained from Recommendation
-        Recommendation ITU-R P.837. Some useful values:
-            * 0.25 mm/h : Drizzle
-            *  2.5 mm/h : Light rain
-            * 12.5 mm/h : Medium rain
-            * 25.0 mm/h : Heavy rain
-            * 50.0 mm/h : Downpour
-            * 100  mm/h : Tropical
-            * 150  mm/h : Monsoon
-    tau : number, optional
-        Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
+        ITU-R P.837. Some useful values:
 
+        * 0.25 mm/h : Drizzle
+        * 2.5 mm/h : Light rain
+        * 12.5 mm/h : Medium rain
+        * 25.0 mm/h : Heavy rain
+        * 50.0 mm/h : Downpour
+        * 100 mm/h : Tropical
+        * 150 mm/h : Monsoon
 
     Returns
     -------
-    p: Quantity
-        Percentage of time that the attenuation A is exceeded.
-
+    p : Quantity
+        Percentage of time that the attenuation ``Ap`` is exceeded [%].
 
     References
     ----------
@@ -819,48 +802,46 @@ def inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau=45, R001=None):
 
 
 def rain_event_count(lat, lon, d, f, el, A, tau=45, R001=None):
-    """Estimate the number of fade events exceeding attenuation 'A'.
+    """Estimate the number of fade events exceeding attenuation ``A``.
 
-    Estimate the number of fade events exceeding attenuation 'A'
-    for 10 seconds or longer.
-
+    Estimates the number of fade events exceeding attenuation ``A``
+    for 10 seconds or longer in an average year.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     d : number, sequence, or numpy.ndarray
-        Path length [km]
-    f : number
-        Frequency of the link [GHz]
-    el : sequence, or number
-        Elevation angle (degrees)
-    A : number
-        Fade depth
-    R001: number, optional
+        Path length [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
+    A : number or Quantity
+        Fade depth [dB].
+    tau : number or Quantity, optional
+        Polarization tilt angle relative to the horizontal (degrees)
+        (tau = 45 deg for circular polarization). Default value is 45.
+    R001 : number or Quantity, optional
         Point rainfall rate for the location for 0.01% of an average year
         (mm/h). If not provided, an estimate is obtained from Recommendation
-        Recommendation ITU-R P.837. Some useful values:
-            * 0.25 mm/h : Drizzle
-            *  2.5 mm/h : Light rain
-            * 12.5 mm/h : Medium rain
-            * 25.0 mm/h : Heavy rain
-            * 50.0 mm/h : Downpour
-            * 100  mm/h : Tropical
-            * 150  mm/h : Monsoon
-    tau : number, optional
-        Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
+        ITU-R P.837. Some useful values:
 
+        * 0.25 mm/h : Drizzle
+        * 2.5 mm/h : Light rain
+        * 12.5 mm/h : Medium rain
+        * 25.0 mm/h : Heavy rain
+        * 50.0 mm/h : Downpour
+        * 100 mm/h : Tropical
+        * 150 mm/h : Monsoon
 
     Returns
     -------
-    N10s: Quantity
-        Number of fade events exceeding attenuation A for 10 seconds or longer
-        in an average year (dimensionless)
-
+    N10s : Quantity
+        Number of fade events exceeding attenuation ``A`` for 10 seconds or
+        longer in an average year (dimensionless).
 
     References
     ----------
@@ -884,46 +865,43 @@ def rain_event_count(lat, lon, d, f, el, A, tau=45, R001=None):
 
 
 def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0):
-    """Estimate the probability of outage due to cross-polar discrimination.
+    """Estimate the probability of outage due to clear-air XPD reduction.
 
-    Estimate the probability of outage due to cross-polar discrimination
-    reduction due to clear-air effects, assuming that a target C0_I is
+    Estimates the probability of outage caused by cross-polar discrimination
+    reduction under clear-air conditions, assuming that a target ``C0_I`` is
     required.
-
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    h_e : number
-        Emitter antenna height (above the sea level) [m]
-    h_r : number
-        Receiver antenna height (above the sea level) [m]
+        Longitudes of the receiver points (deg).
+    h_e : number or Quantity
+        Emitter antenna height (above sea level) [m].
+    h_r : number or Quantity
+        Receiver antenna height (above sea level) [m].
     d : number, sequence, or numpy.ndarray
-        Distances between antennas [km]
-    f : number
-        Frequency of the link [GHz]
-    XPD_g : number
+        Distances between antennas [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
+    XPD_g : number or Quantity
         Manufacturer's guaranteed minimum XPD at boresight for both the
-        transmitting and receiving antennas [dB]
-    C0_I : number
-         Carrier-to-interference ratio for a reference BER [dB]
-    XPIF : number, optional
+        transmitting and receiving antennas [dB].
+    C0_I : number or Quantity
+        Carrier-to-interference ratio for a reference BER [dB].
+    XPIF : number or Quantity, optional
         Laboratory-measured cross-polarization improvement factor that gives
         the difference in cross-polar isolation (XPI) at sufficiently large
         carrier-to-noise ratio (typically 35 dB) and at a specific BER for
-        systems with and without cross polar interference canceler (XPIC).
-        A typical value of XPIF is about 20 dB. Default value 0 dB (no XPIC)
-        [dB]
-
+        systems with and without a cross-polar interference canceller (XPIC).
+        A typical value of XPIF is about 20 dB. Default value is 0 dB
+        (no XPIC).
 
     Returns
     -------
-    p_XP: Quantity
-        Probability of outage due to clear-air cross-polarization [%]
-
+    p_XP : Quantity
+        Probability of outage due to clear-air cross-polarization [%].
 
     References
     ----------
@@ -953,49 +931,48 @@ def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0):
 
 def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
                              U0=15, XPIF=0, R001=None):
-    """Estimate the probability of outage due to cross-polar discrimination.
+    """Estimate the probability of outage due to precipitation XPD reduction.
 
-    Estimate the probability of outage due to cross-polar discrimination
-    reduction due to precipitation effects, assuming that a target C0_I is
+    Estimates the probability of outage caused by cross-polar discrimination
+    reduction under precipitation effects, assuming that a target ``C0_I`` is
     required.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     d : number, sequence, or numpy.ndarray
-        Distances between antennas [km]
-    f : number
-        Frequency of the link [GHz]
-    el : sequence, or number
-        Elevation angle (degrees)
-    C0_I : number
-         Carrier-to-interference ratio for a reference BER [dB]
-    tau : number, optional
+        Distances between antennas [km].
+    f : number or Quantity
+        Frequency of the link [GHz].
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
+    C0_I : number or Quantity
+        Carrier-to-interference ratio for a reference BER [dB].
+    tau : number or Quantity, optional
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
-    U0 : number, optional
+        (tau = 45 deg for circular polarization). Default value is 45.
+    U0 : number or Quantity, optional
         Coefficient for the cumulative distribution of the co-polar attenuation
-        (CPA) for rain. Default 15 dB.
-    XPIF : number, optional
+        (CPA) for rain [dB]. Default is 15 dB.
+    XPIF : number or Quantity, optional
         Laboratory-measured cross-polarization improvement factor that gives
         the difference in cross-polar isolation (XPI) at sufficiently large
         carrier-to-noise ratio (typically 35 dB) and at a specific BER for
-        systems with and without cross polar interference canceler (XPIC).
-        A typical value of XPIF is about 20 dB. Default value 0 dB (no XPIC)
-        [dB]
-    R001 : number, optional
+        systems with and without a cross-polar interference canceller (XPIC).
+        A typical value of XPIF is about 20 dB. Default value is 0 dB
+        (no XPIC).
+    R001 : number or Quantity, optional
         Point rainfall rate for the location for 0.01% of an average year
-        (mm/h). If not provided, an estimate is obtained from ITU-R P.837.
-
+        (mm/h). If not provided, an estimate is obtained from Recommendation
+        ITU-R P.837.
 
     Returns
     -------
-    p_XP: Quantity
-        Probability of outage due to precipitation cross-polarization [%]
-
+    p_XP : Quantity
+        Probability of outage due to precipitation cross-polarization [%].
 
     References
     ----------

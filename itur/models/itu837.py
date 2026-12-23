@@ -17,18 +17,20 @@ from itur.utils import (prepare_input_array, prepare_output_array,
 
 
 class __ITU837():
-    """Characteristics of precipitation for propagation modelling
+    """Characteristics of precipitation for propagation modelling.
 
     Available versions include:
-    * P.837-6 (02/12) (Superseded)
-    * P.837-7 (12/17) (Current version)
-    Not-available versions:
-    * P.837-1 (08/94) (Superseded)
-    * P.837-2 (10/99) (Superseded)
-    * P.837-3 (02/01) (Superseded)
-    * P.837-4 (04/03) (Superseded)
-    * P.837-5 (08/07) (Superseded)
 
+       * P.837-6 (02/12) (Superseded)
+       * P.837-7 (06/17) (Superseded)
+
+    Not available versions:
+
+       * P.837-1 (08/94) (Superseded)
+       * P.837-2 (10/99) (Superseded)
+       * P.837-3 (02/01) (Superseded)
+       * P.837-4 (04/03) (Superseded)
+       * P.837-5 (08/07) (Superseded)
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.837 recommendation.
@@ -402,7 +404,6 @@ def change_version(new_version):
     """
     Change the version of the ITU-R P.837 recommendation currently being used.
 
-
     This function changes the model used for the ITU-R P.837 recommendation
     to a different version.
 
@@ -411,9 +412,9 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          *  7: Activates recommendation ITU-R P.837-7 (06/17) (Current version)
-          *  6: Activates recommendation ITU-R P.837-6 (02/12) (Superseded)
 
+          * 7: Activates Recommendation ITU-R P.837-7 (06/17) (Superseded)
+          * 6: Activates Recommendation ITU-R P.837-6 (02/12) (Superseded)
     """
     global __model
     __model = __ITU837(new_version)
@@ -425,7 +426,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -433,27 +434,24 @@ def get_version():
 
 def rainfall_probability(lat, lon):
     """
-    Compute the percentage probability of rain in an average year, P0,  at a
+    Compute the percentage probability of rain in an average year, P0, at a
     given location.
-
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
 
     Returns
     -------
-    P0: Quantity
-        Percentage probability of rain in an average year (%)
-
+    P0 : Quantity
+        Percentage probability of rain in an average year (%).
 
     References
     ----------
-    [1] Characteristics of precipitation for propagation modelling
+    [1] Characteristics of precipitation for propagation modelling:
     https://www.itu.int/rec/R-REC-P.837/en
     """
     type_output = get_input_type(lat)
@@ -474,15 +472,14 @@ def rainfall_rate(lat, lon, p, mode='approx'):
     Compute the rainfall rate exceeded for p% of the average year at a
     given location.
 
-
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     p : number or Quantity
-        Percentage of time exceeded for p% of the average year (%)
+        Percentage of time of the average year exceeded (%).
     mode : string, optional
         Mode for determining the rainfall rate when the percentage of time
         exceeded ``p`` is 0.01 in ITU-R P.837-7. Valid values are ``'approx'``
@@ -490,16 +487,14 @@ def rainfall_rate(lat, lon, p, mode='approx'):
         or ``'exact'`` (uses the iterative procedure described in ITU-R P.837
         Annex 1). Default is ``'approx'``.
 
-
     Returns
     -------
-    Rp: Quantity
-        Rainfall rate exceeded for p% of the average year (mm/h)
-
+    Rp : Quantity
+        Rainfall rate exceeded for p% of the average year (mm/h).
 
     References
     ----------
-    [1] Characteristics of precipitation for propagation modelling
+    [1] Characteristics of precipitation for propagation modelling:
     https://www.itu.int/rec/R-REC-P.837/en
     """
     type_output = get_input_type(lat)
@@ -526,23 +521,21 @@ def unavailability_from_rainfall_rate(lat, lon, R):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitude of the receiver point (deg)
+        Latitude of the receiver point (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitude of the receiver point (deg)
+        Longitude of the receiver point (deg).
     R : number, sequence, or numpy.ndarray
-        Rainfall rate (mm/h)
-
+        Rainfall rate (mm/h).
 
     Returns
     -------
-    p: Quantity
+    p : Quantity
         Percentage of time of the average year that rainfall rate R is
-        exceeded (%)
-
+        exceeded (%).
 
     References
     ----------
-    [1] Characteristics of precipitation for propagation modelling
+    [1] Characteristics of precipitation for propagation modelling:
     https://www.itu.int/rec/R-REC-P.837/en
     """
     R_val = prepare_quantity(R, u.mm / u.hr, 'Rain rate')

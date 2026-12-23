@@ -78,18 +78,19 @@ class __ITU840__():
     to predict the attenuation due to clouds and fog on Earth-space paths.
 
     Available versions include:
-    * P.840-4 (10/09) (Superseded)
-    * P.840-5 (02/12) (Superseded)
-    * P.840-6 (09/13) (Superseded)
-    * P.840-7 (12/17) (Superseded)
-    * P.840-8 (08/19) (Superseded)
-    * P.840-9 (08/23) (Current version)
 
-    Non-available versions include:
-    * P.840-1 (08/94) (Superseded) - Tentative similar to P.840-4
-    * P.840-2 (08/97) (Superseded) - Tentative similar to P.840-4
-    * P.840-3 (10/99) (Superseded) - Tentative similar to P.840-4
+       * P.840-4 (10/09) (Superseded)
+       * P.840-5 (02/12) (Superseded)
+       * P.840-6 (09/13) (Superseded)
+       * P.840-7 (12/17) (Superseded)
+       * P.840-8 (08/19) (Superseded)
+       * P.840-9 (08/23) (Current version)
 
+    Not available versions include:
+
+       * P.840-1 (08/94) (Superseded) - Tentative similar to P.840-4
+       * P.840-2 (08/97) (Superseded) - Tentative similar to P.840-4
+       * P.840-3 (10/99) (Superseded) - Tentative similar to P.840-4
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.840 recommendation.
@@ -109,7 +110,7 @@ class __ITU840__():
             self.instance = _ITU840_4_()
         else:
             raise ValueError(
-                f"Version {version}  is not implemented for the ITU-R P.840 model."
+                f"Version {version} is not implemented for the ITU-R P.840 model."
             )
 
     @property
@@ -340,16 +341,16 @@ class _ITU840_8_():
         self.__version__ = 8
         self.year = 2019
         self.month = 8
-        self.link = 'https://www.itu.int/rec/R-REC-P.840-8-201908-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.840-8-201908-S/en'
 
         self._Lred = {}
         self._M = None
         self._sigma = None
         self._Pclw = None
 
-    # Note: The dataset used in recommendation 840-8 is the same as the
-    # dataset use in recommendation 840-7. (The zip files included in
-    # both recommendations are identical)
+    # Note: The dataset used in Recommendation ITU-R P.840-8 is the same as the
+    # dataset used in Recommendation ITU-R P.840-7 (the zip files included in
+    # both recommendations are identical).
 
     def Lred(self, lat, lon, p):
         if not self._Lred:
@@ -410,7 +411,7 @@ class _ITU840_7_():
         self.__version__ = 7
         self.year = 2017
         self.month = 12
-        self.link = 'https://www.itu.int/rec/R-REC-P.840-7-201712-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.840-7-201712-S/en'
 
         self._Lred = {}
         self._M = {}
@@ -541,11 +542,11 @@ class _ITU840_6_():
         epsilon1 = 0.0671 * epsilon0            # Eq. 7
         epsilon2 = 3.52                         # Eq. 8
 
-        # Compute the principal and secondary relacation frequencies
+        # Compute the principal and secondary relaxation frequencies
         fp = 20.20 - 146 * (theta - 1) + 316.0 * (theta - 1)**2     # Eq. 10
         fs = 39.8 * fp                                              # Eq. 11
 
-        # Compute the dielectric permitivity of water
+        # Compute the dielectric permittivity of water
         epsilonp = (epsilon0 - epsilon1) / (1 + (f / fp) ** 2) + \
             (epsilon1 - epsilon2) / (1 + (f / fs) ** 2) + epsilon2  # Eq. 5
 
@@ -708,11 +709,11 @@ class _ITU840_4_():
         epsilon1 = 5.48                         # Eq. 7
         epsilon2 = 3.51                         # Eq. 8
 
-        # Compute the principal and secondary relacation frequencies
+        # Compute the principal and secondary relaxation frequencies
         fp = 20.09 - 142 * (theta - 1) + 294.0 * (theta - 1)**2     # Eq. 10
         fs = 590 - 1500 * (theta - 1)                               # Eq. 11
 
-        # Compute the dielectric permitivity of water
+        # Compute the dielectric permittivity of water
         epsilonp = (epsilon0 - epsilon1) / (1 + (f / fp) ** 2) + \
             (epsilon1 - epsilon2) / (1 + (f / fs) ** 2) + epsilon2  # Eq. 5
 
@@ -739,18 +740,18 @@ def change_version(new_version):
     """
     Change the version of the ITU-R P.840 recommendation currently being used.
 
-
     Parameters
     ----------
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 9: Activates recommendation ITU-R P.840-9 (08/23) (Current version)
-          * 8: Activates recommendation ITU-R P.840-8 (08/19) (Superseded)
-          * 7: Activates recommendation ITU-R P.840-7 (12/17) (Superseded)
-          * 6: Activates recommendation ITU-R P.840-6 (09/13) (Superseded)
-          * 5: Activates recommendation ITU-R P.840-5 (02/12) (Superseded)
-          * 4: Activates recommendation ITU-R P.840-4 (10/09) (Superseded)
+
+          * 9: Activates Recommendation ITU-R P.840-9 (08/23) (Current version)
+          * 8: Activates Recommendation ITU-R P.840-8 (08/19) (Superseded)
+          * 7: Activates Recommendation ITU-R P.840-7 (12/17) (Superseded)
+          * 6: Activates Recommendation ITU-R P.840-6 (09/13) (Superseded)
+          * 5: Activates Recommendation ITU-R P.840-5 (02/12) (Superseded)
+          * 4: Activates Recommendation ITU-R P.840-4 (10/09) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU840__(new_version)
@@ -762,7 +763,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -777,22 +778,19 @@ def specific_attenuation_coefficients(f, T):
     dielectric permittivity of water.
 
     This model can be used to calculate the value of the specific attenuation
-    coefficient for frequencies up to 1000 GHz:
-
+    coefficient for frequencies up to 1000 GHz.
 
     Parameters
     ----------
-    f : number
-        Frequency (GHz)
-    T : number
-        Temperature (degrees C)
-
+    f : number or Quantity
+        Frequency (GHz).
+    T : number or Quantity
+        Temperature (degrees C).
 
     Returns
     -------
-    Kl: numpy.ndarray
-        Specific attenuation coefficient (dB/km)
-
+    Kl : float or numpy.ndarray
+        Specific attenuation coefficient ((dB/km)/(g/m^3)).
 
     References
     ----------
@@ -806,29 +804,25 @@ def specific_attenuation_coefficients(f, T):
 
 def columnar_content_reduced_liquid(lat, lon, p):
     """
-    Compute the total columnar contents of reduced cloud liquid water.
+    Compute the total columnar content of reduced cloud liquid water.
 
     A method to compute the total columnar content of reduced cloud liquid
-    water, Lred (kg/m2), exceeded for p% of the average year
-
+    water, Lred (kg/m^2), exceeded for p% of the average year.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    p : number
-        Percentage of time exceeded for p% of the average year
-
+        Longitudes of the receiver points (deg).
+    p : number or Quantity
+        Percentage of time of the average year exceeded (%).
 
     Returns
     -------
-    Lred: numpy.ndarray
-        Total columnar content of reduced cloud liquid water, Lred (kg/m2),
-        exceeded for p% of the average year
-
-
+    Lred : Quantity
+        Total columnar content of reduced cloud liquid water, Lred (kg/m^2),
+        exceeded for p% of the average year.
 
     References
     ----------
@@ -852,54 +846,51 @@ def columnar_content_reduced_liquid(lat, lon, p):
 
 def cloud_attenuation(lat, lon, el, f, p, Lred=None):
     """
-    Compute the cloud attenuation in a slant path.
+    Compute the cloud attenuation along a slant path.
 
     A method to estimate the attenuation due to clouds along slant paths for
     a given probability. If local measured data of the total columnar content
     of cloud liquid water reduced to a temperature of 273.15 K, Lred, is
-    available from other sources, (e.g., from ground radiometric measurements,
-    Earth observation products, or meteorological numerical products), the
+    available from other sources (e.g., from ground radiometric measurements,
+    Earth observation products, or meteorological numerical products), that
     value should be used directly.
 
     The value of the cloud attenuation is computed as:
 
     .. math::
+
       A=\\frac{L_{red}(\\text{lat}, \\text{lon}, p, T) \\cdot K_l(f, T)}{\\sin(\\text{el})}
 
-
     where:
-        * :math:`L_{red}` : total columnar content of liquid water reduced to a
-          temperature of 273.15 K (kg/m2);
-        * :math:`K_l` : specific attenuation coefficient ((dB/km)/(g/m3));
-        * :math:`el` : path elevation angle (deg).
-        * :math:`f` : frequency (GHz).
-        * :math:`p` : Percentage of time exceeded for p% of the average year (%).
-        * :math:`T` : temperature (K). Equal to 273.15 K.
 
+        * :math:`L_{red}` : total columnar content of liquid water reduced to a
+          temperature of 273.15 K (kg/m^2);
+        * :math:`K_l` : specific attenuation coefficient ((dB/km)/(g/m^3));
+        * :math:`el` : path elevation angle (deg);
+        * :math:`f` : frequency (GHz);
+        * :math:`p` : percentage of time of the average year exceeded (%);
+        * :math:`T` : temperature (K), equal to 273.15 K.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     el : number, sequence, or numpy.ndarray
-        Elevation angle of the receiver points (deg)
-    f : number
-        Frequency (GHz)
-    p : number
-         Percentage of time exceeded for p% of the average year
-    Lred: number
-        Total columnar contents of reduced cloud liquid water. (kg/m2)
-
-
+        Elevation angle of the receiver points (deg).
+    f : number or Quantity
+        Frequency (GHz).
+    p : number or Quantity
+        Percentage of time of the average year exceeded (%).
+    Lred : number or Quantity, optional
+        Total columnar content of reduced cloud liquid water (kg/m^2). If
+        None, it is estimated from the ITU-R P.840 digital maps.
 
     Returns
     -------
-    A: numpy.ndarray
-        Cloud attenuation, A (dB), exceeded for p% of the average year
-
-
+    A : Quantity
+        Cloud attenuation, A (dB), exceeded for p% of the average year.
 
     References
     ----------
@@ -941,6 +932,7 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
     The value of the cloud attenuation is:
 
     .. math::
+
       A_c(f,p) = \\frac{K_L(f) \\cdot e^{m_L + \\sigma_L Q^{-1}(p/P_L)}}{\\sin(\\theta)}
       \\quad \\text{for } p < P_L
 
@@ -950,20 +942,20 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     el : number, sequence, or numpy.ndarray
-        Elevation angle of the receiver points (deg)
-    f : number
-        Frequency (GHz)
-    p : number
-        Exceedance probability (%)
+        Elevation angle of the receiver points (deg).
+    f : number or Quantity
+        Frequency (GHz).
+    p : number or Quantity
+        Exceedance probability (%).
 
     Returns
     -------
-    Ac: numpy.ndarray
-        Cloud attenuation, Ac (dB), from the log-normal approximation
+    Ac : Quantity
+        Cloud attenuation, Ac (dB), from the log-normal approximation.
 
     References
     ----------
@@ -990,34 +982,30 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
 
 def lognormal_approximation_coefficient(lat, lon):
     """
-    Total columnar contents of cloud liquid water distribution coefficients.
+    Total columnar content of cloud liquid water distribution coefficients.
 
     The annual statistics of the total columnar content of reduced cloud
-    liquid water content can be approximated by a log-normal distribution.
+    liquid water can be approximated by a log-normal distribution.
     This function computes the coefficients for the mean, :math:`m`,
     standard deviation, :math:`\\sigma`, and probability of non-zero reduced
-    total columnar content of cloud liquid water, :math:`Pclw`, for such the
+    total columnar content of cloud liquid water, :math:`P_{clw}`, for the
     log-normal distribution.
-
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
 
     Returns
     -------
-    m: numpy.ndarray
-        Mean of the lognormal distribution
-    σ: numpy.ndarray
-        Standard deviation of the lognormal distribution
-    Pclw: numpy.ndarray
-        Probability of cloud liquid water of the lognormal distribution
-
-
+    m : Quantity
+        Mean of the log-normal distribution.
+    sigma : Quantity
+        Standard deviation of the log-normal distribution.
+    Pclw : Quantity
+        Probability of cloud liquid water of the log-normal distribution.
 
     References
     ----------

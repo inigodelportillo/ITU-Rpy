@@ -4,7 +4,7 @@ This example demonstrates how to synthesize realistic atmospheric attenuation
 time series using Recommendation ITU-R P.1853 (`itur.models.itu1853`).
 
 The script synthesizes 1-hour (3600 s at 1 Hz) time series of:
-  - Gaseous attenuation (water vapour)
+  - Gaseous attenuation (oxygen and water vapour)
   - Cloud attenuation
   - Rain attenuation
   - Tropospheric scintillation attenuation

@@ -20,7 +20,7 @@ lat_GS, lon_GS = 42.3601, -71.0942
 lat_sat, lon_sat, h_sat = 0.0, -77.0, 35786.0 * itur.u.km
 el = itur.utils.elevation_angle(h_sat, lat_sat, lon_sat, lat_GS, lon_GS)
 
-# Approximate GEO slant range (km)
+# Approximate GEO slant range (m)
 R_E = 6371.0
 el_rad = np.deg2rad(el)
 h_km = h_sat.to(itur.u.km).value
