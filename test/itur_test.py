@@ -47,6 +47,7 @@ def suite():
     suite.addTest(TestFunctionsRecommendation1623("test_fade_depth_array_targets"))
     suite.addTest(TestFunctionsRecommendation1853("test_1853"))
     suite.addTest(TestFunctionsRecommendation1853("test_sample_arguments_accept_quantities"))
+    suite.addTest(TestFunctionsRecommendation2108("test_2108"))
     suite.addTest(TestFunctionsRecommendation2145("test_2145"))
 
     # Basic import module functionality
@@ -55,6 +56,7 @@ def suite():
     suite.addTest(TestImportModules("test_import_itur_plotting"))
     suite.addTest(TestImportModules("test_import_itur_models"))
     suite.addTest(TestImportModules("test_import_itur_models_2145"))
+    suite.addTest(TestImportModules("test_import_itur_models_2108"))
     suite.addTest(TestImportModules("test_import_itur_models_1853"))
     suite.addTest(TestImportModules("test_import_itur_models_1623"))
     suite.addTest(TestImportModules("test_import_itur_models_1511"))
@@ -139,6 +141,8 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu1511.change_version, 99)
         self.assertRaises(ValueError, models.itu1623.change_version, 2)
         self.assertRaises(ValueError, models.itu1853.change_version, 2)
+        self.assertRaises(ValueError, models.itu2108.change_version, 0)
+        self.assertRaises(ValueError, models.itu2108.change_version, 3)
         self.assertRaises(ValueError, models.itu2145.change_version, 1)
 
     def test_hermetic_version_isolation(self):
@@ -277,6 +281,11 @@ class TestImportModules(HermeticTestCase):
     @staticmethod
     def test_import_itur_models_841():
         mod = importlib.import_module("itur.models.itu841")
+        assert mod is not None
+
+    @staticmethod
+    def test_import_itur_models_2108():
+        mod = importlib.import_module("itur.models.itu2108")
         assert mod is not None
 
     @staticmethod
@@ -3793,6 +3802,105 @@ class TestFunctionsRecommendation525(HermeticTestCase):
             models.itu525.free_space_power_flux_density(-1.0, 1.0)
         with self.assertRaises(ValueError):
             models.itu525.free_space_received_power(-1.0, 1.0, 1.0)
+
+
+class TestFunctionsRecommendation2108(HermeticTestCase):
+    MODEL_VERSIONS = {"itu2108": 2}
+
+    def setUp(self):
+        super().setUp()
+        self.versions = [1, 2]
+
+    @staticmethod
+    def test_all_functions_2108():
+        f = 10.0 * u.GHz
+        d = 1.0 * u.km
+        el = 20.0 * u.deg
+        p = 50.0
+        h = 2.0 * u.m
+
+        models.itu2108.clutter_loss_height_gain(1.5 * u.GHz, h, "suburban")
+        models.itu2108.clutter_loss_terrestrial(f, d, p)
+        models.itu2108.clutter_loss_earth_space(f, el, p, h=h, h_m=15.0 * u.m)
+
+    def test_2108(self):
+        for version in self.versions:
+            models.itu2108.change_version(version)
+            self.test_all_functions_2108()
+            self.assertEqual(models.itu2108.get_version(), version)
+
+    def test_height_gain_units_categories_and_edge_cases(self):
+        # Antenna at or above representative clutter height -> 0 dB
+        self.assertEqual(models.itu2108.clutter_loss_height_gain(1.5, 10.0, "suburban").value, 0.0)
+        self.assertEqual(models.itu2108.clutter_loss_height_gain(1.5, 25.0, "dense urban").value, 0.0)
+
+        # String aliases match numeric codes and units convert cleanly (MHz vs GHz)
+        v_num = models.itu2108.clutter_loss_height_gain(1.5, 2.0, 4)
+        v_str = models.itu2108.clutter_loss_height_gain(1500.0 * u.MHz, 2.0 * u.m, "urban")
+        self.assertAlmostEqual(v_num.value, v_str.value, places=12)
+
+        # Invalid clutter_type raises ValueError or TypeError
+        with self.assertRaises(ValueError):
+            models.itu2108.clutter_loss_height_gain(1.5, 2.0, 9)
+        with self.assertRaises(ValueError):
+            models.itu2108.clutter_loss_height_gain(1.5, 2.0, "unknown")
+        with self.assertRaises(TypeError):
+            models.itu2108.clutter_loss_height_gain(1.5, 2.0, 1.5)
+
+    def test_terrestrial_distance_cap_and_vectorization(self):
+        # Losses for d >= 2 km are capped at d = 2 km
+        l_2km = models.itu2108.clutter_loss_terrestrial(10.0, 2.0, 50.0).value
+        l_10km = models.itu2108.clutter_loss_terrestrial(10.0, 10.0, 50.0).value
+        self.assertAlmostEqual(l_2km, l_10km, places=12)
+
+        # Array broadcasting and unit conversion (m vs km)
+        f_arr = np.array([2.0, 10.0, 30.0]) * u.GHz
+        l_arr = models.itu2108.clutter_loss_terrestrial(f_arr, 650.0 * u.m, 50.0)
+        self.assertEqual(l_arr.shape, (3,))
+        self.assertAlmostEqual(
+            l_arr[1].value,
+            models.itu2108.clutter_loss_terrestrial(10.0, 0.65, 50.0).value,
+            places=12,
+        )
+
+    def test_v2_earth_space_scenarios_probabilities_and_k0_limit(self):
+        models.itu2108.change_version(2)
+
+        # Scenario aliases match representative median clutter heights
+        for name, hm_val in (("low-rise", 5.0), ("mid-rise", 15.0), ("high-rise", 25.0)):
+            val_str = models.itu2108.clutter_loss_earth_space(20.0, 30.0, 50.0, h=1.5, h_m=name)
+            val_num = models.itu2108.clutter_loss_earth_space(20.0, 30.0, 50.0, h=1.5, h_m=hm_val)
+            self.assertAlmostEqual(val_str.value, val_num.value, places=12)
+
+        with self.assertRaises(ValueError):
+            models.itu2108.clutter_loss_earth_space(20.0, 30.0, 50.0, h_m="skyscraper")
+
+        # Mid-rise k == 0 limit at h = 2.6 m evaluates cleanly without NaN/warnings
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            p_los = models.itu2108.los_probability(30.0, h=2.6, h_m="mid-rise")
+            p_fc = models.itu2108.fresnel_clearance_probability(10.0, 30.0, h=2.6, h_m="mid-rise")
+            l_ces = models.itu2108.clutter_loss_earth_space(10.0, 30.0, 50.0, h=2.6, h_m="mid-rise")
+            self.assertEqual(len(w), 0)
+        self.assertTrue(0.0 <= p_fc.value <= p_los.value <= 100.0)
+        self.assertTrue(np.isfinite(l_ces.value))
+
+        # Monotonicity in p across FcLoS, FoLoS, and NLoS regimes
+        p_vec = np.array([0.5, 5.0, 20.0, 50.0, 80.0, 95.0, 99.0])
+        l_vec = models.itu2108.clutter_loss_earth_space(10.0, 20.0, p_vec, h=1.5, h_m=15.0)
+        self.assertEqual(l_vec.shape, p_vec.shape)
+        self.assertTrue(np.all(np.diff(l_vec.value) >= -1e-12))
+
+        # Radians match degrees
+        l_rad = models.itu2108.clutter_loss_earth_space(10.0, np.deg2rad(20.0) * u.rad, 50.0, h=1.5, h_m=15.0)
+        self.assertAlmostEqual(l_rad.value, l_vec[3].value, places=12)
+
+        # v1 raises NotImplementedError for v2-only LoS/Fresnel probability helpers
+        models.itu2108.change_version(1)
+        with self.assertRaises(NotImplementedError):
+            models.itu2108.los_probability(30.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu2108.fresnel_clearance_probability(10.0, 30.0)
 
 
 if __name__ == "__main__":
