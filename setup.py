@@ -15,7 +15,7 @@ with open_codecs(path.join(here, "itur", "__version__.py"), encoding="utf-8") as
     exec(f.read(), about)
 
 # Get the long description from the README file
-with open_codecs(path.join(here, "README.rst"), encoding="utf-8") as f:
+with open_codecs(path.join(here, "README.md"), encoding="utf-8") as f:
     long_description = f.read()
 
 # Arguments marked as "Required" below must be included for upload to PyPI.
@@ -54,7 +54,7 @@ setup(
     # This field corresponds to the "Description" metadata field:
     # https://packaging.python.org/specifications/core-metadata/#description-optional
     long_description=long_description,  # Optional
-    long_description_content_type="text/x-rst",
+    long_description_content_type="text/markdown",
     # This should be a valid link to your project's main homepage.
     #
     # This field corresponds to the "Home-Page" metadata field:
