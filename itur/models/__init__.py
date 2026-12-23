@@ -1,5 +1,6 @@
 __all__ = [
     "itu453",
+    "itu525",
     "itu530",
     "itu618",
     "itu676",
@@ -21,6 +22,7 @@ __all__ = [
 
 from . import (
     itu453,
+    itu525,
     itu530,
     itu618,
     itu676,
