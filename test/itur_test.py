@@ -1351,6 +1351,107 @@ class TestFunctionsRecommendation837(test.TestCase):
             51.5 * itur.u.deg, -0.14 * itur.u.deg)
         self.assertAlmostEqual(P0_q.value, P0_ref.value, places=10)
 
+    def test_nan_polar_boundary_and_broadcasting_837(self):
+        # P.837-7: NaN p must return NaN without crashing bisect
+        models.itu837.change_version(7)
+        self.assertTrue(
+            np.isnan(models.itu837.rainfall_rate(51.5, -0.14, np.nan).value)
+        )
+        r_mix = models.itu837.rainfall_rate(51.5, -0.14, [0.1, np.nan]).value
+        self.assertTrue(np.isfinite(r_mix[0]) and r_mix[0] > 0)
+        self.assertTrue(np.isnan(r_mix[1]))
+
+        # P.837-7: 90.0 < |lat| <= 90.125 polar OOB band must return NaN
+        for lat_oob in (90.001, -90.001):
+            self.assertTrue(
+                np.isnan(models.itu837.rainfall_probability(lat_oob, 0.0).value)
+            )
+            self.assertTrue(
+                np.isnan(
+                    models.itu837.rainfall_rate(
+                        lat_oob, 0.0, 0.1, mode='exact'
+                    ).value
+                )
+            )
+            self.assertTrue(
+                np.isnan(
+                    models.itu837.rainfall_rate(
+                        lat_oob, 0.0, 0.01, mode='approx'
+                    ).value
+                )
+            )
+            self.assertTrue(
+                np.isnan(
+                    models.itu837.unavailability_from_rainfall_rate(
+                        lat_oob, 0.0, 10.0
+                    ).value
+                )
+            )
+
+        # P.837-7: exact boundary p == P0 must return 0.0 (not 1e-10)
+        p0 = models.itu837.rainfall_probability(51.5, -0.14).value
+        self.assertEqual(
+            models.itu837.rainfall_rate(51.5, -0.14, p0, mode='exact').value,
+            0.0,
+        )
+
+        # P.837-6: OOB/NaN lat, p <= 0, R = +inf, and invalid mode validation
+        models.itu837.change_version(6)
+        for bad_lat in (91.0, -91.0, np.nan):
+            self.assertTrue(
+                np.isnan(models.itu837.rainfall_rate(bad_lat, 0.0, 0.1).value)
+            )
+            self.assertTrue(
+                np.isnan(
+                    models.itu837.unavailability_from_rainfall_rate(
+                        bad_lat, 0.0, 10.0
+                    ).value
+                )
+            )
+        for bad_p in (0.0, -0.5, np.nan):
+            self.assertTrue(
+                np.isnan(models.itu837.rainfall_rate(51.5, -0.14, bad_p).value)
+            )
+        self.assertEqual(
+            models.itu837.unavailability_from_rainfall_rate(
+                51.5, -0.14, np.inf
+            ).value,
+            0.0,
+        )
+        with self.assertRaises(ValueError):
+            models.itu837.rainfall_rate(51.5, -0.14, 0.1, mode='invalid')
+
+        # Mixed scalar + array (lat, lon) broadcasting across v7 and v6
+        for version in (7, 6):
+            models.itu837.change_version(version)
+            lons = np.array([-0.14, 10.0, 20.0])
+            p0_arr = models.itu837.rainfall_probability(51.5, lons)
+            r_arr = models.itu837.rainfall_rate(51.5, lons, 0.1)
+            u_arr = models.itu837.unavailability_from_rainfall_rate(
+                51.5, lons, 10.0
+            )
+            self.assertEqual(p0_arr.shape, (3,))
+            self.assertEqual(r_arr.shape, (3,))
+            self.assertEqual(u_arr.shape, (3,))
+            for i, lon_i in enumerate(lons):
+                self.assertAlmostEqual(
+                    p0_arr.value[i],
+                    models.itu837.rainfall_probability(51.5, lon_i).value,
+                    places=10,
+                )
+                self.assertAlmostEqual(
+                    r_arr.value[i],
+                    models.itu837.rainfall_rate(51.5, lon_i, 0.1).value,
+                    places=10,
+                )
+                self.assertAlmostEqual(
+                    u_arr.value[i],
+                    models.itu837.unavailability_from_rainfall_rate(
+                        51.5, lon_i, 10.0
+                    ).value,
+                    places=10,
+                )
+
 
 class TestFunctionsRecommendation838(test.TestCase):
     def setUp(self):
