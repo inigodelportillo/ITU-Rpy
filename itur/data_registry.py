@@ -47,4 +47,13 @@ DATA_REGISTRY = {
         "hash": "sha256:8dd5410230a0cbbd7edc12064fecd0919eb944582d1c73b030c65d4f39d854d6",
         "size_mb": 16.42,
     },
+    "2145": {
+        "filename": "itur-data-2145.tar.gz",
+        "hash": "sha256:bae878c2a1f3899e29f4faef07ce1f67ac1159c9782e157a6ed92fb395b5bbc0",
+        "size_mb": 230.15,
+        "url": (
+            "https://github.com/inigodelportillo/ITU-Rpy/releases/download/"
+            "data-v2/itur-data-2145.tar.gz"
+        ),
+    },
 }

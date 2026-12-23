@@ -10,4 +10,5 @@ prune itur/data/837
 prune itur/data/840
 prune itur/data/1510
 prune itur/data/1511
+prune itur/data/2145
 prune dist_data
