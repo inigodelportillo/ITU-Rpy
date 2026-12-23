@@ -1,9 +1,25 @@
 Examples
 ========
 
-In addition to the :ref:`Quick Start` guide, the ``examples/`` directory in the repository contains standalone scripts covering advanced Earth-space, terrestrial, and time-series propagation workflows.
+The ``examples/`` directory in the repository contains standalone scripts covering quick-start usage, global ITU-R digital maps, and advanced Earth-space, terrestrial, and time-series propagation workflows.
 
-The links below show individual examples with full source code and generated figures:
+Quick-start & foundational examples
+-----------------------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   examples/single_location
+   examples/single_location_vs_unavailability
+   examples/single_location_vs_freq_el
+   examples/multiple_location
+   examples/map_africa
+   examples/gaseous_attenuation
+   examples/itu_837_rainfall_map
+   examples/itu_1510_mean_surface_temperature
+
+Advanced propagation workflows
+------------------------------
 
 .. toctree::
    :maxdepth: 1
