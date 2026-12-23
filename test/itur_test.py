@@ -1899,11 +1899,11 @@ class TestFunctionsRecommendation836(HermeticTestCase):
 
 
 class TestFunctionsRecommendation837(HermeticTestCase):
-    MODEL_VERSIONS = {"itu837": 7, "itu1510": 1}
+    MODEL_VERSIONS = {"itu837": 8, "itu1510": 1}
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7]
+        self.versions = [6, 7, 8]
 
     @staticmethod
     def test_all_functions_837():
@@ -1920,6 +1920,11 @@ class TestFunctionsRecommendation837(HermeticTestCase):
         models.itu837.rainfall_rate([lat, lat], [lon, lon], [p, p])
 
         models.itu837.unavailability_from_rainfall_rate(lat, lon, R)
+
+        if models.itu837.get_version() >= 8:
+            models.itu837.monthly_rainfall_probability(lat, lon, 1)
+            models.itu837.monthly_rainfall_rate(lat, lon, p, 1)
+            models.itu837.monthly_unavailability_from_rainfall_rate(lat, lon, R, 1)
 
     def test_837(self):
 
@@ -2070,6 +2075,72 @@ class TestFunctionsRecommendation837(HermeticTestCase):
                     models.itu837.unavailability_from_rainfall_rate(51.5, lon_i, 10.0).value,
                     places=10,
                 )
+
+    def test_monthly_rainfall_837_8(self):
+        models.itu837.change_version(8)
+
+        # Weighted average of monthly P0ii equals annual P0
+        days = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+        p0_months = models.itu837.monthly_rainfall_probability(51.5, -0.14, list(range(1, 13)))
+        self.assertEqual(p0_months.unit, itur.u.pct)
+        self.assertEqual(p0_months.shape, (12,))
+        p0_ann = models.itu837.rainfall_probability(51.5, -0.14).value
+        self.assertAlmostEqual(np.sum(days * p0_months.value) / 365.25, p0_ann, places=10)
+
+        # Roundtrip monthly_rainfall_rate <-> monthly_unavailability_from_rainfall_rate
+        for m in (1, 7):
+            for p_in in (0.01, 0.1, 1.0):
+                rp_m = models.itu837.monthly_rainfall_rate(51.5, -0.14, p_in, m)
+                self.assertEqual(rp_m.unit, itur.u.mm / itur.u.hr)
+                p_out = models.itu837.monthly_unavailability_from_rainfall_rate(51.5, -0.14, rp_m, m)
+                self.assertEqual(p_out.unit, itur.u.pct)
+                self.assertAlmostEqual(p_out.value, p_in, places=10)
+
+        # Vectorized locations & 2D grids match scalar calls
+        lats = np.array([[51.5, 25.78], [3.133, 28.717]])
+        lons = np.array([[-0.14, -80.22], [101.7, 77.3]])
+        r_2d = models.itu837.monthly_rainfall_rate(lats, lons, 0.1, 7)
+        self.assertEqual(r_2d.shape, (2, 2))
+        for r in range(2):
+            for c in range(2):
+                r_s = models.itu837.monthly_rainfall_rate(lats[r, c], lons[r, c], 0.1, 7)
+                self.assertAlmostEqual(r_2d.value[r, c], r_s.value, places=10)
+
+        # Quantity inputs
+        rp_q = models.itu837.monthly_rainfall_rate(51.5 * itur.u.deg, -0.14 * itur.u.deg, 0.1 * itur.u.pct, 7)
+        rp_f = models.itu837.monthly_rainfall_rate(51.5, -0.14, 0.1, 7)
+        self.assertAlmostEqual(rp_q.value, rp_f.value, places=10)
+
+        # Boundary & invalid inputs
+        p0_jan = models.itu837.monthly_rainfall_probability(51.5, -0.14, 1).value
+        self.assertEqual(models.itu837.monthly_rainfall_rate(51.5, -0.14, p0_jan, 1).value, 0.0)
+        self.assertEqual(models.itu837.monthly_rainfall_rate(51.5, -0.14, p0_jan + 5.0, 1).value, 0.0)
+        self.assertAlmostEqual(
+            models.itu837.monthly_unavailability_from_rainfall_rate(51.5, -0.14, 0.0, 1).value, p0_jan, places=10
+        )
+        self.assertEqual(models.itu837.monthly_unavailability_from_rainfall_rate(51.5, -0.14, np.inf, 1).value, 0.0)
+        self.assertTrue(np.isnan(models.itu837.monthly_rainfall_rate(51.5, -0.14, np.nan, 1).value))
+        self.assertTrue(np.isnan(models.itu837.monthly_rainfall_rate(51.5, -0.14, 0.0, 1).value))
+        self.assertTrue(np.isnan(models.itu837.monthly_rainfall_probability(90.5, 0.0, 1).value))
+        self.assertTrue(np.isnan(models.itu837.monthly_rainfall_rate(90.5, 0.0, 0.1, 1).value))
+
+        # Month validation
+        for bad_m in (True, False, 1.5, "1"):
+            with self.assertRaises(TypeError):
+                models.itu837.monthly_rainfall_rate(51.5, -0.14, 0.1, bad_m)
+        for oob_m in (0, 13, -1):
+            with self.assertRaises(ValueError):
+                models.itu837.monthly_rainfall_rate(51.5, -0.14, 0.1, oob_m)
+
+        # Older versions raise NotImplementedError
+        for old_v in (7, 6):
+            models.itu837.change_version(old_v)
+            with self.assertRaises(NotImplementedError):
+                models.itu837.monthly_rainfall_probability(51.5, -0.14, 1)
+            with self.assertRaises(NotImplementedError):
+                models.itu837.monthly_rainfall_rate(51.5, -0.14, 0.1, 1)
+            with self.assertRaises(NotImplementedError):
+                models.itu837.monthly_unavailability_from_rainfall_rate(51.5, -0.14, 10.0, 1)
 
 
 class TestFunctionsRecommendation838(HermeticTestCase):
