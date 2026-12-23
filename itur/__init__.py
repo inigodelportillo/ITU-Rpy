@@ -29,6 +29,12 @@ import itur.plotting
 import itur.utils
 
 from .__version__ import __version__
+from .data_manager import (
+    DataUnavailableError,
+    clear_data_cache,
+    download_data,
+    get_data_dir,
+)
 from .models.itu618 import (
     get_version as get_version_618,
     rain_attenuation,
@@ -51,7 +57,13 @@ np.seterr(divide="ignore")
 
 AUTHORS = "Inigo del Portillo"
 
-__all__ = ["atmospheric_attenuation_slant_path"]
+__all__ = [
+    "atmospheric_attenuation_slant_path",
+    "download_data",
+    "get_data_dir",
+    "clear_data_cache",
+    "DataUnavailableError",
+]
 
 def atmospheric_attenuation_slant_path(
     lat,

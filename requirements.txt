@@ -4,3 +4,4 @@ pandas>=0.24.2
 scipy>=0.18.1
 astropy
 pyproj
+pooch
