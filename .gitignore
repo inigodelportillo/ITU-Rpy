@@ -142,6 +142,7 @@ write_test_cases.py
 .idea/misc.xml
 .idea/vcs.xml
 *.yaml
+!.readthedocs.yaml
 .vscode/*
 
 # Local notes (not for version control)

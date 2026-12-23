@@ -1,0 +1,19 @@
+Recommendation ITU-R P.678
+--------------------------
+
+This Recommendation provides methods for the characterization of the variability of propagation phenomena and estimation of the risk associated with propagation margin.
+
+.. include:: itu678_table.rst
+
+Introduction
+************
+
+This Recommendation characterizes the inter-annual variability of propagation phenomena (including rain attenuation on Earth-space paths) and provides methods to estimate the risk of exceedance associated with a given propagation margin.
+
+Module description
+******************
+
+.. automodule:: itur.models.itu678
+    :members:
+    :undoc-members:
+    :show-inheritance:

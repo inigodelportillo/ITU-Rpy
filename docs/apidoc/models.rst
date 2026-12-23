@@ -48,6 +48,7 @@ Package contents
    itu530
    itu618
    itu676
+   itu678
    itu835
    itu836
    itu837
