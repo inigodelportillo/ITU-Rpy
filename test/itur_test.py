@@ -2806,6 +2806,102 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
         np.testing.assert_allclose(bilinear_arb(pts_arb), expected_arb, atol=1e-12)
         np.testing.assert_allclose(bicubic_arb(pts_arb), expected_arb, atol=1e-10)
 
+    def test_regular_interpolators_ascending_and_descending_axes(self):
+        lat_asc = np.linspace(-2.0, 5.0, 8)
+        lon_asc = np.linspace(0.0, 7.0, 8)
+        lons, lats = np.meshgrid(lon_asc, lat_asc)
+        vals = 2.0 * lats - 3.0 * lons + 5.0
+        pts = np.array([[1.25, 3.75], [0.0, 2.0], [4.5, 6.25]])
+        expected = 2.0 * pts[:, 0] - 3.0 * pts[:, 1] + 5.0
+
+        for fn in (models.itu1144.bilinear_2D_interpolator, models.itu1144.nearest_2D_interpolator):
+            f_asc = fn(lats, lons, vals)
+            f_desc = fn(lats[::-1, ::-1], lons[::-1, ::-1], vals[::-1, ::-1])
+            np.testing.assert_allclose(f_asc(pts), f_desc(pts), atol=1e-12)
+        np.testing.assert_allclose(models.itu1144.bilinear_2D_interpolator(lats, lons, vals)(pts), expected, atol=1e-12)
+
+    def test_bilinear_trapezoidal_interpolation(self):
+        # Trapezoid: bottom row lat0=0, lon in [0, 4]; top row lat1=2, lon in [1, 3]
+        lat0, lat1 = 0.0, 2.0
+        lon_a, lon_b = 0.0, 4.0
+        lon_c, lon_d = 1.0, 3.0
+
+        # Exact linear function f(lat, lon) = 3*lat - 2*lon + 7
+        def f(la, lo):
+            return 3.0 * la - 2.0 * lo + 7.0
+
+        x_a, x_b = f(lat0, lon_a), f(lat0, lon_b)
+        x_c, x_d = f(lat1, lon_c), f(lat1, lon_d)
+
+        # Corners reproduce exact values
+        self.assertAlmostEqual(
+            models.itu1144.bilinear_trapezoidal_interpolation(
+                lat0, lon_a, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d
+            ),
+            x_a,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            models.itu1144.bilinear_trapezoidal_interpolation(
+                lat1, lon_d, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d
+            ),
+            x_d,
+            places=12,
+        )
+
+        # Interior points reproduce linear field exactly (scalar and array)
+        lats_t = np.array([0.5, 1.0, 1.5])
+        lons_t = np.array([1.5, 2.0, 2.25])
+        res = models.itu1144.bilinear_trapezoidal_interpolation(
+            lats_t, lons_t, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d
+        )
+        np.testing.assert_allclose(res, f(lats_t, lons_t), atol=1e-12)
+
+        # Reduces to square bilinear formula when lon_a == lon_c and lon_b == lon_d
+        val_sq = models.itu1144.bilinear_trapezoidal_interpolation(
+            0.25, 0.75, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 2.0, 4.0, 8.0
+        )
+        expected_sq = 1.0 * 0.75 * 0.25 + 2.0 * 0.75 * 0.75 + 4.0 * 0.25 * 0.25 + 8.0 * 0.25 * 0.75
+        self.assertAlmostEqual(val_sq, expected_sq, places=12)
+
+    def test_gaussian_quadrature_official_itu_tables_and_integration(self):
+        # Invalid node counts raise ValueError
+        for bad_n in (0, -4, 3.5, True):
+            with self.assertRaises(ValueError):
+                models.itu1144.gaussian_quadrature_nodes_weights(bad_n)
+
+        # Odd and small n match numpy.polynomial.legendre.leggauss
+        for n in (1, 2, 3, 5, 11):
+            X, W = models.itu1144.gaussian_quadrature_nodes_weights(n)
+            X_ref, W_ref = np.polynomial.legendre.leggauss(n)
+            np.testing.assert_allclose(X, X_ref, atol=1e-14, rtol=1e-14)
+            np.testing.assert_allclose(W, W_ref, atol=1e-14, rtol=1e-14)
+
+        # Validate against all 5 official ITU-R P.1144-13 supplemental files
+        data_dir = test_data / "1144"
+        for n in (16, 32, 64, 128, 256):
+            ref_path = data_dir / f"GaussQuadrature_{n}.txt"
+            ref = np.loadtxt(ref_path, skiprows=1)
+            X, W = models.itu1144.gaussian_quadrature_nodes_weights(n)
+            np.testing.assert_allclose(X, ref[:, 1], atol=1e-14, rtol=1e-14)
+            np.testing.assert_allclose(W, ref[:, 2], atol=1e-14, rtol=1e-14)
+
+        # Single integral: exact for polynomials up to degree 2n-1, constant, and sin(x)
+        self.assertAlmostEqual(float(models.itu1144.gaussian_quadrature_1d(lambda x: 5.0, 1.0, 4.0, n=4)), 15.0, places=12)
+        self.assertAlmostEqual(
+            float(models.itu1144.gaussian_quadrature_1d(lambda x: x**7 + 3.0 * x**2, 0.0, 2.0, n=4)),
+            2.0**8 / 8.0 + 2.0**3,
+            places=12,
+        )
+        self.assertAlmostEqual(float(models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=16)), 2.0, places=14)
+
+        # Double integral: int_0^2 int_0^1 x^2 * y^3 dx dy = (1/3) * (16/4) = 4/3
+        val_2d = float(models.itu1144.gaussian_quadrature_2d(lambda x, y: (x**2) * (y**3), 0.0, 1.0, 0.0, 2.0, n=4))
+        self.assertAlmostEqual(val_2d, 4.0 / 3.0, places=12)
+        self.assertAlmostEqual(
+            float(models.itu1144.gaussian_quadrature_2d(lambda x, y: 2.5, -1.0, 1.0, 0.0, 3.0, n=2)), 15.0, places=12
+        )
+
 
 class TestFunctionsRecommendation1623(HermeticTestCase):
     MODEL_VERSIONS = {"itu1623": 1}
