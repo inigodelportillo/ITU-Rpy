@@ -64,7 +64,7 @@ def _sha256_file(path):
         Lowercase 64-character SHA-256 hex digest.
     """
     digest = hashlib.sha256()
-    with open(path, "rb") as fh:
+    with Path(path).open("rb") as fh:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
@@ -106,7 +106,7 @@ def package_dataset(name, data_dir=DEFAULT_DATA_DIR, out_dir=DEFAULT_OUT_DIR):
 
     files = sorted(p for p in src_dir.rglob("*") if p.is_file())
     with (
-        open(archive_path, "wb") as raw_fh,
+        archive_path.open("wb") as raw_fh,
         gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz_fh,
         tarfile.open(fileobj=gz_fh, mode="w") as tf,
     ):

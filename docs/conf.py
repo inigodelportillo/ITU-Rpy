@@ -12,10 +12,10 @@
 # serve to show the default.
 
 import datetime
-import os
 import sys
+from pathlib import Path
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import itur
 
 # If extensions (or modules to document with autodoc) are in another directory,

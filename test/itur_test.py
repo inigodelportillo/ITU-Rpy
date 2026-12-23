@@ -3,6 +3,7 @@ import os
 import sys
 import unittest as test
 import warnings
+from pathlib import Path
 
 import numpy as np
 from astropy import units as u
@@ -15,8 +16,8 @@ try:
 except ImportError:
     from hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 
-basepath = os.path.dirname(os.path.realpath(__file__))
-test_data = os.path.join(basepath, "test_data")
+basepath = Path(__file__).resolve().parent
+test_data = basepath / "test_data"
 
 
 def suite():
@@ -312,7 +313,7 @@ class TestIturMainFunctions(HermeticTestCase):
     def test_import_does_not_mutate_numpy_errstate(self):
         import subprocess
 
-        repo_root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+        repo_root = str(Path(__file__).resolve().parent.parent)
         env = os.environ.copy()
         existing_pp = env.get("PYTHONPATH", "")
         env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root
@@ -394,27 +395,27 @@ class TestIturMainFunctions(HermeticTestCase):
 
 class TestIturUtils(HermeticTestCase):
     def test_read_file_npy(self):
-        path = os.path.join(test_data, "v3_esalat.npy")
+        path = test_data / "v3_esalat.npy"
         itur.utils.load_data(path)
 
     def test_read_file_npz(self):
-        path = os.path.join(test_data, "v3_esalat.npz")
+        path = test_data / "v3_esalat.npz"
         itur.utils.load_data(path)
 
     def test_read_file_txt(self):
-        path = os.path.join(test_data, "v12_lines_oxygen.txt")
+        path = test_data / "v12_lines_oxygen.txt"
         itur.utils.load_data(path, skip_header=1)
 
     def test_read_file_txt_as_txt(self):
-        path = os.path.join(test_data, "v12_lines_oxygen.txt")
+        path = test_data / "v12_lines_oxygen.txt"
         itur.utils.load_data(path, is_text=True)
 
     def test_load_data_unsupported_extension(self):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            bad_path = os.path.join(tmpdir, "unsupported.csv")
-            with open(bad_path, "w") as fh:
+            bad_path = Path(tmpdir) / "unsupported.csv"
+            with bad_path.open("w") as fh:
                 fh.write("1,2,3\n")
             with self.assertRaisesRegex(ValueError, "Unsupported file extension"):
                 itur.utils.load_data(bad_path)

@@ -7501,16 +7501,11 @@ class ITUR2145_0TestCase(HermeticTestCase):
 
     @staticmethod
     def _load_validation_csv(filename):
-        import os
+        from pathlib import Path
 
         import pandas as pd
 
-        csv_path = os.path.join(
-            os.path.dirname(os.path.realpath(__file__)),
-            "test_data",
-            "2145",
-            filename,
-        )
+        csv_path = Path(__file__).resolve().parent / "test_data" / "2145" / filename
         return pd.read_csv(csv_path, skiprows=[1])
 
     def _assert_csv_matches(self, filename, fn, has_p=True, places=5):

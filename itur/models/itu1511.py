@@ -1,5 +1,3 @@
-import os
-
 import numpy as np
 from astropy import units as u
 
@@ -17,7 +15,7 @@ from itur.utils import (
 
 def _load_topo_interpolator():
     """Build bicubic interpolator for the 1/12-deg Earth2014 topography grid."""
-    vals = load_data(os.path.join(dataset_dir, "1511/v2_topo.npz"))
+    vals = load_data(dataset_dir / "1511/v2_topo.npz")
     lat_1d = np.linspace(90.0 + 1.5 / 12.0, -90.0 - 1.5 / 12.0, vals.shape[0])
     lon_1d = np.linspace(-180.0 - 1.5 / 12.0, 180.0 + 1.5 / 12.0, vals.shape[1])
     lon_g, lat_g = np.meshgrid(lon_1d, lat_1d)
@@ -26,7 +24,7 @@ def _load_topo_interpolator():
 
 def _load_egm2008_interpolator():
     """Build bicubic interpolator for the 1/12-deg EGM2008 geoid undulation grid."""
-    vals = load_data(os.path.join(dataset_dir, "1511/v2_egm2008.npz"))
+    vals = load_data(dataset_dir / "1511/v2_egm2008.npz")
     lat_1d = np.linspace(90.0 + 2.0 / 12.0, -90.0 - 2.0 / 12.0, vals.shape[0])
     lon_1d = np.linspace(-180.0 - 2.0 / 12.0, 180.0 + 2.0 / 12.0, vals.shape[1])
     lon_g, lat_g = np.meshgrid(lon_1d, lat_1d)

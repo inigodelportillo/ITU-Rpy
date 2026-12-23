@@ -33,6 +33,7 @@ select = [
     "RUF102",  # invalid-rule-code
     "TRY004",  # prefer-type-error-exception-for-invalid-type
     "EXE",     # flake8-executable
+    "PTH",     # flake8-use-pathlib
 ]
 ignore = [
     "SIM300",  # NumPy interval checks like np.logical_and(11 < h_p, h_p <= 20)

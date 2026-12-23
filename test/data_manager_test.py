@@ -30,7 +30,7 @@ def _make_dataset_archive(dest_dir, dataset_name, files):
     """Create a deterministic ``itur-data-<name>.tar.gz`` and return ``(path, sha256)``."""
     archive_path = Path(dest_dir) / f"itur-data-{dataset_name}.tar.gz"
     with (
-        open(archive_path, "wb") as raw_fh,
+        archive_path.open("wb") as raw_fh,
         gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz_fh,
         tarfile.open(fileobj=gz_fh, mode="w") as tf,
     ):
@@ -158,7 +158,7 @@ class TestDataManager(HermeticTestCase):
             )
             # dataset_dir-prefixed absolute path
             self.assertEqual(
-                dm.resolve_data_path(os.path.join(str(self.pkg_data_dir), "676/v13_lines_oxygen.txt")),
+                dm.resolve_data_path(str(self.pkg_data_dir / "676/v13_lines_oxygen.txt")),
                 str(bundled_file),
             )
             # Arbitrary absolute path outside itur/data
@@ -329,7 +329,7 @@ class TestDataManager(HermeticTestCase):
                 mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
                 mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry),
             ):
-                arr = itur.utils.load_data(os.path.join(str(self.pkg_data_dir), "999/sample.npz"))
+                arr = itur.utils.load_data(self.pkg_data_dir / "999/sample.npz")
                 self.assertEqual(srv.request_count, 1)
                 np.testing.assert_array_equal(arr, np.array([[1.0, 2.0], [3.0, 4.0]]))
 

@@ -124,7 +124,7 @@ def main():
         # Write table to a file
         table_str = make_rst_table(table)
         output_path = apidoc_dir / f"itu{rec}_table.rst"
-        with open(output_path, "w") as fd:
+        with output_path.open("w") as fd:
             fd.write(table_str)
 
 

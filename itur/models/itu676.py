@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import numpy as np
@@ -233,7 +232,7 @@ class __ITU676__:
 
 
 class _ITU676_12_:
-    _ox = load_data(os.path.join(dataset_dir, "676/v12_lines_oxygen.txt"), skip_header=1)
+    _ox = load_data(dataset_dir / "676/v12_lines_oxygen.txt", skip_header=1)
     f_ox = _ox[:, 0]
     a1 = _ox[:, 1]
     a2 = _ox[:, 2]
@@ -242,7 +241,7 @@ class _ITU676_12_:
     a5 = _ox[:, 5]
     a6 = _ox[:, 6]
 
-    _wv = load_data(os.path.join(dataset_dir, "676//v12_lines_water_vapour.txt"), skip_header=1)
+    _wv = load_data(dataset_dir / "676/v12_lines_water_vapour.txt", skip_header=1)
     f_wv = _wv[:, 0]
     b1 = _wv[:, 1]
     b2 = _wv[:, 2]
@@ -516,7 +515,7 @@ class _ITU676_12_:
 
 
 class _ITU676_13_:
-    _ox = load_data(os.path.join(dataset_dir, "676/v13_lines_oxygen.txt"), skip_header=1)
+    _ox = load_data(dataset_dir / "676/v13_lines_oxygen.txt", skip_header=1)
     f_ox = _ox[:, 0]
     a1 = _ox[:, 1]
     a2 = _ox[:, 2]
@@ -525,7 +524,7 @@ class _ITU676_13_:
     a5 = _ox[:, 5]
     a6 = _ox[:, 6]
 
-    _wv = load_data(os.path.join(dataset_dir, "676/v13_lines_water_vapour.txt"), skip_header=1)
+    _wv = load_data(dataset_dir / "676/v13_lines_water_vapour.txt", skip_header=1)
     f_wv = _wv[:, 0]
     b1 = _wv[:, 1]
     b2 = _wv[:, 2]
@@ -536,7 +535,7 @@ class _ITU676_13_:
     del _ox, _wv
 
     # Part 1 coefficient data for oxygen equivalent height (Annex 2, Eq. 31)
-    tmp_h0 = load_data(os.path.join(dataset_dir, "676/v13_h0_coefficients.txt"), skip_header=1)
+    tmp_h0 = load_data(dataset_dir / "676/v13_h0_coefficients.txt", skip_header=1)
     _h0_freq = tmp_h0[:, 0]  # frequencies [GHz]
     _h0_a0 = tmp_h0[:, 1]  # a0 coefficients [km]
     _h0_b0 = tmp_h0[:, 2]  # b0 coefficients [km/K]
@@ -545,7 +544,7 @@ class _ITU676_13_:
 
     # Part 2 coefficient data for water vapour mass absorption coefficient,
     # K_v (Annex 2, Eqs. 39 and 41)
-    tmp_kv = load_data(os.path.join(dataset_dir, "676/v13_kv_coefficients.txt"), skip_header=1)
+    tmp_kv = load_data(dataset_dir / "676/v13_kv_coefficients.txt", skip_header=1)
     _kv_freq = tmp_kv[:, 0]  # frequencies [GHz]
     _kv_av = tmp_kv[:, 1]  # av coefficients [dB / (kg/m^2)]
     _kv_bv = tmp_kv[:, 2]  # bv coefficients [dB / ((kg/m^2)*(g/m^3))]
@@ -796,7 +795,7 @@ class _ITU676_13_:
 
 
 class _ITU676_11_:
-    _ox = load_data(os.path.join(dataset_dir, "676/v11_lines_oxygen.txt"), skip_header=1)
+    _ox = load_data(dataset_dir / "676/v11_lines_oxygen.txt", skip_header=1)
     f_ox = _ox[:, 0]
     a1 = _ox[:, 1]
     a2 = _ox[:, 2]
@@ -805,7 +804,7 @@ class _ITU676_11_:
     a5 = _ox[:, 5]
     a6 = _ox[:, 6]
 
-    _wv = load_data(os.path.join(dataset_dir, "676//v11_lines_water_vapour.txt"), skip_header=1)
+    _wv = load_data(dataset_dir / "676/v11_lines_water_vapour.txt", skip_header=1)
     f_wv = _wv[:, 0]
     b1 = _wv[:, 1]
     b2 = _wv[:, 2]
@@ -1103,7 +1102,7 @@ class _ITU676_11_:
 
 
 class _ITU676_10_:
-    _ox = load_data(os.path.join(dataset_dir, "676/v10_lines_oxygen.txt"), skip_header=1)
+    _ox = load_data(dataset_dir / "676/v10_lines_oxygen.txt", skip_header=1)
     f_ox = _ox[:, 0]
     a1 = _ox[:, 1]
     a2 = _ox[:, 2]
@@ -1112,7 +1111,7 @@ class _ITU676_10_:
     a5 = _ox[:, 5]
     a6 = _ox[:, 6]
 
-    _wv = load_data(os.path.join(dataset_dir, "676//v10_lines_water_vapour.txt"), skip_header=1)
+    _wv = load_data(dataset_dir / "676/v10_lines_water_vapour.txt", skip_header=1)
     f_wv = _wv[:, 0]
     b1 = _wv[:, 1]
     b2 = _wv[:, 2]
@@ -1441,7 +1440,7 @@ class _ITU676_10_:
 
 
 class _ITU676_9_(_ITU676_10_):
-    _ox = load_data(os.path.join(dataset_dir, "676//v9_lines_oxygen.txt"), skip_header=1)
+    _ox = load_data(dataset_dir / "676/v9_lines_oxygen.txt", skip_header=1)
     f_ox = _ox[:, 0]
     a1 = _ox[:, 1]
     a2 = _ox[:, 2]
@@ -1450,7 +1449,7 @@ class _ITU676_9_(_ITU676_10_):
     a5 = _ox[:, 5]
     a6 = _ox[:, 6]
 
-    _wv = load_data(os.path.join(dataset_dir, "676//v9_lines_water_vapour.txt"), skip_header=1)
+    _wv = load_data(dataset_dir / "676/v9_lines_water_vapour.txt", skip_header=1)
     f_wv = _wv[:, 0]
     b1 = _wv[:, 1]
     b2 = _wv[:, 2]
