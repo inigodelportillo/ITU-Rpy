@@ -1559,11 +1559,11 @@ class TestFunctionsRecommendation678(HermeticTestCase):
 
 
 class TestFunctionsRecommendation835(HermeticTestCase):
-    MODEL_VERSIONS = {"itu835": 6}
+    MODEL_VERSIONS = {"itu835": 7}
 
     def setUp(self):
         super().setUp()
-        self.versions = [5, 6]
+        self.versions = [5, 6, 7]
 
     @staticmethod
     def test_all_functions_835():
@@ -1768,6 +1768,77 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         self.assertGreater(
             models.itu835.standard_pressure(10.0, T_0=305.0, P_0=1013.25).value,
             models.itu835.standard_pressure(10.0, T_0=275.0, P_0=1013.25).value,
+        )
+
+    def test_v7_mid_latitude_summer_eq12e_continuity(self):
+        models.itu835.change_version(7)
+        # Eq. (12e) in P.835-7 fixes the discontinuity at Z=80 km (approaches 175 K)
+        T_53 = models.itu835.temperature(45.0, 53.0, season="summer").value
+        T_79_999 = models.itu835.temperature(45.0, 79.999999, season="summer").value
+        T_80 = models.itu835.temperature(45.0, 80.0, season="summer").value
+        self.assertAlmostEqual(T_53, 275.0, places=10)
+        self.assertAlmostEqual(T_80, 175.0, places=10)
+        self.assertAlmostEqual(T_79_999, 175.0, delta=1e-2)
+
+        # Verify v7 matches Eq. (12e) formula at midpoint Z=65 km and differs from v6
+        T_65_v7 = models.itu835.temperature(45.0, 65.0, season="summer").value
+        expected_65 = 275.0 + 111.57755 * (1.0 - np.exp(0.0237 * (65.0 - 53.0)))
+        self.assertAlmostEqual(T_65_v7, expected_65, places=10)
+
+        models.itu835.change_version(6)
+        T_65_v6 = models.itu835.temperature(35.0, 65.0, season="summer").value
+        self.assertNotAlmostEqual(T_65_v7, T_65_v6, places=1)
+
+    def test_v7_annex2_latitude_interpolation(self):
+        models.itu835.change_version(7)
+        h = 2.0
+        for season in ("summer", "winter"):
+            for fn in (models.itu835.temperature, models.itu835.pressure, models.itu835.water_vapour_density):
+                low = fn(0.0, h, season=season).value
+                self.assertAlmostEqual(fn(15.0, h, season=season).value, low, places=12)
+                self.assertAlmostEqual(fn(-15.0, h, season=season).value, low, places=12)
+
+                mid = fn(45.0, h, season=season).value
+                self.assertAlmostEqual(fn(-45.0, h, season=season).value, mid, places=12)
+
+                high = fn(60.0, h, season=season).value
+                self.assertAlmostEqual(fn(90.0, h, season=season).value, high, places=12)
+                self.assertAlmostEqual(fn(-75.0, h, season=season).value, high, places=12)
+
+                # Linear interpolation midpoint at 30 deg (halfway between 15 and 45)
+                val_30 = fn(30.0, h, season=season).value
+                self.assertAlmostEqual(val_30, 0.5 * (low + mid), places=12)
+                self.assertAlmostEqual(fn(-30.0, h, season=season).value, val_30, places=12)
+
+                # Linear interpolation midpoint at 52.5 deg (halfway between 45 and 60)
+                val_52_5 = fn(52.5, h, season=season).value
+                self.assertAlmostEqual(val_52_5, 0.5 * (mid + high), places=12)
+
+                # Out-of-range latitude returns NaN
+                self.assertTrue(np.isnan(fn(91.0, h, season=season).value))
+
+        # Vectorized latitude evaluation
+        lats = np.array([0.0, 15.0, 30.0, 45.0, 52.5, 60.0, 90.0])
+        temps = models.itu835.temperature(lats, h, season="summer")
+        self.assertEqual(temps.shape, lats.shape)
+        self.assertAlmostEqual(temps[2].value, 0.5 * (temps[1].value + temps[3].value), places=12)
+        self.assertAlmostEqual(temps[4].value, 0.5 * (temps[3].value + temps[5].value), places=12)
+
+    def test_geometric_geopotential_height_conversion(self):
+        # P.835-7 Annex 1: Z = 86 km corresponds to H = 84.852 km'
+        h_p_86 = models.itu835.geometric_to_geopotential_height(86.0 * itur.u.km)
+        self.assertAlmostEqual(h_p_86.to(itur.u.km).value, 84.852, places=3)
+
+        # Roundtrip for scalar and array inputs (with unit conversion)
+        z_vals = np.array([0.0, 10.0, 40.0, 86.0]) * itur.u.km
+        h_p = models.itu835.geometric_to_geopotential_height(z_vals)
+        z_back = models.itu835.geopotential_to_geometric_height(h_p)
+        np.testing.assert_allclose(z_back.to(itur.u.km).value, z_vals.value, rtol=1e-12)
+        self.assertEqual(models.itu835.geometric_to_geopotential_height(10.0).shape, ())
+        self.assertAlmostEqual(
+            models.itu835.geometric_to_geopotential_height(10000.0 * itur.u.m).to(itur.u.km).value,
+            models.itu835.geometric_to_geopotential_height(10.0).to(itur.u.km).value,
+            places=12,
         )
 
 
