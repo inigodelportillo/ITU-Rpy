@@ -26,11 +26,8 @@ DEFAULT_OUT_DIR = REPO_ROOT / "dist_data"
 # Datasets kept bundled in the PyPI wheel (< 1.2 MB total).
 BUNDLED_DATASETS = frozenset({"530", "676", "678", "839"})
 
-# Unused legacy files omitted from packaged archives.
-EXCLUDED_FILES = frozenset({
-    "1511/v2_lat.npz",
-    "1511/v2_lon.npz",
-})
+# Optional file paths (relative to itur/data/) omitted from packaged archives.
+EXCLUDED_FILES = frozenset()
 
 
 def _reset_tarinfo(tarinfo):
