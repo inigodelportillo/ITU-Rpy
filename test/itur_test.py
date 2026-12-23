@@ -2102,6 +2102,60 @@ class TestFunctionsRecommendation1853(test.TestCase):
         self.assertLess(np.std(As_H.value), 1.0)
         self.assertGreater(np.std(As_H.value), 0.02)
 
+    def test_av_forwarding_fc_validation_and_cloud_unit_1853(self):
+        models.itu1853.change_version(1)
+        lat, lon = 40.4, -3.7
+
+        # Non-finite f_c must raise ValueError
+        for bad_fc in (np.nan, np.inf, -np.inf):
+            with self.assertRaises(ValueError):
+                models.itu1853.scintillation_attenuation_synthesis(
+                    Ns=10, f_c=bad_fc
+                )
+
+        # cloud_liquid_water_synthesis returns kg/m^2 and works directly with
+        # itu840.cloud_attenuation(..., Lred=L)
+        models.itu1853.set_seed(42)
+        L = models.itu1853.cloud_liquid_water_synthesis(lat, lon, Ns=20)
+        self.assertEqual(L.unit, itur.u.kg / itur.u.m**2)
+        Ac = models.itu840.cloud_attenuation(lat, lon, 30, 20, 1, Lred=L)
+        self.assertEqual(Ac.unit, itur.u.dB)
+        self.assertEqual(len(Ac), 20)
+
+        # total_attenuation_synthesis must forward P=Pd, rho, Tm to Av so Ag
+        # does not depend on p or emit P.836 warnings for p < 0.1%
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            models.itu1853.set_seed(42)
+            Ag_low_p, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
+                lat, lon, 20, 30, p=0.05, D=1, Ns=200, hs=0.65,
+                return_contributions=True
+            )
+            p836_warnings = [
+                x for x in w if 'P.836' in str(x.message)
+            ]
+            self.assertEqual(len(p836_warnings), 0)
+
+        models.itu1853.set_seed(42)
+        Ag_mid_p, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
+            lat, lon, 20, 30, p=50.0, D=1, Ns=200, hs=0.65,
+            return_contributions=True
+        )
+        np.testing.assert_allclose(Ag_low_p.value, Ag_mid_p.value, rtol=1e-12)
+
+        # User-supplied rho is forwarded into Av (not ignored)
+        models.itu1853.set_seed(42)
+        Ag_dry, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
+            lat, lon, 20, 30, p=1.0, D=1, Ns=200, hs=0.65, rho=2.0,
+            return_contributions=True
+        )
+        models.itu1853.set_seed(42)
+        Ag_wet, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
+            lat, lon, 20, 30, p=1.0, D=1, Ns=200, hs=0.65, rho=20.0,
+            return_contributions=True
+        )
+        self.assertGreater(np.mean(Ag_wet.value), np.mean(Ag_dry.value))
+
 
 if __name__ == '__main__':
 
