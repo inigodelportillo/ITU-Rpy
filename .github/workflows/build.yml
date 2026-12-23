@@ -34,6 +34,11 @@ jobs:
         flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
         # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+    - name: Cache ITU-R datasets
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/itur
+        key: itur-data-${{ hashFiles('itur/data_registry.py') }}
     - name: Test with coverage
       run: |
         pytest -n auto --dist=worksteal --cov=itur --cov-report=xml

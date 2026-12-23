@@ -1,0 +1,73 @@
+# Manually package and publish ITU-Rpy dataset archives to a GitHub Release.
+# Uses `data-*` tags with `--latest=false` so PyPI publishing is not triggered
+# and GitHub's Latest Release badge remains on code releases.
+
+name: Publish Data Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (must start with data-)"
+        required: true
+        default: "data-v1"
+        type: string
+      datasets:
+        description: "Optional space-separated datasets to package (blank = all external datasets)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate tag prefix
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$TAG" != data-* ]]; then
+            echo "Error: data release tags must start with 'data-' (got '$TAG')."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Package datasets
+        env:
+          DATASETS: ${{ inputs.datasets }}
+        run: |
+          if [ -n "$DATASETS" ]; then
+            # shellcheck disable=SC2086
+            python scripts/package_datasets.py $DATASETS | tee packaging_output.txt
+          else
+            python scripts/package_datasets.py | tee packaging_output.txt
+          fi
+          {
+            echo "### Packaged datasets for \`${{ inputs.tag }}\`"
+            echo '```python'
+            cat packaging_output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist_data/itur-data-*.tar.gz dist_data/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" dist_data/itur-data-*.tar.gz dist_data/SHA256SUMS.txt \
+              --latest=false \
+              --title "ITU-Rpy Datasets ($TAG)" \
+              --notes "Externalized digital map datasets for ITU-Rpy's on-demand \`pooch\` data manager. This is a data-only release, not a Python package release."
+          fi

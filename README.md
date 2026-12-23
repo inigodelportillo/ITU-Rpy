@@ -11,7 +11,7 @@ The documentation can be found at [ITU-Rpy documentation](http://itu-rpy.readthe
 Examples of use cases can be found in the [examples folder](https://github.com/inigodelportillo/ITU-Rpy/tree/master/examples).
 
 ## Installation
-ITU-Rpy has the followind dependencies: `numpy`, `scipy`, `pyproj`, and `astropy`. Installation of `cartopy` and `matplotlib` is recommended to display results in a map.
+ITU-Rpy has the following dependencies: `numpy`, `scipy`, `pyproj`, `astropy`, and `pooch`. Installation of `cartopy` and `matplotlib` is recommended to display results in a map.
 
 Using pip, you can install all of them by running:
 ```console
@@ -19,6 +19,18 @@ pip install itur
 ```
 
 More information about the installation process can be found on the [documentation](https://github.com/inigodelportillo/ITU-Rpy/blob/master/docs/installation.rst).
+
+### Dataset management
+Large ITU-R digital map datasets are downloaded automatically on first use from GitHub Releases and cached locally (SHA-256 verified via `pooch`). To pre-download datasets (e.g. for Docker builds or offline environments):
+```console
+python -m itur download all
+```
+or from Python:
+```python
+import itur
+itur.download_data("all")  # or e.g. itur.download_data(["840", "837"])
+```
+Set `ITUR_DATA_DIR` to customize the cache location, or `ITUR_OFFLINE=1` to disable network downloads.
 
 ## ITU-R Recommendations implemented
 The following ITU-R Recommendations are implemented in ITU-Rpy
