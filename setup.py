@@ -6,12 +6,16 @@ from setuptools import setup, find_packages
 # To use a consistent encoding
 from codecs import open as open_codecs
 from os import path
-import itur
 
 here = path.abspath(path.dirname(__file__))
 
+# Read __version__ without importing itur (avoids requiring runtime deps at build time)
+about = {}
+with open_codecs(path.join(here, "itur", "__version__.py"), encoding="utf-8") as f:
+    exec(f.read(), about)
+
 # Get the long description from the README file
-with open_codecs(path.join(here, "README.rst")) as f:
+with open_codecs(path.join(here, "README.rst"), encoding="utf-8") as f:
     long_description = f.read()
 
 # Arguments marked as "Required" below must be included for upload to PyPI.
@@ -36,7 +40,7 @@ setup(
     # For a discussion on single-sourcing the version across setup.py and the
     # project code, see
     # https://packaging.python.org/en/latest/single_source_version.html
-    version=itur.__version__,
+    version=about["__version__"],
     # This is a one-line description or tagline of what your project does. This
     # corresponds to the "Summary" metadata field:
     # https://packaging.python.org/specifications/core-metadata/#summary
@@ -50,6 +54,7 @@ setup(
     # This field corresponds to the "Description" metadata field:
     # https://packaging.python.org/specifications/core-metadata/#description-optional
     long_description=long_description,  # Optional
+    long_description_content_type="text/x-rst",
     # This should be a valid link to your project's main homepage.
     #
     # This field corresponds to the "Home-Page" metadata field:
@@ -80,17 +85,17 @@ setup(
         # Specify the Python versions you support here. In particular, ensure
         # that you indicate whether you support Python 2, Python 3 or both.
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.7",
-        "Programming Language :: Python :: 3.8",
-        "Programming Language :: Python :: 3.9",
         "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
+        "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
     ],
     # This field adds keywords for your project which will appear on the
     # project page. What does your project relate to?
     #
     # Note that this is a string of words separated by whitespace, not a list.
-    keywords="atmopheric-propagation attenuation communications",
+    keywords="atmospheric-propagation attenuation communications",
     # You can just specify package directories manually here if your project is
     # simple. Or you can use find_packages().
     #
@@ -100,7 +105,8 @@ setup(
     #
     #   py_modules=["my_module"],
     #
-    packages=find_packages(exclude=["contrib", "docs", "tests"]),
+    packages=find_packages(exclude=["contrib", "docs", "test", "tests"]),
+    python_requires=">=3.10",
     # This field lists other packages that your project depends on to run.
     # Any package you put here will be installed by pip when your project is
     # installed, so they must be valid existing projects.
@@ -120,6 +126,7 @@ setup(
             "data/453/*.npz",
             "data/530/*.npz",
             "data/676/*.txt",
+            "data/678/*.npz",
             "data/836/*.npz",
             "data/837/*.npz",
             "data/839/*.npz",

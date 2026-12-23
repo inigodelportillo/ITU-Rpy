@@ -1,6 +1,9 @@
+include README.rst
+include LICENSE.txt
 include itur/data/453/*.*
 include itur/data/530/*.*
 include itur/data/676/*.*
+include itur/data/678/*.*
 include itur/data/836/*.*
 include itur/data/837/*.*
 include itur/data/839/*.*
