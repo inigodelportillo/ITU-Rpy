@@ -4,13 +4,14 @@ from __future__ import division
 from __future__ import print_function
 
 import os
+import warnings
 
 import numpy as np
 from astropy import units as u
 
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import (dataset_dir, prepare_input_array, prepare_output_array,
-                        prepare_quantity, load_data_interpolator,
+                        prepare_quantity, load_data, load_data_interpolator,
                         get_input_type)
 
 
@@ -21,13 +22,24 @@ def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p,
             [0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 30.0,
              50.0, 60.0, 70.0, 80.0, 90.0, 95.0, 99.0])
 
+    if p <= 0 or np.isnan(p):
+        return np.full(np.shape(lat), np.nan, dtype=float)
+
+    if p < available_p[0] or p > available_p[-1]:
+        warnings.warn(
+            f"Probability p={p}% is outside the supported range "
+            f"[{available_p[0]}%, {available_p[-1]}%] for ITU-R P.840; "
+            "extrapolating.",
+            RuntimeWarning,
+        )
+
     if p in available_p:
         p_below = p_above = p
         pExact = True
     else:
         pExact = False
         idx = available_p.searchsorted(p, side='right') - 1
-        idx = np.clip(idx, 0, len(available_p))
+        idx = np.clip(idx, 0, len(available_p) - 2)
 
         p_below = available_p[idx]
         p_above = available_p[idx + 1]
@@ -115,8 +127,11 @@ class __ITU840__():
     def cloud_attenuation_lognormal(self, lat, lon, el, f, p):
         # Compute cloud attenuation using the log-normal approximation (Eq. 15)
         from scipy.stats import norm
-        KL = np.vectorize(
-            self.instance.cloud_liquid_mass_absorption_coefficient)(f)
+        if hasattr(self.instance, 'cloud_liquid_mass_absorption_coefficient'):
+            KL = np.vectorize(
+                self.instance.cloud_liquid_mass_absorption_coefficient)(f)
+        else:
+            KL = self.specific_attenuation_coefficients(f, T=0)
         mL, sL, PL = self.lognormal_approximation_coefficient(lat, lon)
         # Q^{-1}(p/PL): inverse complementary standard normal CDF
         with np.errstate(invalid='ignore', divide='ignore'):
@@ -124,9 +139,17 @@ class __ITU840__():
             ratio = np.clip(ratio, 1e-12, 1 - 1e-12)
             Q_inv = norm.ppf(1.0 - ratio)
             A = KL * np.exp(mL + sL * Q_inv) / np.sin(np.deg2rad(el))
-        # Zero where p >= PL, PL <= 0.02, or mL is NaN
+        # ITU-R P.840-9 §3.3 NOTE: if PL <= 0.02 at any surrounding grid point,
+        # cloud liquid water content and attenuation are 0.
+        invalid_corner = False
+        if hasattr(self.instance, 'pclw_valid'):
+            invalid_corner = self.instance.pclw_valid(lat, lon) < 1.0 - 1e-12
+        # Zero where p >= PL, PL <= 0.02, any corner has PL <= 0.02, or NaN
         A = np.where(
-            (p >= PL) | (PL <= 0.02) | np.isnan(mL) | np.isnan(A), 0.0, A)
+            (p >= PL) | (PL <= 0.02) | invalid_corner | np.isnan(mL) | np.isnan(A),
+            0.0,
+            A,
+        )
         return A
 
     def lognormal_approximation_coefficient(self, lat, lon):
@@ -146,6 +169,7 @@ class _ITU840_9_():
         self._M = None
         self._sigma = None
         self._Pclw = None
+        self._Pclw_valid = None
 
         # Available exceedance probabilities (%) for annual L(p) maps
         self.available_p = np.array(
@@ -202,6 +226,17 @@ class _ITU840_9_():
         return self._Pclw(
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
+    def pclw_valid(self, lat, lon):
+        if self._Pclw_valid is None:
+            lats = load_data(os.path.join(dataset_dir, '840/v9_lat.npz'))
+            lons = load_data(os.path.join(dataset_dir, '840/v9_lon.npz'))
+            pl = load_data(os.path.join(dataset_dir, '840/v9_pl.npz'))
+            valid = np.where(pl > 0.02, 1.0, 0.0)
+            self._Pclw_valid = bilinear_2D_interpolator(lats, lons, valid)
+
+        return self._Pclw_valid(
+            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+
     @staticmethod
     def specific_attenuation_coefficients(f, T):
         return _ITU840_6_.specific_attenuation_coefficients(f, T)
@@ -222,6 +257,14 @@ class _ITU840_9_():
         KL : float
             Cloud liquid mass absorption coefficient (dB/(kg/m²))
         """
+        if np.any(f <= 0):
+            raise ValueError('Frequency must be strictly positive (GHz)')
+        if np.any(f > 200):
+            warnings.warn(
+                'ITU-R P.840-9 Eq. (12) cloud liquid mass absorption '
+                'coefficient KL(f) is valid for frequencies up to 200 GHz.',
+                RuntimeWarning,
+            )
         T_ref = 273.75 - 273.15    # 0.60 °C → T=273.75 K
         Kl = _ITU840_6_.specific_attenuation_coefficients(f, T_ref)
         A1, A2, A3 = 0.1522, 11.51, -10.4912
@@ -386,7 +429,7 @@ class _ITU840_6_():
         self.__version__ = 6
         self.year = 2013
         self.month = 9
-        self.link = 'https://www.itu.int/rec/R-REC-P.840-6-201202-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.840-6-201309-S/en'
 
         self._Lred = {}
         self._M = {}
@@ -438,6 +481,8 @@ class _ITU840_6_():
     def specific_attenuation_coefficients(f, T):
         """
         """
+        if np.any(f <= 0):
+            raise ValueError('Frequency must be strictly positive (GHz)')
         if np.any(f > 1000):
             raise ValueError('Frequency must be introduced in GHz and the '
                              'maximum range is 1000 GHz')
@@ -549,9 +594,9 @@ class _ITU840_4_():
 
     def __init__(self):
         self.__version__ = 4
-        self.year = 2013
-        self.month = 9
-        self.link = 'https://www.itu.int/rec/R-REC-P.840-6-201202-I/en'
+        self.year = 2009
+        self.month = 10
+        self.link = 'https://www.itu.int/rec/R-REC-P.840-4-200910-S/en'
 
         self._Lred = {}
         self._M = {}
@@ -606,6 +651,8 @@ class _ITU840_4_():
     def specific_attenuation_coefficients(f, T):
         """
         """
+        if np.any(f <= 0):
+            raise ValueError('Frequency must be strictly positive (GHz)')
         if np.any(f > 1000):
             raise ValueError(
                 'Frequency must be introduced in GHz and the maximum range'
@@ -747,9 +794,10 @@ def columnar_content_reduced_liquid(lat, lon, p):
     https://www.itu.int/rec/R-REC-P.840/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
     lon = np.mod(lon, 360)
+    p = prepare_quantity(p, u.percent, 'Exceedance probability')
     val = __model.columnar_content_reduced_liquid(lat, lon, p)
     return prepare_output_array(val, type_output) * u.kg / u.m**2
 
@@ -811,19 +859,20 @@ def cloud_attenuation(lat, lon, el, f, p, Lred=None):
     https://www.itu.int/rec/R-REC-P.840/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
     lon = np.mod(lon, 360)
     el = prepare_quantity(el, u.deg, 'Elevation angle')
     f = prepare_quantity(f, u.GHz, 'Frequency')
+    p = prepare_quantity(p, u.percent, 'Exceedance probability')
     Lred = prepare_quantity(
         Lred, u.kg / u.m**2,
         'Total columnar contents of reduced cloud liquid water.')
     val = __model.cloud_attenuation(lat, lon, el, f, p, Lred)
-    
+
     # The values of attenuation cannot be negative. The ITU models end up
     # giving out negative values for certain inputs
-    val[val < 0] = 0
+    val = np.where(val < 0, 0.0, val)
 
     return prepare_output_array(val, type_output) * u.dB
 
@@ -843,10 +892,6 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
 
     and zero otherwise. :math:`Q^{-1}(x)` is the inverse standard normal CCDF
     as defined in Recommendation ITU-R P.1057.
-
-    .. note::
-        This function requires P.840-9 (version 9). Activate it with
-        ``itur.models.itu840.change_version(9)``.
 
     Parameters
     ----------
@@ -872,12 +917,14 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
     https://www.itu.int/rec/R-REC-P.840/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
     lon = np.mod(lon, 360)
     el = prepare_quantity(el, u.deg, 'Elevation angle')
     f = prepare_quantity(f, u.GHz, 'Frequency')
+    p = prepare_quantity(p, u.percent, 'Exceedance probability')
     val = __model.cloud_attenuation_lognormal(lat, lon, el, f, p)
+    val = np.where(val < 0, 0.0, val)
     return prepare_output_array(val, type_output) * u.dB
 
 
@@ -918,8 +965,8 @@ def lognormal_approximation_coefficient(lat, lon):
     https://www.itu.int/rec/R-REC-P.840/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
     lon = np.mod(lon, 360)
     val = __model.lognormal_approximation_coefficient(lat, lon)
     u_adim = u.dimensionless_unscaled
