@@ -245,7 +245,7 @@ class ITU_Suite(test.TestSuite):
 
     def rst_reports(self, path_report=None):
         for test_name, test_case in self.test_cases.items():
-            ret = test_case.produce_rst_report()
+            ret = test_case.produce_rst_report(path_report)
             if path_report:
                 fpath = path.join(
                     path_report, test_name.lower().replace("testcase", "") + ".rst"
@@ -259,8 +259,16 @@ class ITU_TestCase(test.TestCase):
 
     def read_csv(self, path_name, columns):
         self.path_name = path_name
-        df = pd.read_csv(path_name, sep=",", skiprows=range(1, 2), encoding="cp1252")
-        units = pd.read_csv(path_name, sep=",", nrows=2, encoding="cp1252")
+        try:
+            df = pd.read_csv(
+                path_name, sep=",", skiprows=range(1, 2), encoding="utf-8"
+            )
+            units = pd.read_csv(path_name, sep=",", nrows=2, encoding="utf-8")
+        except UnicodeDecodeError:
+            df = pd.read_csv(
+                path_name, sep=",", skiprows=range(1, 2), encoding="cp1252"
+            )
+            units = pd.read_csv(path_name, sep=",", nrows=2, encoding="cp1252")
         self.units = dict(units[columns].iloc[0])
         return df[columns]
 
@@ -403,8 +411,9 @@ class ITU_TestCase(test.TestCase):
 
         return "\n".join(ret)
 
-    def produce_rst_report(self):
+    def produce_rst_report(self, path_report=None):
 
+        out_dir = path_report or html_path
         ret = []
         title = f"Validation results {self.itu_name}"
         ret.append(title)
@@ -417,7 +426,7 @@ class ITU_TestCase(test.TestCase):
             # Create HTML table for this test
             report = self.report[self.__class__.__name__][test_name]
             table = self.create_html_table(report, include_header=True)
-            html_file = path.join(html_path, test_name + "_table.html")
+            html_file = path.join(out_dir, test_name + "_table.html")
             with open(html_file, "w", encoding="utf-8") as fd:
                 fd.write(table)
 
@@ -456,7 +465,7 @@ class ITU_TestCase(test.TestCase):
         if include_header:
             table = html_header.format(report["test_fcn"])
 
-        df = report["report_html"]
+        df = report["report_html"].copy()
         df["res_fcn"] = formatter_digits(df["res_fcn"], df["res_val"])
 
         # Add units to header attributes
@@ -467,7 +476,7 @@ class ITU_TestCase(test.TestCase):
             else:
                 col_dict[col] = col
 
-        df.rename(columns=col_dict, inplace=True)
+        df = df.rename(columns=col_dict)
         table += df.to_html(
             bold_rows=True,
             index=False,
@@ -486,7 +495,7 @@ class ITU_TestCase(test.TestCase):
 class ITUR453_14TestCase(ITU_TestCase):
 
     itu_name = "ITU-R P.453-14"
-    itu_description = "TBD"
+    itu_description = "The radio refractive index: its formula and refractivity data"
 
     def test_wet_term_radio_refractivity(self):
         # Set the version to the
@@ -1299,7 +1308,7 @@ class ITUR1511_2TestCase(ITU_TestCase):
 
         # Run test and generate the report
         self.__run__(
-            "test_topographic_altitude",
+            "itur1511_2_topographic_altitude",
             test_fcn="models.itu1511.topographic_altitude",
             df=df,
             attributes=["lat", "lon"],
