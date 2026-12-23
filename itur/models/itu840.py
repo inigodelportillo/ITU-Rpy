@@ -15,6 +15,24 @@ from itur.utils import (dataset_dir, prepare_input_array, prepare_output_array,
                         get_input_type)
 
 
+def _load_840_interpolator(path_lat, path_lon, path_values):
+    """Load an ITU-R P.840 Lred grid and repair corrupted NaN cells in row 1."""
+    lats = load_data(os.path.join(dataset_dir, path_lat))
+    lons = load_data(os.path.join(dataset_dir, path_lon))
+    vals = np.array(
+        load_data(os.path.join(dataset_dir, path_values)),
+        dtype=float, copy=True
+    )
+    nan_rows = np.where(np.isnan(vals).any(axis=1))[0]
+    for row in nan_rows:
+        if 0 < row < vals.shape[0] - 1:
+            nan_cols = np.isnan(vals[row])
+            vals[row, nan_cols] = 0.5 * (
+                vals[row - 1, nan_cols] + vals[row + 1, nan_cols]
+            )
+    return bilinear_2D_interpolator(lats, lons, vals)
+
+
 def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p,
                                            available_p=None):
     if available_p is None:
@@ -22,7 +40,7 @@ def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p,
             [0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 30.0,
              50.0, 60.0, 70.0, 80.0, 90.0, 95.0, 99.0])
 
-    if p <= 0 or np.isnan(p):
+    if not np.isfinite(p) or p <= 0:
         return np.full(np.shape(lat), np.nan, dtype=float)
 
     if p < available_p[0] or p > available_p[-1]:
@@ -50,7 +68,7 @@ def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p,
         Lred_b = Lred(lat, lon, p_below)
         Lred = Lred_b + (Lred_a - Lred_b) * (np.log(p) - np.log(p_below)) \
             / (np.log(p_above) - np.log(p_below))
-        return Lred
+        return np.where(np.isnan(Lred), np.nan, np.maximum(Lred, 0.0))
     else:
         return Lred_a
 
@@ -113,6 +131,12 @@ class __ITU840__():
 
     def cloud_attenuation(self, lat, lon, el, f, p, Lred=None):
         # Abstract method to compute the cloud attenuation
+        if np.any(np.asarray(el) <= 0):
+            warnings.warn(
+                'Elevation angle el must be strictly positive (5 to 90 deg) '
+                'for ITU-R P.840 cloud attenuation.',
+                RuntimeWarning,
+            )
         if hasattr(self.instance, 'cloud_liquid_mass_absorption_coefficient'):
             KL = np.vectorize(
                 self.instance.cloud_liquid_mass_absorption_coefficient)(f)
@@ -120,36 +144,51 @@ class __ITU840__():
             KL = self.specific_attenuation_coefficients(f, T=0)
         if Lred is None:
             Lred = self.columnar_content_reduced_liquid(lat, lon, p)
-        A = Lred * KL / np.sin(np.deg2rad(el))
-
-        return A
+        with np.errstate(divide='ignore', invalid='ignore'):
+            A = Lred * KL / np.sin(np.deg2rad(el))
+        return np.where(np.asarray(el) <= 0, np.nan, A)
 
     def cloud_attenuation_lognormal(self, lat, lon, el, f, p):
         # Compute cloud attenuation using the log-normal approximation (Eq. 15)
         from scipy.stats import norm
+        if np.any(np.asarray(el) <= 0):
+            warnings.warn(
+                'Elevation angle el must be strictly positive (5 to 90 deg) '
+                'for ITU-R P.840 cloud attenuation.',
+                RuntimeWarning,
+            )
         if hasattr(self.instance, 'cloud_liquid_mass_absorption_coefficient'):
             KL = np.vectorize(
                 self.instance.cloud_liquid_mass_absorption_coefficient)(f)
         else:
             KL = self.specific_attenuation_coefficients(f, T=0)
         mL, sL, PL = self.lognormal_approximation_coefficient(lat, lon)
+        p_arr = np.asarray(p, dtype=float)
+        el_arr = np.asarray(el, dtype=float)
+        bad_input = (
+            ~np.isfinite(p_arr) | (p_arr <= 0)
+            | ~np.isfinite(lat) | (np.abs(lat) > 90)
+            | ~np.isfinite(lon) | ~np.isfinite(el_arr) | (el_arr <= 0)
+        )
         # Q^{-1}(p/PL): inverse complementary standard normal CDF
         with np.errstate(invalid='ignore', divide='ignore'):
-            ratio = np.where(PL > 0, p / PL, 1.0)
+            ratio = np.where(PL > 0, p_arr / PL, 1.0)
             ratio = np.clip(ratio, 1e-12, 1 - 1e-12)
             Q_inv = norm.ppf(1.0 - ratio)
-            A = KL * np.exp(mL + sL * Q_inv) / np.sin(np.deg2rad(el))
+            A = KL * np.exp(mL + sL * Q_inv) / np.sin(np.deg2rad(el_arr))
         # ITU-R P.840-9 §3.3 NOTE: if PL <= 0.02 at any surrounding grid point,
         # cloud liquid water content and attenuation are 0.
         invalid_corner = False
         if hasattr(self.instance, 'pclw_valid'):
-            invalid_corner = self.instance.pclw_valid(lat, lon) < 1.0 - 1e-12
-        # Zero where p >= PL, PL <= 0.02, any corner has PL <= 0.02, or NaN
+            invalid_corner = ~self.instance.pclw_valid(lat, lon)
+        # Zero where p >= PL, p >= 100, PL <= 0.02, any corner has PL <= 0.02, or dry-cell NaN
         A = np.where(
-            (p >= PL) | (PL <= 0.02) | invalid_corner | np.isnan(mL) | np.isnan(A),
+            (p_arr >= PL) | (p_arr >= 100.0) | (PL <= 0.02)
+            | invalid_corner | np.isnan(mL) | np.isnan(A),
             0.0,
             A,
         )
+        A = np.where(bad_input, np.nan, A)
         return A
 
     def lognormal_approximation_coefficient(self, lat, lon):
@@ -227,15 +266,28 @@ class _ITU840_9_():
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def pclw_valid(self, lat, lon):
+        """Exact 4-corner PL > 0.02 check on the 0.25 deg P.840-9 grid."""
         if self._Pclw_valid is None:
-            lats = load_data(os.path.join(dataset_dir, '840/v9_lat.npz'))
-            lons = load_data(os.path.join(dataset_dir, '840/v9_lon.npz'))
             pl = load_data(os.path.join(dataset_dir, '840/v9_pl.npz'))
-            valid = np.where(pl > 0.02, 1.0, 0.0)
-            self._Pclw_valid = bilinear_2D_interpolator(lats, lons, valid)
+            self._Pclw_valid = pl > 0.02
 
-        return self._Pclw_valid(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        lat_a = np.asarray(lat, dtype=float)
+        lon_a = np.asarray(lon, dtype=float)
+        in_bounds = (
+            np.isfinite(lat_a) & np.isfinite(lon_a)
+            & (lat_a >= -90.0) & (lat_a <= 90.0)
+        )
+        r = np.where(in_bounds, (90.0 - lat_a) / 0.25, 0.0)
+        c = np.where(in_bounds, np.mod(lon_a, 360.0) / 0.25, 0.0)
+        r0 = np.clip(np.floor(r).astype(int), 0, 720)
+        r1 = np.clip(np.ceil(r).astype(int), 0, 720)
+        c0 = np.clip(np.floor(c).astype(int), 0, 1440)
+        c1 = np.clip(np.ceil(c).astype(int), 0, 1440)
+        grid = self._Pclw_valid
+        all_valid = (
+            grid[r0, c0] & grid[r0, c1] & grid[r1, c0] & grid[r1, c1]
+        )
+        return np.where(in_bounds, all_valid, False)
 
     @staticmethod
     def specific_attenuation_coefficients(f, T):
@@ -303,12 +355,10 @@ class _ITU840_8_():
         if not self._Lred:
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
-            d_dir = os.path.join(dataset_dir, '840/v7_lred_%s.npz')
             for p_load in ps:
-                self._Lred[float(p_load)] = load_data_interpolator(
+                self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v7_lat.npz', '840/v7_lon.npz',
-                    d_dir % (str(p_load).replace('.', '')),
-                    bilinear_2D_interpolator, flip_ud=False)
+                    '840/v7_lred_%s.npz' % (str(p_load).replace('.', '')))
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -371,12 +421,10 @@ class _ITU840_7_():
         if not self._Lred:
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
-            d_dir = os.path.join(dataset_dir, '840/v7_lred_%s.npz')
             for p_load in ps:
-                self._Lred[float(p_load)] = load_data_interpolator(
+                self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v7_lat.npz', '840/v7_lon.npz',
-                    d_dir % (str(p_load).replace('.', '')),
-                    bilinear_2D_interpolator, flip_ud=False)
+                    '840/v7_lred_%s.npz' % (str(p_load).replace('.', '')))
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -440,12 +488,10 @@ class _ITU840_6_():
         if not self._Lred:
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
-            d_dir = os.path.join(dataset_dir, '840/v6_lred_%s.npz')
             for p_load in ps:
-                self._Lred[float(p_load)] = load_data_interpolator(
+                self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v6_lat.npz', '840/v6_lon.npz',
-                    d_dir % (str(p_load).replace('.', '')),
-                    bilinear_2D_interpolator, flip_ud=False)
+                    '840/v6_lred_%s.npz' % (str(p_load).replace('.', '')))
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -536,12 +582,10 @@ class _ITU840_5_():
         if not self._Lred:
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
-            d_dir = os.path.join(dataset_dir, '840/v4_esawred_%s.npz')
             for p_load in ps:
-                self._Lred[float(p_load)] = load_data_interpolator(
+                self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v4_lat.npz', '840/v4_lon.npz',
-                    d_dir % (str(p_load).replace('.', '')),
-                    bilinear_2D_interpolator, flip_ud=False)
+                    '840/v4_esawred_%s.npz' % (str(p_load).replace('.', '')))
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -607,12 +651,10 @@ class _ITU840_4_():
         if not self._Lred:
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
-            d_dir = os.path.join(dataset_dir, '840/v4_esawred_%s.npz')
             for p_load in ps:
-                self._Lred[float(p_load)] = load_data_interpolator(
+                self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v4_lat.npz', '840/v4_lon.npz',
-                    d_dir % (str(p_load).replace('.', '')),
-                    bilinear_2D_interpolator, flip_ud=False)
+                    '840/v4_esawred_%s.npz' % (str(p_load).replace('.', '')))
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
