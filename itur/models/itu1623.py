@@ -9,7 +9,7 @@ from itur.utils import get_input_type, prepare_input_array, prepare_output_array
 
 
 def Qfunc(z):
-    """Tail distribution function of the standard normal distribution.
+    r"""Tail distribution function of the standard normal distribution.
 
     Q(z) is the probability that a standard normal (Gaussian) random variable
     will obtain a value larger than z standard deviations above the mean.
@@ -19,7 +19,7 @@ def Qfunc(z):
 
     .. math::
 
-        Q(z) = \\frac{1}{2} \\operatorname{erfc}\\left(\\frac{z}{\\sqrt{2}}\\right)
+        Q(z) = \frac{1}{2} \operatorname{erfc}\left(\frac{z}{\sqrt{2}}\right)
 
     Parameters
     ----------

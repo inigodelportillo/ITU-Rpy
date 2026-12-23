@@ -312,7 +312,7 @@ def inter_annual_variability(p, lat, lon):
 
 
 def risk_of_exceedance(p, pr, lat, lon):
-    """
+    r"""
     Estimate the annual exceedance risk ℜ for a given threshold ``pr``.
 
     Estimates the risk ℜ that the annual exceedance fraction exceeds ``pr``
@@ -323,11 +323,11 @@ def risk_of_exceedance(p, pr, lat, lon):
 
     .. math::
 
-        \\Re = Q\\left(\\frac{p_\\Re - p}{\\sigma(p)}\\right)
-             = 0.5 \\cdot \\operatorname{erfc}\\left(
-               \\frac{p_\\Re - p}{\\sqrt{2}\\,\\sigma(p)}\\right)
+        \Re = Q\left(\frac{p_\Re - p}{\sigma(p)}\right)
+             = 0.5 \cdot \operatorname{erfc}\left(
+               \frac{p_\Re - p}{\sqrt{2}\,\sigma(p)}\right)
 
-    where :math:`\\sigma(p) = \\sqrt{\\text{inter\\_annual\\_variability}(p, \\text{lat}, \\text{lon})}`.
+    where :math:`\sigma(p) = \sqrt{\text{inter\_annual\_variability}(p, \text{lat}, \text{lon})}`.
 
     **Identity check (Annex 3):** setting ``pr = p`` always yields ℜ = 50 %,
     regardless of location.

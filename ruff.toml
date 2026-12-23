@@ -10,6 +10,8 @@ select = [
     "UP",      # pyupgrade (Python 3.10+ idioms)
     "B",       # flake8-bugbear
     "C4",      # flake8-comprehensions
+    "D301",    # escape-sequence-in-docstring
+    "D417",    # undocumented-param
     "ISC002",  # multi-line-implicit-string-concatenation
     "ISC003",  # explicit-string-concatenation
     "N804",    # invalid-first-argument-name-for-class-method

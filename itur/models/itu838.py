@@ -430,10 +430,10 @@ def get_version():
 
 
 def rain_specific_attenuation_coefficients(f, el, tau):
-    """Compute the values for the coefficients k and α.
+    r"""Compute the values for the coefficients k and α.
 
     A method to compute the values for the coefficients k and α to compute
-    the rain specific attenuation :math:`\\gamma_R` (dB/km).
+    the rain specific attenuation :math:`\gamma_R` (dB/km).
 
     Parameters
     ----------
@@ -464,7 +464,7 @@ def rain_specific_attenuation_coefficients(f, el, tau):
 
 
 def rain_specific_attenuation(R, f, el, tau):
-    """Compute the specific attenuation γ_R (dB/km) given the rainfall rate.
+    r"""Compute the specific attenuation γ_R (dB/km) given the rainfall rate.
 
     A method to compute the specific attenuation γ_R (dB/km) from rain. The
     value is obtained from the rainfall rate R (mm/h) using a power law
@@ -472,7 +472,7 @@ def rain_specific_attenuation(R, f, el, tau):
 
     .. math::
 
-        \\gamma_R = k R^\\alpha
+        \gamma_R = k R^\alpha
 
     Parameters
     ----------

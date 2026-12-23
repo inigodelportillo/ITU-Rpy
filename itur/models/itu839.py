@@ -70,11 +70,11 @@ class _ITU839_4_:
         return self._zero_isoterm_data(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def rain_height(self, lat_d, lon_d):
-        """The rain height is computed as
+        r"""The rain height is computed as
 
         .. math::
 
-            h_r = h_0 + 0.36 \\quad \\text{(km)}
+            h_r = h_0 + 0.36 \quad \text{(km)}
         """
         return self.isoterm_0(lat_d, lon_d) + 0.36
 
@@ -97,12 +97,12 @@ class _ITU839_3_:
         return self._zero_isoterm_data(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def rain_height(self, lat_d, lon_d):
-        """
+        r"""
         The rain height is computed as
 
         .. math::
 
-            h_r = h_0 + 0.36 \\quad \\text{(km)}
+            h_r = h_0 + 0.36 \quad \text{(km)}
         """
         return self.isoterm_0(lat_d, lon_d) + 0.36
 
@@ -136,7 +136,7 @@ class _ITU839_2_:
         return np.where(np.abs(lat_d) > 90, np.nan, h0)
 
     def rain_height(self, lat_d, lon_d):
-        """
+        r"""
         For areas of the world where no specific information is available,
         the mean rain height may be approximated by the mean 0°C isotherm
         height, and for North America and for Europe west of 60° E
@@ -144,8 +144,8 @@ class _ITU839_2_:
 
         .. math::
 
-            h_r = 3.2 - 0.075 (\\phi - 35) \\qquad \\text{for} \\qquad
-            35 \\le \\phi \\le 70 \\quad \\text{(km)}
+            h_r = 3.2 - 0.075 (\phi - 35) \qquad \text{for} \qquad
+            35 \le \phi \le 70 \quad \text{(km)}
         """
         h0 = self.isoterm_0(lat_d, lon_d)
         lon_signed = ((lon_d + 180.0) % 360.0) - 180.0
@@ -228,7 +228,7 @@ def isoterm_0(lat, lon):
 
 
 def rain_height(lat, lon):
-    """
+    r"""
     Estimate the annual mean rain height for propagation prediction.
 
     The mean annual rain height above mean sea level, :math:`h_R`,
@@ -236,7 +236,7 @@ def rain_height(lat, lon):
 
     .. math::
 
-      h_R = h_0 + 0.36 \\qquad \\text{km}
+      h_R = h_0 + 0.36 \qquad \text{km}
 
     Parameters
     ----------

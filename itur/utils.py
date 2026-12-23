@@ -93,6 +93,10 @@ def load_data(path, is_text=False, **kwargs):
     is_text : bool, optional
         Indicates whether the data is text (``True``) or numerical (``False``).
         Default value is ``False``.
+    **kwargs : dict
+        Additional keyword arguments forwarded to ``numpy.loadtxt`` (when
+        ``is_text=True``) or ``numpy.genfromtxt`` (when ``is_text=False``)
+        for ``.txt`` files.
 
     Returns
     -------
