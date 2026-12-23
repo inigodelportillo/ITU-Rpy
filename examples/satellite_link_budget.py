@@ -10,6 +10,7 @@ It combines:
      T_sky = T_m * (1 - 10^(-A / 10)), with mean radiating temperature T_m = 275 K.
   4. Resulting carrier-to-noise-density ratio (C/N0) in dB-Hz.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -24,24 +25,19 @@ el = itur.utils.elevation_angle(h_sat, lat_sat, lon_sat, lat_GS, lon_GS)
 R_E = 6371.0
 el_rad = np.deg2rad(el)
 h_km = h_sat.to(itur.u.km).value
-slant_m = (
-    np.sqrt((R_E * np.sin(el_rad)) ** 2 + 2 * R_E * h_km + h_km ** 2)
-    - R_E * np.sin(el_rad)
-) * 1e3
+slant_m = (np.sqrt((R_E * np.sin(el_rad)) ** 2 + 2 * R_E * h_km + h_km**2) - R_E * np.sin(el_rad)) * 1e3
 
 # Link budget constants
-EIRP_dBW = 55.0      # Satellite EIRP [dBW]
-D = 1.2 * itur.u.m   # Ground station antenna diameter [m]
-eta = 0.6            # Antenna aperture efficiency
-T_rx = 150.0         # Receiver noise temperature [K]
-T_m = 275.0          # Mean atmospheric radiating temperature [K]
-k_B_dBW = -228.6     # Boltzmann constant [dBW / (K Hz)]
+EIRP_dBW = 55.0  # Satellite EIRP [dBW]
+D = 1.2 * itur.u.m  # Ground station antenna diameter [m]
+eta = 0.6  # Antenna aperture efficiency
+T_rx = 150.0  # Receiver noise temperature [K]
+T_m = 275.0  # Mean atmospheric radiating temperature [K]
+k_B_dBW = -228.6  # Boltzmann constant [dBW / (K Hz)]
 c_mps = 2.99792458e8
 
 p_vals = np.logspace(-2, 1.5, 45)  # 0.01 % to ~31.6 %
-bands = [(12.0, "Ku-band (12 GHz)"),
-         (20.0, "Ka-band (20 GHz)"),
-         (40.0, "Q-band (40 GHz)")]
+bands = [(12.0, "Ku-band (12 GHz)"), (20.0, "Ka-band (20 GHz)"), (40.0, "Q-band (40 GHz)")]
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.8))
 
@@ -51,9 +47,7 @@ for f_ghz, label in bands:
     fspl_dB = 20.0 * np.log10(4.0 * np.pi * slant_m / wavelength)
     G_rx_dBi = 10.0 * np.log10(eta * (np.pi * D.value / wavelength) ** 2)
 
-    A_atm = itur.atmospheric_attenuation_slant_path(
-        lat_GS, lon_GS, f_ghz * itur.u.GHz, el, p_vals, D, eta=eta
-    ).value
+    A_atm = itur.atmospheric_attenuation_slant_path(lat_GS, lon_GS, f_ghz * itur.u.GHz, el, p_vals, D, eta=eta).value
 
     T_sky = T_m * (1.0 - 10.0 ** (-A_atm / 10.0))
     T_sys_dBK = 10.0 * np.log10(T_rx + T_sky)

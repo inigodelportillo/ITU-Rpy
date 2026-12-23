@@ -1,4 +1,3 @@
-
 import numpy as np
 from astropy import units as u
 from scipy import stats
@@ -29,12 +28,12 @@ def _prepare_sample_count(value, name_val, units=None):
     """
     if units is not None:
         value = prepare_quantity(value, units, name_val)
-    value = getattr(value, 'value', value)
+    value = getattr(value, "value", value)
 
     if np.ndim(value) != 0:
-        raise ValueError(f'{name_val} must be a scalar, got shape {np.shape(value)}')
+        raise ValueError(f"{name_val} must be a scalar, got shape {np.shape(value)}")
     if value <= 0 or value != int(value):
-        raise ValueError(f'{name_val} must be a positive whole number, got {value}')
+        raise ValueError(f"{name_val} must be a positive whole number, got {value}")
     return int(value)
 
 
@@ -56,10 +55,7 @@ class __ITU1853:
         elif version == 0:
             self.instance = _ITU1853_0()
         else:
-            raise ValueError(
-                f"Version {version} is not implemented for the "
-                f"ITU-R P.1853 model."
-            )
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.1853 model.")
 
     @staticmethod
     def set_seed(seed):
@@ -69,12 +65,8 @@ class __ITU1853:
     def __version__(self):
         return self.instance.__version__
 
-    def rain_attenuation_synthesis(
-        self, lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None
-    ):
-        return self.instance.rain_attenuation_synthesis(
-            lat, lon, f, el, hs, Ns, Ts=Ts, tau=tau, n=n
-        )
+    def rain_attenuation_synthesis(self, lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
+        return self.instance.rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=Ts, tau=tau, n=n)
 
     def total_attenuation_synthesis(
         self,
@@ -115,19 +107,13 @@ class __ITU1853:
         )
 
     def scintillation_attenuation_synthesis(self, Ns, f_c=0.1, Ts=1):
-        return self.instance.scintillation_attenuation_synthesis(
-            Ns, f_c=f_c, Ts=Ts
-        )
+        return self.instance.scintillation_attenuation_synthesis(Ns, f_c=f_c, Ts=Ts)
 
     def cloud_liquid_water_synthesis(self, lat, lon, Ns, Ts=1, n=None):
-        return self.instance.cloud_liquid_water_synthesis(
-            lat, lon, Ns, Ts=Ts, n=n
-        )
+        return self.instance.cloud_liquid_water_synthesis(lat, lon, Ns, Ts=Ts, n=n)
 
     def integrated_water_vapour_synthesis(self, lat, lon, Ns, Ts=1, n=None):
-        return self.instance.integrated_water_vapour_synthesis(
-            lat, lon, Ns, Ts=Ts, n=n
-        )
+        return self.instance.integrated_water_vapour_synthesis(lat, lon, Ns, Ts=Ts, n=n)
 
 
 class _ITU1853_1:
@@ -177,9 +163,7 @@ class _ITU1853_1:
 
         # Step A4: Determine the variables sigma_lna, m_lna by performing a
         # least-squares fit to lnAi = sigma_lna Q^{-1}(Pi/100) + m_lna
-        m, sigma = np.linalg.lstsq(np.vstack([np.ones(len(Q)), Q]).T, lnA, rcond=None)[
-            0
-        ]
+        m, sigma = np.linalg.lstsq(np.vstack([np.ones(len(Q)), Q]).T, lnA, rcond=None)[0]
 
         # Step B: Set the low-pass filter parameter
         beta = 2e-4
@@ -216,9 +200,7 @@ class _ITU1853_1:
         series per Recommendation ITU-R P.1853-1 Section 2.2.
         """
         if not np.isfinite(f_c) or f_c <= 0:
-            raise ValueError(
-                f"Cut-off frequency must be finite and positive, got {f_c}"
-            )
+            raise ValueError(f"Cut-off frequency must be finite and positive, got {f_c}")
         n_discard = 200000
         n_total = int(Ns) + n_discard
         noise = np.random.normal(0, 1, n_total)
@@ -297,23 +279,17 @@ class _ITU1853_1:
     def integrated_water_vapour_coefficients(lat, lon, hs=None):
         # A Estimation of κ and λ
         ps = np.array([0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50])
-        Vi = np.array(
-            [total_water_vapour_content(lat, lon, p_i, alt=hs).value for p_i in ps]
-        )
+        Vi = np.array([total_water_vapour_content(lat, lon, p_i, alt=hs).value for p_i in ps])
 
         ln_lnPi = np.log(-np.log(ps / 100))
         ln_Vi = np.log(Vi)
 
-        a, b = np.linalg.lstsq(
-            np.vstack([ln_Vi, np.ones(len(ln_Vi))]).T, ln_lnPi, rcond=None
-        )[0]
+        a, b = np.linalg.lstsq(np.vstack([ln_Vi, np.ones(len(ln_Vi))]).T, ln_lnPi, rcond=None)[0]
         kappa = a
         lambd = np.exp(-b / a)
         return kappa, lambd
 
-    def integrated_water_vapour_synthesis(
-        self, lat, lon, Ns, Ts=1, n=None, hs=None, coeffs=None
-    ):
+    def integrated_water_vapour_synthesis(self, lat, lon, Ns, Ts=1, n=None, hs=None, coeffs=None):
         # A Estimation of κ and λ
         if coeffs is None:
             kappa, lambd = self.integrated_water_vapour_coefficients(lat, lon, hs=hs)
@@ -369,20 +345,10 @@ class _ITU1853_1:
 
         # Step B Scintillation polynomials
         def a_Fade(p):
-            return (
-                -0.061 * np.log10(p) ** 3
-                + 0.072 * np.log10(p) ** 2
-                - 1.71 * np.log10(p)
-                + 3
-            )
+            return -0.061 * np.log10(p) ** 3 + 0.072 * np.log10(p) ** 2 - 1.71 * np.log10(p) + 3
 
         def a_Enhanc(p):
-            return (
-                -0.0597 * np.log10(p) ** 3
-                - 0.0835 * np.log10(p) ** 2
-                - 1.258 * np.log10(p)
-                + 2.672
-            )
+            return -0.0597 * np.log10(p) ** 3 - 0.0835 * np.log10(p) ** 2 - 1.258 * np.log10(p) + 2.672
 
         # Step C1-C5:
         n_total = int(Ns * Ts + t_disc)
@@ -398,9 +364,7 @@ class _ITU1853_1:
         # Step C6: Compute the rain attenuation time series
         if hs is None:
             hs = topographic_altitude(lat, lon).to(u.km).value
-        Ar = self.rain_attenuation_synthesis(
-            lat, lon, f, el, hs, Ns, Ts=1, tau=tau, n=n_R
-        )
+        Ar = self.rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=tau, n=n_R)
         Ar = Ar[t_disc:]
 
         # Step C7: Compute the cloud integrated liquid water content time
@@ -421,9 +385,7 @@ class _ITU1853_1:
 
         # Step C11: Compute the integrated water vapour content time series
         kappa, lambd = self.integrated_water_vapour_coefficients(lat, lon, hs=hs)
-        V = self.integrated_water_vapour_synthesis(
-            lat, lon, Ns, Ts=1, n=n_V, hs=hs, coeffs=(kappa, lambd)
-        )
+        V = self.integrated_water_vapour_synthesis(lat, lon, Ns, Ts=1, n=n_V, hs=hs, coeffs=(kappa, lambd))
         V = V[t_disc:]
 
         # Step C13: Compute the mean annual temperature Tm for the location of
@@ -442,12 +404,7 @@ class _ITU1853_1:
         # Step C12: Convert the integrated water vapour content time series
         # V into slant-path water vapour attenuation time series AV(kTs)
         sin_el = np.sin(np.deg2rad(el))
-        Av = (
-            zenit_water_vapour_attenuation(
-                lat, lon, p, f, V_t=V, h=hs, P=Pd, rho=rho, T=Tm
-            ).value
-            / sin_el
-        )
+        Av = zenit_water_vapour_attenuation(lat, lon, p, f, V_t=V, h=hs, P=Pd, rho=rho, T=Tm).value / sin_el
 
         # Step C14: Convert the mean annual temperature Tm into mean annual
         # oxygen attenuation AO following the method recommended in
@@ -467,20 +424,14 @@ class _ITU1853_1:
 
         # Step C17: Transform the integrated water vapour content time series
         # V(kTs) into the Gamma distributed time series Z(kTs) (alpha=10, beta=0.1)
-        Z = stats.gamma.isf(
-            np.exp(-((V / lambd) ** kappa)), 10, scale=0.1
-        )
+        Z = stats.gamma.isf(np.exp(-((V / lambd) ** kappa)), 10, scale=0.1)
 
         # Step C18: Compute the scintillation standard deviation σ following
         # the method recommended in Recommendation ITU-R P.618 (T in °C).
-        sigma = scintillation_attenuation_sigma(
-            lat, lon, f, el, p, D, eta, Tm - 273.15, H, P, hL
-        ).value
+        sigma = scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta, Tm - 273.15, H, P, hL).value
 
         # Step C19: Compute the scintillation time series sci:
-        As = np.where(
-            Ar > 1, sigma * sci_0 * C_x * Z * Ar ** (5 / 12), sigma * sci_0 * C_x * Z
-        )
+        As = np.where(Ar > 1, sigma * sci_0 * C_x * Z * Ar ** (5 / 12), sigma * sci_0 * C_x * Z)
 
         # Step C20: Compute total tropospheric attenuation time series A(kTs)
         # as follows:
@@ -516,8 +467,7 @@ class _ITU1853_0:
     @staticmethod
     def integrated_water_vapour_synthesis(*args, **kwargs):
         raise NotImplementedError(
-            "Recommendation ITU-R P.1853-0 does not specify a method to "
-            "compute time series for the water vapour content."
+            "Recommendation ITU-R P.1853-0 does not specify a method to compute time series for the water vapour content."
         )
 
     @staticmethod
@@ -622,9 +572,7 @@ def rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
     tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
     Ns = _prepare_sample_count(Ns, "Number of samples")
     Ts = _prepare_sample_count(Ts, "Time step between samples", u.second)
-    val = __model.rain_attenuation_synthesis(
-        lat, lon, f, el, hs, Ns, Ts=Ts, tau=tau, n=n
-    )
+    val = __model.rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=Ts, tau=tau, n=n)
     return val * u.dB
 
 

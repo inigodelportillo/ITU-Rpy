@@ -1,4 +1,3 @@
-
 import os
 import warnings
 
@@ -15,43 +14,62 @@ from itur.utils import (
     prepare_quantity,
 )
 
-_AVAILABLE_P = np.array([
-    0.01, 0.02, 0.03, 0.05,
-    0.1, 0.2, 0.3, 0.5,
-    1.0, 2.0, 3.0, 5.0,
-    10.0, 20.0, 30.0, 50.0,
-    60.0, 70.0, 80.0, 90.0,
-    95.0, 99.0,
-], dtype=float)
+_AVAILABLE_P = np.array(
+    [
+        0.01,
+        0.02,
+        0.03,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.5,
+        1.0,
+        2.0,
+        3.0,
+        5.0,
+        10.0,
+        20.0,
+        30.0,
+        50.0,
+        60.0,
+        70.0,
+        80.0,
+        90.0,
+        95.0,
+        99.0,
+    ],
+    dtype=float,
+)
 
 _P_FILE_SUFFIX = {
-    'mean': 'mean',
-    0.01: '001',
-    0.02: '002',
-    0.03: '003',
-    0.05: '005',
-    0.1: '01',
-    0.2: '02',
-    0.3: '03',
-    0.5: '05',
-    1.0: '1',
-    2.0: '2',
-    3.0: '3',
-    5.0: '5',
-    10.0: '10',
-    20.0: '20',
-    30.0: '30',
-    50.0: '50',
-    60.0: '60',
-    70.0: '70',
-    80.0: '80',
-    90.0: '90',
-    95.0: '95',
-    99.0: '99',
+    "mean": "mean",
+    0.01: "001",
+    0.02: "002",
+    0.03: "003",
+    0.05: "005",
+    0.1: "01",
+    0.2: "02",
+    0.3: "03",
+    0.5: "05",
+    1.0: "1",
+    2.0: "2",
+    3.0: "3",
+    5.0: "5",
+    10.0: "10",
+    20.0: "20",
+    30.0: "30",
+    50.0: "50",
+    60.0: "60",
+    70.0: "70",
+    80.0: "80",
+    90.0: "90",
+    95.0: "95",
+    99.0: "99",
 }
 
 _LATLON_STEP = 0.25
-_N_LAT = 721   # -90.0 to +90.0 in steps of 0.25 deg
+_N_LAT = 721  # -90.0 to +90.0 in steps of 0.25 deg
 _N_LON = 1441  # -180.0 to +180.0 in steps of 0.25 deg
 
 
@@ -60,8 +78,8 @@ def _resolve_p_bounds(p):
 
     Returns ``(None, None, False)`` for non-finite or non-positive numeric ``p``.
     """
-    if p is None or (isinstance(p, str) and p == 'mean'):
-        return 'mean', 'mean', True
+    if p is None or (isinstance(p, str) and p == "mean"):
+        return "mean", "mean", True
     if isinstance(p, str):
         raise ValueError(
             f"Invalid exceedance probability '{p}' for ITU-R P.2145. "
@@ -74,8 +92,7 @@ def _resolve_p_bounds(p):
 
     if p_val < _AVAILABLE_P[0] or p_val > _AVAILABLE_P[-1]:
         warnings.warn(
-            'Recommendation ITU-R P.2145 digital maps are only defined '
-            'for probabilities p between 0.01% and 99%',
+            "Recommendation ITU-R P.2145 digital maps are only defined for probabilities p between 0.01% and 99%",
             RuntimeWarning,
             stacklevel=2,
         )
@@ -83,7 +100,7 @@ def _resolve_p_bounds(p):
     if p_val in _P_FILE_SUFFIX:
         return p_val, p_val, True
 
-    idx = int(_AVAILABLE_P.searchsorted(p_val, side='right')) - 1
+    idx = int(_AVAILABLE_P.searchsorted(p_val, side="right")) - 1
     idx = int(np.clip(idx, 0, len(_AVAILABLE_P) - 2))
     return float(_AVAILABLE_P[idx]), float(_AVAILABLE_P[idx + 1]), False
 
@@ -91,36 +108,32 @@ def _resolve_p_bounds(p):
 def _scale_grid_values(vals, scale_heights, alt_f, z_ground, mode):
     """Scale values at the 4 surrounding grid points from ``z_ground`` to ``alt_f``."""
     delta_h = alt_f - z_ground
-    if mode == 'exp':
+    if mode == "exp":
         return vals * np.exp(-delta_h / scale_heights)
-    if mode == 'linear':
+    if mode == "linear":
         return vals + scale_heights * delta_h
     raise ValueError(f"Unknown scaling mode '{mode}'.")
 
 
 def _sample_four_corners(grid, R, C):
     """Extract values at the 4 surrounding grid points as a ``(4, N)`` array."""
-    return np.array([
-        grid[R, C],
-        grid[R + 1, C],
-        grid[R, C + 1],
-        grid[R + 1, C + 1],
-    ], dtype=float)
+    return np.array(
+        [
+            grid[R, C],
+            grid[R + 1, C],
+            grid[R, C + 1],
+            grid[R + 1, C + 1],
+        ],
+        dtype=float,
+    )
 
 
 def _bilinear_combine(corners, w00, w10, w01, w11):
     """Combine 4 surrounding corner values using ITU-R P.1144 bilinear weights."""
-    return (
-        corners[0] * w00 +
-        corners[1] * w10 +
-        corners[2] * w01 +
-        corners[3] * w11
-    )
+    return corners[0] * w00 + corners[1] * w10 + corners[2] * w01 + corners[3] * w11
 
 
-def __interpolator_2145__(
-    model, map_getter, scale_height_getter, scaling_mode, lat, lon, p, alt=None
-):
+def __interpolator_2145__(model, map_getter, scale_height_getter, scaling_mode, lat, lon, p, alt=None):
     """Spatial, altitude, and statistical interpolation per ITU-R P.2145-0 Section 2.
 
     Follows Section 2.1 (CCDF exceedance probability) and Section 2.2 (annual
@@ -148,10 +161,7 @@ def __interpolator_2145__(
     if p_below is None:
         return np.full(out_shape, np.nan, dtype=float)
 
-    invalid = (
-        ~np.isfinite(lat_f) | ~np.isfinite(lon_f) |
-        (lat_f < -90.0) | (lat_f > 90.0)
-    )
+    invalid = ~np.isfinite(lat_f) | ~np.isfinite(lon_f) | (lat_f < -90.0) | (lat_f > 90.0)
     lat_safe = np.where(invalid, 0.0, np.clip(lat_f, -90.0, 90.0))
     lon_safe = np.where(invalid, 0.0, np.mod(lon_f + 180.0, 360.0) - 180.0)
 
@@ -188,9 +198,7 @@ def __interpolator_2145__(
         scaled_b = _scale_grid_values(corners_b, sch_corners, alt_f, z_corners, scaling_mode)
         val_b = _bilinear_combine(scaled_b, w00, w10, w01, w11)
         p_num = float(p)
-        res = val_b + (val_a - val_b) * (
-            (np.log(p_num) - np.log(p_below)) / (np.log(p_above) - np.log(p_below))
-        )
+        res = val_b + (val_a - val_b) * ((np.log(p_num) - np.log(p_below)) / (np.log(p_above) - np.log(p_below)))
 
     res = np.where(invalid | np.isnan(res), np.nan, np.maximum(res, 0.0))
     return res.reshape(out_shape)
@@ -211,9 +219,7 @@ class __ITU2145:
         if version == 0:
             self.instance = _ITU2145_0()
         else:
-            raise ValueError(
-                f"Version {version} is not implemented for the ITU-R P.2145 model."
-            )
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.2145 model.")
 
     @property
     def __version__(self):
@@ -259,7 +265,7 @@ class _ITU2145_0:
         self.__version__ = 0
         self.year = 2022
         self.month = 8
-        self.link = 'https://www.itu.int/rec/R-REC-P.2145-0-202208-I/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.2145-0-202208-I/en"
 
         self._P = {}
         self._T = {}
@@ -272,89 +278,87 @@ class _ITU2145_0:
         self._Z_ground = None
 
     def _load_map(self, cache, prefix, p):
-        key = 'mean' if p == 'mean' else float(p)
+        key = "mean" if p == "mean" else float(p)
         if key not in cache:
             suffix = _P_FILE_SUFFIX[key]
-            path = os.path.join(dataset_dir, f'2145/v0_{prefix}_{suffix}.npz')
+            path = os.path.join(dataset_dir, f"2145/v0_{prefix}_{suffix}.npz")
             cache[key] = load_data(path)
         return cache[key]
 
     def _get_P_map(self, p):
-        return self._load_map(self._P, 'P', p)
+        return self._load_map(self._P, "P", p)
 
     def _get_T_map(self, p):
-        return self._load_map(self._T, 'T', p)
+        return self._load_map(self._T, "T", p)
 
     def _get_rho_map(self, p):
-        return self._load_map(self._rho, 'RHO', p)
+        return self._load_map(self._rho, "RHO", p)
 
     def _get_V_map(self, p):
-        return self._load_map(self._V, 'V', p)
+        return self._load_map(self._V, "V", p)
 
     def _get_PSCH(self):
         if self._PSCH is None:
-            self._PSCH = load_data(os.path.join(dataset_dir, '2145/v0_PSCH.npz'))
+            self._PSCH = load_data(os.path.join(dataset_dir, "2145/v0_PSCH.npz"))
         return self._PSCH
 
     def _get_TSCH(self):
         if self._TSCH is None:
-            self._TSCH = load_data(os.path.join(dataset_dir, '2145/v0_TSCH.npz'))
+            self._TSCH = load_data(os.path.join(dataset_dir, "2145/v0_TSCH.npz"))
         return self._TSCH
 
     def _get_VSCH(self):
         if self._VSCH is None:
-            self._VSCH = load_data(os.path.join(dataset_dir, '2145/v0_VSCH.npz'))
+            self._VSCH = load_data(os.path.join(dataset_dir, "2145/v0_VSCH.npz"))
         return self._VSCH
 
     def _get_z_ground(self):
         if self._Z_ground is None:
-            self._Z_ground = load_data(
-                os.path.join(dataset_dir, '2145/v0_Z_ground.npz')
-            )
+            self._Z_ground = load_data(os.path.join(dataset_dir, "2145/v0_Z_ground.npz"))
         return self._Z_ground
 
-    def barometric_surface_pressure(self, lat, lon, p='mean', alt=None):
+    def barometric_surface_pressure(self, lat, lon, p="mean", alt=None):
         return __interpolator_2145__(
             self,
             map_getter=self._get_P_map,
             scale_height_getter=self._get_PSCH,
-            scaling_mode='exp',
+            scaling_mode="exp",
             lat=lat,
             lon=lon,
             p=p,
             alt=alt,
         )
 
-    def surface_temperature(self, lat, lon, p='mean', alt=None):
+    def surface_temperature(self, lat, lon, p="mean", alt=None):
         return __interpolator_2145__(
             self,
             map_getter=self._get_T_map,
             scale_height_getter=self._get_TSCH,
-            scaling_mode='linear',
+            scaling_mode="linear",
             lat=lat,
             lon=lon,
             p=p,
             alt=alt,
         )
 
-    def surface_water_vapour_density(self, lat, lon, p='mean', alt=None):
+    def surface_water_vapour_density(self, lat, lon, p="mean", alt=None):
         return __interpolator_2145__(
             self,
             map_getter=self._get_rho_map,
             scale_height_getter=self._get_VSCH,
-            scaling_mode='exp',
+            scaling_mode="exp",
             lat=lat,
             lon=lon,
             p=p,
             alt=alt,
         )
 
-    def total_water_vapour_content(self, lat, lon, p='mean', alt=None):
+    def total_water_vapour_content(self, lat, lon, p="mean", alt=None):
         return __interpolator_2145__(
             self,
             map_getter=self._get_V_map,
             scale_height_getter=self._get_VSCH,
-            scaling_mode='exp',
+            scaling_mode="exp",
             lat=lat,
             lon=lon,
             p=p,
@@ -367,22 +371,22 @@ __model = __ITU2145()
 
 def _prepare_p(p):
     """Normalize exceedance probability ``p`` for ITU-R P.2145 public API."""
-    if p is None or (isinstance(p, str) and p == 'mean'):
-        return 'mean'
+    if p is None or (isinstance(p, str) and p == "mean"):
+        return "mean"
     if isinstance(p, str):
         raise ValueError(
             f"Invalid exceedance probability '{p}' for ITU-R P.2145. "
             "Expected 'mean', None, or a numeric percentage in [0.01, 99]."
         )
-    return prepare_quantity(p, u.pct, 'Percentage of time')
+    return prepare_quantity(p, u.pct, "Percentage of time")
 
 
 def _prepare_inputs(lat, lon, p, alt):
     """Convert units, determine output type, and broadcast ``(lat, lon, alt)``."""
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
     p_val = _prepare_p(p)
-    alt_val = prepare_quantity(alt, u.km, 'Altitude of the receivers')
+    alt_val = prepare_quantity(alt, u.km, "Altitude of the receivers")
 
     if np.ndim(lat_val) > 0:
         type_output = get_input_type(lat)
@@ -401,9 +405,7 @@ def _prepare_inputs(lat, lon, p, alt):
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
     else:
-        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(
-            lat_arr, lon_arr, alt_arr
-        )
+        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(lat_arr, lon_arr, alt_arr)
 
     return lat_arr, lon_arr, p_val, alt_arr, type_output
 
@@ -473,9 +475,7 @@ def barometric_surface_pressure(lat, lon, p=None, alt=None):
     related effects:
     https://www.itu.int/rec/R-REC-P.2145/en
     """
-    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(
-        lat, lon, p, alt
-    )
+    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(lat, lon, p, alt)
     val = __model.barometric_surface_pressure(lat_arr, lon_arr, p_val, alt_arr)
     return prepare_output_array(val, type_output) * u.hPa
 
@@ -514,9 +514,7 @@ def surface_temperature(lat, lon, p=None, alt=None):
     related effects:
     https://www.itu.int/rec/R-REC-P.2145/en
     """
-    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(
-        lat, lon, p, alt
-    )
+    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(lat, lon, p, alt)
     val = __model.surface_temperature(lat_arr, lon_arr, p_val, alt_arr)
     return prepare_output_array(val, type_output) * u.K
 
@@ -555,9 +553,7 @@ def surface_water_vapour_density(lat, lon, p=None, alt=None):
     related effects:
     https://www.itu.int/rec/R-REC-P.2145/en
     """
-    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(
-        lat, lon, p, alt
-    )
+    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(lat, lon, p, alt)
     val = __model.surface_water_vapour_density(lat_arr, lon_arr, p_val, alt_arr)
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
@@ -596,8 +592,6 @@ def total_water_vapour_content(lat, lon, p=None, alt=None):
     related effects:
     https://www.itu.int/rec/R-REC-P.2145/en
     """
-    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(
-        lat, lon, p, alt
-    )
+    lat_arr, lon_arr, p_val, alt_arr, type_output = _prepare_inputs(lat, lon, p, alt)
     val = __model.total_water_vapour_content(lat_arr, lon_arr, p_val, alt_arr)
     return prepare_output_array(val, type_output) * u.kg / u.m**2

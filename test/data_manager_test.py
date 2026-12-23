@@ -68,9 +68,7 @@ class _LocalArchiveServer:
 
         handler = functools.partial(CountingHandler, directory=self.directory)
         self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-        self._thread = threading.Thread(
-            target=self._server.serve_forever, daemon=True
-        )
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
         host, port = self._server.server_address
         self.base_url = f"http://{host}:{port}"
@@ -144,8 +142,10 @@ class TestDataManager(HermeticTestCase):
         external_file = self.tmp_path / "custom.txt"
         external_file.write_text("4,5,6\n", encoding="utf-8")
 
-        with mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-             mock.patch.dict(os.environ, {"ITUR_DATA_DIR": str(self.cache_dir)}):
+        with (
+            mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+            mock.patch.dict(os.environ, {"ITUR_DATA_DIR": str(self.cache_dir)}),
+        ):
             # Relative path
             self.assertEqual(
                 dm.resolve_data_path("676/v13_lines_oxygen.txt"),
@@ -174,9 +174,11 @@ class TestDataManager(HermeticTestCase):
                 "ITUR_DATA_BASE_URL": srv.base_url,
                 "ITUR_OFFLINE": "",
             }
-            with mock.patch.dict(os.environ, env), \
-                 mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-                 mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry):
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+                mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry),
+            ):
                 resolved = dm.resolve_data_path("999/sample.npz")
                 self.assertEqual(srv.request_count, 1)
                 self.assertTrue(Path(resolved).is_file())
@@ -200,11 +202,14 @@ class TestDataManager(HermeticTestCase):
                 self.assertEqual(srv.request_count, 2)
 
     def test_offline_mode_raises_when_missing_and_allows_staged_cache(self):
-        with mock.patch.dict(
-            os.environ,
-            {"ITUR_DATA_DIR": str(self.cache_dir), "ITUR_OFFLINE": "1"},
-        ), mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-           mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry):
+        with (
+            mock.patch.dict(
+                os.environ,
+                {"ITUR_DATA_DIR": str(self.cache_dir), "ITUR_OFFLINE": "1"},
+            ),
+            mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+            mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry),
+        ):
             with self.assertRaises(dm.DataUnavailableError) as ctx:
                 dm.resolve_data_path("999/sample.npz")
             self.assertIn("ITUR_OFFLINE", str(ctx.exception))
@@ -232,9 +237,11 @@ class TestDataManager(HermeticTestCase):
                 "ITUR_DATA_BASE_URL": srv.base_url,
                 "ITUR_OFFLINE": "",
             }
-            with mock.patch.dict(os.environ, env), \
-                 mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-                 mock.patch.object(dm, "DATA_REGISTRY", bad_registry):
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+                mock.patch.object(dm, "DATA_REGISTRY", bad_registry),
+            ):
                 with self.assertRaises(dm.DataUnavailableError):
                     dm.download_dataset("999")
                 self.assertFalse((self.cache_dir / "999").exists())
@@ -251,18 +258,22 @@ class TestDataManager(HermeticTestCase):
                 "ITUR_DATA_BASE_URL": srv.base_url,
                 "ITUR_OFFLINE": "",
             }
-            with mock.patch.dict(os.environ, env), \
-                 mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-                 mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry):
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+                mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry),
+            ):
                 resolved = dm.resolve_data_path("999/sample.npz")
                 self.assertEqual(srv.request_count, 1)
                 arr = np.load(resolved)["arr_0"]
                 np.testing.assert_array_equal(arr, np.array([[1.0, 2.0], [3.0, 4.0]]))
 
     def test_unknown_dataset_and_missing_file_errors(self):
-        with mock.patch.dict(os.environ, {"ITUR_DATA_DIR": str(self.cache_dir)}), \
-             mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-             mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry):
+        with (
+            mock.patch.dict(os.environ, {"ITUR_DATA_DIR": str(self.cache_dir)}),
+            mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+            mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry),
+        ):
             with self.assertRaises(ValueError):
                 dm.download_dataset("does_not_exist")
             with self.assertRaises(dm.DataUnavailableError):
@@ -275,14 +286,16 @@ class TestDataManager(HermeticTestCase):
                 "ITUR_DATA_BASE_URL": srv.base_url,
                 "ITUR_OFFLINE": "",
             }
-            with mock.patch.dict(os.environ, env), \
-                 mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-                 mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry), \
-                 mock.patch.object(
-                     __import__("itur.__main__", fromlist=["DATA_REGISTRY"]),
-                     "DATA_REGISTRY",
-                     self.fake_registry,
-                 ):
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+                mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry),
+                mock.patch.object(
+                    __import__("itur.__main__", fromlist=["DATA_REGISTRY"]),
+                    "DATA_REGISTRY",
+                    self.fake_registry,
+                ),
+            ):
                 # CLI cache-dir
                 buf = io.StringIO()
                 with redirect_stdout(buf):
@@ -311,16 +324,14 @@ class TestDataManager(HermeticTestCase):
                 "ITUR_DATA_BASE_URL": srv.base_url,
                 "ITUR_OFFLINE": "",
             }
-            with mock.patch.dict(os.environ, env), \
-                 mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
-                 mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry):
-                arr = itur.utils.load_data(
-                    os.path.join(str(self.pkg_data_dir), "999/sample.npz")
-                )
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir),
+                mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry),
+            ):
+                arr = itur.utils.load_data(os.path.join(str(self.pkg_data_dir), "999/sample.npz"))
                 self.assertEqual(srv.request_count, 1)
-                np.testing.assert_array_equal(
-                    arr, np.array([[1.0, 2.0], [3.0, 4.0]])
-                )
+                np.testing.assert_array_equal(arr, np.array([[1.0, 2.0], [3.0, 4.0]]))
 
 
 if __name__ == "__main__":

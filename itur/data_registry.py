@@ -6,10 +6,7 @@ on first use via ``pooch`` and cached locally.
 """
 
 DATA_RELEASE_TAG = "data-v1"
-DATA_BASE_URL = (
-    "https://github.com/inigodelportillo/ITU-Rpy/releases/download/"
-    f"{DATA_RELEASE_TAG}"
-)
+DATA_BASE_URL = f"https://github.com/inigodelportillo/ITU-Rpy/releases/download/{DATA_RELEASE_TAG}"
 
 # Maps dataset name (top-level subdirectory under itur/data/) to archive metadata.
 # An optional per-entry "url" key can override DATA_BASE_URL + filename so new
@@ -50,9 +47,6 @@ DATA_REGISTRY = {
         "filename": "itur-data-2145.tar.gz",
         "hash": "sha256:bae878c2a1f3899e29f4faef07ce1f67ac1159c9782e157a6ed92fb395b5bbc0",
         "size_mb": 230.15,
-        "url": (
-            "https://github.com/inigodelportillo/ITU-Rpy/releases/download/"
-            "data-v2/itur-data-2145.tar.gz"
-        ),
+        "url": ("https://github.com/inigodelportillo/ITU-Rpy/releases/download/data-v2/itur-data-2145.tar.gz"),
     },
 }

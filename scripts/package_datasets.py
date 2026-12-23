@@ -123,9 +123,7 @@ def package_dataset(name, data_dir=DEFAULT_DATA_DIR, out_dir=DEFAULT_OUT_DIR):
 
 def main():
     """Parse CLI arguments, package datasets, and write ``SHA256SUMS.txt``."""
-    parser = argparse.ArgumentParser(
-        description="Package ITU-Rpy datasets for GitHub Release assets."
-    )
+    parser = argparse.ArgumentParser(description="Package ITU-Rpy datasets for GitHub Release assets.")
     parser.add_argument(
         "datasets",
         nargs="*",
@@ -150,9 +148,7 @@ def main():
     checksum_lines = []
     registry_lines = []
     for name in names:
-        archive_path, sha256, size_mb = package_dataset(
-            name, data_dir=args.data_dir, out_dir=args.out_dir
-        )
+        archive_path, sha256, size_mb = package_dataset(name, data_dir=args.data_dir, out_dir=args.out_dir)
         checksum_lines.append(f"{sha256}  {archive_path.name}")
         registry_lines.append(
             f'    "{name}": {{\n'

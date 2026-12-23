@@ -4,6 +4,7 @@ for 0.01% of the time of the average year over a large region of the Earth.
 This image is similar to the one plotted on page 5 of Recommendation
 ITU-R P.837-7.
 """
+
 import itur
 
 # Set Recommendation ITU-R P.837 to version 7
@@ -11,8 +12,7 @@ itur.models.itu837.change_version(7)
 
 # Generate a regular grid of latitude and longitudes with 0.5 degree resolution
 # for the region of interest.
-lat, lon = itur.utils.regular_lat_lon_grid(resolution_lat=0.5,
-                                           resolution_lon=0.5)
+lat, lon = itur.utils.regular_lat_lon_grid(resolution_lat=0.5, resolution_lon=0.5)
 
 # Compute the rainfall rate exceeded for 0.01 % of the time.
 p = 0.01
@@ -20,5 +20,12 @@ R001 = itur.models.itu837.rainfall_rate(lat, lon, p)
 
 # Display the results in a map
 ax = itur.plotting.plot_in_map(
-    R001.value, lat, lon, cmap='jet', vmin=0, vmax=90, figsize=(10, 5.5),
-    cbar_text='Rainfall rate exceeded for 0.01% of an average year [mm/hr]')
+    R001.value,
+    lat,
+    lon,
+    cmap="jet",
+    vmin=0,
+    vmax=90,
+    figsize=(10, 5.5),
+    cbar_text="Rainfall rate exceeded for 0.01% of an average year [mm/hr]",
+)

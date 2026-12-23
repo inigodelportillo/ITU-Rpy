@@ -13,6 +13,7 @@ Specifically, it demonstrates:
   3. Switching ITU-R recommendation versions (e.g., P.618-13 vs. P.618-14)
      to inspect differences across revisions.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -33,12 +34,11 @@ A_default = itur.atmospheric_attenuation_slant_path(lat, lon, f, el, p, D)
 hs_local = 1.609 * itur.u.km
 T_local = 20.0 * itur.u.deg_C
 P_local = 835.0 * itur.u.hPa
-rho_local = 5.0 * itur.u.g / itur.u.m ** 3
+rho_local = 5.0 * itur.u.g / itur.u.m**3
 R001_local = 35.0 * itur.u.mm / itur.u.hr
 
 A_custom = itur.atmospheric_attenuation_slant_path(
-    lat, lon, f, el, p, D,
-    hs=hs_local, T=T_local, P=P_local, rho=rho_local, R001=R001_local
+    lat, lon, f, el, p, D, hs=hs_local, T=T_local, P=P_local, rho=rho_local, R001=R001_local
 )
 
 print(f"Denver (28 GHz, p=0.1%): default maps = {A_default:.2f}, local data = {A_custom:.2f}")
@@ -50,12 +50,8 @@ T_high = itu835.standard_temperature(hs_high)
 rho_high = itu835.standard_water_vapour_density(hs_high)
 
 fs = np.linspace(10, 100, 91)
-Ag_approx = itu676.gaseous_attenuation_slant_path(
-    fs, el, rho_high, P_high, T_high, h=hs_high, mode="approx"
-)
-Ag_exact = itu676.gaseous_attenuation_slant_path(
-    fs, el, rho_high, P_high, T_high, h=hs_high, mode="exact"
-)
+Ag_approx = itu676.gaseous_attenuation_slant_path(fs, el, rho_high, P_high, T_high, h=hs_high, mode="approx")
+Ag_exact = itu676.gaseous_attenuation_slant_path(fs, el, rho_high, P_high, T_high, h=hs_high, mode="exact")
 
 # 3. Compare ITU-R P.618-13 vs. P.618-14 total attenuation vs. unavailability
 p_vec = np.logspace(-2, 1.5, 40)

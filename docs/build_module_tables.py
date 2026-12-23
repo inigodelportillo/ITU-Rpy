@@ -7,9 +7,7 @@ import requests
 
 
 def make_rst_table(grid):
-    cell_width = 2 + max(
-        reduce(lambda x, y: x + y, [[len(item) for item in row] for row in grid], [])
-    )
+    cell_width = 2 + max(reduce(lambda x, y: x + y, [[len(item) for item in row] for row in grid], []))
     num_cols = len(grid[0])
     rst = table_div(num_cols, cell_width, 0)
     header_flag = 1
@@ -35,6 +33,7 @@ def normalize_cell(string, length):
 URL = "https://www.itu.int/rec/R-REC-P.{0}/en"
 URL_PDF = "https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.{0}!!PDF-E.pdf"
 RECs = [453, 530, 618, 676, 678, 835, 836, 837, 838, 839, 840, 1510, 1511, 1623, 1853, 2145]
+
 
 def main():
     apidoc_dir = Path(__file__).resolve().parent / "apidoc"
@@ -77,9 +76,7 @@ def main():
 
         rec_implemented = [["**Recommendations implemented in ITU-Rpy**", "", "**Date**"]]
 
-        rec_not_implemented = [
-            ["**Recommendations not implemented in ITU-Rpy**", "", "**Date**"]
-        ]
+        rec_not_implemented = [["**Recommendations not implemented in ITU-Rpy**", "", "**Date**"]]
 
         module = importlib.import_module(f"itur.models.itu{rec}")
 

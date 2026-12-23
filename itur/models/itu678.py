@@ -22,6 +22,7 @@ class __ITU678__:
 
     * P.678-3 (07/2015) (Current version)
     """
+
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.678 recommendation.
 
@@ -29,10 +30,7 @@ class __ITU678__:
         if version == 3:
             self.instance = _ITU678_3_()
         else:
-            raise ValueError(
-                f"Version {version} is not implemented "
-                "for the ITU-R P.678 model."
-            )
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.678 model.")
 
     @property
     def __version__(self):
@@ -46,12 +44,11 @@ class __ITU678__:
 
 
 class _ITU678_3_:
-
     def __init__(self):
         self.__version__ = 3
         self.year = 2015
         self.month = 7
-        self.link = 'https://www.itu.int/rec/R-REC-P.678-3-201507-I/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.678-3-201507-I/en"
 
         self._climatic_ratio_data = None
         self._variance_of_estimation_cache = {}
@@ -59,11 +56,9 @@ class _ITU678_3_:
     def climatic_ratio(self, lat, lon):
         """Return the climatic ratio r_c(lat, lon) from the gridded map."""
         if self._climatic_ratio_data is None:
-            lats = load_data(os.path.join(dataset_dir, '678/v3_lat.npz'))
-            lons = load_data(os.path.join(dataset_dir, '678/v3_lon.npz'))
-            vals = load_data(
-                os.path.join(dataset_dir, '678/v3_climatic_ratio.npz')
-            )
+            lats = load_data(os.path.join(dataset_dir, "678/v3_lat.npz"))
+            lons = load_data(os.path.join(dataset_dir, "678/v3_lon.npz"))
+            vals = load_data(os.path.join(dataset_dir, "678/v3_climatic_ratio.npz"))
             if lats[0, 0] > lats[-1, 0]:
                 lats_1d = np.flipud(lats[:, 0])
                 vals_asc = np.flipud(vals)
@@ -74,32 +69,22 @@ class _ITU678_3_:
             # Pad polar guard rows at -90 and +90 deg using the zonal mean of
             # unique longitude cells (excluding the wrapped guard columns) so
             # polar lookups |lat| in (89.75, 90] are finite and continuous.
-            south_pole = np.full(
-                (1, vals_asc.shape[1]), np.mean(vals_asc[0, 1:-1])
-            )
-            north_pole = np.full(
-                (1, vals_asc.shape[1]), np.mean(vals_asc[-1, 1:-1])
-            )
-            lats_pad = np.ascontiguousarray(
-                np.concatenate(([-90.0], lats_1d, [90.0]))
-            )
+            south_pole = np.full((1, vals_asc.shape[1]), np.mean(vals_asc[0, 1:-1]))
+            north_pole = np.full((1, vals_asc.shape[1]), np.mean(vals_asc[-1, 1:-1]))
+            lats_pad = np.ascontiguousarray(np.concatenate(([-90.0], lats_1d, [90.0])))
             lons_1d = np.ascontiguousarray(lons[0, :])
-            vals_pad = np.ascontiguousarray(
-                np.vstack((south_pole, vals_asc, north_pole))
-            )
+            vals_pad = np.ascontiguousarray(np.vstack((south_pole, vals_asc, north_pole)))
             self._climatic_ratio_data = RegularGridInterpolator(
                 (lats_pad, lons_1d),
                 vals_pad,
-                method='linear',
+                method="linear",
                 bounds_error=False,
             )
 
         lat_arr = np.asarray(lat, dtype=float)
         lon_arr = np.mod(np.asarray(lon, dtype=float), 360.0)
         lat_b, lon_b = np.broadcast_arrays(lat_arr, lon_arr)
-        return self._climatic_ratio_data(
-            np.array([lat_b.ravel(), lon_b.ravel()]).T
-        ).reshape(lat_b.shape)
+        return self._climatic_ratio_data(np.array([lat_b.ravel(), lon_b.ravel()]).T).reshape(lat_b.shape)
 
     def _variance_of_estimation_scalar(self, p_val):
         if np.isnan(p_val):
@@ -111,8 +96,7 @@ class _ITU678_3_:
             )
         if p_val < 1e-4 or p_val > 0.02:
             warnings.warn(
-                'Recommendation ITU-R P.678-3 estimation variance is '
-                'validated for probabilities 0.0001 <= p <= 0.02.',
+                "Recommendation ITU-R P.678-3 estimation variance is validated for probabilities 0.0001 <= p <= 0.02.",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -125,17 +109,17 @@ class _ITU678_3_:
         b2 = 0.286
         b = b1 * np.log(p_val) + b2
 
-        a = 0.0265   # amplitude parameter [s^{-1}]
-        N = 525960   # total minutes per year (= 365.25 × 24 × 60)
-        dt = 60      # Δt = 60 s  (Annex 2, equation parameters)
+        a = 0.0265  # amplitude parameter [s^{-1}]
+        N = 525960  # total minutes per year (= 365.25 × 24 × 60)
+        dt = 60  # Δt = 60 s  (Annex 2, equation parameters)
 
         # Eq. (3): C = Σ_{i=-(N-1)}^{N-1} c_U(i·Δt, p)
         # By symmetry: C = c_U(0) + 2·Σ_{i=1}^{max_i} c_U(i·Δt, p)
         # Truncate where exp(-a·(i·dt)^b) < 1e-13, i.e. a·(i·dt)^b > 30.
         max_i = min(int(np.ceil((30.0 / a) ** (1.0 / b) / dt)) + 1, N - 1)
         i_pos = np.arange(0, max_i + 1, dtype=float)
-        cu = np.exp(-a * np.abs(i_pos * dt) ** b)   # Eq. (3) terms ≥ 0
-        C = 2.0 * np.sum(cu) - cu[0]               # Eq. (2): subtract i=0 counted twice
+        cu = np.exp(-a * np.abs(i_pos * dt) ** b)  # Eq. (3) terms ≥ 0
+        C = 2.0 * np.sum(cu) - cu[0]  # Eq. (2): subtract i=0 counted twice
 
         # Eq. (5): σ²_E(p) = p(1-p)·C / N
         result = float(p_val * (1.0 - p_val) * C / N)
@@ -310,11 +294,9 @@ def inter_annual_variability(p, lat, lon):
     estimation of the risk associated with propagation margin:
     https://www.itu.int/rec/R-REC-P.678/en
     """
-    p_val = prepare_quantity(
-        p, u.dimensionless_unscaled, 'Probability of exceedance'
-    )
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    p_val = prepare_quantity(p, u.dimensionless_unscaled, "Probability of exceedance")
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
     if np.ndim(lat_val) > 0:
         type_output = get_input_type(lat)
     elif np.ndim(lon_val) > 0:
@@ -323,9 +305,7 @@ def inter_annual_variability(p, lat, lon):
         type_output = get_input_type(p)
     else:
         type_output = get_input_type(lat)
-    lat_arr, lon_arr = np.broadcast_arrays(
-        prepare_input_array(lat_val), prepare_input_array(lon_val)
-    )
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
     lon_arr = np.mod(lon_arr, 360)
     val = __model.inter_annual_variability(p_val, lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
@@ -376,14 +356,10 @@ def risk_of_exceedance(p, pr, lat, lon):
     estimation of the risk associated with propagation margin:
     https://www.itu.int/rec/R-REC-P.678/en
     """
-    p_val = prepare_quantity(
-        p, u.dimensionless_unscaled, 'Probability of exceedance'
-    )
-    pr_val = prepare_quantity(
-        pr, u.dimensionless_unscaled, 'Annual probability of exceedance'
-    )
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    p_val = prepare_quantity(p, u.dimensionless_unscaled, "Probability of exceedance")
+    pr_val = prepare_quantity(pr, u.dimensionless_unscaled, "Annual probability of exceedance")
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
     if np.ndim(lat_val) > 0:
         type_output = get_input_type(lat)
     elif np.ndim(lon_val) > 0:
@@ -394,9 +370,7 @@ def risk_of_exceedance(p, pr, lat, lon):
         type_output = get_input_type(pr)
     else:
         type_output = get_input_type(lat)
-    lat_arr, lon_arr = np.broadcast_arrays(
-        prepare_input_array(lat_val), prepare_input_array(lon_val)
-    )
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
     lon_arr = np.mod(lon_arr, 360)
     val = __model.risk_of_exceedance(p_val, pr_val, lat_arr, lon_arr)
     return prepare_output_array(val * 100, type_output) * u.pct

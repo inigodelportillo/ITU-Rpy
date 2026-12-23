@@ -1,6 +1,7 @@
 """
 This example reproduces the graphs plotted in Recommendation ITU-R P.676.
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -27,19 +28,18 @@ att_dry = itu676.gamma_exact(fs, P, rho_dry, T)
 
 # Plot the results
 plt.figure()
-plt.plot(fs, att_wet.value, 'b--', label='Wet atmosphere')
-plt.plot(fs, att_dry.value, 'r', label='Dry atmosphere')
-plt.xlabel('Frequency [GHz]')
-plt.ylabel('Specific attenuation [dB/km]')
-plt.yscale('log')
-plt.xscale('linear')
+plt.plot(fs, att_wet.value, "b--", label="Wet atmosphere")
+plt.plot(fs, att_dry.value, "r", label="Dry atmosphere")
+plt.xlabel("Frequency [GHz]")
+plt.ylabel("Specific attenuation [dB/km]")
+plt.yscale("log")
+plt.xscale("linear")
 plt.xlim(0, 1000)
 plt.ylim(1e-3, 1e5)
 plt.legend()
-plt.grid(which='both', linestyle=':', color='gray', linewidth=0.3, alpha=0.5)
-plt.grid(which='major', linestyle=':', color='black')
-plt.title('FIGURE 1. - Specific attenuation due to atmospheric gases,\n '
-          'calculated at 1 GHz intervals, including line centres')
+plt.grid(which="both", linestyle=":", color="gray", linewidth=0.3, alpha=0.5)
+plt.grid(which="major", linestyle=":", color="black")
+plt.title("FIGURE 1. - Specific attenuation due to atmospheric gases,\n calculated at 1 GHz intervals, including line centres")
 plt.tight_layout()
 
 ###############################################################################
@@ -64,18 +64,20 @@ for h in hs:
     atts = itu676.gamma_exact(fs * itur.u.GHz, P, rho, T)
     plt.plot(fs, atts.value, label=f"Altitude {h.value} km")
 
-plt.xlabel('Frequency [GHz]')
-plt.ylabel('Specific attenuation [dB/km]')
-plt.yscale('log')
-plt.xscale('linear')
+plt.xlabel("Frequency [GHz]")
+plt.ylabel("Specific attenuation [dB/km]")
+plt.yscale("log")
+plt.xscale("linear")
 plt.xlim(50, 70)
 plt.ylim(1e-3, 1e2)
 plt.legend()
-plt.grid(which='both', linestyle=':', color='gray', linewidth=0.3, alpha=0.5)
-plt.grid(which='major', linestyle=':', color='black')
-plt.title('FIGURE 2. - Specific attenuation in the range 50-70 GHz at the\n'
-          ' altitudes indicated, calculated at intervals of 10 MHz\n'
-          ' including line centers (0, 5, 10, 15, 20) km')
+plt.grid(which="both", linestyle=":", color="gray", linewidth=0.3, alpha=0.5)
+plt.grid(which="major", linestyle=":", color="black")
+plt.title(
+    "FIGURE 2. - Specific attenuation in the range 50-70 GHz at the\n"
+    " altitudes indicated, calculated at intervals of 10 MHz\n"
+    " including line centers (0, 5, 10, 15, 20) km"
+)
 plt.tight_layout()
 
 ###############################################################################
@@ -92,21 +94,19 @@ N_freq = 350
 fs = np.linspace(0, 350, N_freq)
 
 # Loop over frequencies and compute values
-atts_approx = itu676.gaseous_attenuation_slant_path(fs, el, rho, P, T,
-                                                    mode='approx')
-atts_exact = itu676.gaseous_attenuation_slant_path(fs, el, rho, P, T,
-                                                   mode='exact')
+atts_approx = itu676.gaseous_attenuation_slant_path(fs, el, rho, P, T, mode="approx")
+atts_exact = itu676.gaseous_attenuation_slant_path(fs, el, rho, P, T, mode="exact")
 
 # Plot the results
 plt.figure()
-plt.plot(fs, atts_approx.value, 'b--', label='Approximate method Annex 2')
-plt.plot(fs, atts_exact.value, 'r', label='Exact line-by-line method')
-plt.xlabel('Frequency [GHz]')
-plt.ylabel('Attenuation [dB]')
-plt.yscale('log')
-plt.xscale('log')
+plt.plot(fs, atts_approx.value, "b--", label="Approximate method Annex 2")
+plt.plot(fs, atts_exact.value, "r", label="Exact line-by-line method")
+plt.xlabel("Frequency [GHz]")
+plt.ylabel("Attenuation [dB]")
+plt.yscale("log")
+plt.xscale("log")
 plt.legend()
-plt.grid(which='both', linestyle=':', color='gray', linewidth=0.3, alpha=0.5)
-plt.grid(which='major', linestyle=':', color='black')
-plt.title('Comparison of line-by-line method to approximate method')
+plt.grid(which="both", linestyle=":", color="gray", linewidth=0.3, alpha=0.5)
+plt.grid(which="major", linestyle=":", color="black")
+plt.title("Comparison of line-by-line method to approximate method")
 plt.tight_layout()

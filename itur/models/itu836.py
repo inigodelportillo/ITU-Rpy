@@ -1,4 +1,3 @@
-
 import os
 import warnings
 
@@ -22,23 +21,16 @@ def _load_836_interpolator(path_lat, path_lon, path_values):
     """Load an ITU-R P.836 grid and repair corrupted NaN cells in row 1."""
     lats = load_data(os.path.join(dataset_dir, path_lat))
     lons = load_data(os.path.join(dataset_dir, path_lon))
-    vals = np.array(
-        load_data(os.path.join(dataset_dir, path_values)),
-        dtype=float, copy=True
-    )
+    vals = np.array(load_data(os.path.join(dataset_dir, path_values)), dtype=float, copy=True)
     nan_rows = np.where(np.isnan(vals).any(axis=1))[0]
     for row in nan_rows:
         if 0 < row < vals.shape[0] - 1:
             nan_cols = np.isnan(vals[row])
-            vals[row, nan_cols] = 0.5 * (
-                vals[row - 1, nan_cols] + vals[row + 1, nan_cols]
-            )
+            vals[row, nan_cols] = 0.5 * (vals[row - 1, nan_cols] + vals[row + 1, nan_cols])
     return bilinear_2D_interpolator(lats, lons, vals)
 
 
-def __interpolator_836__(
-    self, data, lat, lon, p, alt=None, alt_res_fcn=topographic_altitude
-):
+def __interpolator_836__(self, data, lat, lon, p, alt=None, alt_res_fcn=topographic_altitude):
     if alt is None:
         lat_b, lon_b = np.broadcast_arrays(lat, lon)
         alt_b = None
@@ -51,15 +43,11 @@ def __interpolator_836__(
     if not np.isfinite(p) or p <= 0:
         return np.full(out_shape, np.nan, dtype=float)
 
-    available_p = np.array([
-        0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10,
-        20, 30, 50, 60, 70, 80, 90, 95, 99
-    ])
+    available_p = np.array([0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99])
 
     if p < available_p[0] or p > available_p[-1]:
         warnings.warn(
-            'Recommendation ITU-R P.836 digital maps are only defined '
-            'for probabilities p between 0.1% and 99%',
+            "Recommendation ITU-R P.836 digital maps are only defined for probabilities p between 0.1% and 99%",
             RuntimeWarning,
             stacklevel=2,
         )
@@ -69,7 +57,7 @@ def __interpolator_836__(
         pExact = True
     else:
         pExact = False
-        idx = available_p.searchsorted(p, side='right') - 1
+        idx = available_p.searchsorted(p, side="right") - 1
         idx = np.clip(idx, 0, len(available_p) - 2)
 
         p_below = available_p[idx]
@@ -82,22 +70,9 @@ def __interpolator_836__(
     R = np.clip(-(lat_clamped - 90) // 1.125, 0, 159)
     C = lon_f // 1.125
 
-    lats = np.array([
-        90 - R * 1.125,
-        90 - (R + 1) * 1.125,
-        90 - R * 1.125,
-        90 - (R + 1) * 1.125
-    ])
+    lats = np.array([90 - R * 1.125, 90 - (R + 1) * 1.125, 90 - R * 1.125, 90 - (R + 1) * 1.125])
 
-    lons = np.mod(
-        np.array([
-            C * 1.125,
-            C * 1.125,
-            (C + 1) * 1.125,
-            (C + 1) * 1.125
-        ]),
-        360
-    )
+    lons = np.mod(np.array([C * 1.125, C * 1.125, (C + 1) * 1.125, (C + 1) * 1.125]), 360)
 
     r = -(lat_clamped - 90) / 1.125
     c = lon_f / 1.125
@@ -114,38 +89,30 @@ def __interpolator_836__(
     # Per P.836 Annex 1/2, if alt is None, estimate target altitude from P.1511
     alt_f = topographic_altitude(lat_clamped, lon_f).to(u.km).value.flatten() if alt_b is None else alt_b.flatten()
 
-    data_a = data_a * np.exp(
-        -(alt_f - altitude_res) * 1.0 / VSCH_a
-    )
+    data_a = data_a * np.exp(-(alt_f - altitude_res) * 1.0 / VSCH_a)
 
     data_a = (
-        data_a[0, :] * ((R + 1 - r) * (C + 1 - c)) +
-        data_a[1, :] * ((r - R) * (C + 1 - c)) +
-        data_a[2, :] * ((R + 1 - r) * (c - C)) +
-        data_a[3, :] * ((r - R) * (c - C))
+        data_a[0, :] * ((R + 1 - r) * (C + 1 - c))
+        + data_a[1, :] * ((r - R) * (C + 1 - c))
+        + data_a[2, :] * ((R + 1 - r) * (c - C))
+        + data_a[3, :] * ((r - R) * (c - C))
     )
 
     if not pExact:
         data_b = data(lats, lons, p_below)
         VSCH_b = self.VSCH(lats, lons, p_below)
-        data_b = data_b * np.exp(
-            -(alt_f - altitude_res) / VSCH_b
-        )
+        data_b = data_b * np.exp(-(alt_f - altitude_res) / VSCH_b)
 
         data_b = (
-            data_b[0, :] * ((R + 1 - r) * (C + 1 - c)) +
-            data_b[1, :] * ((r - R) * (C + 1 - c)) +
-            data_b[2, :] * ((R + 1 - r) * (c - C)) +
-            data_b[3, :] * ((r - R) * (c - C))
+            data_b[0, :] * ((R + 1 - r) * (C + 1 - c))
+            + data_b[1, :] * ((r - R) * (C + 1 - c))
+            + data_b[2, :] * ((R + 1 - r) * (c - C))
+            + data_b[3, :] * ((r - R) * (c - C))
         )
 
     # Interpolate linearly in log(p)
     if not pExact:
-        res = data_b + (data_a - data_b) * (
-            np.log(p) - np.log(p_below)
-        ) / (
-            np.log(p_above) - np.log(p_below)
-        )
+        res = data_b + (data_a - data_b) * (np.log(p) - np.log(p_below)) / (np.log(p_above) - np.log(p_below))
     else:
         res = data_a
 
@@ -183,9 +150,7 @@ class __ITU836:
         elif version == 4:
             self.instance = _ITU836_4()
         else:
-            raise ValueError(
-                f"Version {version} is not implemented for the ITU-R P.836 model."
-            )
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.836 model.")
 
         self._V = {}
         self._VSCH = {}
@@ -197,29 +162,20 @@ class __ITU836:
         return self.instance.__version__
 
     def surface_water_vapour_density(self, lat, lon, p, alt):
-        fcn = np.vectorize(
-            self.instance.surface_water_vapour_density,
-            excluded=[0, 1, 3],
-            otypes=[np.ndarray]
-        )
+        fcn = np.vectorize(self.instance.surface_water_vapour_density, excluded=[0, 1, 3], otypes=[np.ndarray])
         return np.array(fcn(lat, lon, p, alt).tolist())
 
     def total_water_vapour_content(self, lat, lon, p, alt):
-        fcn = np.vectorize(
-            self.instance.total_water_vapour_content,
-            excluded=[0, 1, 3],
-            otypes=[np.ndarray]
-        )
+        fcn = np.vectorize(self.instance.total_water_vapour_content, excluded=[0, 1, 3], otypes=[np.ndarray])
         return np.array(fcn(lat, lon, p, alt).tolist())
 
 
 class _ITU836_6:
-
     def __init__(self):
         self.__version__ = 6
         self.year = 2017
         self.month = 12
-        self.link = 'https://www.itu.int/rec/R-REC-P.836-6-201712-I/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.836-6-201712-I/en"
 
         self._V = {}
         self._VSCH = {}
@@ -228,85 +184,64 @@ class _ITU836_6:
 
     def V(self, lat, lon, p):
         if not self._V:
-            ps = [
-                0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                50, 60, 70, 80, 90, 95, 99
-            ]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
+                p_str = str(p_loads).replace(".", "")
                 self._V[float(p_loads)] = _load_836_interpolator(
-                    '836/v6_lat.npz',
-                    '836/v6_lon.npz',
-                    f'836/v6_v_{p_str}.npz',
+                    "836/v6_lat.npz",
+                    "836/v6_lon.npz",
+                    f"836/v6_v_{p_str}.npz",
                 )
 
-        return self._V[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T
-        ).reshape(lat.shape)
+        return self._V[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def VSCH(self, lat, lon, p):
         if not self._VSCH:
-            ps = [
-                0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                50, 60, 70, 80, 90, 95, 99
-            ]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
+                p_str = str(p_loads).replace(".", "")
                 self._VSCH[float(p_loads)] = _load_836_interpolator(
-                    '836/v6_lat.npz',
-                    '836/v6_lon.npz',
-                    f'836/v6_vsch_{p_str}.npz',
+                    "836/v6_lat.npz",
+                    "836/v6_lon.npz",
+                    f"836/v6_vsch_{p_str}.npz",
                 )
 
-        return self._VSCH[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T
-        ).reshape(lat.shape)
+        return self._VSCH[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def rho(self, lat, lon, p):
         if not self._rho:
-            ps = [
-                0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                50, 60, 70, 80, 90, 95, 99
-            ]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
+                p_str = str(p_loads).replace(".", "")
                 self._rho[float(p_loads)] = _load_836_interpolator(
-                    '836/v6_lat.npz',
-                    '836/v6_lon.npz',
-                    f'836/v6_rho_{p_str}.npz',
+                    "836/v6_lat.npz",
+                    "836/v6_lon.npz",
+                    f"836/v6_rho_{p_str}.npz",
                 )
 
-        return self._rho[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T
-        ).reshape(lat.shape)
+        return self._rho[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def topo_alt(self, lat, lon):
         if self._topo_alt is None:
             self._topo_alt = load_data_interpolator(
-                '836/v6_topolat.npz', '836/v6_topolon.npz',
-                '836/v6_topo_0dot5.npz', bicubic_2D_interpolator)
+                "836/v6_topolat.npz", "836/v6_topolon.npz", "836/v6_topo_0dot5.npz", bicubic_2D_interpolator
+            )
 
-        return self._topo_alt(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._topo_alt(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def surface_water_vapour_density(self, lat, lon, p, alt=None):
-        return __interpolator_836__(
-            self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=self.topo_alt)
+        return __interpolator_836__(self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt, alt_res_fcn=self.topo_alt)
 
     def total_water_vapour_content(self, lat, lon, p, alt=None):
-        return __interpolator_836__(
-            self, data=self.V, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=self.topo_alt)
+        return __interpolator_836__(self, data=self.V, lat=lat, lon=lon, p=p, alt=alt, alt_res_fcn=self.topo_alt)
 
 
 class _ITU836_5:
-
     def __init__(self):
         self.__version__ = 5
         self.year = 2013
         self.month = 9
-        self.link = 'https://www.itu.int/rec/R-REC-P.836-5-201309-S/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.836-5-201309-S/en"
 
         self._V = {}
         self._VSCH = {}
@@ -316,69 +251,55 @@ class _ITU836_5:
     def topo_alt(self, lat, lon):
         if self._topo_alt is None:
             self._topo_alt = load_data_interpolator(
-                '836/v6_topolat.npz', '836/v6_topolon.npz',
-                '836/v6_topo_0dot5.npz', bicubic_2D_interpolator)
+                "836/v6_topolat.npz", "836/v6_topolon.npz", "836/v6_topo_0dot5.npz", bicubic_2D_interpolator
+            )
 
-        return self._topo_alt(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._topo_alt(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def V(self, lat, lon, p):
         if not self._V:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                  50, 60, 70, 80, 90, 95, 99]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
-                self._V[float(p_loads)] = _load_836_interpolator(
-                    '836/v5_lat.npz', '836/v5_lon.npz',
-                    f'836/v5_v_{p_str}.npz')
+                p_str = str(p_loads).replace(".", "")
+                self._V[float(p_loads)] = _load_836_interpolator("836/v5_lat.npz", "836/v5_lon.npz", f"836/v5_v_{p_str}.npz")
 
-        return self._V[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._V[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def VSCH(self, lat, lon, p):
         if not self._VSCH:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                  50, 60, 70, 80, 90, 95, 99]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
+                p_str = str(p_loads).replace(".", "")
                 self._VSCH[float(p_loads)] = _load_836_interpolator(
-                    '836/v5_lat.npz', '836/v5_lon.npz',
-                    f'836/v5_vsch_{p_str}.npz')
+                    "836/v5_lat.npz", "836/v5_lon.npz", f"836/v5_vsch_{p_str}.npz"
+                )
 
-        return self._VSCH[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._VSCH[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def rho(self, lat, lon, p):
         if not self._rho:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                  50, 60, 70, 80, 90, 95, 99]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
+                p_str = str(p_loads).replace(".", "")
                 self._rho[float(p_loads)] = _load_836_interpolator(
-                    '836/v5_lat.npz', '836/v5_lon.npz',
-                    f'836/v5_rho_{p_str}.npz')
+                    "836/v5_lat.npz", "836/v5_lon.npz", f"836/v5_rho_{p_str}.npz"
+                )
 
-        return self._rho[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._rho[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def surface_water_vapour_density(self, lat, lon, p, alt=None):
-        return __interpolator_836__(
-            self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=self.topo_alt)
+        return __interpolator_836__(self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt, alt_res_fcn=self.topo_alt)
 
     def total_water_vapour_content(self, lat, lon, p, alt=None):
-        return __interpolator_836__(
-            self, data=self.V, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=self.topo_alt)
+        return __interpolator_836__(self, data=self.V, lat=lat, lon=lon, p=p, alt=alt, alt_res_fcn=self.topo_alt)
 
 
 class _ITU836_4:
-
     def __init__(self):
         self.__version__ = 4
         self.year = 2009
         self.month = 10
-        self.link = 'https://www.itu.int/rec/R-REC-P.836-4-200910-S/en'
+        self.link = "https://www.itu.int/rec/R-REC-P.836-4-200910-S/en"
 
         self._V = {}
         self._VSCH = {}
@@ -388,63 +309,50 @@ class _ITU836_4:
     def topo_alt(self, lat, lon):
         if self._topo_alt is None:
             self._topo_alt = load_data_interpolator(
-                '836/v6_topolat.npz', '836/v6_topolon.npz',
-                '836/v6_topo_0dot5.npz', bicubic_2D_interpolator)
+                "836/v6_topolat.npz", "836/v6_topolon.npz", "836/v6_topo_0dot5.npz", bicubic_2D_interpolator
+            )
 
-        return self._topo_alt(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._topo_alt(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def V(self, lat, lon, p):
         if not self._V:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                  50, 60, 70, 80, 90, 95, 99]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
-                self._V[float(p_loads)] = _load_836_interpolator(
-                    '836/v4_lat.npz', '836/v4_lon.npz',
-                    f'836/v4_v_{p_str}.npz')
+                p_str = str(p_loads).replace(".", "")
+                self._V[float(p_loads)] = _load_836_interpolator("836/v4_lat.npz", "836/v4_lon.npz", f"836/v4_v_{p_str}.npz")
 
-        return self._V[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._V[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def VSCH(self, lat, lon, p):
         if not self._VSCH:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                  50, 60, 70, 80, 90, 95, 99]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
+                p_str = str(p_loads).replace(".", "")
                 self._VSCH[float(p_loads)] = _load_836_interpolator(
-                    '836/v4_lat.npz', '836/v4_lon.npz',
-                    f'836/v4_vsch_{p_str}.npz')
+                    "836/v4_lat.npz", "836/v4_lon.npz", f"836/v4_vsch_{p_str}.npz"
+                )
 
-        return self._VSCH[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._VSCH[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def rho(self, lat, lon, p):
         if not self._rho:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
-                  50, 60, 70, 80, 90, 95, 99]
+            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
-                p_str = str(p_loads).replace('.', '')
+                p_str = str(p_loads).replace(".", "")
                 self._rho[float(p_loads)] = _load_836_interpolator(
-                    '836/v4_lat.npz', '836/v4_lon.npz',
-                    f'836/v4_rho_{p_str}.npz')
+                    "836/v4_lat.npz", "836/v4_lon.npz", f"836/v4_rho_{p_str}.npz"
+                )
 
-        return self._rho[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return self._rho[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     # The procedure to compute the surface water vapour density and the
     # total water vapour content is similar to the one in Recommendation
     # ITU-R P.836-5.
     def surface_water_vapour_density(self, lat, lon, p, alt=None):
-        return __interpolator_836__(
-            self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=self.topo_alt)
+        return __interpolator_836__(self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt, alt_res_fcn=self.topo_alt)
 
     def total_water_vapour_content(self, lat, lon, p, alt=None):
-        return __interpolator_836__(
-            self, data=self.V, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=self.topo_alt)
+        return __interpolator_836__(self, data=self.V, lat=lat, lon=lon, p=p, alt=alt, alt_res_fcn=self.topo_alt)
 
 
 __model = __ITU836()
@@ -512,10 +420,10 @@ def surface_water_vapour_density(lat, lon, p, alt=None):
     [1] Water vapour: surface density and total columnar content:
     https://www.itu.int/rec/R-REC-P.836/en
     """
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
-    p = prepare_quantity(p, u.pct, 'Percentage of time')
-    alt_val = prepare_quantity(alt, u.km, 'Altitude of the receivers')
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    p = prepare_quantity(p, u.pct, "Percentage of time")
+    alt_val = prepare_quantity(alt, u.km, "Altitude of the receivers")
     if np.ndim(lat_val) > 0:
         type_output = get_input_type(lat)
     elif np.ndim(lon_val) > 0:
@@ -530,9 +438,7 @@ def surface_water_vapour_density(lat, lon, p, alt=None):
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
     else:
-        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(
-            lat_arr, lon_arr, alt_arr
-        )
+        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(lat_arr, lon_arr, alt_arr)
     val = __model.surface_water_vapour_density(lat_arr, lon_arr, p, alt_arr)
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
@@ -566,10 +472,10 @@ def total_water_vapour_content(lat, lon, p, alt=None):
     [1] Water vapour: surface density and total columnar content:
     https://www.itu.int/rec/R-REC-P.836/en
     """
-    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
-    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
-    p = prepare_quantity(p, u.pct, 'Percentage of time')
-    alt_val = prepare_quantity(alt, u.km, 'Altitude of the receivers')
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    p = prepare_quantity(p, u.pct, "Percentage of time")
+    alt_val = prepare_quantity(alt, u.km, "Altitude of the receivers")
     if np.ndim(lat_val) > 0:
         type_output = get_input_type(lat)
     elif np.ndim(lon_val) > 0:
@@ -584,8 +490,6 @@ def total_water_vapour_content(lat, lon, p, alt=None):
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
     else:
-        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(
-            lat_arr, lon_arr, alt_arr
-        )
+        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(lat_arr, lon_arr, alt_arr)
     val = __model.total_water_vapour_content(lat_arr, lon_arr, p, alt_arr)
     return prepare_output_array(val, type_output) * u.kg / u.m**2

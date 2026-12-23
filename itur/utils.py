@@ -19,7 +19,7 @@ from itur.data_manager import resolve_data_path
 
 # Set the basepath for the module and the basepath for the data
 dir_path = os.path.dirname(os.path.realpath(__file__))
-dataset_dir = os.path.join(dir_path, 'data/')
+dataset_dir = os.path.join(dir_path, "data/")
 
 
 # Define numeric types including numpy types
@@ -39,14 +39,13 @@ __NUMERIC_TYPES__ = (
 )
 
 # Define the geodetic system using the WGS-84 ellipsoid
-__wgs84_geod__ = Geod(ellps='WGS84')
+__wgs84_geod__ = Geod(ellps="WGS84")
 
 # A very small quantity used to avoid log(0) errors.
 EPSILON = 1e-9
 
 
-def load_data_interpolator(path_lat, path_lon, path_data, interp_fcn,
-                           flip_ud=True):
+def load_data_interpolator(path_lat, path_lon, path_data, interp_fcn, flip_ud=True):
     """Load a lat-lon tabulated dataset and build an interpolator.
 
     Parameters
@@ -107,25 +106,18 @@ def load_data(path, is_text=False, **kwargs):
 
     _, file_extension = os.path.splitext(resolved_path)
 
-    if file_extension == '.npz':
+    if file_extension == ".npz":
         with np.load(resolved_path) as npz_data:
-            data = npz_data['arr_0']
-    elif file_extension == '.npy':
+            data = npz_data["arr_0"]
+    elif file_extension == ".npy":
         data = np.load(resolved_path)
-    elif file_extension == '.txt':
+    elif file_extension == ".txt":
         if is_text:
-            data = np.loadtxt(
-                resolved_path, dtype=np.bytes_, delimiter=',', **kwargs
-            )
+            data = np.loadtxt(resolved_path, dtype=np.bytes_, delimiter=",", **kwargs)
         else:
-            data = np.genfromtxt(
-                resolved_path, dtype=float, delimiter=',', **kwargs
-            )
+            data = np.genfromtxt(resolved_path, dtype=float, delimiter=",", **kwargs)
     else:
-        raise ValueError(
-            f"Unsupported file extension '{file_extension}' for file: "
-            f"{resolved_path}"
-        )
+        raise ValueError(f"Unsupported file extension '{file_extension}' for file: {resolved_path}")
 
     return data
 
@@ -248,20 +240,17 @@ def prepare_quantity(value, units=None, name_val=None):
             return value.to(units, equivalencies=u.temperature()).value
         return value.to(units).value
     # Process numbers and numpy arrays
-    if (
-        isinstance(value, (numbers.Number, np.number, np.ndarray))
-        and units is not None
-    ):
+    if isinstance(value, (numbers.Number, np.number, np.ndarray)) and units is not None:
         return value
     # Process lists and tuples
     if isinstance(value, (list, tuple)) and units is not None:
         return np.array([prepare_quantity(v, units, name_val) for v in value])
-    raise ValueError(f'{name_val} has not the correct format. It must be a value,'
-                     f'sequence, array, or a Quantity with {units} units')
+    raise ValueError(
+        f"{name_val} has not the correct format. It must be a value,sequence, array, or a Quantity with {units} units"
+    )
 
 
-def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid,
-                                    method=None):
+def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid, method=None):
     """Compute the distance between a point and a grid of (lat, lon) points.
 
     If the number of elements in ``lat_grid`` is smaller than 100,000, this
@@ -290,28 +279,17 @@ def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid,
     """
     if method is None:
         if np.size(lat_grid) < 100_000:
-            return compute_distance_earth_to_earth_wgs84(
-                lat_p, lon_p, lat_grid, lon_grid
-            )
-        return compute_distance_earth_to_earth_haversine(
-            lat_p, lon_p, lat_grid, lon_grid
-        )
+            return compute_distance_earth_to_earth_wgs84(lat_p, lon_p, lat_grid, lon_grid)
+        return compute_distance_earth_to_earth_haversine(lat_p, lon_p, lat_grid, lon_grid)
 
     if isinstance(method, str):
         method_norm = method.lower()
-        if method_norm == 'wgs84':
-            return compute_distance_earth_to_earth_wgs84(
-                lat_p, lon_p, lat_grid, lon_grid
-            )
-        if method_norm == 'haversine':
-            return compute_distance_earth_to_earth_haversine(
-                lat_p, lon_p, lat_grid, lon_grid
-            )
+        if method_norm == "wgs84":
+            return compute_distance_earth_to_earth_wgs84(lat_p, lon_p, lat_grid, lon_grid)
+        if method_norm == "haversine":
+            return compute_distance_earth_to_earth_haversine(lat_p, lon_p, lat_grid, lon_grid)
 
-    raise ValueError(
-        f"Unknown distance calculation method '{method}'. "
-        "Valid methods are 'WGS84', 'Haversine', or None."
-    )
+    raise ValueError(f"Unknown distance calculation method '{method}'. Valid methods are 'WGS84', 'Haversine', or None.")
 
 
 def compute_distance_earth_to_earth_wgs84(lat_p, lon_p, lat_grid, lon_grid):
@@ -344,8 +322,7 @@ def compute_distance_earth_to_earth_wgs84(lat_p, lon_p, lat_grid, lon_grid):
     return d / 1e3
 
 
-def compute_distance_earth_to_earth_haversine(lat_p, lon_p,
-                                              lat_grid, lon_grid):
+def compute_distance_earth_to_earth_haversine(lat_p, lon_p, lat_grid, lon_grid):
     """Compute the distance between points using the Haversine formula.
 
     Computes the distance between a point P at ``(lat_p, lon_p)`` and a matrix
@@ -384,15 +361,15 @@ def compute_distance_earth_to_earth_haversine(lat_p, lon_p,
     dlon = lon2 - lon1
 
     # Compute the distance
-    a = np.clip((np.sin(dlat / 2.0))**2 + np.cos(lat1) * np.cos(lat2) *
-                (np.sin(dlon / 2))**2, 0, 1)
+    a = np.clip((np.sin(dlat / 2.0)) ** 2 + np.cos(lat1) * np.cos(lat2) * (np.sin(dlon / 2)) ** 2, 0, 1)
     c = 2 * np.arcsin(np.sqrt(a))
     d = RE * c
     return d
 
 
-def regular_lat_lon_grid(resolution_lat=1, resolution_lon=1, lon_start_0=False,
-                         lat_min=-90, lat_max=90, lon_min=-180, lon_max=180):
+def regular_lat_lon_grid(
+    resolution_lat=1, resolution_lon=1, lon_start_0=False, lat_min=-90, lat_max=90, lon_min=-180, lon_max=180
+):
     """Build regular latitude and longitude matrices.
 
     Builds latitude and longitude coordinate matrices with resolution
@@ -424,12 +401,11 @@ def regular_lat_lon_grid(resolution_lat=1, resolution_lon=1, lon_start_0=False,
         Grid of longitude coordinates (deg).
     """
     if lon_start_0:
-        lon, lat = np.meshgrid(np.arange(lon_min + 180.0, lon_max + 180.0,
-                                         resolution_lon),
-                               np.arange(lat_max, lat_min, - resolution_lat))
+        lon, lat = np.meshgrid(
+            np.arange(lon_min + 180.0, lon_max + 180.0, resolution_lon), np.arange(lat_max, lat_min, -resolution_lat)
+        )
     else:
-        lon, lat = np.meshgrid(np.arange(lon_min, lon_max, resolution_lon),
-                               np.arange(lat_max, lat_min, - resolution_lat))
+        lon, lat = np.meshgrid(np.arange(lon_min, lon_max, resolution_lon), np.arange(lat_max, lat_min, -resolution_lat))
 
     return lat, lon
 
@@ -467,9 +443,9 @@ def elevation_angle(h, lat_s, lon_s, lat_grid, lon_grid):
     [1] G. Maral and M. Bousquet, "Satellite Communications Systems: Systems,
     Techniques and Technology," Wiley, 5th ed., 2009.
     """
-    h = prepare_quantity(h, u.km, name_val='Orbital altitude of the satellite')
+    h = prepare_quantity(h, u.km, name_val="Orbital altitude of the satellite")
 
-    RE = 6371.0     # Radius of the Earth (km)
+    RE = 6371.0  # Radius of the Earth (km)
     rs = RE + h
 
     # Transform latitude_longitude values to radians
@@ -479,11 +455,7 @@ def elevation_angle(h, lat_s, lon_s, lat_grid, lon_grid):
     lon2 = np.deg2rad(lon_s)
 
     # Compute the elevation angle as described in
-    gamma = np.arccos(
-        np.clip(np.sin(lat2) * np.sin(lat1) +
-                np.cos(lat1) * np.cos(lat2) * np.cos(lon2 - lon1), -1, 1))
-    elevation = np.arccos(np.sin(gamma) /
-                          np.sqrt(1 + (RE / rs)**2 -
-                                  2 * (RE / rs) * np.cos(gamma)))  # In radians
+    gamma = np.arccos(np.clip(np.sin(lat2) * np.sin(lat1) + np.cos(lat1) * np.cos(lat2) * np.cos(lon2 - lon1), -1, 1))
+    elevation = np.arccos(np.sin(gamma) / np.sqrt(1 + (RE / rs) ** 2 - 2 * (RE / rs) * np.cos(gamma)))  # In radians
 
     return np.rad2deg(elevation)

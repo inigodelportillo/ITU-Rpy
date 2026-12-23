@@ -9,6 +9,7 @@ For a 15 km terrestrial microwave/mmWave link at 18 GHz and 38 GHz, it computes:
   3. Rain attenuation vs. unavailability (`itu530.rain_attenuation`).
   4. Multipath fading exceedance probability vs. fade depth (`itu530.multipath_loss`).
 """
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -18,8 +19,8 @@ from itur.models import itu530, itu676
 # Link endpoints (near Lisbon) and geometry
 lat, lon = 38.7223, -9.1393
 d_km = 15.0 * itur.u.km  # Total path length (km)
-h_e = 50.0 * itur.u.m    # Transmitter antenna height (m)
-h_r = 35.0 * itur.u.m    # Receiver antenna height (m)
+h_e = 50.0 * itur.u.m  # Transmitter antenna height (m)
+h_r = 35.0 * itur.u.m  # Receiver antenna height (m)
 el = np.rad2deg(np.arctan2((h_r - h_e).to(itur.u.km).value, d_km.value))
 
 # 1. First Fresnel zone radius along the 15 km path at 18 GHz and 38 GHz
@@ -29,7 +30,7 @@ F1_18 = itu530.fresnel_ellipse_radius(d1, d2, 18.0)
 F1_38 = itu530.fresnel_ellipse_radius(d1, d2, 38.0)
 
 # 2. Terrestrial gaseous attenuation (standard surface conditions)
-rho = 7.5 * itur.u.g / itur.u.m ** 3
+rho = 7.5 * itur.u.g / itur.u.m**3
 P = 1013.25 * itur.u.hPa
 T = 15.0 * itur.u.deg_C
 Ag_18 = itu676.gaseous_attenuation_terrestrial_path(d_km, 18.0, el, rho, P, T)

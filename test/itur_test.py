@@ -16,130 +16,112 @@ except ImportError:
     from hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 
 basepath = os.path.dirname(os.path.realpath(__file__))
-test_data = os.path.join(basepath, 'test_data')
+test_data = os.path.join(basepath, "test_data")
 
 
 def suite():
-    """ A test suite for the ITU-P Recommendations. Recommendations tested:
-    """
+    """A test suite for the ITU-P Recommendations. Recommendations tested:"""
     suite = test.TestSuite()
 
     # Test valid versions
-    suite.addTest(TestVersions('test_change_to_not_implemented_versions'))
+    suite.addTest(TestVersions("test_change_to_not_implemented_versions"))
 
     # For each version test all functions for vectorization and for
-    suite.addTest(TestFunctionsRecommendation453('test_453'))
-    suite.addTest(TestFunctionsRecommendation530('test_530'))
-    suite.addTest(TestFunctionsRecommendation618('test_618'))
-    suite.addTest(TestFunctionsRecommendation676('test_676'))
-    suite.addTest(TestFunctionsRecommendation835('test_835'))
-    suite.addTest(TestFunctionsRecommendation835(
-        'test_standard_pressure_integer_altitude'))
-    suite.addTest(TestFunctionsRecommendation836('test_836'))
-    suite.addTest(TestFunctionsRecommendation837('test_837'))
-    suite.addTest(TestFunctionsRecommendation838('test_838'))
-    suite.addTest(TestFunctionsRecommendation839('test_839'))
-    suite.addTest(TestFunctionsRecommendation840('test_840'))
-    suite.addTest(TestFunctionsRecommendation1510('test_1510'))
-    suite.addTest(TestFunctionsRecommendation1511('test_1511'))
-    suite.addTest(TestFunctionsRecommendation1623('test_1623'))
-    suite.addTest(TestFunctionsRecommendation1623(
-        'test_fade_depth_array_targets'))
-    suite.addTest(TestFunctionsRecommendation1853('test_1853'))
-    suite.addTest(TestFunctionsRecommendation1853(
-        'test_sample_arguments_accept_quantities'))
-    suite.addTest(TestFunctionsRecommendation2145('test_2145'))
+    suite.addTest(TestFunctionsRecommendation453("test_453"))
+    suite.addTest(TestFunctionsRecommendation530("test_530"))
+    suite.addTest(TestFunctionsRecommendation618("test_618"))
+    suite.addTest(TestFunctionsRecommendation676("test_676"))
+    suite.addTest(TestFunctionsRecommendation835("test_835"))
+    suite.addTest(TestFunctionsRecommendation835("test_standard_pressure_integer_altitude"))
+    suite.addTest(TestFunctionsRecommendation836("test_836"))
+    suite.addTest(TestFunctionsRecommendation837("test_837"))
+    suite.addTest(TestFunctionsRecommendation838("test_838"))
+    suite.addTest(TestFunctionsRecommendation839("test_839"))
+    suite.addTest(TestFunctionsRecommendation840("test_840"))
+    suite.addTest(TestFunctionsRecommendation1510("test_1510"))
+    suite.addTest(TestFunctionsRecommendation1511("test_1511"))
+    suite.addTest(TestFunctionsRecommendation1623("test_1623"))
+    suite.addTest(TestFunctionsRecommendation1623("test_fade_depth_array_targets"))
+    suite.addTest(TestFunctionsRecommendation1853("test_1853"))
+    suite.addTest(TestFunctionsRecommendation1853("test_sample_arguments_accept_quantities"))
+    suite.addTest(TestFunctionsRecommendation2145("test_2145"))
 
     # Basic import module functionality
-    suite.addTest(TestImportModules('test_import_itur'))
-    suite.addTest(TestImportModules('test_import_itur_utils'))
-    suite.addTest(TestImportModules('test_import_itur_plotting'))
-    suite.addTest(TestImportModules('test_import_itur_models'))
-    suite.addTest(TestImportModules('test_import_itur_models_2145'))
-    suite.addTest(TestImportModules('test_import_itur_models_1853'))
-    suite.addTest(TestImportModules('test_import_itur_models_1623'))
-    suite.addTest(TestImportModules('test_import_itur_models_1511'))
-    suite.addTest(TestImportModules('test_import_itur_models_1510'))
-    suite.addTest(TestImportModules('test_import_itur_models_453'))
-    suite.addTest(TestImportModules('test_import_itur_models_530'))
-    suite.addTest(TestImportModules('test_import_itur_models_618'))
-    suite.addTest(TestImportModules('test_import_itur_models_676'))
-    suite.addTest(TestImportModules('test_import_itur_models_835'))
-    suite.addTest(TestImportModules('test_import_itur_models_836'))
-    suite.addTest(TestImportModules('test_import_itur_models_837'))
-    suite.addTest(TestImportModules('test_import_itur_models_838'))
-    suite.addTest(TestImportModules('test_import_itur_models_839'))
-    suite.addTest(TestImportModules('test_import_itur_models_840'))
+    suite.addTest(TestImportModules("test_import_itur"))
+    suite.addTest(TestImportModules("test_import_itur_utils"))
+    suite.addTest(TestImportModules("test_import_itur_plotting"))
+    suite.addTest(TestImportModules("test_import_itur_models"))
+    suite.addTest(TestImportModules("test_import_itur_models_2145"))
+    suite.addTest(TestImportModules("test_import_itur_models_1853"))
+    suite.addTest(TestImportModules("test_import_itur_models_1623"))
+    suite.addTest(TestImportModules("test_import_itur_models_1511"))
+    suite.addTest(TestImportModules("test_import_itur_models_1510"))
+    suite.addTest(TestImportModules("test_import_itur_models_453"))
+    suite.addTest(TestImportModules("test_import_itur_models_530"))
+    suite.addTest(TestImportModules("test_import_itur_models_618"))
+    suite.addTest(TestImportModules("test_import_itur_models_676"))
+    suite.addTest(TestImportModules("test_import_itur_models_835"))
+    suite.addTest(TestImportModules("test_import_itur_models_836"))
+    suite.addTest(TestImportModules("test_import_itur_models_837"))
+    suite.addTest(TestImportModules("test_import_itur_models_838"))
+    suite.addTest(TestImportModules("test_import_itur_models_839"))
+    suite.addTest(TestImportModules("test_import_itur_models_840"))
 
     # Test version of itur
-    suite.addTest(TestImportModules('test_version'))
+    suite.addTest(TestImportModules("test_version"))
 
     # Test slant_path_attenuation calls
-    suite.addTest(TestIturMainFunctions('test_slant_path_attenuation'))
-    suite.addTest(TestIturMainFunctions('test_slant_path_attenuation_p_below'))
-    suite.addTest(TestIturMainFunctions('test_slant_path_attenuation_p_above'))
-    suite.addTest(TestIturMainFunctions(
-        'test_slant_path_attenuation_without_rain'))
-    suite.addTest(TestIturMainFunctions(
-        'test_slant_path_attenuation_without_gas'))
-    suite.addTest(TestIturMainFunctions(
-        'test_slant_path_attenuation_without_clouds'))
-    suite.addTest(TestIturMainFunctions(
-        'test_slant_path_attenuation_without_scintillation'))
+    suite.addTest(TestIturMainFunctions("test_slant_path_attenuation"))
+    suite.addTest(TestIturMainFunctions("test_slant_path_attenuation_p_below"))
+    suite.addTest(TestIturMainFunctions("test_slant_path_attenuation_p_above"))
+    suite.addTest(TestIturMainFunctions("test_slant_path_attenuation_without_rain"))
+    suite.addTest(TestIturMainFunctions("test_slant_path_attenuation_without_gas"))
+    suite.addTest(TestIturMainFunctions("test_slant_path_attenuation_without_clouds"))
+    suite.addTest(TestIturMainFunctions("test_slant_path_attenuation_without_scintillation"))
 
     # Test utils library
-    suite.addTest(TestIturUtils('test_read_file_npz'))
-    suite.addTest(TestIturUtils('test_read_file_npy'))
-    suite.addTest(TestIturUtils('test_read_file_txt'))
-    suite.addTest(TestIturUtils('test_read_file_txt_as_txt'))
-    suite.addTest(TestIturUtils('test_distance_wsg84'))
-    suite.addTest(TestIturUtils('test_distance_haversine'))
-    suite.addTest(TestIturUtils('test_prepare_quantity'))
-    suite.addTest(TestIturUtils('test_prepare_output_array'))
-    suite.addTest(TestIturUtils('test_regular_lat_lon_grid'))
+    suite.addTest(TestIturUtils("test_read_file_npz"))
+    suite.addTest(TestIturUtils("test_read_file_npy"))
+    suite.addTest(TestIturUtils("test_read_file_txt"))
+    suite.addTest(TestIturUtils("test_read_file_txt_as_txt"))
+    suite.addTest(TestIturUtils("test_distance_wsg84"))
+    suite.addTest(TestIturUtils("test_distance_haversine"))
+    suite.addTest(TestIturUtils("test_prepare_quantity"))
+    suite.addTest(TestIturUtils("test_prepare_output_array"))
+    suite.addTest(TestIturUtils("test_regular_lat_lon_grid"))
 
     return suite
 
 
 class TestVersions(HermeticTestCase):
-
     def test_change_to_not_implemented_versions(self):
 
         for i in range(1, 12):
-            self.assertRaises(ValueError,
-                              models.itu453.change_version, i)
+            self.assertRaises(ValueError, models.itu453.change_version, i)
 
         for i in range(1, 16):
-            self.assertRaises(ValueError,
-                              models.itu530.change_version, i)
+            self.assertRaises(ValueError, models.itu530.change_version, i)
 
         for i in range(1, 12):
-            self.assertRaises(ValueError,
-                              models.itu618.change_version, i)
+            self.assertRaises(ValueError, models.itu618.change_version, i)
 
         for i in range(1, 2):
-            self.assertRaises(ValueError,
-                              models.itu839.change_version, i)
+            self.assertRaises(ValueError, models.itu839.change_version, i)
 
         for i in range(1, 9):
-            self.assertRaises(ValueError,
-                              models.itu676.change_version, i)
+            self.assertRaises(ValueError, models.itu676.change_version, i)
 
         for i in range(1, 5):
-            self.assertRaises(ValueError,
-                              models.itu835.change_version, i)
+            self.assertRaises(ValueError, models.itu835.change_version, i)
 
         for i in range(1, 4):
-            self.assertRaises(ValueError,
-                              models.itu836.change_version, i)
+            self.assertRaises(ValueError, models.itu836.change_version, i)
 
         for i in range(1, 6):
-            self.assertRaises(ValueError,
-                              models.itu837.change_version, i)
+            self.assertRaises(ValueError, models.itu837.change_version, i)
 
         for i in range(1, 4):
-            self.assertRaises(ValueError,
-                              models.itu840.change_version, i)
+            self.assertRaises(ValueError, models.itu840.change_version, i)
 
         self.assertRaises(ValueError, models.itu678.change_version, 2)
         self.assertRaises(ValueError, models.itu1510.change_version, 2)
@@ -178,112 +160,111 @@ class TestVersions(HermeticTestCase):
 
 
 class TestImportModules(HermeticTestCase):
-    """ Tests that all submodules are imporable.
-    """
+    """Tests that all submodules are imporable."""
 
     @staticmethod
     def test_version():
         import itur as itu
+
         print(itu.__version__)
 
     @staticmethod
     def test_import_itur():
-        mod = importlib.import_module('itur')
+        mod = importlib.import_module("itur")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_utils():
-        mod = importlib.import_module('itur.utils')
+        mod = importlib.import_module("itur.utils")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_plotting():
-        mod = importlib.import_module('itur.plotting')
+        mod = importlib.import_module("itur.plotting")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models():
-        mod = importlib.import_module('itur.models')
+        mod = importlib.import_module("itur.models")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1510():
-        mod = importlib.import_module('itur.models.itu1510')
+        mod = importlib.import_module("itur.models.itu1510")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1511():
-        mod = importlib.import_module('itur.models.itu1511')
+        mod = importlib.import_module("itur.models.itu1511")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1623():
-        mod = importlib.import_module('itur.models.itu1623')
+        mod = importlib.import_module("itur.models.itu1623")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1853():
-        mod = importlib.import_module('itur.models.itu1853')
+        mod = importlib.import_module("itur.models.itu1853")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_453():
-        mod = importlib.import_module('itur.models.itu453')
+        mod = importlib.import_module("itur.models.itu453")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_530():
-        mod = importlib.import_module('itur.models.itu530')
+        mod = importlib.import_module("itur.models.itu530")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_618():
-        mod = importlib.import_module('itur.models.itu618')
+        mod = importlib.import_module("itur.models.itu618")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_676():
-        mod = importlib.import_module('itur.models.itu676')
+        mod = importlib.import_module("itur.models.itu676")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_835():
-        mod = importlib.import_module('itur.models.itu835')
+        mod = importlib.import_module("itur.models.itu835")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_836():
-        mod = importlib.import_module('itur.models.itu836')
+        mod = importlib.import_module("itur.models.itu836")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_837():
-        mod = importlib.import_module('itur.models.itu837')
+        mod = importlib.import_module("itur.models.itu837")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_838():
-        mod = importlib.import_module('itur.models.itu838')
+        mod = importlib.import_module("itur.models.itu838")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_839():
-        mod = importlib.import_module('itur.models.itu839')
+        mod = importlib.import_module("itur.models.itu839")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_840():
-        mod = importlib.import_module('itur.models.itu840')
+        mod = importlib.import_module("itur.models.itu840")
         assert mod is not None
 
     @staticmethod
     def test_import_itur_models_2145():
-        mod = importlib.import_module('itur.models.itu2145')
+        mod = importlib.import_module("itur.models.itu2145")
         assert mod is not None
 
 
 class TestIturMainFunctions(HermeticTestCase):
-
     MODEL_VERSIONS = SLANT_PATH_VERSIONS
 
     def setUp(self):
@@ -296,43 +277,37 @@ class TestIturMainFunctions(HermeticTestCase):
         self.D = 1
 
     def test_slant_path_attenuation(self):
-        itur.atmospheric_attenuation_slant_path(
-            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p,
-            D=self.D)
+        itur.atmospheric_attenuation_slant_path(lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p, D=self.D)
 
     @test.skipIf(sys.version_info[0] < 3, "Only supported in Python 3+")
     def test_slant_path_attenuation_p_below(self):
         with self.assertWarns(RuntimeWarning):
-            itur.atmospheric_attenuation_slant_path(
-                lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=1e-4,
-                D=self.D)
+            itur.atmospheric_attenuation_slant_path(lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=1e-4, D=self.D)
 
     @test.skipIf(sys.version_info[0] < 3, "Only supported in Python 3+")
     def test_slant_path_attenuation_p_above(self):
         with self.assertWarns(RuntimeWarning):
-            itur.atmospheric_attenuation_slant_path(
-                lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=90,
-                D=self.D)
+            itur.atmospheric_attenuation_slant_path(lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=90, D=self.D)
 
     def test_slant_path_attenuation_without_rain(self):
         itur.atmospheric_attenuation_slant_path(
-            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p,
-            D=self.D, include_rain=False)
+            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p, D=self.D, include_rain=False
+        )
 
     def test_slant_path_attenuation_without_clouds(self):
         itur.atmospheric_attenuation_slant_path(
-            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p,
-            D=self.D, include_clouds=False)
+            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p, D=self.D, include_clouds=False
+        )
 
     def test_slant_path_attenuation_without_gas(self):
         itur.atmospheric_attenuation_slant_path(
-            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p,
-            D=self.D, include_gas=False)
+            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p, D=self.D, include_gas=False
+        )
 
     def test_slant_path_attenuation_without_scintillation(self):
         itur.atmospheric_attenuation_slant_path(
-            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p,
-            D=self.D, include_scintillation=False)
+            lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p, D=self.D, include_scintillation=False
+        )
 
     def test_import_does_not_mutate_numpy_errstate(self):
         import subprocess
@@ -340,9 +315,7 @@ class TestIturMainFunctions(HermeticTestCase):
         repo_root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
         env = os.environ.copy()
         existing_pp = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = (
-            f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root
-        )
+        env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root
         code = (
             "import numpy as np; "
             "default_divide = np.geterr()['divide']; "
@@ -391,13 +364,28 @@ class TestIturMainFunctions(HermeticTestCase):
             models.itu618.change_version(v618)
             models.itu676.change_version(v676)
             a_bare = itur.atmospheric_attenuation_slant_path(
-                51.5, -0.14, 20.0, 30.0, 1.0, 1.0,
-                T=15.0, P=1013.25, rho=7.5, H=60.0,
+                51.5,
+                -0.14,
+                20.0,
+                30.0,
+                1.0,
+                1.0,
+                T=15.0,
+                P=1013.25,
+                rho=7.5,
+                H=60.0,
             )
             a_qty = itur.atmospheric_attenuation_slant_path(
-                51.5, -0.14, 20.0 * u.GHz, 30.0 * u.deg, 1.0, 1.0 * u.m,
-                T=288.15 * u.K, P=1013.25 * u.hPa,
-                rho=7.5 * u.g / u.m**3, H=60.0 * u.percent,
+                51.5,
+                -0.14,
+                20.0 * u.GHz,
+                30.0 * u.deg,
+                1.0,
+                1.0 * u.m,
+                T=288.15 * u.K,
+                P=1013.25 * u.hPa,
+                rho=7.5 * u.g / u.m**3,
+                H=60.0 * u.percent,
             )
             self.assertAlmostEqual(a_bare.value, a_qty.value, places=10)
             self.assertTrue(np.isfinite(a_bare.value))
@@ -405,69 +393,59 @@ class TestIturMainFunctions(HermeticTestCase):
 
 
 class TestIturUtils(HermeticTestCase):
-
     def test_read_file_npy(self):
-        path = os.path.join(test_data, 'v3_esalat.npy')
+        path = os.path.join(test_data, "v3_esalat.npy")
         itur.utils.load_data(path)
 
     def test_read_file_npz(self):
-        path = os.path.join(test_data, 'v3_esalat.npz')
+        path = os.path.join(test_data, "v3_esalat.npz")
         itur.utils.load_data(path)
 
     def test_read_file_txt(self):
-        path = os.path.join(test_data, 'v12_lines_oxygen.txt')
+        path = os.path.join(test_data, "v12_lines_oxygen.txt")
         itur.utils.load_data(path, skip_header=1)
 
     def test_read_file_txt_as_txt(self):
-        path = os.path.join(test_data, 'v12_lines_oxygen.txt')
+        path = os.path.join(test_data, "v12_lines_oxygen.txt")
         itur.utils.load_data(path, is_text=True)
 
     def test_load_data_unsupported_extension(self):
         import tempfile
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            bad_path = os.path.join(tmpdir, 'unsupported.csv')
-            with open(bad_path, 'w') as fh:
-                fh.write('1,2,3\n')
+            bad_path = os.path.join(tmpdir, "unsupported.csv")
+            with open(bad_path, "w") as fh:
+                fh.write("1,2,3\n")
             with self.assertRaisesRegex(ValueError, "Unsupported file extension"):
                 itur.utils.load_data(bad_path)
 
     def test_distance_haversine(self):
-        val = itur.utils.compute_distance_earth_to_earth_haversine(
-            lat_p=0, lon_p=0, lat_grid=10, lon_grid=10)
+        val = itur.utils.compute_distance_earth_to_earth_haversine(lat_p=0, lon_p=0, lat_grid=10, lon_grid=10)
         np.testing.assert_allclose(val, 1568.5205567985759)
 
         val = itur.utils.compute_distance_earth_to_earth_haversine(
-            lat_p=0, lon_p=0, lat_grid=np.array([10, 20]),
-            lon_grid=np.array([10, 20]))
-        np.testing.assert_allclose(val, np.array([1568.5205567985759,
-                                                  3112.445040079722]))
+            lat_p=0, lon_p=0, lat_grid=np.array([10, 20]), lon_grid=np.array([10, 20])
+        )
+        np.testing.assert_allclose(val, np.array([1568.5205567985759, 3112.445040079722]))
 
         val = itur.utils.compute_distance_earth_to_earth_haversine(
-            lat_p=0, lon_p=0, lat_grid=np.array([[10], [20]]),
-            lon_grid=np.array([[10], [20]]))
-        np.testing.assert_allclose(val, np.array([[1568.5205567985759],
-                                                  [3112.445040079722]]))
+            lat_p=0, lon_p=0, lat_grid=np.array([[10], [20]]), lon_grid=np.array([[10], [20]])
+        )
+        np.testing.assert_allclose(val, np.array([[1568.5205567985759], [3112.445040079722]]))
 
     def test_distance_wsg84(self):
-        val = itur.utils.compute_distance_earth_to_earth(
-            lat_p=0, lon_p=0, lat_grid=10, lon_grid=10,
-            method='WGS84')
+        val = itur.utils.compute_distance_earth_to_earth(lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method="WGS84")
         self.assertAlmostEqual(val, 1565.10909921789)
 
         val = itur.utils.compute_distance_earth_to_earth(
-            lat_p=0, lon_p=0, lat_grid=np.array([10, 20]),
-            lon_grid=np.array([10, 20]),
-            method='WGS84')
-        np.testing.assert_allclose(val, np.array([1565.10909922,
-                                                  3106.12677679]))
+            lat_p=0, lon_p=0, lat_grid=np.array([10, 20]), lon_grid=np.array([10, 20]), method="WGS84"
+        )
+        np.testing.assert_allclose(val, np.array([1565.10909922, 3106.12677679]))
 
         val = itur.utils.compute_distance_earth_to_earth(
-            lat_p=0, lon_p=0, lat_grid=np.array([[10], [20]]),
-            lon_grid=np.array([[10], [20]]),
-            method='WGS84')
-        np.testing.assert_allclose(val, np.array([[1565.10909922],
-                                                  [3106.12677679]]))
+            lat_p=0, lon_p=0, lat_grid=np.array([[10], [20]]), lon_grid=np.array([[10], [20]]), method="WGS84"
+        )
+        np.testing.assert_allclose(val, np.array([[1565.10909922], [3106.12677679]]))
 
     def test_distance_method_dispatch(self):
         from unittest import mock
@@ -476,39 +454,27 @@ class TestIturUtils(HermeticTestCase):
         wgs84_expected = 1565.10909921789
 
         # Explicit Haversine on scalar and array inputs (case-insensitive)
-        val_hav = itur.utils.compute_distance_earth_to_earth(
-            lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method='Haversine'
-        )
+        val_hav = itur.utils.compute_distance_earth_to_earth(lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method="Haversine")
         np.testing.assert_allclose(val_hav, haversine_expected)
 
         val_hav_lower = itur.utils.compute_distance_earth_to_earth(
-            lat_p=0, lon_p=0, lat_grid=np.array([10, 20]),
-            lon_grid=np.array([10, 20]), method='haversine'
+            lat_p=0, lon_p=0, lat_grid=np.array([10, 20]), lon_grid=np.array([10, 20]), method="haversine"
         )
-        np.testing.assert_allclose(
-            val_hav_lower, np.array([1568.5205567985759, 3112.445040079722])
-        )
+        np.testing.assert_allclose(val_hav_lower, np.array([1568.5205567985759, 3112.445040079722]))
 
         # Explicit WGS84 (case-insensitive)
-        val_wgs = itur.utils.compute_distance_earth_to_earth(
-            lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method='wgs84'
-        )
+        val_wgs = itur.utils.compute_distance_earth_to_earth(lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method="wgs84")
         np.testing.assert_allclose(val_wgs, wgs84_expected)
 
         # Invalid method raises ValueError
         with self.assertRaises(ValueError):
-            itur.utils.compute_distance_earth_to_earth(
-                lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method='invalid'
-            )
+            itur.utils.compute_distance_earth_to_earth(lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method="invalid")
         with self.assertRaises(ValueError):
-            itur.utils.compute_distance_earth_to_earth(
-                lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method=123
-            )
+            itur.utils.compute_distance_earth_to_earth(lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method=123)
 
         # Automatic dispatch: small grid (< 100_000 points) uses WGS84
         val_auto_small = itur.utils.compute_distance_earth_to_earth(
-            lat_p=0, lon_p=0, lat_grid=np.full((2, 2), 10.0),
-            lon_grid=np.full((2, 2), 10.0), method=None
+            lat_p=0, lon_p=0, lat_grid=np.full((2, 2), 10.0), lon_grid=np.full((2, 2), 10.0), method=None
         )
         np.testing.assert_allclose(val_auto_small, wgs84_expected)
 
@@ -517,7 +483,7 @@ class TestIturUtils(HermeticTestCase):
         large_lon = np.full((500, 200), 10.0)
         with mock.patch.object(
             itur.utils,
-            'compute_distance_earth_to_earth_wgs84',
+            "compute_distance_earth_to_earth_wgs84",
             side_effect=AssertionError("WGS84 should not be called for >= 100,000 points"),
         ):
             val_auto_large = itur.utils.compute_distance_earth_to_earth(
@@ -536,8 +502,7 @@ class TestIturUtils(HermeticTestCase):
 
     def test_prepare_quantity(self):
         # Test temperature conversion
-        val = itur.utils.prepare_quantity((273.15, 373.15) * itur.u.K,
-                                          units=itur.u.Celsius)
+        val = itur.utils.prepare_quantity((273.15, 373.15) * itur.u.K, units=itur.u.Celsius)
         np.testing.assert_array_equal(val, np.array([0, 100]))
 
         # Test individual numbers
@@ -561,8 +526,7 @@ class TestIturUtils(HermeticTestCase):
         val = itur.utils.prepare_quantity(np.array([1, 2]), units=itur.u.m)
         np.testing.assert_array_equal(val, np.array([1, 2]))
 
-        val = itur.utils.prepare_quantity(np.array([1, 2]) * itur.u.km,
-                                          units=itur.u.m)
+        val = itur.utils.prepare_quantity(np.array([1, 2]) * itur.u.km, units=itur.u.m)
         np.testing.assert_array_equal(val, np.array([1000, 2000]))
 
         # Test lists of values
@@ -580,12 +544,10 @@ class TestIturUtils(HermeticTestCase):
         out_array = np.array([[1, 2], [3, 4]])
 
         # Check values without units
-        val = itur.utils.prepare_output_array(out_array,
-                                              type_input=list)
+        val = itur.utils.prepare_output_array(out_array, type_input=list)
         self.assertEqual(val, out_array.tolist())
 
-        val = itur.utils.prepare_output_array(out_array,
-                                              type_input=np.ndarray)
+        val = itur.utils.prepare_output_array(out_array, type_input=np.ndarray)
         np.testing.assert_array_equal(val, out_array)
 
         val = itur.utils.prepare_output_array(5, type_input=float)
@@ -598,16 +560,13 @@ class TestIturUtils(HermeticTestCase):
         val = itur.utils.prepare_output_array(5 * itur.u.m, type_input=float)
         self.assertEqual(val, 5.0 * itur.u.m)
 
-        val = itur.utils.prepare_output_array([5, 10] * itur.u.m,
-                                              type_input=list)
+        val = itur.utils.prepare_output_array([5, 10] * itur.u.m, type_input=list)
         np.testing.assert_array_equal(val, [5, 10] * itur.u.m)
 
-        val = itur.utils.prepare_output_array(out_array * itur.u.m,
-                                              type_input=list)
+        val = itur.utils.prepare_output_array(out_array * itur.u.m, type_input=list)
         np.testing.assert_array_equal(val, out_array.tolist() * itur.u.m)
 
-        val = itur.utils.prepare_output_array(out_array * itur.u.m,
-                                              type_input=np.ndarray)
+        val = itur.utils.prepare_output_array(out_array * itur.u.m, type_input=np.ndarray)
         np.testing.assert_array_equal(val, out_array.tolist() * itur.u.m)
 
     def test_regular_lat_lon_grid(self):
@@ -616,7 +575,7 @@ class TestIturUtils(HermeticTestCase):
 
 
 class TestFunctionsRecommendation453(HermeticTestCase):
-    MODEL_VERSIONS = {'itu453': 13}
+    MODEL_VERSIONS = {"itu453": 13}
 
     def setUp(self):
         super().setUp()
@@ -648,41 +607,26 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         models.itu453.dry_term_radio_refractivity(Pd, T)
         models.itu453.dry_term_radio_refractivity([Pd, Pd], [T, T])
 
-        models.itu453.water_vapour_pressure(T, P, H, type_hydrometeor='water')
-        models.itu453.water_vapour_pressure(T, P, H, type_hydrometeor='ice')
-        models.itu453.water_vapour_pressure([T, T], [P, P], [H, H],
-                                            type_hydrometeor='water')
-        models.itu453.water_vapour_pressure([T, T], [P, P], [H, H],
-                                            type_hydrometeor='ice')
-        models.itu453.water_vapour_pressure([T, T], P, [H, H],
-                                            type_hydrometeor='water')
-        models.itu453.water_vapour_pressure([T, T], P, [H, H],
-                                            type_hydrometeor='ice')
-        models.itu453.water_vapour_pressure([T, T], [P, P], H,
-                                            type_hydrometeor='water')
-        models.itu453.water_vapour_pressure([T, T], [P, P], H,
-                                            type_hydrometeor='ice')
+        models.itu453.water_vapour_pressure(T, P, H, type_hydrometeor="water")
+        models.itu453.water_vapour_pressure(T, P, H, type_hydrometeor="ice")
+        models.itu453.water_vapour_pressure([T, T], [P, P], [H, H], type_hydrometeor="water")
+        models.itu453.water_vapour_pressure([T, T], [P, P], [H, H], type_hydrometeor="ice")
+        models.itu453.water_vapour_pressure([T, T], P, [H, H], type_hydrometeor="water")
+        models.itu453.water_vapour_pressure([T, T], P, [H, H], type_hydrometeor="ice")
+        models.itu453.water_vapour_pressure([T, T], [P, P], H, type_hydrometeor="water")
+        models.itu453.water_vapour_pressure([T, T], [P, P], H, type_hydrometeor="ice")
 
-        models.itu453.saturation_vapour_pressure(T, P,
-                                                 type_hydrometeor='water')
-        models.itu453.saturation_vapour_pressure(T, P,
-                                                 type_hydrometeor='ice')
-        models.itu453.saturation_vapour_pressure([T, T], [P, P],
-                                                 type_hydrometeor='water')
-        models.itu453.saturation_vapour_pressure([T, T], [P, P],
-                                                 type_hydrometeor='ice')
-        models.itu453.saturation_vapour_pressure([T, T], P,
-                                                 type_hydrometeor='water')
-        models.itu453.saturation_vapour_pressure([T, T], P,
-                                                 type_hydrometeor='ice')
-        models.itu453.saturation_vapour_pressure(T, [P, P],
-                                                 type_hydrometeor='water')
-        models.itu453.saturation_vapour_pressure(T, [P, P],
-                                                 type_hydrometeor='ice')
+        models.itu453.saturation_vapour_pressure(T, P, type_hydrometeor="water")
+        models.itu453.saturation_vapour_pressure(T, P, type_hydrometeor="ice")
+        models.itu453.saturation_vapour_pressure([T, T], [P, P], type_hydrometeor="water")
+        models.itu453.saturation_vapour_pressure([T, T], [P, P], type_hydrometeor="ice")
+        models.itu453.saturation_vapour_pressure([T, T], P, type_hydrometeor="water")
+        models.itu453.saturation_vapour_pressure([T, T], P, type_hydrometeor="ice")
+        models.itu453.saturation_vapour_pressure(T, [P, P], type_hydrometeor="water")
+        models.itu453.saturation_vapour_pressure(T, [P, P], type_hydrometeor="ice")
 
         models.itu453.map_wet_term_radio_refractivity(lat, lon, p)
-        models.itu453.map_wet_term_radio_refractivity(
-            [lat, lat], [lon, lon], [p, p])
+        models.itu453.map_wet_term_radio_refractivity([lat, lat], [lon, lon], [p, p])
         models.itu453.map_wet_term_radio_refractivity(lat, lon, [p, p])
 
         models.itu453.DN65(lat, lon, p_exact)
@@ -718,23 +662,18 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         # p > 99 warns and returns finite value (no 0/0 NaN); p <= 0 returns NaN
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            n_995 = models.itu453.map_wet_term_radio_refractivity(
-                51.5, -0.14, 99.5)
+            n_995 = models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 99.5)
             self.assertGreaterEqual(len(w), 1)
         self.assertTrue(np.isfinite(n_995.value))
-        self.assertTrue(
-            np.isnan(models.itu453.map_wet_term_radio_refractivity(
-                51.5, -0.14, 0.0).value))
+        self.assertTrue(np.isnan(models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 0.0).value))
 
         # Quantity inputs for lat, lon, p
-        n_q = models.itu453.map_wet_term_radio_refractivity(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg, 50.0 * itur.u.pct)
+        n_q = models.itu453.map_wet_term_radio_refractivity(51.5 * itur.u.deg, -0.14 * itur.u.deg, 50.0 * itur.u.pct)
         self.assertAlmostEqual(n_q.value, n_wet.value, places=10)
 
         # Invalid type_hydrometeor raises ValueError (not UnboundLocalError)
         with self.assertRaises(ValueError):
-            models.itu453.saturation_vapour_pressure(
-                15.0, 1013.25, type_hydrometeor='snow')
+            models.itu453.saturation_vapour_pressure(15.0, 1013.25, type_hydrometeor="snow")
 
     def test_dn_log_p_interp_clamping_and_broadcasting(self):
         for version in (13, 12):
@@ -744,9 +683,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
                 v2 = fn(51.5, -0.14, 2.0).value
                 v5 = fn(51.5, -0.14, 5.0).value
                 v3 = fn(51.5, -0.14, 3.0).value
-                expected = v2 + (v5 - v2) * (
-                    (np.log(3.0) - np.log(2.0)) / (np.log(5.0) - np.log(2.0))
-                )
+                expected = v2 + (v5 - v2) * ((np.log(3.0) - np.log(2.0)) / (np.log(5.0) - np.log(2.0)))
                 self.assertAlmostEqual(v3, expected, places=10)
 
                 v01_f64 = fn(51.5, -0.14, 0.1).value
@@ -766,56 +703,36 @@ class TestFunctionsRecommendation453(HermeticTestCase):
                 arr_lon = fn(51.5, lons, p_val)
                 self.assertEqual(arr_lon.shape, (2,))
                 for i, lon_i in enumerate(lons):
-                    self.assertAlmostEqual(
-                        arr_lon.value[i], fn(51.5, lon_i, p_val).value,
-                        places=10
-                    )
+                    self.assertAlmostEqual(arr_lon.value[i], fn(51.5, lon_i, p_val).value, places=10)
                 arr_lat = fn(np.array([51.5, 41.9]), -0.14, p_val)
                 self.assertEqual(arr_lat.shape, (2,))
-                self.assertAlmostEqual(
-                    arr_lat.value[0], fn(51.5, -0.14, p_val).value, places=10
-                )
-                self.assertAlmostEqual(
-                    arr_lat.value[1], fn(41.9, -0.14, p_val).value, places=10
-                )
+                self.assertAlmostEqual(arr_lat.value[0], fn(51.5, -0.14, p_val).value, places=10)
+                self.assertAlmostEqual(arr_lat.value[1], fn(41.9, -0.14, p_val).value, places=10)
 
             # Invalid p <= 0 or non-finite p returns NaN on N_wet for v12 & v13
             for bad_p in (0.0, -10.0, np.nan, np.inf):
-                self.assertTrue(
-                    np.isnan(
-                        models.itu453.map_wet_term_radio_refractivity(
-                            51.5, -0.14, bad_p
-                        ).value
-                    )
-                )
+                self.assertTrue(np.isnan(models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, bad_p).value))
 
         # P.453-13: N_wet extrapolated past 99% (e.g. p=100%, 150%) is clamped >= 0
         # while OOB latitude still returns NaN
         models.itu453.change_version(13)
         with warnings.catch_warnings(record=True):
             warnings.simplefilter("always")
-            n_100 = models.itu453.map_wet_term_radio_refractivity(
-                59.25, 135.0, 100.0
-            ).value
-            n_150 = models.itu453.map_wet_term_radio_refractivity(
-                51.5, -0.14, 150.0
-            ).value
-            n_oob = models.itu453.map_wet_term_radio_refractivity(
-                95.0, 0.0, 100.0
-            ).value
+            n_100 = models.itu453.map_wet_term_radio_refractivity(59.25, 135.0, 100.0).value
+            n_150 = models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 150.0).value
+            n_oob = models.itu453.map_wet_term_radio_refractivity(95.0, 0.0, 100.0).value
         self.assertGreaterEqual(n_100, 0.0)
         self.assertGreaterEqual(n_150, 0.0)
         self.assertTrue(np.isnan(n_oob))
 
 
-
 class TestFunctionsRecommendation530(HermeticTestCase):
     MODEL_VERSIONS = {
-        'itu453': 13,
-        'itu530': 17,
-        'itu837': 7,
-        'itu838': 3,
-        'itu1510': 1,
+        "itu453": 13,
+        "itu530": 17,
+        "itu837": 7,
+        "itu838": 3,
+        "itu1510": 1,
     }
 
     def setUp(self):
@@ -844,8 +761,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         models.itu530.inverse_rain_attenuation(lat, lon, d, f, el, Ap)
 
         models.itu530.rain_event_count(lat, lon, d, f, el, A)
-        models.itu530.XPD_outage_clear_air(
-            lat, lon, h_e, h_r, d, f, XPD_g, C0_I)
+        models.itu530.XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I)
         models.itu530.XPD_outage_precipitation(lat, lon, d, f, el, C0_I)
 
     def test_530(self):
@@ -870,59 +786,51 @@ class TestFunctionsRecommendation530(HermeticTestCase):
     def test_rain_attenuation_eq32_and_inverse_roundtrip(self):
         models.itu530.change_version(17)
         # Negative Eq. (32) denominator case: must clamp r=2.5 (positive attenuation)
-        A_low = models.itu530.rain_attenuation(
-            40, -3, d=50, f=5, el=0, p=0.01, R001=1.0)
+        A_low = models.itu530.rain_attenuation(40, -3, d=50, f=5, el=0, p=0.01, R001=1.0)
         self.assertEqual(A_low.unit, itur.u.dB)
         self.assertGreater(A_low.value, 0.0)
 
         # Quantity p and tau inputs
         A_ref = models.itu530.rain_attenuation(51, -53, 10, 29, 45, 0.05, tau=45)
         A_q = models.itu530.rain_attenuation(
-            51, -53, 10 * itur.u.km, 29 * itur.u.GHz, 45 * itur.u.deg,
-            0.05 * itur.u.percent, tau=45 * itur.u.deg)
+            51, -53, 10 * itur.u.km, 29 * itur.u.GHz, 45 * itur.u.deg, 0.05 * itur.u.percent, tau=45 * itur.u.deg
+        )
         self.assertEqual(A_q.unit, itur.u.dB)
         self.assertAlmostEqual(A_q.value, A_ref.value, places=10)
 
         # Closed-form inverse_rain_attenuation round-trip (scalar & array)
         for p_in in [0.001, 0.01, 0.05, 0.5, 1.0]:
             Ap = models.itu530.rain_attenuation(51, -53, 10, 29, 45, p_in)
-            p_out = models.itu530.inverse_rain_attenuation(
-                51, -53, 10, 29, 45, Ap)
+            p_out = models.itu530.inverse_rain_attenuation(51, -53, 10, 29, 45, Ap)
             self.assertEqual(p_out.unit, itur.u.percent)
             self.assertAlmostEqual(p_out.value, p_in, places=8)
 
         # Vectorized array inverse_rain_attenuation
-        p_vec = models.itu530.inverse_rain_attenuation(
-            [51, 40], [-53, -3], 10, 29, 45, 10)
+        p_vec = models.itu530.inverse_rain_attenuation([51, 40], [-53, -3], 10, 29, 45, 10)
         self.assertEqual(len(p_vec), 2)
         self.assertTrue(np.all(p_vec.value > 0))
 
     def test_xpd_outage_clear_air_and_precipitation(self):
         models.itu530.change_version(17)
         # Clear-air XPD: verify exact §4.1 formula with P0 = p_w(0) / 100 and % output
-        p_w0 = models.itu530.multipath_loss_for_A(
-            51, -53, 100, 100, 30, 10, 0).value
+        p_w0 = models.itu530.multipath_loss_for_A(51, -53, 100, 100, 30, 10, 0).value
         P0 = p_w0 / 100.0
-        eta = 1.0 - np.exp(-0.2 * P0 ** 0.75)
+        eta = 1.0 - np.exp(-0.2 * P0**0.75)
         Q = -10.0 * np.log10(0.7 * eta / P0)
         XPD_0 = 35.0  # XPD_g=30 <= 35 => 35
         M_XPD = (XPD_0 + Q) - 20.0
         expected_pct = 100.0 * P0 * 10.0 ** (-M_XPD / 10.0)
-        p_xp = models.itu530.XPD_outage_clear_air(
-            51, -53, 100, 100, 30, 10, 30, 20)
+        p_xp = models.itu530.XPD_outage_clear_air(51, -53, 100, 100, 30, 10, 30, 20)
         self.assertEqual(p_xp.unit, itur.u.percent)
         self.assertAlmostEqual(p_xp.value, expected_pct, places=10)
 
         # Precipitation XPD: el and tau must affect output, and array inputs must work
-        p_el0 = models.itu530.XPD_outage_precipitation(
-            51, -53, 10, 29, 0, 20, tau=0)
-        p_el60 = models.itu530.XPD_outage_precipitation(
-            51, -53, 10, 29, 60, 20, tau=0)
+        p_el0 = models.itu530.XPD_outage_precipitation(51, -53, 10, 29, 0, 20, tau=0)
+        p_el60 = models.itu530.XPD_outage_precipitation(51, -53, 10, 29, 60, 20, tau=0)
         self.assertEqual(p_el0.unit, itur.u.percent)
         self.assertNotAlmostEqual(p_el0.value, p_el60.value, places=6)
 
-        p_arr = models.itu530.XPD_outage_precipitation(
-            [51, 40], [-53, -3], 10, 29, 0, 20)
+        p_arr = models.itu530.XPD_outage_precipitation([51, 40], [-53, -3], 10, 29, 0, 20)
         self.assertEqual(len(p_arr), 2)
         self.assertTrue(np.all(np.isfinite(p_arr.value)))
 
@@ -936,27 +844,21 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         models.itu530.change_version(17)
         # Official ITU-R WP 3M P.530 Table 2 Case 2:
         # lat=1.17, lon=103.51, d=10 km, f=18 GHz, el=0, tau=0, R001=105.5145 mm/h
-        A_0001 = models.itu530.rain_attenuation(
-            1.17, 103.51, 10, 18, 0, 0.001, tau=0, R001=105.5145)
+        A_0001 = models.itu530.rain_attenuation(1.17, 103.51, 10, 18, 0, 0.001, tau=0, R001=105.5145)
         self.assertAlmostEqual(A_0001.value, 109.8450, places=3)
 
         # Round-trip invertibility at f > 10 GHz (including f=18 and f=30 GHz)
         for f_ghz in [10.0, 18.0, 30.0]:
             for p_in in [0.001, 0.01, 0.1, 1.0]:
-                Ap = models.itu530.rain_attenuation(
-                    1.17, 103.51, 10, f_ghz, 0, p_in, tau=0, R001=105.5145)
-                p_out = models.itu530.inverse_rain_attenuation(
-                    1.17, 103.51, 10, f_ghz, 0, Ap, tau=0, R001=105.5145)
+                Ap = models.itu530.rain_attenuation(1.17, 103.51, 10, f_ghz, 0, p_in, tau=0, R001=105.5145)
+                p_out = models.itu530.inverse_rain_attenuation(1.17, 103.51, 10, f_ghz, 0, Ap, tau=0, R001=105.5145)
                 self.assertAlmostEqual(p_out.value, p_in, places=8)
 
         # Smooth right-hand derivative of C0 at f=10 GHz (no (f-10)^(-0.2) spike)
         df = 1e-4
-        a0 = models.itu530.rain_attenuation(
-            40, -3, 10, 10.0, 0, 0.001, tau=0, R001=40.0).value
-        a1 = models.itu530.rain_attenuation(
-            40, -3, 10, 10.0 + df, 0, 0.001, tau=0, R001=40.0).value
-        a2 = models.itu530.rain_attenuation(
-            40, -3, 10, 10.0 + 2 * df, 0, 0.001, tau=0, R001=40.0).value
+        a0 = models.itu530.rain_attenuation(40, -3, 10, 10.0, 0, 0.001, tau=0, R001=40.0).value
+        a1 = models.itu530.rain_attenuation(40, -3, 10, 10.0 + df, 0, 0.001, tau=0, R001=40.0).value
+        a2 = models.itu530.rain_attenuation(40, -3, 10, 10.0 + 2 * df, 0, 0.001, tau=0, R001=40.0).value
         slope1 = (a1 - a0) / df
         slope2 = (a2 - a1) / df
         self.assertAlmostEqual(slope1, slope2, delta=0.05)
@@ -966,33 +868,26 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         lats = np.array([40.0, 50.0])
         lons = np.array([-3.0, 0.0])
 
-        A_arr = models.itu530.rain_attenuation(
-            lats, lons, 10, 20, 0, 0.01, R001=40.0)
+        A_arr = models.itu530.rain_attenuation(lats, lons, 10, 20, 0, 0.01, R001=40.0)
         self.assertEqual(A_arr.shape, (2,))
         self.assertAlmostEqual(A_arr.value[0], A_arr.value[1], places=12)
 
-        p_arr = models.itu530.inverse_rain_attenuation(
-            lats, lons, 10, 20, 0, 10.0, R001=40.0)
+        p_arr = models.itu530.inverse_rain_attenuation(lats, lons, 10, 20, 0, 10.0, R001=40.0)
         self.assertEqual(p_arr.shape, (2,))
         self.assertAlmostEqual(p_arr.value[0], p_arr.value[1], places=12)
 
-        n_arr = models.itu530.rain_event_count(
-            lats, lons, 10, 20, 0, 10.0, R001=40.0)
+        n_arr = models.itu530.rain_event_count(lats, lons, 10, 20, 0, 10.0, R001=40.0)
         self.assertEqual(n_arr.shape, (2,))
 
         # Quantity lat/lon in deg and rad must match plain degree floats
         ref_r = models.itu530.rain_attenuation(45.0, -3.0, 10, 20, 0, 0.01)
-        deg_r = models.itu530.rain_attenuation(
-            45.0 * itur.u.deg, -3.0 * itur.u.deg, 10, 20, 0, 0.01)
-        rad_r = models.itu530.rain_attenuation(
-            (np.pi / 4) * itur.u.rad, np.deg2rad(-3.0) * itur.u.rad,
-            10, 20, 0, 0.01)
+        deg_r = models.itu530.rain_attenuation(45.0 * itur.u.deg, -3.0 * itur.u.deg, 10, 20, 0, 0.01)
+        rad_r = models.itu530.rain_attenuation((np.pi / 4) * itur.u.rad, np.deg2rad(-3.0) * itur.u.rad, 10, 20, 0, 0.01)
         self.assertAlmostEqual(deg_r.value, ref_r.value, places=10)
         self.assertAlmostEqual(rad_r.value, ref_r.value, places=10)
 
         ref_mp = models.itu530.multipath_loss(45.0, 0.0, 100, 150, 30, 12, 10)
-        rad_mp = models.itu530.multipath_loss(
-            (np.pi / 4) * itur.u.rad, 0.0 * itur.u.deg, 100, 150, 30, 12, 10)
+        rad_mp = models.itu530.multipath_loss((np.pi / 4) * itur.u.rad, 0.0 * itur.u.deg, 100, 150, 30, 12, 10)
         self.assertAlmostEqual(rad_mp.value, ref_mp.value, places=10)
 
         # Mixed scalar lat + array lon broadcasting
@@ -1002,51 +897,31 @@ class TestFunctionsRecommendation530(HermeticTestCase):
     def test_edge_cases_multipath_and_xpd(self):
         models.itu530.change_version(17)
         # Small p_t multipath_loss must not cancel to NaN
-        mp_tiny = models.itu530.multipath_loss(
-            28, 87, 3000, 4500, 0.2, 1, 0)
+        mp_tiny = models.itu530.multipath_loss(28, 87, 3000, 4500, 0.2, 1, 0)
         self.assertTrue(np.isfinite(mp_tiny.value))
         self.assertGreaterEqual(mp_tiny.value, 0.0)
 
         # Zero distance multipath_loss and clear-air XPD must be 0.0 (not NaN)
-        self.assertEqual(
-            models.itu530.multipath_loss_for_A(40.4, -3.7, 100, 100, 0.0, 12, 10).value,
-            0.0)
-        self.assertEqual(
-            models.itu530.multipath_loss(40.4, -3.7, 100, 100, 0.0, 12, 10).value,
-            0.0)
-        self.assertEqual(
-            models.itu530.XPD_outage_clear_air(40.4, -3.7, 100, 100, 0.0, 12, 30, 20).value,
-            0.0)
+        self.assertEqual(models.itu530.multipath_loss_for_A(40.4, -3.7, 100, 100, 0.0, 12, 10).value, 0.0)
+        self.assertEqual(models.itu530.multipath_loss(40.4, -3.7, 100, 100, 0.0, 12, 10).value, 0.0)
+        self.assertEqual(models.itu530.XPD_outage_clear_air(40.4, -3.7, 100, 100, 0.0, 12, 30, 20).value, 0.0)
 
         # Large p0 / large C0_I must clamp to <= 100%
         mp_huge = models.itu530.multipath_loss(25, 55, 0, 0, 300, 40, 0)
         self.assertLessEqual(mp_huge.value, 100.0)
-        xpd_ca_huge = models.itu530.XPD_outage_clear_air(
-            40.4, -3.7, 100, 100, 50, 12, 20, 60)
+        xpd_ca_huge = models.itu530.XPD_outage_clear_air(40.4, -3.7, 100, 100, 50, 12, 20, 60)
         self.assertLessEqual(xpd_ca_huge.value, 100.0)
-        xpd_pr_huge = models.itu530.XPD_outage_precipitation(
-            1.17, 103.51, 10, 18, 0, 70, tau=0, R001=105.5145)
+        xpd_pr_huge = models.itu530.XPD_outage_precipitation(1.17, 103.51, 10, 18, 0, 70, tau=0, R001=105.5145)
         self.assertLessEqual(xpd_pr_huge.value, 100.0)
 
         # Zero rain (R001=0, d=0, South Pole) -> 0.0% XPD outage (not 1.6015e-6%)
-        self.assertEqual(
-            models.itu530.XPD_outage_precipitation(
-                40.4, -3.7, 10, 20, 0, 20, R001=0.0).value,
-            0.0)
-        self.assertEqual(
-            models.itu530.XPD_outage_precipitation(
-                40.4, -3.7, 0.0, 20, 0, 20).value,
-            0.0)
-        self.assertEqual(
-            models.itu530.XPD_outage_precipitation(
-                -90.0, 0.0, 10, 20, 0, 20).value,
-            0.0)
+        self.assertEqual(models.itu530.XPD_outage_precipitation(40.4, -3.7, 10, 20, 0, 20, R001=0.0).value, 0.0)
+        self.assertEqual(models.itu530.XPD_outage_precipitation(40.4, -3.7, 0.0, 20, 0, 20).value, 0.0)
+        self.assertEqual(models.itu530.XPD_outage_precipitation(-90.0, 0.0, 10, 20, 0, 20).value, 0.0)
 
         # Official ITU-R WP 3M P.530 Table 4 Case 2 spot check with R001
-        p_xpr_t4 = models.itu530.XPD_outage_precipitation(
-            1.17, 103.51, 10, 18, 0, 20, tau=0, U0=15, XPIF=0, R001=105.5145)
+        p_xpr_t4 = models.itu530.XPD_outage_precipitation(1.17, 103.51, 10, 18, 0, 20, tau=0, U0=15, XPIF=0, R001=105.5145)
         self.assertAlmostEqual(p_xpr_t4.value, 0.0469013, places=4)
-
 
 
 class TestFunctionsRecommendation618(HermeticTestCase):
@@ -1085,63 +960,43 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
         models.itu618.rain_attenuation(lat, lon, f, el, p=p)
         models.itu618.rain_attenuation([lat, lat], [lon, lon], f, el, p=p)
-        models.itu618.rain_attenuation([lat, lat], [lon, lon], [f, f],
-                                       [el, el], p=p)
-        models.itu618.rain_attenuation([lat, lat], [lon, lon], [f, f],
-                                       [el, el], p=[p, p])
+        models.itu618.rain_attenuation([lat, lat], [lon, lon], [f, f], [el, el], p=p)
+        models.itu618.rain_attenuation([lat, lat], [lon, lon], [f, f], [el, el], p=[p, p])
 
-        models.itu618.rain_attenuation(lat, lon, f, el, hs=hs, p=p, R001=R001,
-                                       tau=tau, Ls=Ls)
-        models.itu618.rain_attenuation([lat, lat], [lon, lon], f, el, hs=hs,
-                                       p=p, R001=R001, tau=tau, Ls=Ls)
-        models.itu618.rain_attenuation([lat, lat], [lon, lon], [f, f],
-                                       [el, el], hs=hs, p=p, R001=R001,
-                                       tau=tau, Ls=Ls)
-        models.itu618.rain_attenuation([lat, lat], [lon, lon], [f, f],
-                                       [el, el], hs=[hs, hs], p=[p, p],
-                                       R001=[R001, R001], Ls=[Ls, Ls],
-                                       tau=[tau, tau])
+        models.itu618.rain_attenuation(lat, lon, f, el, hs=hs, p=p, R001=R001, tau=tau, Ls=Ls)
+        models.itu618.rain_attenuation([lat, lat], [lon, lon], f, el, hs=hs, p=p, R001=R001, tau=tau, Ls=Ls)
+        models.itu618.rain_attenuation([lat, lat], [lon, lon], [f, f], [el, el], hs=hs, p=p, R001=R001, tau=tau, Ls=Ls)
+        models.itu618.rain_attenuation(
+            [lat, lat], [lon, lon], [f, f], [el, el], hs=[hs, hs], p=[p, p], R001=[R001, R001], Ls=[Ls, Ls], tau=[tau, tau]
+        )
 
         models.itu618.rain_attenuation_probability(lat, lon, el)
         models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], el)
-        models.itu618.rain_attenuation_probability(
-            [lat, lat], [lon, lon], [el, el])
+        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], [el, el])
 
-        models.itu618.rain_attenuation_probability(
-            lat, lon, el, hs=hs, Ls=Ls, P0=P0)
-        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], el,
-                                                   hs=hs, Ls=Ls, P0=P0)
-        models.itu618.rain_attenuation_probability(
-            [lat, lat], [lon, lon], [el, el], hs=[hs, hs], Ls=[Ls, Ls],
-            P0=[P0, P0])
+        models.itu618.rain_attenuation_probability(lat, lon, el, hs=hs, Ls=Ls, P0=P0)
+        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], el, hs=hs, Ls=Ls, P0=P0)
+        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], [el, el], hs=[hs, hs], Ls=[Ls, Ls], P0=[P0, P0])
 
         models.itu618.site_diversity_rain_outage_probability(
-            lat1, lon1, a1, el1, lat2, lon2, a2, el2, f,
-            tau=45, hs1=None, hs2=None)
+            lat1, lon1, a1, el1, lat2, lon2, a2, el2, f, tau=45, hs1=None, hs2=None
+        )
 
         models.itu618.scintillation_attenuation(lat, lon, f, el, p, D)
-        models.itu618.scintillation_attenuation([lat, lat], [lon, lon], [f, f],
-                                                [el, el], p, D)
-        models.itu618.scintillation_attenuation([lat, lat], [lon, lon], [f, f],
-                                                [el, el], [p, p], [D, D])
+        models.itu618.scintillation_attenuation([lat, lat], [lon, lon], [f, f], [el, el], p, D)
+        models.itu618.scintillation_attenuation([lat, lat], [lon, lon], [f, f], [el, el], [p, p], [D, D])
         models.itu618.scintillation_attenuation_sigma(lat, lon, f, el, p, D)
 
-        models.itu618.rain_cross_polarization_discrimination(
-            Ap, f, el, p, tau=45)
-        models.itu618.rain_cross_polarization_discrimination(
-            [Ap, Ap], [f, f], [el, el], [p, p], tau=45)
-        models.itu618.rain_cross_polarization_discrimination(
-            [Ap, Ap], [f, f], [el, el], [p, p], tau=tau)
-        models.itu618.rain_cross_polarization_discrimination(
-            [Ap, Ap], [f, f], [el, el], [p, p], tau=[tau, tau])
+        models.itu618.rain_cross_polarization_discrimination(Ap, f, el, p, tau=45)
+        models.itu618.rain_cross_polarization_discrimination([Ap, Ap], [f, f], [el, el], [p, p], tau=45)
+        models.itu618.rain_cross_polarization_discrimination([Ap, Ap], [f, f], [el, el], [p, p], tau=tau)
+        models.itu618.rain_cross_polarization_discrimination([Ap, Ap], [f, f], [el, el], [p, p], tau=[tau, tau])
 
+        models.itu618.fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau)
+        models.itu618.fit_rain_attenuation_to_lognormal([lat, lat], [lon, lon], [f, f], [el, el], hs, P_k, tau)
         models.itu618.fit_rain_attenuation_to_lognormal(
-            lat, lon, f, el, hs, P_k, tau)
-        models.itu618.fit_rain_attenuation_to_lognormal(
-            [lat, lat], [lon, lon], [f, f], [el, el], hs, P_k, tau)
-        models.itu618.fit_rain_attenuation_to_lognormal(
-            [lat, lat], [lon, lon], [f, f], [el, el], [hs, hs], [P_k, P_k],
-            [tau, tau])
+            [lat, lat], [lon, lon], [f, f], [el, el], [hs, hs], [P_k, P_k], [tau, tau]
+        )
 
     def test_618(self):
 
@@ -1156,36 +1011,37 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             Ag, Ac, Ar, As, A = itur.atmospheric_attenuation_slant_path(
-                51.5, -0.14, 14.25, 30.0, 10.0, 1.0, return_contributions=True)
+                51.5, -0.14, 14.25, 30.0, 10.0, 1.0, return_contributions=True
+            )
             rain_warnings = [x for x in w if "rain attenuation" in str(x.message)]
             self.assertEqual(len(rain_warnings), 0)
         self.assertEqual(Ar.value, 0.0)
-        expected_A = Ag.value + np.sqrt(Ac.value ** 2 + As.value ** 2)
+        expected_A = Ag.value + np.sqrt(Ac.value**2 + As.value**2)
         self.assertAlmostEqual(A.value, expected_A, places=10)
 
         # Mixed array p crossing 5% threshold
         p_arr = np.array([1.0, 5.0, 10.0, 20.0])
         Ag_a, Ac_a, Ar_a, As_a, A_a = itur.atmospheric_attenuation_slant_path(
-            51.5, -0.14, 14.25, 30.0, p_arr, 1.0, return_contributions=True)
+            51.5, -0.14, 14.25, 30.0, p_arr, 1.0, return_contributions=True
+        )
         self.assertGreater(Ar_a.value[0], 0.0)
         self.assertGreater(Ar_a.value[1], 0.0)
         self.assertEqual(Ar_a.value[2], 0.0)
         self.assertEqual(Ar_a.value[3], 0.0)
         np.testing.assert_allclose(
-            A_a.value[2:],
-            Ag_a.value[2:] + np.sqrt(Ac_a.value[2:] ** 2 + As_a.value[2:] ** 2),
-            rtol=1e-10)
+            A_a.value[2:], Ag_a.value[2:] + np.sqrt(Ac_a.value[2:] ** 2 + As_a.value[2:] ** 2), rtol=1e-10
+        )
 
         # Plain-float T (deg C) must match Quantity deg_C and Kelvin
         Ag_f, _, _, As_f, A_f = itur.atmospheric_attenuation_slant_path(
-            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=15.0,
-            return_contributions=True)
+            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=15.0, return_contributions=True
+        )
         Ag_c, _, _, As_c, A_c = itur.atmospheric_attenuation_slant_path(
-            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=15.0 * itur.u.deg_C,
-            return_contributions=True)
+            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=15.0 * itur.u.deg_C, return_contributions=True
+        )
         Ag_k, _, _, _As_k, _A_k = itur.atmospheric_attenuation_slant_path(
-            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=288.15 * itur.u.K,
-            return_contributions=True)
+            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=288.15 * itur.u.K, return_contributions=True
+        )
         self.assertGreater(Ag_f.value, 0.1)
         self.assertAlmostEqual(Ag_f.value, Ag_c.value, places=10)
         self.assertAlmostEqual(Ag_f.value, Ag_k.value, places=10)
@@ -1195,81 +1051,70 @@ class TestFunctionsRecommendation618(HermeticTestCase):
     def test_rain_attenuation_edge_cases(self):
         models.itu618.change_version(14)
         # R001 == 0 => 0 dB (not NaN)
-        A_zero_r = models.itu618.rain_attenuation(
-            51.5, -0.14, 20.0, 30.0, p=0.001, R001=0.0)
+        A_zero_r = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.001, R001=0.0)
         self.assertEqual(A_zero_r.value, 0.0)
 
         # hs >= hr => 0 dB (even at el < 5 deg)
-        A_high_hs = models.itu618.rain_attenuation(
-            51.5, -0.14, 20.0, 3.0, hs=6.0, p=0.01)
+        A_high_hs = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 3.0, hs=6.0, p=0.01)
         self.assertEqual(A_high_hs.value, 0.0)
 
         # Step 10 el >= 25 deg continuity (no jump at el == 25)
-        A_25 = models.itu618.rain_attenuation(
-            25.0, -80.0, 20.0, 25.0, p=0.1, R001=50.0)
-        A_25_eps = models.itu618.rain_attenuation(
-            25.0, -80.0, 20.0, 25.0001, p=0.1, R001=50.0)
+        A_25 = models.itu618.rain_attenuation(25.0, -80.0, 20.0, 25.0, p=0.1, R001=50.0)
+        A_25_eps = models.itu618.rain_attenuation(25.0, -80.0, 20.0, 25.0001, p=0.1, R001=50.0)
         self.assertAlmostEqual(A_25.value, A_25_eps.value, places=3)
 
         # tau as Quantity (u.deg)
-        A_tau_q = models.itu618.rain_attenuation(
-            51.5, -0.14, 20.0, 30.0, p=0.01, tau=45.0 * itur.u.deg)
-        A_tau_f = models.itu618.rain_attenuation(
-            51.5, -0.14, 20.0, 30.0, p=0.01, tau=45.0)
+        A_tau_q = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.01, tau=45.0 * itur.u.deg)
+        A_tau_f = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.01, tau=45.0)
         self.assertAlmostEqual(A_tau_q.value, A_tau_f.value, places=10)
 
     def test_rain_probability_xpd_and_diversity_edge_cases(self):
         models.itu618.change_version(14)
         # el == 90 deg: P(A > 0) = P0 (no ZeroDivisionError)
-        P_zenith = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 90.0, P0=0.05)
+        P_zenith = models.itu618.rain_attenuation_probability(51.5, -0.14, 90.0, P0=0.05)
         self.assertAlmostEqual(P_zenith.value, 5.0, places=10)
 
         # P0 as Quantity (% and dimensionless) matches raw float
-        P_f = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 30.0, P0=0.05)
-        P_pct = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 30.0, P0=5.0 * itur.u.pct)
-        P_one = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 30.0, P0=0.05 * itur.u.one)
+        P_f = models.itu618.rain_attenuation_probability(51.5, -0.14, 30.0, P0=0.05)
+        P_pct = models.itu618.rain_attenuation_probability(51.5, -0.14, 30.0, P0=5.0 * itur.u.pct)
+        P_one = models.itu618.rain_attenuation_probability(51.5, -0.14, 30.0, P0=0.05 * itur.u.one)
         self.assertAlmostEqual(P_pct.value, P_f.value, places=10)
         self.assertAlmostEqual(P_one.value, P_f.value, places=10)
-        self.assertEqual(
-            models.itu618.rain_attenuation_probability(
-                51.5, -0.14, 30.0, P0=0.0).value, 0.0)
+        self.assertEqual(models.itu618.rain_attenuation_probability(51.5, -0.14, 30.0, P0=0.0).value, 0.0)
 
         # XPD accepts Quantity Ap & tau, and returns NaN (not UnboundLocalError) for out-of-range f
         Ap_q = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.01)
-        xpd_q = models.itu618.rain_cross_polarization_discrimination(
-            Ap_q, 20.0, 30.0, 0.01, tau=45.0 * itur.u.deg)
-        xpd_f = models.itu618.rain_cross_polarization_discrimination(
-            Ap_q.value, 20.0, 30.0, 0.01, tau=45.0)
+        xpd_q = models.itu618.rain_cross_polarization_discrimination(Ap_q, 20.0, 30.0, 0.01, tau=45.0 * itur.u.deg)
+        xpd_f = models.itu618.rain_cross_polarization_discrimination(Ap_q.value, 20.0, 30.0, 0.01, tau=45.0)
         self.assertAlmostEqual(xpd_q.value, xpd_f.value, places=10)
         with warnings.catch_warnings(record=True):
             warnings.simplefilter("always")
-            xpd_oor = models.itu618.rain_cross_polarization_discrimination(
-                10.0, 60.0, 30.0, 0.01)
+            xpd_oor = models.itu618.rain_cross_polarization_discrimination(10.0, 60.0, 30.0, 0.01)
         self.assertTrue(np.isnan(xpd_oor.value))
 
         # Site diversity: Quantity lon/tau and co-located sites (d == 0)
         p_div_q = models.itu618.site_diversity_rain_outage_probability(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg, 10.0 * itur.u.dB, 30.0 * itur.u.deg,
-            51.5 * itur.u.deg, -0.14 * itur.u.deg, 10.0 * itur.u.dB, 30.0 * itur.u.deg,
-            14.25 * itur.u.GHz, tau=45.0 * itur.u.deg)
+            51.5 * itur.u.deg,
+            -0.14 * itur.u.deg,
+            10.0 * itur.u.dB,
+            30.0 * itur.u.deg,
+            51.5 * itur.u.deg,
+            -0.14 * itur.u.deg,
+            10.0 * itur.u.dB,
+            30.0 * itur.u.deg,
+            14.25 * itur.u.GHz,
+            tau=45.0 * itur.u.deg,
+        )
         self.assertTrue(np.isfinite(p_div_q.value))
         self.assertGreater(p_div_q.value, 0.0)
 
     def test_bivariate_normal_near_zenith_and_small_separation(self):
         models.itu618.change_version(14)
         # Near-zenith rain_attenuation_probability must converge smoothly to P(el=90)
-        p_90 = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 90.0, hs=0.1).value
-        p_8999 = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 89.99, hs=0.1).value
-        p_89999 = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 89.999, hs=0.1).value
-        p_899999 = models.itu618.rain_attenuation_probability(
-            51.5, -0.14, 89.9999, hs=0.1).value
+        p_90 = models.itu618.rain_attenuation_probability(51.5, -0.14, 90.0, hs=0.1).value
+        p_8999 = models.itu618.rain_attenuation_probability(51.5, -0.14, 89.99, hs=0.1).value
+        p_89999 = models.itu618.rain_attenuation_probability(51.5, -0.14, 89.999, hs=0.1).value
+        p_899999 = models.itu618.rain_attenuation_probability(51.5, -0.14, 89.9999, hs=0.1).value
         self.assertTrue(np.isfinite(p_899999))
         self.assertGreaterEqual(p_8999, p_89999)
         self.assertGreaterEqual(p_89999, p_899999)
@@ -1277,13 +1122,14 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
         # Small separation site_diversity must converge smoothly to d=0 (no collapse to 0)
         p_d0 = models.itu618.site_diversity_rain_outage_probability(
-            25.768, -80.205, 9, 52.4, 25.768, -80.205, 9, 52.4, 14.5, tau=0).value
+            25.768, -80.205, 9, 52.4, 25.768, -80.205, 9, 52.4, 14.5, tau=0
+        ).value
         p_d_tiny = models.itu618.site_diversity_rain_outage_probability(
-            25.768, -80.205, 9, 52.4,
-            25.768 + 1e-6 / 111.195, -80.205, 9, 52.4, 14.5, tau=0).value
+            25.768, -80.205, 9, 52.4, 25.768 + 1e-6 / 111.195, -80.205, 9, 52.4, 14.5, tau=0
+        ).value
         p_d_small = models.itu618.site_diversity_rain_outage_probability(
-            25.768, -80.205, 9, 52.4,
-            25.768 + 1e-3 / 111.195, -80.205, 9, 52.4, 14.5, tau=0).value
+            25.768, -80.205, 9, 52.4, 25.768 + 1e-3 / 111.195, -80.205, 9, 52.4, 14.5, tau=0
+        ).value
         self.assertAlmostEqual(p_d_tiny, p_d0, places=4)
         self.assertGreater(p_d_tiny, p_d_small)
         self.assertGreater(p_d_small, 0.04)
@@ -1292,35 +1138,31 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         models.itu618.change_version(14)
         # hs >= hr -> site_diversity returns 0.0% (not NaN)
         p_high = models.itu618.site_diversity_rain_outage_probability(
-            25.768, -80.205, 9, 52.4, 25.463, -80.486, 9, 52.4,
-            14.5, tau=0, hs1=10.0, hs2=10.0)
+            25.768, -80.205, 9, 52.4, 25.463, -80.486, 9, 52.4, 14.5, tau=0, hs1=10.0, hs2=10.0
+        )
         self.assertEqual(p_high.value, 0.0)
 
         # Degenerate P_k <= 0.02 -> fit returns (0.0, 0.0) and preserves array shape
-        sig, mu = models.itu618.fit_rain_attenuation_to_lognormal(
-            51.5, -0.14, 20.0, 30.0, 0.1, 0.015, 45.0)
+        sig, mu = models.itu618.fit_rain_attenuation_to_lognormal(51.5, -0.14, 20.0, 30.0, 0.1, 0.015, 45.0)
         self.assertEqual(sig, 0.0)
         self.assertEqual(mu, 0.0)
         sig_a, mu_a = models.itu618.fit_rain_attenuation_to_lognormal(
-            [51.5, 41.9], [-0.14, 12.49], 20.0, [30.0, 40.0], None, 5.0, 45.0)
+            [51.5, 41.9], [-0.14, 12.49], 20.0, [30.0, 40.0], None, 5.0, 45.0
+        )
         self.assertEqual(len(sig_a), 2)
         self.assertEqual(len(mu_a), 2)
 
         # Ap == 0 -> XPD is +inf (not NaN)
-        xpd_zero = models.itu618.rain_cross_polarization_discrimination(
-            0.0, 14.25, 30.0, 0.01, 45.0)
+        xpd_zero = models.itu618.rain_cross_polarization_discrimination(0.0, 14.25, 30.0, 0.01, 45.0)
         self.assertTrue(np.isposinf(xpd_zero.value))
 
         # Quantity lat/lon across P.618 wrappers & atmospheric_attenuation_slant_path
         r_ref = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.01)
-        r_q = models.itu618.rain_attenuation(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg, 20.0, 30.0, p=0.01)
+        r_q = models.itu618.rain_attenuation(51.5 * itur.u.deg, -0.14 * itur.u.deg, 20.0, 30.0, p=0.01)
         self.assertAlmostEqual(r_q.value, r_ref.value, places=10)
 
-        a_ref = itur.atmospheric_attenuation_slant_path(
-            51.5, -0.14, 20.0, 30.0, 1.0, 1.0)
-        a_q = itur.atmospheric_attenuation_slant_path(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg, 20.0, 30.0, 1.0, 1.0)
+        a_ref = itur.atmospheric_attenuation_slant_path(51.5, -0.14, 20.0, 30.0, 1.0, 1.0)
+        a_q = itur.atmospheric_attenuation_slant_path(51.5 * itur.u.deg, -0.14 * itur.u.deg, 20.0, 30.0, 1.0, 1.0)
         self.assertAlmostEqual(a_q.value, a_ref.value, places=10)
 
         # 2D array with p > 5% and return_contributions=True must broadcast Ar shape
@@ -1328,7 +1170,8 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         lons = np.array([[-0.14, 12.49], [-3.7, 139.7]])
         els = np.full((2, 2), 30.0)
         Ag, Ac, Ar, As, A = itur.atmospheric_attenuation_slant_path(
-            lats, lons, 20.0, els, 10.0, 1.0, return_contributions=True)
+            lats, lons, 20.0, els, 10.0, 1.0, return_contributions=True
+        )
         for comp in (Ag, Ac, Ar, As, A):
             self.assertEqual(comp.shape, (2, 2))
         self.assertTrue(np.all(Ar.value == 0.0))
@@ -1337,8 +1180,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         models.itu618.change_version(12)
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            a_v12 = models.itu618.rain_attenuation(
-                51.5, -0.14, 20.0, 1.0, hs=6.0, p=0.01, R001=30.0)
+            a_v12 = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 1.0, hs=6.0, p=0.01, R001=30.0)
             sqrt_warnings = [x for x in w if "sqrt" in str(x.message)]
             self.assertEqual(len(sqrt_warnings), 0)
         self.assertEqual(a_v12.value, 0.0)
@@ -1361,12 +1203,8 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         self.assertEqual(p_zero.value, 0.0)
 
         # XPD in 4 <= f < 6 GHz (scaling branch) and 40 <= f <= 55 GHz
-        xpd_5 = models.itu618.rain_cross_polarization_discrimination(
-            5.0, 5.0, 30.0, 0.01, 45.0
-        )
-        xpd_45 = models.itu618.rain_cross_polarization_discrimination(
-            5.0, 45.0, 30.0, 0.01, 45.0
-        )
+        xpd_5 = models.itu618.rain_cross_polarization_discrimination(5.0, 5.0, 30.0, 0.01, 45.0)
+        xpd_45 = models.itu618.rain_cross_polarization_discrimination(5.0, 45.0, 30.0, 0.01, 45.0)
         self.assertTrue(np.isfinite(xpd_5.value))
         self.assertTrue(np.isfinite(xpd_45.value))
 
@@ -1374,25 +1212,19 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         models.itu618.change_version(12)
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            a_low = models.itu618.rain_attenuation(
-                51.5, -0.14, 20.0, 30.0, p=0.0005
-            )
-            self.assertTrue(
-                any('P.618-12' in str(x.message) or '618-12' in str(x.message)
-                    for x in w)
-            )
+            a_low = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.0005)
+            self.assertTrue(any("P.618-12" in str(x.message) or "618-12" in str(x.message) for x in w))
         self.assertTrue(np.isfinite(a_low.value))
-
 
 
 class TestFunctionsRecommendation676(HermeticTestCase):
     MODEL_VERSIONS = {
-        'itu453': 13,
-        'itu676': 13,
-        'itu835': 6,
-        'itu836': 6,
-        'itu1510': 1,
-        'itu1511': 3,
+        "itu453": 13,
+        "itu676": 13,
+        "itu835": 6,
+        "itu836": 6,
+        "itu1510": 1,
+        "itu1511": 3,
     }
 
     def setUp(self):
@@ -1417,77 +1249,57 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         lon = -53
         p = 0.51
 
-        models.itu676.gaseous_attenuation_terrestrial_path(
-            r, f, el, rho, P, T, 'approx')
-        models.itu676.gaseous_attenuation_terrestrial_path(
-            r, f, el, rho, P, T, 'exact')
-        models.itu676.gaseous_attenuation_terrestrial_path(
-            r, [f, f], [el, el], [rho, rho], [P, P], [T, T], 'approx')
-        models.itu676.gaseous_attenuation_terrestrial_path(
-            r, [f, f], [el, el], [rho, rho], [P, P], [T, T], 'exact')
+        models.itu676.gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, "approx")
+        models.itu676.gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, "exact")
+        models.itu676.gaseous_attenuation_terrestrial_path(r, [f, f], [el, el], [rho, rho], [P, P], [T, T], "approx")
+        models.itu676.gaseous_attenuation_terrestrial_path(r, [f, f], [el, el], [rho, rho], [P, P], [T, T], "exact")
 
+        models.itu676.gaseous_attenuation_inclined_path(f, el, rho, P, T, h1=h1, h2=h2, mode="approx")
+        models.itu676.gaseous_attenuation_inclined_path(f, el, rho, P, T, h1=h1, h2=h2, mode="exact")
         models.itu676.gaseous_attenuation_inclined_path(
-            f, el, rho, P, T, h1=h1, h2=h2, mode='approx')
+            [f, f], [el, el], [rho, rho], [P, P], [T, T], h1=h1, h2=h2, mode="approx"
+        )
         models.itu676.gaseous_attenuation_inclined_path(
-            f, el, rho, P, T, h1=h1, h2=h2, mode='exact')
-        models.itu676.gaseous_attenuation_inclined_path(
-            [f, f], [el, el], [rho, rho], [P, P], [T, T],
-            h1=h1, h2=h2, mode='approx')
-        models.itu676.gaseous_attenuation_inclined_path(
-            [f, f], [el, el], [rho, rho], [P, P], [T, T],
-            h1=h1, h2=h2, mode='exact')
-        models.itu676.gaseous_attenuation_inclined_path(
-            f, el, rho, P, T, h1=h1, h2=h2, mode='approx')
-        models.itu676.gaseous_attenuation_inclined_path(
-            f, el, rho, P, T, h1=h1, h2=h2, mode='exact')
+            [f, f], [el, el], [rho, rho], [P, P], [T, T], h1=h1, h2=h2, mode="exact"
+        )
+        models.itu676.gaseous_attenuation_inclined_path(f, el, rho, P, T, h1=h1, h2=h2, mode="approx")
+        models.itu676.gaseous_attenuation_inclined_path(f, el, rho, P, T, h1=h1, h2=h2, mode="exact")
 
         with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter('always')
+            warnings.simplefilter("always")
+            models.itu676.gaseous_attenuation_inclined_path(f, el_low, rho, P, T, h1=h1, h2=h2, mode="approx")
+            models.itu676.gaseous_attenuation_inclined_path(f, el_low, rho, P, T, h1=h1, h2=h2, mode="exact")
             models.itu676.gaseous_attenuation_inclined_path(
-                f, el_low, rho, P, T, h1=h1, h2=h2, mode='approx')
+                [f, f], [el_low, el_low], [rho, rho], [P, P], [T, T], h1=h1, h2=h2, mode="approx"
+            )
             models.itu676.gaseous_attenuation_inclined_path(
-                f, el_low, rho, P, T, h1=h1, h2=h2, mode='exact')
-            models.itu676.gaseous_attenuation_inclined_path(
-                [f, f], [el_low, el_low], [rho, rho], [P, P], [T, T],
-                h1=h1, h2=h2, mode='approx')
-            models.itu676.gaseous_attenuation_inclined_path(
-                [f, f], [el_low, el_low], [rho, rho], [P, P], [T, T],
-                h1=h1, h2=h2, mode='exact')
-            models.itu676.gaseous_attenuation_inclined_path(
-                f, el_low, rho, P, T, h1=h1, h2=h2, mode='approx')
-            models.itu676.gaseous_attenuation_inclined_path(
-                f, el_low, rho, P, T, h1=h1, h2=h2, mode='exact')
+                [f, f], [el_low, el_low], [rho, rho], [P, P], [T, T], h1=h1, h2=h2, mode="exact"
+            )
+            models.itu676.gaseous_attenuation_inclined_path(f, el_low, rho, P, T, h1=h1, h2=h2, mode="approx")
+            models.itu676.gaseous_attenuation_inclined_path(f, el_low, rho, P, T, h1=h1, h2=h2, mode="exact")
         assert len(w) > 0
 
+        models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None, mode="approx")
+        models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None, mode="exact")
         models.itu676.gaseous_attenuation_slant_path(
-            f, el, rho, P, T, V_t=None, h=None, mode='approx')
+            [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=None, h=None, mode="approx"
+        )
         models.itu676.gaseous_attenuation_slant_path(
-            f, el, rho, P, T, V_t=None, h=None, mode='exact')
+            [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=None, h=None, mode="exact"
+        )
+        models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=V_t, h=h, mode="approx")
+        models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=V_t, h=h, mode="exact")
         models.itu676.gaseous_attenuation_slant_path(
-            [f, f], [el, el], [rho, rho], [P, P], [T, T],
-            V_t=None, h=None, mode='approx')
+            [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=[V_t, V_t], h=[h, h], mode="approx"
+        )
         models.itu676.gaseous_attenuation_slant_path(
-            [f, f], [el, el], [rho, rho], [P, P], [T, T],
-            V_t=None, h=None, mode='exact')
-        models.itu676.gaseous_attenuation_slant_path(
-            f, el, rho, P, T, V_t=V_t, h=h, mode='approx')
-        models.itu676.gaseous_attenuation_slant_path(
-            f, el, rho, P, T, V_t=V_t, h=h, mode='exact')
-        models.itu676.gaseous_attenuation_slant_path(
-            [f, f], [el, el], [rho, rho], [P, P], [T, T],
-            V_t=[V_t, V_t], h=[h, h], mode='approx')
-        models.itu676.gaseous_attenuation_slant_path(
-            [f, f], [el, el], [rho, rho], [P, P], [T, T],
-            V_t=[V_t, V_t], h=[h, h], mode='exact')
+            [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=[V_t, V_t], h=[h, h], mode="exact"
+        )
 
-        models.itu676.zenit_water_vapour_attenuation(
-            lat, lon, p, f, V_t=None, h=None)
-        models.itu676.zenit_water_vapour_attenuation(
-            [lat, lat], [lon, lon], [p, p], [f, f], V_t=None, h=None)
-        models.itu676.zenit_water_vapour_attenuation(
-            lat, lon, p, f, V_t=V_t, h=h)
-        models.itu676.zenit_water_vapour_attenuation(
-            [lat, lat], [lon, lon], [p, p], [f, f], V_t=[V_t, V_t], h=[h, h])
+        models.itu676.zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None)
+        models.itu676.zenit_water_vapour_attenuation([lat, lat], [lon, lon], [p, p], [f, f], V_t=None, h=None)
+        models.itu676.zenit_water_vapour_attenuation(lat, lon, p, f, V_t=V_t, h=h)
+        models.itu676.zenit_water_vapour_attenuation([lat, lat], [lon, lon], [p, p], [f, f], V_t=[V_t, V_t], h=[h, h])
 
         models.itu676.gammaw_approx(f, P, rho, T)
         models.itu676.gammaw_approx([f, f], [P, P], [rho, rho], [T, T])
@@ -1527,44 +1339,43 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         # v9 path methods must use v9 spectroscopic tables (not v10)
         models.itu676.change_version(9)
         g_v9 = models.itu676.gamma_exact(60.0, 1003.28, 7.5, 288.15).value
-        a_v9 = models.itu676.gaseous_attenuation_terrestrial_path(
-            1.0, 60.0, 0.0, 7.5, 1003.28, 288.15, mode='exact').value
+        a_v9 = models.itu676.gaseous_attenuation_terrestrial_path(1.0, 60.0, 0.0, 7.5, 1003.28, 288.15, mode="exact").value
         self.assertAlmostEqual(a_v9, g_v9, places=10)
 
     def test_slant_exact_p_dry_and_vt_without_h(self):
         models.itu676.change_version(13)
         # Official ITU-R P.676-13 Annex 1 ValEx: f=28 GHz, el=30 deg, rho=7.5 -> 0.470811734728705 dB
-        a_ex = models.itu676.gaseous_attenuation_slant_path(
-            28.0, 30.0, 7.5, 1013.25, 288.15, mode='exact')
+        a_ex = models.itu676.gaseous_attenuation_slant_path(28.0, 30.0, 7.5, 1013.25, 288.15, mode="exact")
         self.assertAlmostEqual(a_ex.value, 0.470811734728705, places=10)
 
         # v13 slant_path approx must honor V_t even when h=None
         a_no_vt = models.itu676.gaseous_attenuation_slant_path(
-            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=None, h=None, mode='approx')
+            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=None, h=None, mode="approx"
+        )
         a_with_vt = models.itu676.gaseous_attenuation_slant_path(
-            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=40.0, h=None, mode='approx')
+            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=40.0, h=None, mode="approx"
+        )
         a_with_vt_h = models.itu676.gaseous_attenuation_slant_path(
-            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=40.0, h=0.0, mode='approx')
+            22.235, 30.0, 7.5, 1003.28, 288.15, V_t=40.0, h=0.0, mode="approx"
+        )
         self.assertAlmostEqual(a_with_vt.value, a_with_vt_h.value, places=12)
         self.assertGreater(a_with_vt.value, a_no_vt.value * 1.5)
 
     def test_inclined_path_exact_symmetry_zenith_and_warnings(self):
         models.itu676.change_version(13)
         # mode='exact' must include water vapour attenuation (not gammaw=0)
-        a_ex = models.itu676.gaseous_attenuation_inclined_path(
-            22.235, 30.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode='exact')
+        a_ex = models.itu676.gaseous_attenuation_inclined_path(22.235, 30.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode="exact")
         self.assertGreater(a_ex.value, 0.3)
 
         # h1 > h2 must be positive and symmetric with h1 < h2 (including low el)
-        a_up = models.itu676.gaseous_attenuation_inclined_path(
-            22.235, 30.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode='approx')
-        a_dn = models.itu676.gaseous_attenuation_inclined_path(
-            22.235, 30.0, 7.5, 1003.28, 288.15, 2.0, 0.5, mode='approx')
+        a_up = models.itu676.gaseous_attenuation_inclined_path(22.235, 30.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode="approx")
+        a_dn = models.itu676.gaseous_attenuation_inclined_path(22.235, 30.0, 7.5, 1003.28, 288.15, 2.0, 0.5, mode="approx")
         self.assertAlmostEqual(a_up.value, a_dn.value, places=12)
         with warnings.catch_warnings(record=True):
             warnings.simplefilter("always")
             a_low_dn = models.itu676.gaseous_attenuation_inclined_path(
-                22.235, 1.0, 7.5, 1003.28, 288.15, 2.0, 0.5, mode='approx')
+                22.235, 1.0, 7.5, 1003.28, 288.15, 2.0, 0.5, mode="approx"
+            )
         self.assertTrue(np.isfinite(a_low_dn.value))
         self.assertGreater(a_low_dn.value, 0.0)
 
@@ -1572,9 +1383,9 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             a_zen = models.itu676.gaseous_attenuation_inclined_path(
-                22.235, 90.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode='approx')
-            a_ter = models.itu676.gaseous_attenuation_terrestrial_path(
-                1.0, 22.235, 0.0, 7.5, 1003.28, 288.15)
+                22.235, 90.0, 7.5, 1003.28, 288.15, 0.5, 2.0, mode="approx"
+            )
+            a_ter = models.itu676.gaseous_attenuation_terrestrial_path(1.0, 22.235, 0.0, 7.5, 1003.28, 288.15)
             el_warns = [x for x in w if "elevation" in str(x.message)]
             self.assertEqual(len(el_warns), 0)
         self.assertGreater(a_zen.value, 0.0)
@@ -1583,8 +1394,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         # V_t == 0 -> 0.0 dB (not NaN) across all versions
         for ver in (9, 10, 11, 12, 13):
             models.itu676.change_version(ver)
-            aw0 = models.itu676.zenit_water_vapour_attenuation(
-                40.0, -3.0, 50.0, 22.235, V_t=0.0, h=0.0)
+            aw0 = models.itu676.zenit_water_vapour_attenuation(40.0, -3.0, 50.0, 22.235, V_t=0.0, h=0.0)
             self.assertEqual(aw0.value, 0.0)
 
     def test_slant_exact_station_altitude_h(self):
@@ -1593,19 +1403,13 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         for ver in (10, 11, 12, 13):
             models.itu676.change_version(ver)
             a_none = models.itu676.gaseous_attenuation_slant_path(
-                22.235, 30.0, 7.5, 1003.28, 288.15, h=None, mode='exact'
+                22.235, 30.0, 7.5, 1003.28, 288.15, h=None, mode="exact"
             ).value
-            a_0 = models.itu676.gaseous_attenuation_slant_path(
-                22.235, 30.0, 7.5, 1003.28, 288.15, h=0.0, mode='exact'
-            ).value
-            a_2 = models.itu676.gaseous_attenuation_slant_path(
-                22.235, 30.0, 7.5, 1003.28, 288.15, h=2.0, mode='exact'
-            ).value
-            a_5 = models.itu676.gaseous_attenuation_slant_path(
-                22.235, 30.0, 7.5, 1003.28, 288.15, h=5.0, mode='exact'
-            ).value
+            a_0 = models.itu676.gaseous_attenuation_slant_path(22.235, 30.0, 7.5, 1003.28, 288.15, h=0.0, mode="exact").value
+            a_2 = models.itu676.gaseous_attenuation_slant_path(22.235, 30.0, 7.5, 1003.28, 288.15, h=2.0, mode="exact").value
+            a_5 = models.itu676.gaseous_attenuation_slant_path(22.235, 30.0, 7.5, 1003.28, 288.15, h=5.0, mode="exact").value
             a_105 = models.itu676.gaseous_attenuation_slant_path(
-                22.235, 30.0, 7.5, 1003.28, 288.15, h=105.0, mode='exact'
+                22.235, 30.0, 7.5, 1003.28, 288.15, h=105.0, mode="exact"
             ).value
             self.assertAlmostEqual(a_none, a_0, places=12)
             self.assertGreater(a_0, a_2)
@@ -1615,7 +1419,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):
-    MODEL_VERSIONS = {'itu678': 3}
+    MODEL_VERSIONS = {"itu678": 3}
 
     def test_poles_and_oob_latitude_678(self):
         # Poles and |lat| in (89.75, 90] must be finite, positive, and
@@ -1627,24 +1431,14 @@ class TestFunctionsRecommendation678(HermeticTestCase):
             self.assertAlmostEqual(r.value, 50.0, places=8)
 
         # Azimuthal constancy at North and South Poles
-        v_np = models.itu678.inter_annual_variability(
-            0.01, 90.0, np.array([0.0, 90.0, 180.0, 270.0])
-        ).value
-        v_sp = models.itu678.inter_annual_variability(
-            0.01, -90.0, np.array([-120.0, 0.0, 45.0, 180.0])
-        ).value
+        v_np = models.itu678.inter_annual_variability(0.01, 90.0, np.array([0.0, 90.0, 180.0, 270.0])).value
+        v_sp = models.itu678.inter_annual_variability(0.01, -90.0, np.array([-120.0, 0.0, 45.0, 180.0])).value
         self.assertAlmostEqual(np.ptp(v_np), 0.0, places=12)
         self.assertAlmostEqual(np.ptp(v_sp), 0.0, places=12)
 
         # Out-of-bounds |lat| > 90 returns NaN
         for lat_oob in (90.5, -90.5):
-            self.assertTrue(
-                np.isnan(
-                    models.itu678.inter_annual_variability(
-                        0.01, lat_oob, 0.0
-                    ).value
-                )
-            )
+            self.assertTrue(np.isnan(models.itu678.inter_annual_variability(0.01, lat_oob, 0.0).value))
 
     def test_probability_bounds_and_cache_integrity_678(self):
         inst = models.itu678._ITU678_3_()
@@ -1671,16 +1465,8 @@ class TestFunctionsRecommendation678(HermeticTestCase):
 
         # NaN p returns NaN without crashing or polluting cache
         self.assertTrue(np.isnan(inst.variance_of_estimation(np.nan)))
-        self.assertTrue(
-            np.isnan(
-                models.itu678.inter_annual_variability(
-                    np.nan, 51.5, -0.14
-                ).value
-            )
-        )
-        self.assertTrue(
-            all(np.isfinite(k) for k in inst._variance_of_estimation_cache)
-        )
+        self.assertTrue(np.isnan(models.itu678.inter_annual_variability(np.nan, 51.5, -0.14).value))
+        self.assertTrue(all(np.isfinite(k) for k in inst._variance_of_estimation_cache))
 
         # Valid p in (0, 1) outside [1e-4, 0.02] warns and stays positive
         with warnings.catch_warnings(record=True) as w:
@@ -1701,9 +1487,7 @@ class TestFunctionsRecommendation678(HermeticTestCase):
                 places=12,
             )
 
-        r_list = models.itu678.risk_of_exceedance(
-            0.01, [0.005, 0.01, 0.02], 51.5, -0.14
-        )
+        r_list = models.itu678.risk_of_exceedance(0.01, [0.005, 0.01, 0.02], 51.5, -0.14)
         self.assertEqual(r_list.shape, (3,))
         self.assertGreater(r_list.value[0], 50.0)
         self.assertAlmostEqual(r_list.value[1], 50.0, places=8)
@@ -1711,12 +1495,8 @@ class TestFunctionsRecommendation678(HermeticTestCase):
 
         # Astropy Quantity inputs for lat, lon (deg & rad), and p (pct)
         v_ref = models.itu678.inter_annual_variability(0.01, 51.5, -0.14)
-        v_q_deg = models.itu678.inter_annual_variability(
-            1.0 * itur.u.pct, 51.5 * itur.u.deg, -0.14 * itur.u.deg
-        )
-        v_q_rad = models.itu678.inter_annual_variability(
-            0.01, np.deg2rad(51.5) * itur.u.rad, np.deg2rad(-0.14) * itur.u.rad
-        )
+        v_q_deg = models.itu678.inter_annual_variability(1.0 * itur.u.pct, 51.5 * itur.u.deg, -0.14 * itur.u.deg)
+        v_q_rad = models.itu678.inter_annual_variability(0.01, np.deg2rad(51.5) * itur.u.rad, np.deg2rad(-0.14) * itur.u.rad)
         self.assertAlmostEqual(v_q_deg.value, v_ref.value, places=12)
         self.assertAlmostEqual(v_q_rad.value, v_ref.value, places=12)
 
@@ -1729,9 +1509,7 @@ class TestFunctionsRecommendation678(HermeticTestCase):
         for i, lon_i in enumerate(lons):
             self.assertAlmostEqual(
                 v_b.value[i],
-                models.itu678.inter_annual_variability(
-                    0.01, 51.5, lon_i
-                ).value,
+                models.itu678.inter_annual_variability(0.01, 51.5, lon_i).value,
                 places=12,
             )
             self.assertAlmostEqual(r_b.value[i], 50.0, places=8)
@@ -1751,7 +1529,7 @@ class TestFunctionsRecommendation678(HermeticTestCase):
 
 
 class TestFunctionsRecommendation835(HermeticTestCase):
-    MODEL_VERSIONS = {'itu835': 6}
+    MODEL_VERSIONS = {"itu835": 6}
 
     def setUp(self):
         super().setUp()
@@ -1776,20 +1554,20 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         models.itu835.standard_temperature(h, T_0)
         models.itu835.standard_temperature([h, h], T_0)
 
-        models.itu835.water_vapour_density(lat, h, season='summer')
-        models.itu835.water_vapour_density(lat, h, season='winter')
-        models.itu835.water_vapour_density([lat, lat], [h, h], season='summer')
-        models.itu835.water_vapour_density([lat, lat], [h, h], season='winter')
+        models.itu835.water_vapour_density(lat, h, season="summer")
+        models.itu835.water_vapour_density(lat, h, season="winter")
+        models.itu835.water_vapour_density([lat, lat], [h, h], season="summer")
+        models.itu835.water_vapour_density([lat, lat], [h, h], season="winter")
 
-        models.itu835.pressure(lat, h, season='summer')
-        models.itu835.pressure(lat, h, season='winter')
-        models.itu835.pressure([lat, lat], [h, h], season='summer')
-        models.itu835.pressure([lat, lat], [h, h], season='winter')
+        models.itu835.pressure(lat, h, season="summer")
+        models.itu835.pressure(lat, h, season="winter")
+        models.itu835.pressure([lat, lat], [h, h], season="summer")
+        models.itu835.pressure([lat, lat], [h, h], season="winter")
 
-        models.itu835.temperature(lat, h, season='summer')
-        models.itu835.temperature(lat, h, season='winter')
-        models.itu835.temperature([lat, lat], [h, h], season='summer')
-        models.itu835.temperature([lat, lat], [h, h], season='winter')
+        models.itu835.temperature(lat, h, season="summer")
+        models.itu835.temperature(lat, h, season="winter")
+        models.itu835.temperature([lat, lat], [h, h], season="summer")
+        models.itu835.temperature([lat, lat], [h, h], season="winter")
 
     def test_835(self):
 
@@ -1810,9 +1588,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         h_int = np.array([1, 2, 5, 10])
         h_float = np.array([1, 2, 5, 10], dtype=float)
 
-        expected = np.array(
-            [886.9936534559513, 784.5578628975815,
-             533.136992664673, 260.9076739507232])
+        expected = np.array([886.9936534559513, 784.5578628975815, 533.136992664673, 260.9076739507232])
 
         p_int = model.standard_pressure(h_int, T_0=288.15, P_0=1000)
         p_float = model.standard_pressure(h_float, T_0=288.15, P_0=1000)
@@ -1826,19 +1602,14 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         for version in self.versions:
             models.itu835.change_version(version)
             # Low altitude: exponential profile dominates
-            rho_low = models.itu835.standard_water_vapour_density(
-                np.array([0.0, 5.0, 10.0]))
-            np.testing.assert_allclose(
-                rho_low.value, 7.5 * np.exp(-np.array([0.0, 5.0, 10.0]) / 2.0),
-                rtol=1e-12)
+            rho_low = models.itu835.standard_water_vapour_density(np.array([0.0, 5.0, 10.0]))
+            np.testing.assert_allclose(rho_low.value, 7.5 * np.exp(-np.array([0.0, 5.0, 10.0]) / 2.0), rtol=1e-12)
 
             # High altitude: constant mixing ratio e(h)/P(h) = 2e-6
             h_high = np.array([30.0, 50.0, 80.0])
             e_high = models.itu835.standard_water_vapour_pressure(h_high)
             P_high = models.itu835.standard_pressure(h_high)
-            np.testing.assert_allclose(
-                (e_high / P_high).to(itur.u.dimensionless_unscaled).value,
-                2e-6, rtol=1e-12)
+            np.testing.assert_allclose((e_high / P_high).to(itur.u.dimensionless_unscaled).value, 2e-6, rtol=1e-12)
 
     def test_v6_altitude_gap_near_86km_and_upper_layer(self):
         models.itu835.change_version(6)
@@ -1856,52 +1627,45 @@ class TestFunctionsRecommendation835(HermeticTestCase):
     def test_v5_layers_and_multidimensional_pressure(self):
         models.itu835.change_version(5)
         H = np.array([0.0, 11.0, 20.0, 32.0, 47.0, 51.0, 71.0, 85.0])
-        expected_T = np.array(
-            [288.15, 216.65, 216.65, 228.65, 270.65, 270.65, 214.65, 186.65])
+        expected_T = np.array([288.15, 216.65, 216.65, 228.65, 270.65, 270.65, 214.65, 186.65])
         T_v5 = models.itu835.standard_temperature(H).value
         np.testing.assert_allclose(T_v5, expected_T, rtol=1e-12)
 
         # Verify isothermal 11->20 km ratio uses -34.163 and T=216.65 K
         P11 = models.itu835.standard_pressure(11.0).value
         P20 = models.itu835.standard_pressure(20.0).value
-        self.assertAlmostEqual(
-            P20 / P11, np.exp(-34.163 * 9.0 / 216.65), places=12)
+        self.assertAlmostEqual(P20 / P11, np.exp(-34.163 * 9.0 / 216.65), places=12)
 
         # Scalar and 2D array inputs must preserve shape without crashing
         h_2d = np.array([[1.0, 15.0], [35.0, 60.0]])
         P_2d = models.itu835.standard_pressure(h_2d)
         self.assertEqual(P_2d.shape, (2, 2))
-        self.assertAlmostEqual(
-            P_2d[0, 1].value,
-            models.itu835.standard_pressure(15.0).value, places=12)
+        self.assertAlmostEqual(P_2d[0, 1].value, models.itu835.standard_pressure(15.0).value, places=12)
 
     def test_bounds_quantity_lat_and_season_validation(self):
         for version in self.versions:
             models.itu835.change_version(version)
             # Low-latitude temperature must return NaN outside [0, 100] km
-            self.assertTrue(
-                np.isnan(models.itu835.temperature(10.0, -1.0).value))
-            self.assertTrue(
-                np.isnan(models.itu835.temperature(10.0, 105.0).value))
+            self.assertTrue(np.isnan(models.itu835.temperature(10.0, -1.0).value))
+            self.assertTrue(np.isnan(models.itu835.temperature(10.0, 105.0).value))
 
             # Invalid season raises ValueError in both v5 and v6
-            for fn in (models.itu835.temperature,
-                       models.itu835.pressure,
-                       models.itu835.water_vapour_density):
+            for fn in (models.itu835.temperature, models.itu835.pressure, models.itu835.water_vapour_density):
                 with self.assertRaises(ValueError):
-                    fn(40.0, 1.0, season='autumn')
+                    fn(40.0, 1.0, season="autumn")
 
             # Quantity latitude in radians matches degrees
-            T_deg = models.itu835.temperature(51.0, 2.0, season='summer')
-            T_rad = models.itu835.temperature(
-                np.deg2rad(51.0) * itur.u.rad, 2.0, season='summer')
+            T_deg = models.itu835.temperature(51.0, 2.0, season="summer")
+            T_rad = models.itu835.temperature(np.deg2rad(51.0) * itur.u.rad, 2.0, season="summer")
             self.assertAlmostEqual(T_deg.value, T_rad.value, places=12)
 
             # Scalar h returns scalar Quantity on all standard_* wrappers
-            for fn in (models.itu835.standard_temperature,
-                       models.itu835.standard_pressure,
-                       models.itu835.standard_water_vapour_density,
-                       models.itu835.standard_water_vapour_pressure):
+            for fn in (
+                models.itu835.standard_temperature,
+                models.itu835.standard_pressure,
+                models.itu835.standard_water_vapour_density,
+                models.itu835.standard_water_vapour_pressure,
+            ):
                 self.assertEqual(fn(5.0).shape, ())
 
     def test_v6_scalar_zerodiv_complex_overflow_and_bounds(self):
@@ -1927,17 +1691,13 @@ class TestFunctionsRecommendation835(HermeticTestCase):
             models.itu835.change_version(version)
             with warnings.catch_warnings(record=True) as w:
                 warnings.simplefilter("always")
-                rho_hi_w = models.itu835.water_vapour_density(
-                    60.0, 80.0, season='winter')
-                rho_mid_s = models.itu835.water_vapour_density(
-                    35.0, 99.5, season='summer')
+                rho_hi_w = models.itu835.water_vapour_density(60.0, 80.0, season="winter")
+                rho_mid_s = models.itu835.water_vapour_density(35.0, 99.5, season="summer")
                 self.assertEqual(len(w), 0)
             self.assertEqual(rho_hi_w.value, 0.0)
             self.assertEqual(rho_mid_s.value, 0.0)
-            self.assertTrue(
-                np.isnan(models.itu835.water_vapour_density(35.0, -1.0).value))
-            self.assertTrue(
-                np.isnan(models.itu835.water_vapour_density(35.0, 105.0).value))
+            self.assertTrue(np.isnan(models.itu835.water_vapour_density(35.0, -1.0).value))
+            self.assertTrue(np.isnan(models.itu835.water_vapour_density(35.0, 105.0).value))
 
         # Low-latitude P72 continuity in v6
         models.itu835.change_version(6)
@@ -1955,9 +1715,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
             places=10,
         )
         T_5_std = models.itu835.standard_temperature(5.0).value
-        T_5_cust = models.itu835.standard_temperature(
-            5.0, T_0=T0_custom
-        ).value
+        T_5_cust = models.itu835.standard_temperature(5.0, T_0=T0_custom).value
         self.assertAlmostEqual(T_5_cust - T_5_std, T0_custom - 288.15, places=10)
 
         # Custom P_0 scales pressure proportionally when T_0 is default
@@ -1969,20 +1727,12 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         )
         for h_val in (5.0, 15.0, 40.0, 60.0, 90.0):
             p_std = models.itu835.standard_pressure(h_val).value
-            p_cust = models.itu835.standard_pressure(
-                h_val, P_0=P0_custom
-            ).value
-            self.assertAlmostEqual(
-                p_cust / p_std, P0_custom / 1013.25, places=4
-            )
+            p_cust = models.itu835.standard_pressure(h_val, P_0=P0_custom).value
+            self.assertAlmostEqual(p_cust / p_std, P0_custom / 1013.25, places=4)
 
         # Custom (T_0, P_0) stays continuous across all layer boundaries incl. 86 km
-        p_86_lo = models.itu835.standard_pressure(
-            86.0 - 1e-7, T_0=300.0, P_0=980.0
-        ).value
-        p_86_hi = models.itu835.standard_pressure(
-            86.0, T_0=300.0, P_0=980.0
-        ).value
+        p_86_lo = models.itu835.standard_pressure(86.0 - 1e-7, T_0=300.0, P_0=980.0).value
+        p_86_hi = models.itu835.standard_pressure(86.0, T_0=300.0, P_0=980.0).value
         self.assertAlmostEqual(p_86_lo, p_86_hi, delta=1e-6)
         # Higher surface T_0 increases scale height -> higher pressure aloft
         self.assertGreater(
@@ -1992,7 +1742,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
 
 
 class TestFunctionsRecommendation836(HermeticTestCase):
-    MODEL_VERSIONS = {'itu836': 6, 'itu1511': 3}
+    MODEL_VERSIONS = {"itu836": 6, "itu1511": 3}
 
     def setUp(self):
         super().setUp()
@@ -2007,28 +1757,20 @@ class TestFunctionsRecommendation836(HermeticTestCase):
         alt = 0.5
 
         models.itu836.surface_water_vapour_density(lat, lon, p)
-        models.itu836.surface_water_vapour_density(
-            [lat, lat], [lon, lon], p)
-        models.itu836.surface_water_vapour_density(
-            [lat, lat], [lon, lon], [p, p])
+        models.itu836.surface_water_vapour_density([lat, lat], [lon, lon], p)
+        models.itu836.surface_water_vapour_density([lat, lat], [lon, lon], [p, p])
 
         models.itu836.surface_water_vapour_density(lat, lon, p, alt)
-        models.itu836.surface_water_vapour_density(
-            [lat, lat], [lon, lon], p, [alt, alt])
-        models.itu836.surface_water_vapour_density(
-            [lat, lat], [lon, lon], [p, p], [alt, alt])
+        models.itu836.surface_water_vapour_density([lat, lat], [lon, lon], p, [alt, alt])
+        models.itu836.surface_water_vapour_density([lat, lat], [lon, lon], [p, p], [alt, alt])
 
         models.itu836.total_water_vapour_content(lat, lon, p)
-        models.itu836.total_water_vapour_content(
-            [lat, lat], [lon, lon], p)
-        models.itu836.total_water_vapour_content(
-            [lat, lat], [lon, lon], [p, p])
+        models.itu836.total_water_vapour_content([lat, lat], [lon, lon], p)
+        models.itu836.total_water_vapour_content([lat, lat], [lon, lon], [p, p])
 
         models.itu836.total_water_vapour_content(lat, lon, p, alt)
-        models.itu836.total_water_vapour_content(
-            [lat, lat], [lon, lon], p, [alt, alt])
-        models.itu836.total_water_vapour_content(
-            [lat, lat], [lon, lon], [p, p], [alt, alt])
+        models.itu836.total_water_vapour_content([lat, lat], [lon, lon], p, [alt, alt])
+        models.itu836.total_water_vapour_content([lat, lat], [lon, lon], [p, p], [alt, alt])
 
     def test_836(self):
 
@@ -2043,11 +1785,9 @@ class TestFunctionsRecommendation836(HermeticTestCase):
         for lat, lon in [(29.65, 91.1), (-0.18, -78.47)]:
             hs = models.itu1511.topographic_altitude(lat, lon)
             rho_none = models.itu836.surface_water_vapour_density(lat, lon, 50)
-            rho_exp = models.itu836.surface_water_vapour_density(
-                lat, lon, 50, alt=hs)
+            rho_exp = models.itu836.surface_water_vapour_density(lat, lon, 50, alt=hs)
             v_none = models.itu836.total_water_vapour_content(lat, lon, 50)
-            v_exp = models.itu836.total_water_vapour_content(
-                lat, lon, 50, alt=hs)
+            v_exp = models.itu836.total_water_vapour_content(lat, lon, 50, alt=hs)
             self.assertAlmostEqual(rho_none.value, rho_exp.value, places=10)
             self.assertAlmostEqual(v_none.value, v_exp.value, places=10)
 
@@ -2056,10 +1796,8 @@ class TestFunctionsRecommendation836(HermeticTestCase):
         lons = [0.0, 180.0, 100.0, 250.0, 180.0, 120.0]
         for version in self.versions:
             models.itu836.change_version(version)
-            rho = models.itu836.surface_water_vapour_density(
-                lats, lons, 50, alt=0.0)
-            v = models.itu836.total_water_vapour_content(
-                lats, lons, 50, alt=0.0)
+            rho = models.itu836.surface_water_vapour_density(lats, lons, 50, alt=0.0)
+            v = models.itu836.total_water_vapour_content(lats, lons, 50, alt=0.0)
             self.assertTrue(np.all(np.isfinite(rho.value)))
             self.assertTrue(np.all(rho.value > 0))
             self.assertTrue(np.all(np.isfinite(v.value)))
@@ -2073,20 +1811,16 @@ class TestFunctionsRecommendation836(HermeticTestCase):
         # p > 99 warns and stays finite instead of dividing by zero (NaN)
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            rho_995 = models.itu836.surface_water_vapour_density(
-                51.5, -0.14, 99.5)
+            rho_995 = models.itu836.surface_water_vapour_density(51.5, -0.14, 99.5)
             self.assertGreaterEqual(len(w), 1)
         self.assertTrue(np.isfinite(rho_995.value))
         # p <= 0 returns NaN
-        self.assertTrue(
-            np.isnan(models.itu836.surface_water_vapour_density(
-                51.5, -0.14, 0.0).value))
+        self.assertTrue(np.isnan(models.itu836.surface_water_vapour_density(51.5, -0.14, 0.0).value))
         # Quantity inputs for lat, lon, p, alt
-        rho_ref = models.itu836.surface_water_vapour_density(
-            51.5, -0.14, 50.0, alt=0.5)
+        rho_ref = models.itu836.surface_water_vapour_density(51.5, -0.14, 50.0, alt=0.5)
         rho_q = models.itu836.surface_water_vapour_density(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg, 50.0 * itur.u.pct,
-            alt=500.0 * itur.u.m)
+            51.5 * itur.u.deg, -0.14 * itur.u.deg, 50.0 * itur.u.pct, alt=500.0 * itur.u.m
+        )
         self.assertEqual(rho_q.unit, itur.u.g / itur.u.m**3)
         self.assertAlmostEqual(rho_q.value, rho_ref.value, places=10)
 
@@ -2099,22 +1833,15 @@ class TestFunctionsRecommendation836(HermeticTestCase):
         ):
             arr_lat = fn(np.array([40.4, 51.5]), -3.7, 50.0, 0.5)
             self.assertEqual(arr_lat.shape, (2,))
-            self.assertAlmostEqual(
-                arr_lat.value[0], fn(40.4, -3.7, 50.0, 0.5).value, places=10
-            )
-            self.assertAlmostEqual(
-                arr_lat.value[1], fn(51.5, -3.7, 50.0, 0.5).value, places=10
-            )
+            self.assertAlmostEqual(arr_lat.value[0], fn(40.4, -3.7, 50.0, 0.5).value, places=10)
+            self.assertAlmostEqual(arr_lat.value[1], fn(51.5, -3.7, 50.0, 0.5).value, places=10)
 
             # Scalar lat/lon with array alt
             alts = np.array([0.0, 1.0, 2.0])
             arr_alt = fn(40.4, -3.7, 50.0, alts)
             self.assertEqual(arr_alt.shape, (3,))
             for i, a_i in enumerate(alts):
-                self.assertAlmostEqual(
-                    arr_alt.value[i], fn(40.4, -3.7, 50.0, a_i).value,
-                    places=10
-                )
+                self.assertAlmostEqual(arr_alt.value[i], fn(40.4, -3.7, 50.0, a_i).value, places=10)
 
             # 2D (2, 3) lat/lon with (2, 1) alt
             lat2 = np.full((2, 3), 40.4)
@@ -2122,12 +1849,8 @@ class TestFunctionsRecommendation836(HermeticTestCase):
             alt2 = np.array([[0.5], [1.0]])
             arr_2d = fn(lat2, lon2, 50.0, alt2)
             self.assertEqual(arr_2d.shape, (2, 3))
-            self.assertAlmostEqual(
-                arr_2d.value[0, 0], fn(40.4, -3.7, 50.0, 0.5).value, places=10
-            )
-            self.assertAlmostEqual(
-                arr_2d.value[1, 2], fn(40.4, -3.7, 50.0, 1.0).value, places=10
-            )
+            self.assertAlmostEqual(arr_2d.value[0, 0], fn(40.4, -3.7, 50.0, 0.5).value, places=10)
+            self.assertAlmostEqual(arr_2d.value[1, 2], fn(40.4, -3.7, 50.0, 1.0).value, places=10)
 
             # Extrapolation past 99% clamped >= 0 while OOB lat stays NaN
             with warnings.catch_warnings(record=True):
@@ -2146,48 +1869,36 @@ class TestFunctionsRecommendation836(HermeticTestCase):
         # altitudes even when P.1511 defaults to v3 (avoiding -27% drift at Lhasa)
         models.itu1511.change_version(3)
         models.itu836.change_version(6)
-        rho_v6 = models.itu836.surface_water_vapour_density(
-            29.65, 91.1, 50.0, alt=3.65
-        ).value
-        v_v6 = models.itu836.total_water_vapour_content(
-            29.65, 91.1, 50.0, alt=3.65
-        ).value
+        rho_v6 = models.itu836.surface_water_vapour_density(29.65, 91.1, 50.0, alt=3.65).value
+        v_v6 = models.itu836.total_water_vapour_content(29.65, 91.1, 50.0, alt=3.65).value
 
         models.itu836.change_version(4)
         self.assertAlmostEqual(
-            models.itu836.surface_water_vapour_density(
-                29.65, 91.1, 50.0, alt=3.65
-            ).value,
+            models.itu836.surface_water_vapour_density(29.65, 91.1, 50.0, alt=3.65).value,
             rho_v6,
             places=10,
         )
         self.assertAlmostEqual(
-            models.itu836.total_water_vapour_content(
-                29.65, 91.1, 50.0, alt=3.65
-            ).value,
+            models.itu836.total_water_vapour_content(29.65, 91.1, 50.0, alt=3.65).value,
             v_v6,
             places=10,
         )
 
         models.itu836.change_version(5)
         self.assertAlmostEqual(
-            models.itu836.surface_water_vapour_density(
-                29.65, 91.1, 50.0, alt=3.65
-            ).value,
+            models.itu836.surface_water_vapour_density(29.65, 91.1, 50.0, alt=3.65).value,
             rho_v6,
             places=3,
         )
         self.assertAlmostEqual(
-            models.itu836.total_water_vapour_content(
-                29.65, 91.1, 50.0, alt=3.65
-            ).value,
+            models.itu836.total_water_vapour_content(29.65, 91.1, 50.0, alt=3.65).value,
             v_v6,
             places=3,
         )
 
 
 class TestFunctionsRecommendation837(HermeticTestCase):
-    MODEL_VERSIONS = {'itu837': 7, 'itu1510': 1}
+    MODEL_VERSIONS = {"itu837": 7, "itu1510": 1}
 
     def setUp(self):
         super().setUp()
@@ -2221,13 +1932,12 @@ class TestFunctionsRecommendation837(HermeticTestCase):
         lats = [51.5, 25.78, 3.133]
         lons = [-0.14, -80.22, 101.7]
 
-        for p, mode in [(0.1, 'approx'), (0.01, 'exact')]:
+        for p, mode in [(0.1, "approx"), (0.01, "exact")]:
             R_vec = models.itu837.rainfall_rate(lats, lons, p, mode=mode)
             self.assertEqual(R_vec.unit, itur.u.mm / itur.u.hr)
             self.assertEqual(len(R_vec), 3)
             for i in range(3):
-                R_s = models.itu837.rainfall_rate(
-                    lats[i], lons[i], p, mode=mode)
+                R_s = models.itu837.rainfall_rate(lats[i], lons[i], p, mode=mode)
                 self.assertAlmostEqual(R_vec.value[i], R_s.value, places=6)
 
         # 2D grid check
@@ -2237,8 +1947,7 @@ class TestFunctionsRecommendation837(HermeticTestCase):
         self.assertEqual(R_2d.shape, (2, 2))
         for r in range(2):
             for c in range(2):
-                R_s = models.itu837.rainfall_rate(
-                    lat_2d[r, c], lon_2d[r, c], 0.1)
+                R_s = models.itu837.rainfall_rate(lat_2d[r, c], lon_2d[r, c], 0.1)
                 self.assertAlmostEqual(R_2d.value[r, c], R_s.value, places=6)
 
     def test_mixed_dry_wet_array_no_int_truncation(self):
@@ -2255,8 +1964,7 @@ class TestFunctionsRecommendation837(HermeticTestCase):
         # Small Rref where absolute xtol=1e-5 previously violated 0.001% rel error
         p_target = 1.9135
         R_small = models.itu837.rainfall_rate(80.0, 0.0, p_target)
-        p_check = models.itu837.unavailability_from_rainfall_rate(
-            80.0, 0.0, R_small)
+        p_check = models.itu837.unavailability_from_rainfall_rate(80.0, 0.0, R_small)
         rel_err_pct = 100.0 * abs(p_check.value / p_target - 1.0)
         self.assertLess(rel_err_pct, 0.001)
 
@@ -2271,111 +1979,69 @@ class TestFunctionsRecommendation837(HermeticTestCase):
         for version in [7, 6]:
             models.itu837.change_version(version)
             for p_in in [0.01, 0.1, 0.5]:
-                R = models.itu837.rainfall_rate(
-                    51.5, -0.14, p_in, mode='exact')
-                p_out = models.itu837.unavailability_from_rainfall_rate(
-                    51.5, -0.14, R)
+                R = models.itu837.rainfall_rate(51.5, -0.14, p_in, mode="exact")
+                p_out = models.itu837.unavailability_from_rainfall_rate(51.5, -0.14, R)
                 self.assertEqual(p_out.unit, itur.u.pct)
                 self.assertAlmostEqual(p_out.value, p_in, places=5)
 
             # Vectorized locations & R array
-            p_arr = models.itu837.unavailability_from_rainfall_rate(
-                [51.5, 25.78], [-0.14, -80.22], [10.0, 25.0])
+            p_arr = models.itu837.unavailability_from_rainfall_rate([51.5, 25.78], [-0.14, -80.22], [10.0, 25.0])
             self.assertEqual(p_arr.unit, itur.u.pct)
             self.assertEqual(len(p_arr), 2)
-            p_0 = models.itu837.unavailability_from_rainfall_rate(
-                51.5, -0.14, 10.0)
-            p_1 = models.itu837.unavailability_from_rainfall_rate(
-                25.78, -80.22, 25.0)
+            p_0 = models.itu837.unavailability_from_rainfall_rate(51.5, -0.14, 10.0)
+            p_1 = models.itu837.unavailability_from_rainfall_rate(25.78, -80.22, 25.0)
             self.assertAlmostEqual(p_arr.value[0], p_0.value, places=8)
             self.assertAlmostEqual(p_arr.value[1], p_1.value, places=8)
 
         # Zero-rain cell (Antarctica) must return 0% without crashing
         models.itu837.change_version(7)
-        p_zero = models.itu837.unavailability_from_rainfall_rate(
-            -89.125, -173.125, 0.0)
+        p_zero = models.itu837.unavailability_from_rainfall_rate(-89.125, -173.125, 0.0)
         self.assertEqual(p_zero.value, 0.0)
 
     def test_quantity_inputs_837(self):
         models.itu837.change_version(7)
         R_ref = models.itu837.rainfall_rate(51.5, -0.14, 0.1)
-        R_q = models.itu837.rainfall_rate(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg, 0.1 * itur.u.pct)
+        R_q = models.itu837.rainfall_rate(51.5 * itur.u.deg, -0.14 * itur.u.deg, 0.1 * itur.u.pct)
         self.assertAlmostEqual(R_q.value, R_ref.value, places=10)
         P0_ref = models.itu837.rainfall_probability(51.5, -0.14)
-        P0_q = models.itu837.rainfall_probability(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg)
+        P0_q = models.itu837.rainfall_probability(51.5 * itur.u.deg, -0.14 * itur.u.deg)
         self.assertAlmostEqual(P0_q.value, P0_ref.value, places=10)
 
     def test_nan_polar_boundary_and_broadcasting_837(self):
         # P.837-7: NaN p must return NaN without crashing bisect
         models.itu837.change_version(7)
-        self.assertTrue(
-            np.isnan(models.itu837.rainfall_rate(51.5, -0.14, np.nan).value)
-        )
+        self.assertTrue(np.isnan(models.itu837.rainfall_rate(51.5, -0.14, np.nan).value))
         r_mix = models.itu837.rainfall_rate(51.5, -0.14, [0.1, np.nan]).value
         self.assertTrue(np.isfinite(r_mix[0]) and r_mix[0] > 0)
         self.assertTrue(np.isnan(r_mix[1]))
 
         # P.837-7: 90.0 < |lat| <= 90.125 polar OOB band must return NaN
         for lat_oob in (90.001, -90.001):
-            self.assertTrue(
-                np.isnan(models.itu837.rainfall_probability(lat_oob, 0.0).value)
-            )
-            self.assertTrue(
-                np.isnan(
-                    models.itu837.rainfall_rate(
-                        lat_oob, 0.0, 0.1, mode='exact'
-                    ).value
-                )
-            )
-            self.assertTrue(
-                np.isnan(
-                    models.itu837.rainfall_rate(
-                        lat_oob, 0.0, 0.01, mode='approx'
-                    ).value
-                )
-            )
-            self.assertTrue(
-                np.isnan(
-                    models.itu837.unavailability_from_rainfall_rate(
-                        lat_oob, 0.0, 10.0
-                    ).value
-                )
-            )
+            self.assertTrue(np.isnan(models.itu837.rainfall_probability(lat_oob, 0.0).value))
+            self.assertTrue(np.isnan(models.itu837.rainfall_rate(lat_oob, 0.0, 0.1, mode="exact").value))
+            self.assertTrue(np.isnan(models.itu837.rainfall_rate(lat_oob, 0.0, 0.01, mode="approx").value))
+            self.assertTrue(np.isnan(models.itu837.unavailability_from_rainfall_rate(lat_oob, 0.0, 10.0).value))
 
         # P.837-7: exact boundary p == P0 must return 0.0 (not 1e-10)
         p0 = models.itu837.rainfall_probability(51.5, -0.14).value
         self.assertEqual(
-            models.itu837.rainfall_rate(51.5, -0.14, p0, mode='exact').value,
+            models.itu837.rainfall_rate(51.5, -0.14, p0, mode="exact").value,
             0.0,
         )
 
         # P.837-6: OOB/NaN lat, p <= 0, R = +inf, and invalid mode validation
         models.itu837.change_version(6)
         for bad_lat in (91.0, -91.0, np.nan):
-            self.assertTrue(
-                np.isnan(models.itu837.rainfall_rate(bad_lat, 0.0, 0.1).value)
-            )
-            self.assertTrue(
-                np.isnan(
-                    models.itu837.unavailability_from_rainfall_rate(
-                        bad_lat, 0.0, 10.0
-                    ).value
-                )
-            )
+            self.assertTrue(np.isnan(models.itu837.rainfall_rate(bad_lat, 0.0, 0.1).value))
+            self.assertTrue(np.isnan(models.itu837.unavailability_from_rainfall_rate(bad_lat, 0.0, 10.0).value))
         for bad_p in (0.0, -0.5, np.nan):
-            self.assertTrue(
-                np.isnan(models.itu837.rainfall_rate(51.5, -0.14, bad_p).value)
-            )
+            self.assertTrue(np.isnan(models.itu837.rainfall_rate(51.5, -0.14, bad_p).value))
         self.assertEqual(
-            models.itu837.unavailability_from_rainfall_rate(
-                51.5, -0.14, np.inf
-            ).value,
+            models.itu837.unavailability_from_rainfall_rate(51.5, -0.14, np.inf).value,
             0.0,
         )
         with self.assertRaises(ValueError):
-            models.itu837.rainfall_rate(51.5, -0.14, 0.1, mode='invalid')
+            models.itu837.rainfall_rate(51.5, -0.14, 0.1, mode="invalid")
 
         # Mixed scalar + array (lat, lon) broadcasting across v7 and v6
         for version in (7, 6):
@@ -2383,9 +2049,7 @@ class TestFunctionsRecommendation837(HermeticTestCase):
             lons = np.array([-0.14, 10.0, 20.0])
             p0_arr = models.itu837.rainfall_probability(51.5, lons)
             r_arr = models.itu837.rainfall_rate(51.5, lons, 0.1)
-            u_arr = models.itu837.unavailability_from_rainfall_rate(
-                51.5, lons, 10.0
-            )
+            u_arr = models.itu837.unavailability_from_rainfall_rate(51.5, lons, 10.0)
             self.assertEqual(p0_arr.shape, (3,))
             self.assertEqual(r_arr.shape, (3,))
             self.assertEqual(u_arr.shape, (3,))
@@ -2402,15 +2066,13 @@ class TestFunctionsRecommendation837(HermeticTestCase):
                 )
                 self.assertAlmostEqual(
                     u_arr.value[i],
-                    models.itu837.unavailability_from_rainfall_rate(
-                        51.5, lon_i, 10.0
-                    ).value,
+                    models.itu837.unavailability_from_rainfall_rate(51.5, lon_i, 10.0).value,
                     places=10,
                 )
 
 
 class TestFunctionsRecommendation838(HermeticTestCase):
-    MODEL_VERSIONS = {'itu838': 3}
+    MODEL_VERSIONS = {"itu838": 3}
 
     def setUp(self):
         super().setUp()
@@ -2425,17 +2087,13 @@ class TestFunctionsRecommendation838(HermeticTestCase):
         R = 10 * itur.u.mm / itur.u.hr
 
         models.itu838.rain_specific_attenuation_coefficients(f, el, tau)
-        models.itu838.rain_specific_attenuation_coefficients(
-            [f, f], [el, el], [tau, tau])
-        models.itu838.rain_specific_attenuation_coefficients(
-            f, [el, el], [tau, tau])
+        models.itu838.rain_specific_attenuation_coefficients([f, f], [el, el], [tau, tau])
+        models.itu838.rain_specific_attenuation_coefficients(f, [el, el], [tau, tau])
 
         models.itu838.rain_specific_attenuation(R, f, el, tau)
         models.itu838.rain_specific_attenuation(R, [f, f], el, [tau, tau])
-        models.itu838.rain_specific_attenuation(
-            R, [f, f], [el, el], [tau, tau])
-        models.itu838.rain_specific_attenuation(
-            [R, R], [f, f], [el, el], [tau, tau])
+        models.itu838.rain_specific_attenuation(R, [f, f], [el, el], [tau, tau])
+        models.itu838.rain_specific_attenuation([R, R], [f, f], [el, el], [tau, tau])
 
     def test_838(self):
         for version in self.versions:
@@ -2453,29 +2111,23 @@ class TestFunctionsRecommendation838(HermeticTestCase):
             models.itu838.change_version(version)
 
             # Length-2 arrays (previously silently corrupted k/alpha)
-            k2, a2 = models.itu838.rain_specific_attenuation_coefficients(
-                freqs[:2], els[:2], taus[:2])
-            g2 = models.itu838.rain_specific_attenuation(
-                rates[:2], freqs[:2], els[:2], taus[:2])
+            k2, a2 = models.itu838.rain_specific_attenuation_coefficients(freqs[:2], els[:2], taus[:2])
+            g2 = models.itu838.rain_specific_attenuation(rates[:2], freqs[:2], els[:2], taus[:2])
             self.assertEqual(g2.unit, itur.u.dB / itur.u.km)
             self.assertEqual(k2.shape, (2,))
             self.assertEqual(a2.shape, (2,))
             self.assertEqual(g2.shape, (2,))
 
             # Length-3 arrays (previously crashed with ValueError)
-            k3, a3 = models.itu838.rain_specific_attenuation_coefficients(
-                freqs, els, taus)
-            g3 = models.itu838.rain_specific_attenuation(
-                rates, freqs, els, taus)
+            k3, a3 = models.itu838.rain_specific_attenuation_coefficients(freqs, els, taus)
+            g3 = models.itu838.rain_specific_attenuation(rates, freqs, els, taus)
             self.assertEqual(k3.shape, (3,))
             self.assertEqual(a3.shape, (3,))
             self.assertEqual(g3.shape, (3,))
 
             for i in range(3):
-                ks, as_ = models.itu838.rain_specific_attenuation_coefficients(
-                    freqs[i], els[i], taus[i])
-                gs = models.itu838.rain_specific_attenuation(
-                    rates[i], freqs[i], els[i], taus[i])
+                ks, as_ = models.itu838.rain_specific_attenuation_coefficients(freqs[i], els[i], taus[i])
+                gs = models.itu838.rain_specific_attenuation(rates[i], freqs[i], els[i], taus[i])
                 self.assertAlmostEqual(k3[i], ks, places=12)
                 self.assertAlmostEqual(a3[i], as_, places=12)
                 self.assertAlmostEqual(g3.value[i], gs.value, places=12)
@@ -2487,33 +2139,25 @@ class TestFunctionsRecommendation838(HermeticTestCase):
     def test_2d_and_broadcasting(self):
         models.itu838.change_version(3)
         f_grid = np.array([[10.0, 20.0], [30.0, 40.0]])
-        k_grid, a_grid = models.itu838.rain_specific_attenuation_coefficients(
-            f_grid, 30.0, 45.0)
+        k_grid, a_grid = models.itu838.rain_specific_attenuation_coefficients(f_grid, 30.0, 45.0)
         self.assertEqual(k_grid.shape, (2, 2))
         self.assertEqual(a_grid.shape, (2, 2))
-        g_grid = models.itu838.rain_specific_attenuation(
-            25.0, f_grid, 30.0, 45.0)
+        g_grid = models.itu838.rain_specific_attenuation(25.0, f_grid, 30.0, 45.0)
         self.assertEqual(g_grid.shape, (2, 2))
         for r in range(2):
             for c in range(2):
-                gs = models.itu838.rain_specific_attenuation(
-                    25.0, f_grid[r, c], 30.0, 45.0)
+                gs = models.itu838.rain_specific_attenuation(25.0, f_grid[r, c], 30.0, 45.0)
                 self.assertAlmostEqual(g_grid.value[r, c], gs.value, places=12)
 
     def test_quantity_angle_and_frequency_inputs(self):
         models.itu838.change_version(3)
-        g_ref = models.itu838.rain_specific_attenuation(
-            25.0, 29.0, 32.0, 45.0)
+        g_ref = models.itu838.rain_specific_attenuation(25.0, 29.0, 32.0, 45.0)
         g_deg = models.itu838.rain_specific_attenuation(
-            25.0 * itur.u.mm / itur.u.hr,
-            29000.0 * itur.u.MHz,
-            32.0 * itur.u.deg,
-            45.0 * itur.u.deg)
+            25.0 * itur.u.mm / itur.u.hr, 29000.0 * itur.u.MHz, 32.0 * itur.u.deg, 45.0 * itur.u.deg
+        )
         g_rad = models.itu838.rain_specific_attenuation(
-            25.0 * itur.u.mm / itur.u.hr,
-            29.0 * itur.u.GHz,
-            np.deg2rad(32.0) * itur.u.rad,
-            np.deg2rad(45.0) * itur.u.rad)
+            25.0 * itur.u.mm / itur.u.hr, 29.0 * itur.u.GHz, np.deg2rad(32.0) * itur.u.rad, np.deg2rad(45.0) * itur.u.rad
+        )
         self.assertAlmostEqual(g_deg.value, g_ref.value, places=12)
         self.assertAlmostEqual(g_rad.value, g_ref.value, places=12)
 
@@ -2526,10 +2170,8 @@ class TestFunctionsRecommendation838(HermeticTestCase):
         self.assertAlmostEqual(kC, 0.5 * (kH + kV), places=12)
 
         # Zenith path (el=90) is independent of tilt angle tau
-        k_z0, a_z0 = models.itu838.rain_specific_attenuation_coefficients(
-            20, 90, 0)
-        k_z90, a_z90 = models.itu838.rain_specific_attenuation_coefficients(
-            20, 90, 90)
+        k_z0, a_z0 = models.itu838.rain_specific_attenuation_coefficients(20, 90, 0)
+        k_z90, a_z90 = models.itu838.rain_specific_attenuation_coefficients(20, 90, 90)
         self.assertAlmostEqual(k_z0, k_z90, places=12)
         self.assertAlmostEqual(a_z0, a_z90, places=12)
 
@@ -2541,57 +2183,39 @@ class TestFunctionsRecommendation838(HermeticTestCase):
             models.itu838.change_version(version)
             # Non-positive or non-finite frequency returns NaN cleanly
             for bad_f in (0.0, -5.0, np.nan, np.inf):
-                k, alpha = models.itu838.rain_specific_attenuation_coefficients(
-                    bad_f, 30.0, 45.0
-                )
+                k, alpha = models.itu838.rain_specific_attenuation_coefficients(bad_f, 30.0, 45.0)
                 self.assertTrue(np.isnan(k))
                 self.assertTrue(np.isnan(alpha))
-                g = models.itu838.rain_specific_attenuation(
-                    10.0, bad_f, 30.0, 45.0
-                )
+                g = models.itu838.rain_specific_attenuation(10.0, bad_f, 30.0, 45.0)
                 self.assertTrue(np.isnan(g.value))
-                g0 = models.itu838.rain_specific_attenuation(
-                    0.0, bad_f, 30.0, 45.0
-                )
+                g0 = models.itu838.rain_specific_attenuation(0.0, bad_f, 30.0, 45.0)
                 self.assertTrue(np.isnan(g0.value))
 
             # R == 0 -> 0.0; R < 0 or non-finite R -> NaN
             self.assertEqual(
-                models.itu838.rain_specific_attenuation(
-                    0.0, 20.0, 30.0, 45.0
-                ).value,
+                models.itu838.rain_specific_attenuation(0.0, 20.0, 30.0, 45.0).value,
                 0.0,
             )
             for bad_r in (-1.0, np.nan, np.inf):
-                self.assertTrue(
-                    np.isnan(
-                        models.itu838.rain_specific_attenuation(
-                            bad_r, 20.0, 30.0, 45.0
-                        ).value
-                    )
-                )
+                self.assertTrue(np.isnan(models.itu838.rain_specific_attenuation(bad_r, 20.0, 30.0, 45.0).value))
 
             # Out-of-range frequency warns (f < 1 GHz or f > f_max)
             f_over = 1200.0 if version >= 2 else 500.0
             for f_oor in (0.5, f_over):
                 with warnings.catch_warnings(record=True) as w:
                     warnings.simplefilter("always")
-                    models.itu838.rain_specific_attenuation_coefficients(
-                        f_oor, 30.0, 45.0
-                    )
+                    models.itu838.rain_specific_attenuation_coefficients(f_oor, 30.0, 45.0)
                     self.assertGreaterEqual(len(w), 1)
 
             # Mixed valid/invalid array preserves valid entries and NaNs invalid
-            g_arr = models.itu838.rain_specific_attenuation(
-                [0.0, 10.0, -5.0], [20.0, -1.0, 20.0], 30.0, 45.0
-            )
+            g_arr = models.itu838.rain_specific_attenuation([0.0, 10.0, -5.0], [20.0, -1.0, 20.0], 30.0, 45.0)
             self.assertEqual(g_arr.value[0], 0.0)
             self.assertTrue(np.isnan(g_arr.value[1]))
             self.assertTrue(np.isnan(g_arr.value[2]))
 
 
 class TestFunctionsRecommendation839(HermeticTestCase):
-    MODEL_VERSIONS = {'itu839': 4}
+    MODEL_VERSIONS = {"itu839": 4}
 
     def setUp(self):
         super().setUp()
@@ -2619,25 +2243,17 @@ class TestFunctionsRecommendation839(HermeticTestCase):
         models.itu839.change_version(2)
         # Inclusive endpoints lat in {-21, 0, 23} must return 5.0 km (not 0.0 km)
         for lat_ep in (-21.0, 0.0, 23.0):
-            self.assertEqual(
-                models.itu839.isoterm_0(lat_ep, 10.0).value, 5.0)
+            self.assertEqual(models.itu839.isoterm_0(lat_ep, 10.0).value, 5.0)
 
         # Western Hemisphere (Boston, London) & lat in {35, 70} use NA/Europe formula
-        self.assertAlmostEqual(
-            models.itu839.rain_height(42.36, -71.05).value,
-            3.2 - 0.075 * (42.36 - 35.0), places=10)
-        self.assertAlmostEqual(
-            models.itu839.rain_height(51.5, -0.14).value,
-            3.2 - 0.075 * (51.5 - 35.0), places=10)
-        self.assertAlmostEqual(
-            models.itu839.rain_height(35.0, 10.0).value, 3.2, places=10)
-        self.assertAlmostEqual(
-            models.itu839.rain_height(70.0, 10.0).value,
-            3.2 - 0.075 * 35.0, places=10)
+        self.assertAlmostEqual(models.itu839.rain_height(42.36, -71.05).value, 3.2 - 0.075 * (42.36 - 35.0), places=10)
+        self.assertAlmostEqual(models.itu839.rain_height(51.5, -0.14).value, 3.2 - 0.075 * (51.5 - 35.0), places=10)
+        self.assertAlmostEqual(models.itu839.rain_height(35.0, 10.0).value, 3.2, places=10)
+        self.assertAlmostEqual(models.itu839.rain_height(70.0, 10.0).value, 3.2 - 0.075 * 35.0, places=10)
         # Prime meridian continuity (lon=-1e-6 vs lon=+1e-6)
         self.assertAlmostEqual(
-            models.itu839.rain_height(45.0, -1e-6).value,
-            models.itu839.rain_height(45.0, 1e-6).value, places=10)
+            models.itu839.rain_height(45.0, -1e-6).value, models.itu839.rain_height(45.0, 1e-6).value, places=10
+        )
         # Out-of-bounds |lat| > 90 -> NaN
         self.assertTrue(np.isnan(models.itu839.isoterm_0(95.0, 0.0).value))
 
@@ -2645,8 +2261,7 @@ class TestFunctionsRecommendation839(HermeticTestCase):
         models.itu839.change_version(4)
         h0_ref = models.itu839.isoterm_0(41.9, 12.49)
         h0_deg = models.itu839.isoterm_0(41.9 * itur.u.deg, 12.49 * itur.u.deg)
-        h0_rad = models.itu839.isoterm_0(
-            np.deg2rad(41.9) * itur.u.rad, np.deg2rad(12.49) * itur.u.rad)
+        h0_rad = models.itu839.isoterm_0(np.deg2rad(41.9) * itur.u.rad, np.deg2rad(12.49) * itur.u.rad)
         self.assertAlmostEqual(h0_deg.value, h0_ref.value, places=10)
         self.assertAlmostEqual(h0_rad.value, h0_ref.value, places=10)
 
@@ -2658,9 +2273,8 @@ class TestFunctionsRecommendation839(HermeticTestCase):
         np.testing.assert_allclose(hr_mix.value, h0_mix.value + 0.36, rtol=1e-12)
 
 
-
 class TestFunctionsRecommendation840(HermeticTestCase):
-    MODEL_VERSIONS = {'itu840': 9}
+    MODEL_VERSIONS = {"itu840": 9}
 
     def setUp(self):
         super().setUp()
@@ -2681,23 +2295,17 @@ class TestFunctionsRecommendation840(HermeticTestCase):
         models.itu840.specific_attenuation_coefficients(f, [T, T])
 
         models.itu840.columnar_content_reduced_liquid(lat, lon, p)
-        models.itu840.columnar_content_reduced_liquid(
-            [lat, lat], [lon, lon], p)
-        models.itu840.columnar_content_reduced_liquid(
-            [lat, lat], [lon, lon], [p, p])
+        models.itu840.columnar_content_reduced_liquid([lat, lat], [lon, lon], p)
+        models.itu840.columnar_content_reduced_liquid([lat, lat], [lon, lon], [p, p])
 
         models.itu840.cloud_attenuation(lat, lon, el, f, p)
-        models.itu840.cloud_attenuation(
-            [lat, lat], [lon, lon], [el, el], [f, f], [p, p])
-        models.itu840.cloud_attenuation(
-            [lat, lat], [lon, lon], el, [f, f], [p, p])
-        models.itu840.cloud_attenuation(
-            [lat, lat], [lon, lon], el, f, [p, p])
+        models.itu840.cloud_attenuation([lat, lat], [lon, lon], [el, el], [f, f], [p, p])
+        models.itu840.cloud_attenuation([lat, lat], [lon, lon], el, [f, f], [p, p])
+        models.itu840.cloud_attenuation([lat, lat], [lon, lon], el, f, [p, p])
 
         models.itu840.cloud_attenuation_lognormal(lat, lon, el, f, p)
         models.itu840.lognormal_approximation_coefficient(lat, lon)
-        models.itu840.lognormal_approximation_coefficient(
-            [lat, lat], [lon, lon])
+        models.itu840.lognormal_approximation_coefficient([lat, lat], [lon, lon])
 
     def test_840(self):
 
@@ -2708,17 +2316,14 @@ class TestFunctionsRecommendation840(HermeticTestCase):
 
     def test_scalar_and_quantity_lred(self):
         models.itu840.change_version(9)
-        A_scalar = models.itu840.cloud_attenuation(
-            40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5)
-        A_qty = models.itu840.cloud_attenuation(
-            40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5 * itur.u.kg / itur.u.m**2)
+        A_scalar = models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5)
+        A_qty = models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5 * itur.u.kg / itur.u.m**2)
         self.assertEqual(A_scalar.shape, ())
         self.assertGreater(A_scalar.value, 0.0)
         self.assertAlmostEqual(A_scalar.value, A_qty.value, places=12)
 
         # Negative Lred clamps cleanly to 0 dB even for scalar input
-        A_neg = models.itu840.cloud_attenuation(
-            40.4, -3.7, 30.0, 20.0, 1.0, Lred=-0.1)
+        A_neg = models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=-0.1)
         self.assertEqual(A_neg.value, 0.0)
 
     def test_lognormal_four_corner_pl_threshold_and_versions(self):
@@ -2726,15 +2331,13 @@ class TestFunctionsRecommendation840(HermeticTestCase):
         # one of the four surrounding 0.25 deg grid corners has PL <= 0.02,
         # so Ac must be 0 dB.
         models.itu840.change_version(9)
-        A_boundary = models.itu840.cloud_attenuation_lognormal(
-            -70.125, 92.875, 30.0, 20.0, 0.01)
+        A_boundary = models.itu840.cloud_attenuation_lognormal(-70.125, 92.875, 30.0, 20.0, 0.01)
         self.assertEqual(A_boundary.value, 0.0)
 
         # Normal location returns positive attenuation on both v9 and v8
         for version in (8, 9):
             models.itu840.change_version(version)
-            A_ok = models.itu840.cloud_attenuation_lognormal(
-                40.4, -3.7, 30.0, 20.0, 1.0)
+            A_ok = models.itu840.cloud_attenuation_lognormal(40.4, -3.7, 30.0, 20.0, 1.0)
             self.assertGreater(A_ok.value, 0.0)
 
     def test_probability_frequency_bounds_and_quantities(self):
@@ -2744,23 +2347,18 @@ class TestFunctionsRecommendation840(HermeticTestCase):
         for version, p_hi in ((8, 99.5), (9, 101.0)):
             models.itu840.change_version(version)
             with warnings.catch_warnings(record=True) as w:
-                warnings.simplefilter('always')
-                val = models.itu840.columnar_content_reduced_liquid(
-                    40.4, -3.7, p_hi)
+                warnings.simplefilter("always")
+                val = models.itu840.columnar_content_reduced_liquid(40.4, -3.7, p_hi)
             self.assertTrue(np.isfinite(val.value))
-            self.assertTrue(
-                any(issubclass(x.category, RuntimeWarning) for x in w))
+            self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
 
         # p <= 0 returns NaN
         models.itu840.change_version(9)
-        self.assertTrue(
-            np.isnan(models.itu840.columnar_content_reduced_liquid(
-                40.4, -3.7, 0.0).value))
+        self.assertTrue(np.isnan(models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 0.0).value))
 
         # Quantity p and lat/lon match plain numbers
         L_num = models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 1.0)
-        L_qty = models.itu840.columnar_content_reduced_liquid(
-            40.4 * itur.u.deg, -3.7 * itur.u.deg, 1.0 * itur.u.percent)
+        L_qty = models.itu840.columnar_content_reduced_liquid(40.4 * itur.u.deg, -3.7 * itur.u.deg, 1.0 * itur.u.percent)
         self.assertAlmostEqual(L_num.value, L_qty.value, places=12)
 
         # f <= 0 raises ValueError; f > 200 GHz warns in P.840-9 KL(f)
@@ -2769,27 +2367,22 @@ class TestFunctionsRecommendation840(HermeticTestCase):
         with self.assertRaises(ValueError):
             models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 0.0, 1.0)
         with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter('always')
+            warnings.simplefilter("always")
             models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 250.0, 1.0)
-        self.assertTrue(
-            any(issubclass(x.category, RuntimeWarning) for x in w))
+        self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
 
     def test_v4_v8_arctic_nans_lognormal_bounds_and_lred_clamp(self):
         # v4-v8 North Polar cap (87.75..90 deg) must be finite (no row-1 NaN poisoning)
         for ver in (4, 5, 6, 7, 8):
             models.itu840.change_version(ver)
             for lat_test in (90.0, 88.875, 87.75):
-                val = models.itu840.columnar_content_reduced_liquid(
-                    lat_test, 100.0, 1.0)
+                val = models.itu840.columnar_content_reduced_liquid(lat_test, 100.0, 1.0)
                 self.assertTrue(np.isfinite(val.value))
                 self.assertGreaterEqual(val.value, 0.0)
 
         # v8 lognormal p >= 100% must return 0.0 dB even on pclw > 100% cells
         models.itu840.change_version(8)
-        self.assertEqual(
-            models.itu840.cloud_attenuation_lognormal(
-                -3.375, 137.25, 30.0, 30.0, 100.0).value,
-            0.0)
+        self.assertEqual(models.itu840.cloud_attenuation_lognormal(-3.375, 137.25, 30.0, 30.0, 100.0).value, 0.0)
 
         # v9 lognormal invalid inputs -> NaN (not 20.96 dB or 0.0 dB)
         models.itu840.change_version(9)
@@ -2799,31 +2392,26 @@ class TestFunctionsRecommendation840(HermeticTestCase):
             (40.4, -3.7, 30.0, 20.0, np.nan),
             (95.0, 0.0, 30.0, 20.0, 1.0),
         ]:
-            self.assertTrue(
-                np.isnan(models.itu840.cloud_attenuation_lognormal(*bad_args).value))
+            self.assertTrue(np.isnan(models.itu840.cloud_attenuation_lognormal(*bad_args).value))
 
         # Exact 4-corner PL <= 0.02 check even 2.5e-7 deg from valid corner
-        a_near = models.itu840.cloud_attenuation_lognormal(
-            -89.75 + 2.5e-7, 101.0 + 2.5e-7, 30.0, 20.0, 0.01)
+        a_near = models.itu840.cloud_attenuation_lognormal(-89.75 + 2.5e-7, 101.0 + 2.5e-7, 30.0, 20.0, 0.01)
         self.assertEqual(a_near.value, 0.0)
 
         # Extrapolated Lred above max(available_p) must never be negative
         with warnings.catch_warnings(record=True):
-            warnings.simplefilter('always')
-            l_ext = models.itu840.columnar_content_reduced_liquid(
-                -2.25, 280.75, 101.0)
+            warnings.simplefilter("always")
+            l_ext = models.itu840.columnar_content_reduced_liquid(-2.25, 280.75, 101.0)
             self.assertEqual(l_ext.value, 0.0)
 
         # el <= 0 returns NaN with RuntimeWarning
         with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter('always')
+            warnings.simplefilter("always")
             a_el0 = models.itu840.cloud_attenuation(40.4, -3.7, 0.0, 20.0, 1.0)
-            a_elneg = models.itu840.cloud_attenuation_lognormal(
-                40.4, -3.7, -10.0, 20.0, 1.0)
+            a_elneg = models.itu840.cloud_attenuation_lognormal(40.4, -3.7, -10.0, 20.0, 1.0)
             self.assertTrue(np.isnan(a_el0.value))
             self.assertTrue(np.isnan(a_elneg.value))
-            self.assertTrue(
-                any(issubclass(x.category, RuntimeWarning) for x in w))
+            self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
 
     def test_broadcasting_and_prepare_output_array(self):
         models.itu840.change_version(9)
@@ -2841,55 +2429,37 @@ class TestFunctionsRecommendation840(HermeticTestCase):
             self.assertEqual(r_s1.shape, (2,))
             self.assertEqual(r_1s.shape, (2,))
             self.assertEqual(r_2d.shape, (2, 2))
-            self.assertAlmostEqual(
-                r_2d.value[0, 1], fn(51.5, 12.49, *args).value, places=10
-            )
-            self.assertAlmostEqual(
-                r_2d.value[1, 0], fn(41.9, -0.14, *args).value, places=10
-            )
+            self.assertAlmostEqual(r_2d.value[0, 1], fn(51.5, 12.49, *args).value, places=10)
+            self.assertAlmostEqual(r_2d.value[1, 0], fn(41.9, -0.14, *args).value, places=10)
 
-        m, s, p_clw = models.itu840.lognormal_approximation_coefficient(
-            51.5, lons
-        )
+        m, s, p_clw = models.itu840.lognormal_approximation_coefficient(51.5, lons)
         self.assertEqual(m.shape, (2,))
         self.assertEqual(s.shape, (2,))
         self.assertEqual(p_clw.shape, (2,))
 
         # atmospheric_attenuation_slant_path broadcasts mixed scalar/array coords
-        self.set_model_versions({'itu530': 17, **SLANT_PATH_VERSIONS})
-        a_tot = itur.atmospheric_attenuation_slant_path(
-            51.5, lons, 20.0, 30.0, 1.0, 1.0
-        )
+        self.set_model_versions({"itu530": 17, **SLANT_PATH_VERSIONS})
+        a_tot = itur.atmospheric_attenuation_slant_path(51.5, lons, 20.0, 30.0, 1.0, 1.0)
         self.assertEqual(a_tot.shape, (2,))
         self.assertAlmostEqual(
             a_tot.value[0],
-            itur.atmospheric_attenuation_slant_path(
-                51.5, -0.14, 20.0, 30.0, 1.0, 1.0
-            ).value,
+            itur.atmospheric_attenuation_slant_path(51.5, -0.14, 20.0, 30.0, 1.0, 1.0).value,
             places=10,
         )
 
         # prepare_output_array handles numpy scalars, 1-element arrays/lists,
         # and (1, N) arrays without TypeError or ValueError
-        self.assertEqual(
-            itur.utils.prepare_output_array(np.float64(3.5), np.ndarray), 3.5
-        )
-        self.assertEqual(
-            itur.utils.prepare_output_array(np.float64(3.5), list), [3.5]
-        )
-        arr_1x2 = itur.utils.prepare_output_array(
-            np.array([[1.0, 2.0]]), float
-        )
+        self.assertEqual(itur.utils.prepare_output_array(np.float64(3.5), np.ndarray), 3.5)
+        self.assertEqual(itur.utils.prepare_output_array(np.float64(3.5), list), [3.5])
+        arr_1x2 = itur.utils.prepare_output_array(np.array([[1.0, 2.0]]), float)
         self.assertEqual(arr_1x2.shape, (2,))
         # 1-element ndarray through P.530 no longer raises TypeError
-        r_530 = models.itu530.rain_attenuation(
-            np.array([51.5]), np.array([-0.14]), 5.0, 20.0, 0.0, 0.01
-        )
+        r_530 = models.itu530.rain_attenuation(np.array([51.5]), np.array([-0.14]), 5.0, 20.0, 0.0, 0.01)
         self.assertTrue(np.isfinite(r_530.value))
 
 
 class TestFunctionsRecommendation1510(HermeticTestCase):
-    MODEL_VERSIONS = {'itu1510': 1}
+    MODEL_VERSIONS = {"itu1510": 1}
 
     def setUp(self):
         super().setUp()
@@ -2906,10 +2476,8 @@ class TestFunctionsRecommendation1510(HermeticTestCase):
         if models.itu1510.get_version() == 1:
             for m in range(1, 13):
                 models.itu1510.surface_month_mean_temperature(lat, lon, m)
-                models.itu1510.surface_month_mean_temperature(
-                    [lat, lat], [lon, lon], m)
-                models.itu1510.surface_month_mean_temperature(
-                    [lat, lat], [lon, lon], [m, m])
+                models.itu1510.surface_month_mean_temperature([lat, lat], [lon, lon], m)
+                models.itu1510.surface_month_mean_temperature([lat, lat], [lon, lon], [m, m])
 
     def test_1510(self):
         for version in self.versions:
@@ -2924,25 +2492,21 @@ class TestFunctionsRecommendation1510(HermeticTestCase):
         self.assertAlmostEqual(t_pole.value, 258.7667, places=3)
         t_lon = models.itu1510.surface_mean_temperature(51.5, -0.14)
         self.assertAlmostEqual(t_lon.value, 282.7240, places=3)
-        self.assertTrue(
-            np.isnan(models.itu1510.surface_mean_temperature(np.nan, 0.0).value))
+        self.assertTrue(np.isnan(models.itu1510.surface_mean_temperature(np.nan, 0.0).value))
 
         # Quantity angles and scalar+array broadcasting
         models.itu1510.change_version(1)
         t_ref = models.itu1510.surface_mean_temperature(45.0, 90.0)
-        t_deg = models.itu1510.surface_mean_temperature(
-            45.0 * itur.u.deg, 90.0 * itur.u.deg)
-        t_rad = models.itu1510.surface_mean_temperature(
-            (np.pi / 4) * itur.u.rad, (np.pi / 2) * itur.u.rad)
+        t_deg = models.itu1510.surface_mean_temperature(45.0 * itur.u.deg, 90.0 * itur.u.deg)
+        t_rad = models.itu1510.surface_mean_temperature((np.pi / 4) * itur.u.rad, (np.pi / 2) * itur.u.rad)
         self.assertAlmostEqual(t_deg.value, t_ref.value, places=10)
         self.assertAlmostEqual(t_rad.value, t_ref.value, places=10)
 
-        t_mix = models.itu1510.surface_mean_temperature(
-            51.5, np.array([-0.14, 12.49]))
+        t_mix = models.itu1510.surface_mean_temperature(51.5, np.array([-0.14, 12.49]))
         self.assertEqual(t_mix.shape, (2,))
 
         # Invalid month index m raises ValueError (including bool/float/0/13)
-        for bad_m in (0, 13, -1, 1.5, True, '1', None):
+        for bad_m in (0, 13, -1, 1.5, True, "1", None):
             with self.assertRaises(ValueError):
                 models.itu1510.surface_month_mean_temperature(51.5, -0.14, bad_m)
 
@@ -2953,9 +2517,7 @@ class TestFunctionsRecommendation1510(HermeticTestCase):
         self.assertEqual(t_dir.shape, (1,))
 
         # Scalar lat + array lon in surface_month_mean_temperature
-        t_mix = models.itu1510.surface_month_mean_temperature(
-            51.5, np.array([-0.14, 12.49]), 1
-        )
+        t_mix = models.itu1510.surface_month_mean_temperature(51.5, np.array([-0.14, 12.49]), 1)
         self.assertEqual(t_mix.shape, (2,))
 
         # P.1510-0 raises NotImplementedError for monthly mean temperature
@@ -2965,7 +2527,7 @@ class TestFunctionsRecommendation1510(HermeticTestCase):
 
 
 class TestFunctionsRecommendation1511(HermeticTestCase):
-    MODEL_VERSIONS = {'itu1511': 3}
+    MODEL_VERSIONS = {"itu1511": 3}
 
     def setUp(self):
         super().setUp()
@@ -3012,12 +2574,12 @@ class TestFunctionsRecommendation1511(HermeticTestCase):
         self.assertAlmostEqual(
             models.itu1511.topographic_altitude(10.0, 180.0).value,
             models.itu1511.topographic_altitude(10.0, -180.0).value,
-            places=10)
+            places=10,
+        )
 
         # Quantity angles and scalar+array broadcasting
         h_ref = models.itu1511.topographic_altitude(51.5, -0.14)
-        h_q = models.itu1511.topographic_altitude(
-            51.5 * itur.u.deg, -0.14 * itur.u.deg)
+        h_q = models.itu1511.topographic_altitude(51.5 * itur.u.deg, -0.14 * itur.u.deg)
         self.assertAlmostEqual(h_q.value, h_ref.value, places=10)
 
         h_bcast = models.itu1511.topographic_altitude(51.5, [-0.14, 12.49])
@@ -3026,17 +2588,20 @@ class TestFunctionsRecommendation1511(HermeticTestCase):
 
         # Out-of-bounds latitudes (including polar padding band) & NaN/Inf return NaN
         for bad_lat, bad_lon in [
-            (91.0, 0.0), (-91.0, 0.0), (-90.1, 0.0), (90.1, 0.0),
-            (np.nan, 0.0), (0.0, np.nan), (51.5, np.inf),
+            (91.0, 0.0),
+            (-91.0, 0.0),
+            (-90.1, 0.0),
+            (90.1, 0.0),
+            (np.nan, 0.0),
+            (0.0, np.nan),
+            (51.5, np.inf),
         ]:
-            self.assertTrue(
-                np.isnan(models.itu1511.topographic_altitude(bad_lat, bad_lon).value))
-            self.assertTrue(
-                np.isnan(models.itu1511.wgs84_geoid_undulation(bad_lat, bad_lon).value))
+            self.assertTrue(np.isnan(models.itu1511.topographic_altitude(bad_lat, bad_lon).value))
+            self.assertTrue(np.isnan(models.itu1511.wgs84_geoid_undulation(bad_lat, bad_lon).value))
 
 
 class TestFunctionsRecommendation1144(HermeticTestCase):
-    MODEL_VERSIONS = {'itu1510': 1}
+    MODEL_VERSIONS = {"itu1510": 1}
 
     def test_is_regular_grid_small_and_sheared(self):
         # Small 4x4 regular grid must not crash with IndexError
@@ -3054,10 +2619,8 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
         self.assertFalse(models.itu1144._check_regular_grid(la6, lo6))
 
         # 1D arrays and mismatched shapes return False cleanly (no IndexError)
-        self.assertFalse(
-            models.itu1144._check_regular_grid(np.arange(10), np.arange(10)))
-        self.assertFalse(
-            models.itu1144.is_regular_grid(np.zeros((4, 4)), np.zeros((4, 5))))
+        self.assertFalse(models.itu1144._check_regular_grid(np.arange(10), np.arange(10)))
+        self.assertFalse(models.itu1144.is_regular_grid(np.zeros((4, 4)), np.zeros((4, 5))))
 
     def test_bicubic_boundaries_and_polynomial_exactness(self):
         # 8x8 regular ascending grid representing f(lat, lon) = 2*lat - 3*lon + 5
@@ -3068,24 +2631,24 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
         interp = models.itu1144.bicubic_2D_interpolator(lats, lons, vals)
 
         # Exact interior, lower edge (previously R=-1 wrap), and upper edge (previously IndexError)
-        pts = np.array([
-            [1.25, 3.75],
-            [-1.0, 1.0],
-            [4.0, 6.0],
-            [-2.0, 0.0],
-            [5.0, 7.0],
-        ])
+        pts = np.array(
+            [
+                [1.25, 3.75],
+                [-1.0, 1.0],
+                [4.0, 6.0],
+                [-2.0, 0.0],
+                [5.0, 7.0],
+            ]
+        )
         expected = 2.0 * pts[:, 0] - 3.0 * pts[:, 1] + 5.0
         np.testing.assert_allclose(interp(pts), expected, atol=1e-12)
 
         # Descending latitude and longitude grids must match ascending grids
-        interp_desc = models.itu1144.bicubic_2D_interpolator(
-            lats[::-1, ::-1], lons[::-1, ::-1], vals[::-1, ::-1])
+        interp_desc = models.itu1144.bicubic_2D_interpolator(lats[::-1, ::-1], lons[::-1, ::-1], vals[::-1, ::-1])
         np.testing.assert_allclose(interp_desc(pts), expected, atol=1e-12)
 
         # Constant field must preserve exact partition of unity even in outer 1-cell ring
-        interp_const = models.itu1144.bicubic_2D_interpolator(
-            lats, lons, np.full((8, 8), 7.5))
+        interp_const = models.itu1144.bicubic_2D_interpolator(lats, lons, np.full((8, 8), 7.5))
         ring_pts = np.array([[-2.0 + 1 / 3, 3.5], [-2.0 + 1 / 3, 1 / 3], [4.75, 6.75]])
         np.testing.assert_allclose(interp_const(ring_pts), 7.5, atol=1e-12)
 
@@ -3105,12 +2668,8 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
 
     def test_nearest_and_arbitrary_grid_interpolators(self):
         # 1-row or 1-column 2D grids are not regular grids for 2D interpolation
-        self.assertFalse(
-            models.itu1144.is_regular_grid(np.zeros((1, 4)), np.zeros((1, 4)))
-        )
-        self.assertFalse(
-            models.itu1144.is_regular_grid(np.zeros((4, 1)), np.zeros((4, 1)))
-        )
+        self.assertFalse(models.itu1144.is_regular_grid(np.zeros((1, 4)), np.zeros((1, 4))))
+        self.assertFalse(models.itu1144.is_regular_grid(np.zeros((4, 1)), np.zeros((4, 1))))
 
         # Regular descending-latitude grid for nearest_2D_interpolator
         lat_1d = np.linspace(5.0, -2.0, 8)
@@ -3120,10 +2679,12 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
 
         nearest_reg = models.itu1144.nearest_2D_interpolator(lats, lons, vals)
         pts = np.array([[1.1, 2.9], [4.9, 6.1]])
-        expected_near = np.array([
-            2.0 * 1.0 - 3.0 * 3.0 + 5.0,
-            2.0 * 5.0 - 3.0 * 6.0 + 5.0,
-        ])
+        expected_near = np.array(
+            [
+                2.0 * 1.0 - 3.0 * 3.0 + 5.0,
+                2.0 * 5.0 - 3.0 * 6.0 + 5.0,
+            ]
+        )
         np.testing.assert_allclose(nearest_reg(pts), expected_near, atol=1e-12)
 
         # Arbitrary (sheared) grid exercises griddata fallback for all 3 methods
@@ -3132,22 +2693,16 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
         pts_arb = np.array([[1.5, 2.5], [2.5, 3.5]])
         expected_arb = 2.0 * pts_arb[:, 0] - 3.0 * pts_arb[:, 1] + 5.0
 
-        nearest_arb = models.itu1144.nearest_2D_interpolator(
-            lats_sheared, lons, vals_arb
-        )
-        bilinear_arb = models.itu1144.bilinear_2D_interpolator(
-            lats_sheared, lons, vals_arb
-        )
-        bicubic_arb = models.itu1144.bicubic_2D_interpolator(
-            lats_sheared, lons, vals_arb
-        )
+        nearest_arb = models.itu1144.nearest_2D_interpolator(lats_sheared, lons, vals_arb)
+        bilinear_arb = models.itu1144.bilinear_2D_interpolator(lats_sheared, lons, vals_arb)
+        bicubic_arb = models.itu1144.bicubic_2D_interpolator(lats_sheared, lons, vals_arb)
         self.assertEqual(nearest_arb(pts_arb).shape, (2,))
         np.testing.assert_allclose(bilinear_arb(pts_arb), expected_arb, atol=1e-12)
         np.testing.assert_allclose(bicubic_arb(pts_arb), expected_arb, atol=1e-10)
 
 
 class TestFunctionsRecommendation1623(HermeticTestCase):
-    MODEL_VERSIONS = {'itu1623': 1}
+    MODEL_VERSIONS = {"itu1623": 1}
 
     def setUp(self):
         super().setUp()
@@ -3156,8 +2711,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
     @staticmethod
     def test_all_functions_1623():
         T_tot = 0.224 * 365.25 * 24 * 3600
-        D = np.array([1, 10, 30, 60, 120, 180, 300, 600, 900, 1200, 1500,
-                      1800, 2400, 3600])
+        D = np.array([1, 10, 30, 60, 120, 180, 300, 600, 900, 1200, 1500, 1800, 2400, 3600])
 
         z = np.linspace(-2, 2, 100)
         A = 10
@@ -3165,11 +2719,10 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         delta_t = 1
         N_target = 25
         D_target = 60
-        PofA = np.array([50, 30, 20, 10, 5, 3, 2, 1, .5, .3, .2, .1, .05, .03,
-                         .02, .01, .005, .003, .002, .001])
-        A_arr = np.array([0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9,
-                          10.60, 14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8,
-                          58.8])
+        PofA = np.array([50, 30, 20, 10, 5, 3, 2, 1, 0.5, 0.3, 0.2, 0.1, 0.05, 0.03, 0.02, 0.01, 0.005, 0.003, 0.002, 0.001])
+        A_arr = np.array(
+            [0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9, 10.60, 14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8, 58.8]
+        )
         el = 38.5
         f = 28
 
@@ -3192,11 +2745,10 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         # Attenuation CDF of the link under analysis, and the elevation and
         # frequency it was measured at (same values as the `fade_depth`
         # docstring example, whose expected answer is 21.6922280 dB)
-        PofA = np.array([50, 30, 20, 10, 5, 3, 2, 1, .5, .3, .2, .1, .05, .03,
-                         .02, .01, .005, .003, .002, .001])
-        A_arr = np.array([0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9,
-                          10.60, 14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8,
-                          58.8])
+        PofA = np.array([50, 30, 20, 10, 5, 3, 2, 1, 0.5, 0.3, 0.2, 0.1, 0.05, 0.03, 0.02, 0.01, 0.005, 0.003, 0.002, 0.001])
+        A_arr = np.array(
+            [0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9, 10.60, 14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8, 58.8]
+        )
         el = 38.5
         f = 28
 
@@ -3208,32 +2760,29 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
             models.itu1623.change_version(version)
 
             # Scalar targets keep returning a plain scalar
-            scalar = models.itu1623.fade_depth(
-                N_target=N_ref, D_target=D_ref,
-                A=A_arr, PofA=PofA, el=el, f=f)
+            scalar = models.itu1623.fade_depth(N_target=N_ref, D_target=D_ref, A=A_arr, PofA=PofA, el=el, f=f)
             self.assertEqual(np.ndim(scalar), 0)
             self.assertAlmostEqual(scalar, 21.6922280, places=5)
 
             # Arrays are solved element-wise; the entry matching the scalar
             # target must reproduce the scalar answer exactly
             by_duration = models.itu1623.fade_depth(
-                N_target=N_ref, D_target=np.array([30, D_ref, 120]),
-                A=A_arr, PofA=PofA, el=el, f=f)
+                N_target=N_ref, D_target=np.array([30, D_ref, 120]), A=A_arr, PofA=PofA, el=el, f=f
+            )
             self.assertEqual(by_duration.shape, (3,))
             self.assertAlmostEqual(by_duration[1], scalar, places=10)
 
             by_intensity = models.itu1623.fade_depth(
-                N_target=np.array([10, N_ref, 50]), D_target=D_ref,
-                A=A_arr, PofA=PofA, el=el, f=f)
+                N_target=np.array([10, N_ref, 50]), D_target=D_ref, A=A_arr, PofA=PofA, el=el, f=f
+            )
             self.assertEqual(by_intensity.shape, (3,))
             self.assertAlmostEqual(by_intensity[1], scalar, places=10)
 
             # Both targets broadcast against each other: a column of
             # intensities against a row of durations gives a 2x2 grid
             grid = models.itu1623.fade_depth(
-                N_target=np.array([[10], [N_ref]]),
-                D_target=np.array([30, D_ref]),
-                A=A_arr, PofA=PofA, el=el, f=f)
+                N_target=np.array([[10], [N_ref]]), D_target=np.array([30, D_ref]), A=A_arr, PofA=PofA, el=el, f=f
+            )
             self.assertEqual(grid.shape, (2, 2))
             self.assertAlmostEqual(grid[1, 1], scalar, places=10)
 
@@ -3244,9 +2793,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         delta_t = 2.0
         b = 2.3
         # P.1623-1 Eq. (18) & Eq. (19)
-        F_expected = np.sqrt(
-            (2 * np.pi ** 2) / ((1 / f_B ** b) + (2 * delta_t) ** b) ** (1 / b)
-        )
+        F_expected = np.sqrt((2 * np.pi**2) / ((1 / f_B**b) + (2 * delta_t) ** b) ** (1 / b))
         sigma_expected = 0.01 * F_expected * A
 
         z = np.linspace(-20 * sigma_expected, 20 * sigma_expected, 4001)
@@ -3281,19 +2828,21 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         models.itu1623.change_version(1)
         D_list = [10, 60, 300]
         T_tot = 3600.0
-        p1 = models.itu1623.fade_duration_probability(
-            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz)
+        p1 = models.itu1623.fade_duration_probability(D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz)
         f1 = models.itu1623.fade_duration_cummulative_probability(
-            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz)
+            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz
+        )
         n1 = models.itu1623.fade_duration_number_fades(
-            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz,
-            1.0 * itur.u.hr)
+            D_list, 10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz, 1.0 * itur.u.hr
+        )
         t1 = models.itu1623.fade_duration_total_exceedance_time(
             [10.0 * itur.u.s, 1.0 * itur.u.min, 5.0 * itur.u.min],
-            10.0 * itur.u.dB, 30.0 * itur.u.deg, 20.0 * itur.u.GHz,
-            1.0 * itur.u.hr)
-        t_ref = models.itu1623.fade_duration_total_exceedance_time(
-            np.array(D_list), 10.0, 30.0, 20.0, T_tot)
+            10.0 * itur.u.dB,
+            30.0 * itur.u.deg,
+            20.0 * itur.u.GHz,
+            1.0 * itur.u.hr,
+        )
+        t_ref = models.itu1623.fade_duration_total_exceedance_time(np.array(D_list), 10.0, 30.0, 20.0, T_tot)
         self.assertEqual(len(p1), 3)
         self.assertEqual(len(f1), 3)
         self.assertEqual(len(n1), 3)
@@ -3305,8 +2854,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         # D < 1 s must warn and stay continuous at D = 1 s (no 0.987 cliff)
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            p, F, _N, _T = models.itu1623.fade_duration(
-                np.array([0.999999, 1.0]), 10.0, 30.0, 20.0, 1e4)
+            p, F, _N, _T = models.itu1623.fade_duration(np.array([0.999999, 1.0]), 10.0, 30.0, 20.0, 1e4)
             self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
         self.assertAlmostEqual(p[0], p[1], places=5)
         self.assertAlmostEqual(F[0], F[1], places=5)
@@ -3314,56 +2862,49 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         # D <= 0 returns NaN
         with warnings.catch_warnings(record=True):
             warnings.simplefilter("always")
-            p0, F0, _N0, _T0 = models.itu1623.fade_duration(
-                np.array([0.0, -5.0]), 10.0, 30.0, 20.0, 1e4)
+            p0, F0, _N0, _T0 = models.itu1623.fade_duration(np.array([0.0, -5.0]), 10.0, 30.0, 20.0, 1e4)
         self.assertTrue(np.all(np.isnan(p0)))
         self.assertTrue(np.all(np.isnan(F0)))
 
         # fade_depth: Quantity D_target/A/PofA, descending A, tables starting > 1 dB,
         # roots < 1 dB, and unreachable targets
-        PofA = np.array([50, 30, 20, 10, 5, 3, 2, 1, .5, .3, .2, .1, .05, .03,
-                         .02, .01, .005, .003, .002, .001])
-        A_arr = np.array([0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9,
-                          10.60, 14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8,
-                          58.8])
+        PofA = np.array([50, 30, 20, 10, 5, 3, 2, 1, 0.5, 0.3, 0.2, 0.1, 0.05, 0.03, 0.02, 0.01, 0.005, 0.003, 0.002, 0.001])
+        A_arr = np.array(
+            [0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9, 10.60, 14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8, 58.8]
+        )
         ref = models.itu1623.fade_depth(25, 60, A_arr, PofA, 38.5, 28)
         self.assertAlmostEqual(ref, 21.6922280, places=5)
 
         # Quantity inputs
         qty = models.itu1623.fade_depth(
-            25, 1.0 * itur.u.min, A_arr * itur.u.dB, PofA * itur.u.pct,
-            38.5 * itur.u.deg, 28.0 * itur.u.GHz)
+            25, 1.0 * itur.u.min, A_arr * itur.u.dB, PofA * itur.u.pct, 38.5 * itur.u.deg, 28.0 * itur.u.GHz
+        )
         self.assertAlmostEqual(qty, ref, places=8)
 
         # Descending A order
-        desc = models.itu1623.fade_depth(
-            25, 60, A_arr[::-1], PofA[::-1], 38.5, 28)
+        desc = models.itu1623.fade_depth(25, 60, A_arr[::-1], PofA[::-1], 38.5, 28)
         self.assertAlmostEqual(desc, ref, places=8)
 
         # Table starting > 1 dB
-        sliced = models.itu1623.fade_depth(
-            25, 60, A_arr[7:], PofA[7:], 38.5, 28)
+        sliced = models.itu1623.fade_depth(25, 60, A_arr[7:], PofA[7:], 38.5, 28)
         self.assertAlmostEqual(sliced, ref, places=8)
 
         # Root < 1 dB (previously failed silently returning 1.0)
         p_06 = 10 ** np.interp(0.6, A_arr, np.log10(PofA))
         T_06 = (p_06 / 100.0) * 365.25 * 86400.0
         _, _, N_06, _ = models.itu1623.fade_duration(60.0, 0.6, 38.5, 28, T_06)
-        root_low = models.itu1623.fade_depth(
-            float(N_06), 60.0, A_arr, PofA, 38.5, 28)
+        root_low = models.itu1623.fade_depth(float(N_06), 60.0, A_arr, PofA, 38.5, 28)
         self.assertAlmostEqual(root_low, 0.6, places=8)
 
         # Unreachable target returns NaN with RuntimeWarning
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            unreach = models.itu1623.fade_depth(
-                1e9, 60.0, A_arr, PofA, 38.5, 28)
+            unreach = models.itu1623.fade_depth(1e9, 60.0, A_arr, PofA, 38.5, 28)
             self.assertTrue(np.isnan(unreach))
             self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
 
         # fade_slope at A = 0.0 dB returns Dirac delta limit (no NaN)
-        p_z, P_z, P2_z, s_z = models.itu1623.fade_slope(
-            np.array([-0.1, 0.0, 0.1]), 0.0, 0.02, 2.0)
+        p_z, P_z, P2_z, s_z = models.itu1623.fade_slope(np.array([-0.1, 0.0, 0.1]), 0.0, 0.02, 2.0)
         self.assertEqual(s_z, 0.0)
         np.testing.assert_array_equal(p_z, np.array([0.0, np.inf, 0.0]))
         np.testing.assert_array_equal(P_z, np.array([1.0, 0.5, 0.0]))
@@ -3379,8 +2920,8 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
             warnings.simplefilter("always")
             models.itu1623.fade_duration(10.0, 5.0, 70.0, 5.0, 1e4)
             msgs = [str(x.message) for x in w]
-            self.assertTrue(any('10-50GHz' in m for m in msgs))
-            self.assertTrue(any('5-60deg' in m for m in msgs))
+            self.assertTrue(any("10-50GHz" in m for m in msgs))
+            self.assertTrue(any("5-60deg" in m for m in msgs))
 
         # Scalar z with A = 0.0 dB returns Python floats
         p_s, P_s, P2_s, s_s = models.itu1623.fade_slope(0.0, 0.0, 0.02, 2.0)
@@ -3392,12 +2933,8 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
         # Boundary roots at a_lo and a_hi in fade_depth
         PofA = np.array([10.0, 1.0, 0.1])
         A_arr = np.array([2.0, 10.0, 25.0])
-        _, _, N_lo, _ = models.itu1623.fade_duration(
-            60.0, 2.0, 38.5, 28.0, (10.0 / 100.0) * 365.25 * 86400.0
-        )
-        _, _, N_hi, _ = models.itu1623.fade_duration(
-            60.0, 25.0, 38.5, 28.0, (0.1 / 100.0) * 365.25 * 86400.0
-        )
+        _, _, N_lo, _ = models.itu1623.fade_duration(60.0, 2.0, 38.5, 28.0, (10.0 / 100.0) * 365.25 * 86400.0)
+        _, _, N_hi, _ = models.itu1623.fade_duration(60.0, 25.0, 38.5, 28.0, (0.1 / 100.0) * 365.25 * 86400.0)
         self.assertAlmostEqual(
             models.itu1623.fade_depth(float(N_lo), 60.0, A_arr, PofA, 38.5, 28.0),
             2.0,
@@ -3411,8 +2948,7 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
 
 
 class TestFunctionsRecommendation1853(HermeticTestCase):
-
-    MODEL_VERSIONS = {'itu1853': 1, **SLANT_PATH_VERSIONS}
+    MODEL_VERSIONS = {"itu1853": 1, **SLANT_PATH_VERSIONS}
 
     def setUp(self):
         super().setUp()
@@ -3431,16 +2967,13 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
 
         models.itu1853.set_seed(42)
         models.itu1853.scintillation_attenuation_synthesis(Ns=Ns)
-        models.itu1853.rain_attenuation_synthesis(
-            lat=lat, lon=lon, f=f, el=el, hs=hs, Ns=Ns)
+        models.itu1853.rain_attenuation_synthesis(lat=lat, lon=lon, f=f, el=el, hs=hs, Ns=Ns)
 
         if models.itu1853.get_version() > 0:
             models.itu1853.cloud_liquid_water_synthesis(lat, lon, Ns)
             models.itu1853.integrated_water_vapour_synthesis(lat, lon, Ns)
-            models.itu1853.total_attenuation_synthesis(
-                lat, lon, f, el, p, D, Ns)
-            models.itu1853.total_attenuation_synthesis(
-                lat, lon, f, el, p, D, Ns, return_contributions=True)
+            models.itu1853.total_attenuation_synthesis(lat, lon, f, el, p, D, Ns)
+            models.itu1853.total_attenuation_synthesis(lat, lon, f, el, p, D, Ns, return_contributions=True)
 
     def test_1853(self):
 
@@ -3457,14 +2990,14 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         # indices must be integers` or `UnitConversionError`.
         # Singapore: wet enough that 1000 samples are not all zeros, so the
         # comparisons below are actually discriminating
-        lat = 1.4                   # latitude (deg)
-        lon = 103.8                 # longitude (deg)
-        f = 22 * itur.u.GHz         # frequency
-        el = 60                     # elevation angle (deg)
-        p = 1.0                     # exceedance probability (%)
-        D = 1 * itur.u.m            # antenna diameter
-        hs = 0 * itur.u.m           # height above mean sea level
-        Ns = 1000                   # number of samples
+        lat = 1.4  # latitude (deg)
+        lon = 103.8  # longitude (deg)
+        f = 22 * itur.u.GHz  # frequency
+        el = 60  # elevation angle (deg)
+        p = 1.0  # exceedance probability (%)
+        D = 1 * itur.u.m  # antenna diameter
+        hs = 0 * itur.u.m  # height above mean sea level
+        Ns = 1000  # number of samples
 
         def synthesize(fname, Ns, Ts, **kwargs):
             models.itu1853.set_seed(42)
@@ -3474,16 +3007,11 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         # Each synthesis function, with the extra arguments it needs beyond
         # `Ns` and `Ts`
         cases = [
-            ('scintillation_attenuation_synthesis',
-             {}),
-            ('rain_attenuation_synthesis',
-             {'lat': lat, 'lon': lon, 'f': f, 'el': el, 'hs': hs}),
-            ('cloud_liquid_water_synthesis',
-             {'lat': lat, 'lon': lon}),
-            ('integrated_water_vapour_synthesis',
-             {'lat': lat, 'lon': lon}),
-            ('total_attenuation_synthesis',
-             {'lat': lat, 'lon': lon, 'f': f, 'el': el, 'p': p, 'D': D}),
+            ("scintillation_attenuation_synthesis", {}),
+            ("rain_attenuation_synthesis", {"lat": lat, "lon": lon, "f": f, "el": el, "hs": hs}),
+            ("cloud_liquid_water_synthesis", {"lat": lat, "lon": lon}),
+            ("integrated_water_vapour_synthesis", {"lat": lat, "lon": lon}),
+            ("total_attenuation_synthesis", {"lat": lat, "lon": lon, "f": f, "el": el, "p": p, "D": D}),
         ]
 
         models.itu1853.change_version(1)
@@ -3491,20 +3019,19 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
             expected = synthesize(fname, Ns=Ns, Ts=1, **kwargs)
             for Ts in (1.0, 1 * itur.u.s, np.int64(1)):
                 np.testing.assert_array_equal(
-                    synthesize(fname, Ns=Ns, Ts=Ts, **kwargs), expected,
-                    err_msg=f'{fname} disagrees for Ts={Ts!r}')
+                    synthesize(fname, Ns=Ns, Ts=Ts, **kwargs), expected, err_msg=f"{fname} disagrees for Ts={Ts!r}"
+                )
             # `Ns` gets the same treatment
             np.testing.assert_array_equal(
-                synthesize(fname, Ns=float(Ns), Ts=1, **kwargs), expected,
-                err_msg=f'{fname} disagrees for a float Ns')
+                synthesize(fname, Ns=float(Ns), Ts=1, **kwargs), expected, err_msg=f"{fname} disagrees for a float Ns"
+            )
 
         # A sampling interval that is not a whole number of samples is
         # rejected up front rather than deep inside numpy
         with self.assertRaises(ValueError):
             models.itu1853.scintillation_attenuation_synthesis(Ns=Ns, Ts=1.5)
         with self.assertRaises(ValueError):
-            models.itu1853.scintillation_attenuation_synthesis(
-                Ns=Ns, Ts=np.array([1, 2]))
+            models.itu1853.scintillation_attenuation_synthesis(Ns=Ns, Ts=np.array([1, 2]))
         with self.assertRaises(ValueError):
             models.itu1853.scintillation_attenuation_synthesis(Ns=0)
         with self.assertRaises(ValueError):
@@ -3517,8 +3044,7 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
 
         models.itu1853.change_version(1)
         models.itu1853.set_seed(42)
-        sci = models.itu1853.scintillation_attenuation_synthesis(
-            Ns=50000, f_c=0.1, Ts=1)
+        sci = models.itu1853.scintillation_attenuation_synthesis(Ns=50000, f_c=0.1, Ts=1)
         self.assertEqual(sci.unit, itur.u.dimensionless_unscaled)
         self.assertEqual(len(sci), 50000)
         self.assertLess(abs(np.mean(sci.value)), 0.05)
@@ -3532,24 +3058,19 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
 
         # Verify Ts > 1 scales frequency axis properly and accepts Quantity f_c
         models.itu1853.set_seed(123)
-        sci_ts2 = models.itu1853.scintillation_attenuation_synthesis(
-            Ns=50000, f_c=100 * itur.u.mHz, Ts=2)
+        sci_ts2 = models.itu1853.scintillation_attenuation_synthesis(Ns=50000, f_c=100 * itur.u.mHz, Ts=2)
         self.assertAlmostEqual(np.std(sci_ts2.value), 1.0, delta=0.05)
         freqs2, psd2 = welch(sci_ts2.value, fs=0.5, nperseg=4096)
         mask2 = (freqs2 >= 0.13) & (freqs2 <= 0.23)
-        slope2 = np.polyfit(
-            np.log10(freqs2[mask2]), np.log10(psd2[mask2]), 1)[0]
+        slope2 = np.polyfit(np.log10(freqs2[mask2]), np.log10(psd2[mask2]), 1)[0]
         self.assertAlmostEqual(slope2, -8.0 / 3.0, delta=0.3)
 
     def test_water_vapour_synthesis_weibull_inversion(self):
         # For G_v = 0 (n = zeros), Q(0) = 0.5, so V = lambda * (-ln(0.5))^(1/k)
         models.itu1853.change_version(1)
         lat, lon = 40.4, -3.7
-        kappa, lambd = (
-            models.itu1853._ITU1853_1.integrated_water_vapour_coefficients(
-                lat, np.mod(lon, 360)))
-        V = models.itu1853.integrated_water_vapour_synthesis(
-            lat, lon, Ns=10, n=np.zeros(10))
+        kappa, lambd = models.itu1853._ITU1853_1.integrated_water_vapour_coefficients(lat, np.mod(lon, 360))
+        V = models.itu1853.integrated_water_vapour_synthesis(lat, lon, Ns=10, n=np.zeros(10))
         expected = lambd * (-np.log(0.5)) ** (1.0 / kappa)
         np.testing.assert_allclose(V.value, expected, rtol=1e-12)
 
@@ -3563,24 +3084,19 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         Ns = 2000
 
         models.itu1853.set_seed(42)
-        Ag_30, Ac_30, Ar_30, As_30, A_30 = (
-            models.itu1853.total_attenuation_synthesis(
-                lat, lon, f, el=30, p=p, D=D, Ns=Ns, hs=hs,
-                return_contributions=True))
+        Ag_30, Ac_30, Ar_30, As_30, A_30 = models.itu1853.total_attenuation_synthesis(
+            lat, lon, f, el=30, p=p, D=D, Ns=Ns, hs=hs, return_contributions=True
+        )
 
         models.itu1853.set_seed(42)
-        Ag_90, _Ac_90, _Ar_90, _As_90, _A_90 = (
-            models.itu1853.total_attenuation_synthesis(
-                lat, lon, f, el=90, p=p, D=D, Ns=Ns, hs=hs,
-                return_contributions=True))
+        Ag_90, _Ac_90, _Ar_90, _As_90, _A_90 = models.itu1853.total_attenuation_synthesis(
+            lat, lon, f, el=90, p=p, D=D, Ns=Ns, hs=hs, return_contributions=True
+        )
 
         # Gaseous attenuation (Ao + Av) must scale exactly as 1 / sin(el)
-        np.testing.assert_allclose(
-            Ag_30.value / Ag_90.value, 1.0 / np.sin(np.deg2rad(30)),
-            rtol=1e-10)
+        np.testing.assert_allclose(Ag_30.value / Ag_90.value, 1.0 / np.sin(np.deg2rad(30)), rtol=1e-10)
         # Total equals sum of contributions
-        np.testing.assert_allclose(
-            A_30.value, (Ag_30 + Ac_30 + Ar_30 + As_30).value, rtol=1e-12)
+        np.testing.assert_allclose(A_30.value, (Ag_30 + Ac_30 + Ar_30 + As_30).value, rtol=1e-12)
         # Scintillation std must be physically realistic (not ~1e-5 or 10x)
         std_as = np.std(As_30.value)
         self.assertGreater(std_as, 0.02)
@@ -3589,8 +3105,8 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         # Passing H explicitly uses Tm in deg C (not Kelvin ~288 C)
         models.itu1853.set_seed(42)
         _, _, _, As_H, _ = models.itu1853.total_attenuation_synthesis(
-            lat, lon, f, el=30, p=p, D=D, Ns=Ns, hs=hs, H=70,
-            return_contributions=True)
+            lat, lon, f, el=30, p=p, D=D, Ns=Ns, hs=hs, H=70, return_contributions=True
+        )
         self.assertLess(np.std(As_H.value), 1.0)
         self.assertGreater(np.std(As_H.value), 0.02)
 
@@ -3601,9 +3117,7 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         # Non-finite f_c must raise ValueError
         for bad_fc in (np.nan, np.inf, -np.inf):
             with self.assertRaises(ValueError):
-                models.itu1853.scintillation_attenuation_synthesis(
-                    Ns=10, f_c=bad_fc
-                )
+                models.itu1853.scintillation_attenuation_synthesis(Ns=10, f_c=bad_fc)
 
         # cloud_liquid_water_synthesis returns kg/m^2 and works directly with
         # itu840.cloud_attenuation(..., Lred=L)
@@ -3620,31 +3134,25 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
             warnings.simplefilter("always")
             models.itu1853.set_seed(42)
             Ag_low_p, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
-                lat, lon, 20, 30, p=0.05, D=1, Ns=200, hs=0.65,
-                return_contributions=True
+                lat, lon, 20, 30, p=0.05, D=1, Ns=200, hs=0.65, return_contributions=True
             )
-            p836_warnings = [
-                x for x in w if 'P.836' in str(x.message)
-            ]
+            p836_warnings = [x for x in w if "P.836" in str(x.message)]
             self.assertEqual(len(p836_warnings), 0)
 
         models.itu1853.set_seed(42)
         Ag_mid_p, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
-            lat, lon, 20, 30, p=50.0, D=1, Ns=200, hs=0.65,
-            return_contributions=True
+            lat, lon, 20, 30, p=50.0, D=1, Ns=200, hs=0.65, return_contributions=True
         )
         np.testing.assert_allclose(Ag_low_p.value, Ag_mid_p.value, rtol=1e-12)
 
         # User-supplied rho is forwarded into Av (not ignored)
         models.itu1853.set_seed(42)
         Ag_dry, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
-            lat, lon, 20, 30, p=1.0, D=1, Ns=200, hs=0.65, rho=2.0,
-            return_contributions=True
+            lat, lon, 20, 30, p=1.0, D=1, Ns=200, hs=0.65, rho=2.0, return_contributions=True
         )
         models.itu1853.set_seed(42)
         Ag_wet, _, _, _, _ = models.itu1853.total_attenuation_synthesis(
-            lat, lon, 20, 30, p=1.0, D=1, Ns=200, hs=0.65, rho=20.0,
-            return_contributions=True
+            lat, lon, 20, 30, p=1.0, D=1, Ns=200, hs=0.65, rho=20.0, return_contributions=True
         )
         self.assertGreater(np.mean(Ag_wet.value), np.mean(Ag_dry.value))
 
@@ -3654,63 +3162,47 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             models.itu1853.set_seed(42)
-            Ar = models.itu1853.rain_attenuation_synthesis(
-                -66.0, -66.0, 20.0, 30.0, 0.1, Ns=500, Ts=10
-            )
-            p618_warns = [x for x in w if 'P.618' in str(x.message)]
+            Ar = models.itu1853.rain_attenuation_synthesis(-66.0, -66.0, 20.0, 30.0, 0.1, Ns=500, Ts=10)
+            p618_warns = [x for x in w if "P.618" in str(x.message)]
             self.assertEqual(len(p618_warns), 0)
         self.assertEqual(len(Ar), 500)
         self.assertTrue(np.all(np.isfinite(Ar.value)))
 
         # Ts > 1 produces exact requested length Ns without huge allocations
         models.itu1853.set_seed(42)
-        L_ts = models.itu1853.cloud_liquid_water_synthesis(
-            40.4, -3.7, Ns=300, Ts=60
-        )
-        V_ts = models.itu1853.integrated_water_vapour_synthesis(
-            40.4, -3.7, Ns=300, Ts=300
-        )
+        L_ts = models.itu1853.cloud_liquid_water_synthesis(40.4, -3.7, Ns=300, Ts=60)
+        V_ts = models.itu1853.integrated_water_vapour_synthesis(40.4, -3.7, Ns=300, Ts=300)
         self.assertEqual(len(L_ts), 300)
         self.assertEqual(len(V_ts), 300)
         self.assertTrue(np.all(np.isfinite(L_ts.value)))
         self.assertTrue(np.all(np.isfinite(V_ts.value)))
 
         # Extreme positive Gaussian tail in cloud_liquid_water_synthesis stays finite
-        L_ext = models.itu1853.cloud_liquid_water_synthesis(
-            40.4, -3.7, Ns=1, n=np.full(5, 100.0)
-        )
+        L_ext = models.itu1853.cloud_liquid_water_synthesis(40.4, -3.7, Ns=1, n=np.full(5, 100.0))
         self.assertTrue(np.all(np.isfinite(L_ext.value)))
 
     def test_zero_low_rain_cloud_edge_cases_and_v0_not_implemented(self):
         models.itu1853.change_version(1)
         # Zero rain probability (P_rain <= 0) returns zeros
-        Ar_zero = models.itu1853.rain_attenuation_synthesis(
-            -85.0, 37.2, 20.0, 30.0, 0.1, Ns=25
-        )
+        Ar_zero = models.itu1853.rain_attenuation_synthesis(-85.0, 37.2, 20.0, 30.0, 0.1, Ns=25)
         self.assertEqual(len(Ar_zero), 25)
         np.testing.assert_array_equal(Ar_zero.value, np.zeros(25))
 
         # Very low rain probability (0 < P_rain < 0.0002) uses p_low grid
         # and returns zeros if fewer than 2 positive attenuation points
-        Ar_low = models.itu1853.rain_attenuation_synthesis(
-            -89.0, -180.0, 4.0, 80.0, 0.1, Ns=20
-        )
+        Ar_low = models.itu1853.rain_attenuation_synthesis(-89.0, -180.0, 4.0, 80.0, 0.1, Ns=20)
         self.assertEqual(len(Ar_low), 20)
         np.testing.assert_array_equal(Ar_low.value, np.zeros(20))
 
         # Cloud liquid water synthesis with NaN/zero parameters returns zeros
-        L_zero = models.itu1853.cloud_liquid_water_synthesis(
-            -89.0, -180.0, Ns=15
-        )
+        L_zero = models.itu1853.cloud_liquid_water_synthesis(-89.0, -180.0, Ns=15)
         self.assertEqual(len(L_zero), 15)
         np.testing.assert_array_equal(L_zero.value, np.zeros(15))
 
         # Total attenuation synthesis with rainy/cloudy site exercises Ac
         # interpolation when Ar > 0 and L > 1
         models.itu1853.set_seed(7)
-        A_tot = models.itu1853.total_attenuation_synthesis(
-            -66.0, -66.0, 30.0, 30.0, p=1.0, D=1.0, Ns=5000, hs=0.1
-        )
+        A_tot = models.itu1853.total_attenuation_synthesis(-66.0, -66.0, 30.0, 30.0, p=1.0, D=1.0, Ns=5000, hs=0.1)
         self.assertEqual(len(A_tot), 5000)
         self.assertTrue(np.all(np.isfinite(A_tot.value)))
 
@@ -3721,13 +3213,11 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
         with self.assertRaises(NotImplementedError):
             models.itu1853.integrated_water_vapour_synthesis(40.4, -3.7, Ns=10)
         with self.assertRaises(NotImplementedError):
-            models.itu1853.total_attenuation_synthesis(
-                40.4, -3.7, 20.0, 30.0, p=1.0, D=1.0, Ns=10
-            )
+            models.itu1853.total_attenuation_synthesis(40.4, -3.7, 20.0, 30.0, p=1.0, D=1.0, Ns=10)
 
 
 class TestFunctionsRecommendation2145(HermeticTestCase):
-    MODEL_VERSIONS = {'itu2145': 0, 'itu1511': 3}
+    MODEL_VERSIONS = {"itu2145": 0, "itu1511": 3}
 
     def setUp(self):
         super().setUp()
@@ -3748,7 +3238,7 @@ class TestFunctionsRecommendation2145(HermeticTestCase):
         ]
         for fn in fns:
             fn(lat, lon)
-            fn(lat, lon, 'mean')
+            fn(lat, lon, "mean")
             fn(lat, lon, p)
             fn([lat, lat], [lon, lon], p)
             fn([lat, lat], [lon, lon], [p, p])
@@ -3778,9 +3268,7 @@ class TestFunctionsRecommendation2145(HermeticTestCase):
                 self.assertAlmostEqual(val_none.value, val_exp.value, places=10)
 
         lat_grid, lon_grid = np.meshgrid([0.0, 45.0, 90.0], [-180.0, 0.0, 179.9])
-        p_grid = models.itu2145.barometric_surface_pressure(
-            lat_grid, lon_grid, 'mean'
-        )
+        p_grid = models.itu2145.barometric_surface_pressure(lat_grid, lon_grid, "mean")
         t_grid = models.itu2145.surface_temperature(lat_grid, lon_grid, 5.0)
         self.assertEqual(p_grid.shape, lat_grid.shape)
         self.assertEqual(t_grid.shape, lat_grid.shape)
@@ -3802,9 +3290,7 @@ class TestFunctionsRecommendation2145(HermeticTestCase):
             self.assertTrue(np.all(res.value > 0))
 
         # Out-of-bounds latitudes return NaN
-        oob = models.itu2145.barometric_surface_pressure(
-            [-95.0, 95.0], [0.0, 0.0], 'mean', alt=0.0
-        )
+        oob = models.itu2145.barometric_surface_pressure([-95.0, 95.0], [0.0, 0.0], "mean", alt=0.0)
         self.assertTrue(np.all(np.isnan(oob.value)))
 
     def test_p_bounds_quantities_broadcasting_and_lazy_loading(self):
@@ -3817,31 +3303,21 @@ class TestFunctionsRecommendation2145(HermeticTestCase):
 
         # p > 99 and p < 0.01 warn and stay finite (no divide-by-zero NaN)
         with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter('always')
-            p_over = models.itu2145.barometric_surface_pressure(
-                51.5, -0.14, 99.5, alt=0.0
-            )
-            p_under = models.itu2145.barometric_surface_pressure(
-                51.5, -0.14, 0.005, alt=0.0
-            )
+            warnings.simplefilter("always")
+            p_over = models.itu2145.barometric_surface_pressure(51.5, -0.14, 99.5, alt=0.0)
+            p_under = models.itu2145.barometric_surface_pressure(51.5, -0.14, 0.005, alt=0.0)
             self.assertGreaterEqual(len(w), 2)
         self.assertTrue(np.isfinite(p_over.value))
         self.assertTrue(np.isfinite(p_under.value))
 
         # Non-positive or NaN p returns NaN; invalid string raises ValueError
-        self.assertTrue(
-            np.isnan(models.itu2145.surface_temperature(51.5, -0.14, 0.0).value)
-        )
-        self.assertTrue(
-            np.isnan(models.itu2145.surface_temperature(51.5, -0.14, np.nan).value)
-        )
+        self.assertTrue(np.isnan(models.itu2145.surface_temperature(51.5, -0.14, 0.0).value))
+        self.assertTrue(np.isnan(models.itu2145.surface_temperature(51.5, -0.14, np.nan).value))
         with self.assertRaises(ValueError):
-            models.itu2145.surface_temperature(51.5, -0.14, 'invalid')
+            models.itu2145.surface_temperature(51.5, -0.14, "invalid")
 
         # Quantity inputs (radians, meters, percent) and scalar-array broadcasting
-        val_deg = models.itu2145.barometric_surface_pressure(
-            51.5, -0.14, 5.0, alt=0.5
-        )
+        val_deg = models.itu2145.barometric_surface_pressure(51.5, -0.14, 5.0, alt=0.5)
         val_qty = models.itu2145.barometric_surface_pressure(
             np.deg2rad(51.5) * u.rad,
             np.deg2rad(-0.14) * u.rad,
@@ -3851,27 +3327,21 @@ class TestFunctionsRecommendation2145(HermeticTestCase):
         self.assertAlmostEqual(val_deg.value, val_qty.value, places=10)
 
         # Scalar lat with array lon and scalar alt broadcasts cleanly
-        val_bc = models.itu2145.surface_temperature(
-            40.0, np.array([-3.0, 0.0, 3.0]), 'mean', alt=0.5
-        )
+        val_bc = models.itu2145.surface_temperature(40.0, np.array([-3.0, 0.0, 3.0]), "mean", alt=0.5)
         self.assertEqual(val_bc.shape, (3,))
         self.assertTrue(np.all(np.isfinite(val_bc.value)))
 
         # Lazy per-p loading: fresh instance only loads requested probability maps
         fresh = models.itu2145._ITU2145_0()
-        fresh.barometric_surface_pressure(
-            np.array([[51.5]]), np.array([[-0.14]]), 'mean', np.array([[0.0]])
-        )
-        self.assertEqual(list(fresh._P.keys()), ['mean'])
+        fresh.barometric_surface_pressure(np.array([[51.5]]), np.array([[-0.14]]), "mean", np.array([[0.0]]))
+        self.assertEqual(list(fresh._P.keys()), ["mean"])
 
 
-if __name__ == '__main__':
-
+if __name__ == "__main__":
     # Create the test suite and run all the tests
     suite = suite()
-    print('Test versioning of the code')
-    print('------------------------')
-    print(
-        f'A total of {suite.countTestCases()} test-cases are going to be tested')
+    print("Test versioning of the code")
+    print("------------------------")
+    print(f"A total of {suite.countTestCases()} test-cases are going to be tested")
     sys.stdout.flush()
     test.TextTestRunner(verbosity=2).run(suite)
