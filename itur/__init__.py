@@ -48,6 +48,7 @@ from .models.itu836 import surface_water_vapour_density, total_water_vapour_cont
 from .models.itu840 import cloud_attenuation
 from .models.itu1510 import surface_mean_temperature
 from .models.itu1511 import topographic_altitude
+from .models import itu2145
 
 AUTHORS = "Inigo del Portillo"
 
@@ -75,6 +76,80 @@ __all__ = [
     "surface_mean_temperature",
     "topographic_altitude",
 ]
+
+
+def _total_to_dry_pressure(P_total, rho, T):
+    """Convert total barometric pressure (hPa) to dry air pressure (hPa)."""
+    p_tot = utils.prepare_quantity(
+        P_total, u.hPa, "Average surface pressure"
+    )
+    rho_val = utils.prepare_quantity(
+        rho, u.g / u.m**3, "Water vapor density"
+    )
+    t_k = utils.prepare_quantity(T, u.K, "Average surface temperature")
+    return (p_tot - rho_val * t_k / 216.7) * u.hPa
+
+
+def _compute_gaseous_attenuation_v14(
+    lat, lon, f, el, p_c_g, hs, mode, rho, P, T, V_t
+):
+    """Compute slant-path gaseous attenuation for ITU-R P.618-14 / P.676-13.
+
+    Uses Recommendation ITU-R P.2145-0 digital maps for missing surface
+    temperature, barometric pressure, water vapour density, and integrated
+    water vapour content, converting total barometric pressure to dry air
+    pressure (P_dry = Ps - e) for ITU-R P.676-13.
+    """
+    if T is None:
+        T_p = itu2145.surface_temperature(lat, lon, p_c_g, hs)
+        T_mean = itu2145.surface_temperature(lat, lon, "mean", hs)
+    else:
+        T_p = T_mean = T.to(u.K, equivalencies=u.temperature())
+
+    if rho is None:
+        rho_p = itu2145.surface_water_vapour_density(lat, lon, p_c_g, hs)
+        rho_mean = itu2145.surface_water_vapour_density(lat, lon, "mean", hs)
+    else:
+        rho_p = rho_mean = (
+            utils.prepare_quantity(
+                rho, u.g / u.m**3, "Water vapor density"
+            )
+            * u.g
+            / u.m**3
+        )
+
+    if P is None:
+        P_tot_p = itu2145.barometric_surface_pressure(lat, lon, p_c_g, hs)
+        P_tot_mean = itu2145.barometric_surface_pressure(lat, lon, "mean", hs)
+    else:
+        P_tot_p = P_tot_mean = (
+            utils.prepare_quantity(
+                P, u.hPa, "Average surface pressure"
+            )
+            * u.hPa
+        )
+
+    P_p = _total_to_dry_pressure(P_tot_p, rho_p, T_p)
+    P_mean = _total_to_dry_pressure(P_tot_mean, rho_mean, T_mean)
+
+    if V_t is None:
+        V_t = itu2145.total_water_vapour_content(lat, lon, p_c_g, hs)
+
+    Ag = gaseous_attenuation_slant_path(
+        f,
+        el,
+        rho_p,
+        P_p,
+        T_p,
+        V_t,
+        hs,
+        mode,
+        rho_mean=rho_mean,
+        P_mean=P_mean,
+        T_mean=T_mean,
+    )
+    return Ag, T_mean, P_tot_mean
+
 
 def atmospheric_attenuation_slant_path(
     lat,
@@ -135,7 +210,8 @@ def atmospheric_attenuation_slant_path(
         given in Recommendation ITU-R P.1511.
     rho : number or Quantity, optional
         Water vapor density (g/m3). If not provided, an estimate is obtained
-        from Recommendation Recommendation ITU-R P.836.
+        from Recommendation ITU-R P.2145 (for P.618-14) or ITU-R P.836
+        (for earlier versions).
     R001: number  or Quantity, optional
         Point rainfall rate for the location for 0.01% of an average year \
         (mm/h). If not provided, an estimate is obtained from Recommendation
@@ -150,14 +226,14 @@ def atmospheric_attenuation_slant_path(
     eta: number, optional
         Antenna efficiency. Default value 0.5 (conservative estimate)
     T: number, sequence, or numpy.ndarray, optional
-        Average surface ambient temperature (°C) at the site. If None, uses the
-        ITU-R P.1510 to estimate the surface ambient temperature.
+        Average surface ambient temperature (°C) at the site. If None, uses
+        ITU-R P.2145 (for P.618-14) or ITU-R P.1510 (for earlier versions).
     H: number, sequence, or numpy.ndarray, optional
-        Average surface relative humidity (%) at the site. If None, uses the
-        ITU-R P.836 to estimate the wet term of the surface relative humidity.
+        Average surface relative humidity (%) at the site. If None, uses
+        ITU-R P.453 to estimate the wet term of the radio refractivity.
     P: number, sequence, or numpy.ndarray, optional
-        Average surface pressure (hPa) at the site. If None, uses the
-        ITU-R P.835 to estimate the average surface pressure.
+        Average surface total (barometric) pressure (hPa) at the site. If None,
+        uses ITU-R P.2145 (for P.618-14) or ITU-R P.835 (for earlier versions).
     hL : number, optional
         Height of the turbulent layer (m). Default value 1000 m
     Ls :number, optional
@@ -170,7 +246,8 @@ def atmospheric_attenuation_slant_path(
     V_t : number or Quantity, optional
         Integrated water vapour content along the path (kg/m2 or mm).
         If not provided this value is estimated using Recommendation
-        ITU-R P.836. Default value None
+        ITU-R P.2145 (for P.618-14) or ITU-R P.836 (for earlier versions).
+        Default value None
     mode : string, optional
         Mode for the calculation of gaseous attenuation. Valid values are
         'approx', 'exact'. If 'approx' Uses the method in Annex 2 of
@@ -215,7 +292,7 @@ def atmospheric_attenuation_slant_path(
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
+    https://www.itu.int/rec/R-REC-P.618/en
 
 
     """
@@ -238,41 +315,28 @@ def atmospheric_attenuation_slant_path(
     # In Recommendation ITU-R P.618-14 Section 2.5 (Eqs. 67 and 68), cloud and
     # gaseous attenuation are capped at p = 5% for time percentages below 5%.
     # Earlier versions (P.618-12/13, Eqs. 64 and 65) capped at 1%.
-    if get_version_618() >= 14:
-        p_c_g = np.maximum(5, p)
-    else:
-        p_c_g = np.maximum(1, p)
+    use_v14 = get_version_618() >= 14
+    p_c_g = np.maximum(5, p) if use_v14 else np.maximum(1, p)
 
     # Estimate the ground station altitude
     if hs is None:
         hs = topographic_altitude(lat, lon)
 
-    # Surface mean temperature (docstring specifies deg C for bare numeric input)
-    if T is None:
-        T = surface_mean_temperature(lat, lon)
-    else:
-        T = utils.prepare_quantity(
+    # Normalize explicit T input (bare numeric input is in deg C per docstring)
+    T_user = (
+        None
+        if T is None
+        else utils.prepare_quantity(
             T, u.deg_C, "Average surface temperature"
-        ) * u.deg_C
-
-    # Estimate the surface Pressure
-    if P is None:
-        P = standard_pressure(hs)
-
-    # Estimate the integrated water vapour content
-    if V_t is None:
-        V_t = total_water_vapour_content(lat, lon, p_c_g, hs)
-
-    # Estimate the surface water vapour density
-    if rho is None:
-        rho = surface_water_vapour_density(lat, lon, p_c_g, hs)
+        )
+        * u.deg_C
+    )
 
     # Compute the attenuation components
     # Per ITU-R P.618-14 Section 2.5:
     #   Eq. (65) for 0.001% <= p <= 5%: A_G + sqrt((A_R + A_C)^2 + A_S^2)
     #   Eq. (66) for 5% < p <= 50%:     A_G + sqrt(A_C^2 + A_S^2)
     p_arr = np.asarray(p)
-    use_v14 = get_version_618() >= 14
     if include_rain:
         if use_v14 and np.all(p_arr > 5):
             Ar = 0 * u.dB
@@ -291,8 +355,39 @@ def atmospheric_attenuation_slant_path(
     else:
         Ar = 0 * u.dB
 
+    T_scin = T_user
+    P_scin = P
     if include_gas:
-        Ag = gaseous_attenuation_slant_path(f, el, rho, P, T, V_t, hs, mode)
+        if use_v14:
+            Ag, T_mean_2145, P_mean_2145 = _compute_gaseous_attenuation_v14(
+                lat, lon, f, el, p_c_g, hs, mode, rho, P, T_user, V_t
+            )
+            if T_scin is None:
+                T_scin = T_mean_2145
+            if P_scin is None:
+                P_scin = P_mean_2145
+        else:
+            T_gas = (
+                surface_mean_temperature(lat, lon)
+                if T_user is None
+                else T_user
+            )
+            P_gas = standard_pressure(hs) if P is None else P
+            V_t_gas = (
+                total_water_vapour_content(lat, lon, p_c_g, hs)
+                if V_t is None
+                else V_t
+            )
+            rho_gas = (
+                surface_water_vapour_density(lat, lon, p_c_g, hs)
+                if rho is None
+                else rho
+            )
+            T_scin = T_gas
+            P_scin = P_gas
+            Ag = gaseous_attenuation_slant_path(
+                f, el, rho_gas, P_gas, T_gas, V_t_gas, hs, mode
+            )
     else:
         Ag = 0 * u.dB
 
@@ -302,7 +397,22 @@ def atmospheric_attenuation_slant_path(
         Ac = 0 * u.dB
 
     if include_scintillation:
-        As = scintillation_attenuation(lat, lon, f, el, p, D, eta, T, H, P, hL)
+        if H is not None:
+            if T_scin is None:
+                T_scin = (
+                    itu2145.surface_temperature(lat, lon, "mean", hs)
+                    if use_v14
+                    else surface_mean_temperature(lat, lon)
+                )
+            if P_scin is None:
+                P_scin = (
+                    itu2145.barometric_surface_pressure(lat, lon, "mean", hs)
+                    if use_v14
+                    else standard_pressure(hs)
+                )
+        As = scintillation_attenuation(
+            lat, lon, f, el, p, D, eta, T_scin, H, P_scin, hL
+        )
     else:
         As = 0 * u.dB
 
