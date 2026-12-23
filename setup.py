@@ -117,22 +117,18 @@ setup(
     # If there are data files included in your packages that need to be
     # installed, specify them here.
     #
-    # If using Python 2.6 or earlier, then these have to be included in
-    # MANIFEST.in as well.
+    # Only bundle small datasets (< 1.2 MB combined) directly in the wheel.
+    # Large digital map datasets (453, 836, 837, 840, 1510, 1511, etc.) remain
+    # checked into git as the canonical source for GitHub Release archives
+    # (`data-*`) and are downloaded on first use via `itur.data_manager`.
     package_data={  # Optional
         "itur": [
             "LICENSE.txt",
             "README.md",
-            "data/453/*.npz",
             "data/530/*.npz",
             "data/676/*.txt",
             "data/678/*.npz",
-            "data/836/*.npz",
-            "data/837/*.npz",
             "data/839/*.npz",
-            "data/840/*.npz",
-            "data/1510/*.npz",
-            "data/1511/*.npz",
         ]
     },
     project_urls={  # Optional
