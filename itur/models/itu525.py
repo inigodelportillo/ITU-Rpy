@@ -1,0 +1,353 @@
+import numpy as np
+from astropy import units as u
+
+from itur.utils import get_input_type, prepare_output_array, prepare_quantity
+
+# Exact SI speed of light in vacuum (m/s)
+_SPEED_OF_LIGHT = 299792458.0
+
+
+class __ITU525__:
+    """Class to model the ITU-R P.525 recommendation.
+
+    Calculation of free-space attenuation.
+
+    Available versions:
+
+       * P.525-5 (11/24) (Current version)
+
+    Not available versions:
+
+       * P.525-4 (08/19) (Superseded)
+       * P.525-3 (11/16) (Superseded)
+       * P.525-2 (08/94) (Superseded)
+       * P.525-1 (07/82) (Superseded)
+       * P.525-0 (07/78) (Superseded)
+    """
+
+    def __init__(self, version=5):
+        if version == 5:
+            self.instance = _ITU525_5()
+        else:
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.525 model.")
+
+    @property
+    def __version__(self):
+        return self.instance.__version__
+
+    def free_space_basic_transmission_loss(self, f, d):
+        return self.instance.free_space_basic_transmission_loss(f, d)
+
+    def free_space_radar_loss(self, f, d, sigma):
+        return self.instance.free_space_radar_loss(f, d, sigma)
+
+    def free_space_field_strength(self, eirp, d):
+        return self.instance.free_space_field_strength(eirp, d)
+
+    def free_space_power_flux_density(self, eirp, d):
+        return self.instance.free_space_power_flux_density(eirp, d)
+
+    def free_space_received_power(self, eirp, f, d):
+        return self.instance.free_space_received_power(eirp, f, d)
+
+
+class _ITU525_5:
+    """Implementation of Recommendation ITU-R P.525-5 (11/2024)."""
+
+    def __init__(self):
+        self.__version__ = 5
+        self.year = 2024
+        self.month = 11
+        self.link = "https://www.itu.int/rec/R-REC-P.525-5-202411-I/en"
+
+    @staticmethod
+    def free_space_basic_transmission_loss(f, d):
+        """Annex §2.3 free-space basic transmission loss L_bf (dB) (Eq. 5).
+
+        Parameters ``f`` in GHz and ``d`` in km.
+        """
+        f = np.asarray(f, dtype=float)
+        d = np.asarray(d, dtype=float)
+        if np.any(f <= 0.0):
+            raise ValueError("Frequency 'f' must be strictly positive.")
+        if np.any(d <= 0.0):
+            raise ValueError("Distance 'd' must be strictly positive.")
+        f_hz = f * 1e9
+        d_m = d * 1e3
+        wavelength = _SPEED_OF_LIGHT / f_hz
+        return 20.0 * np.log10(4.0 * np.pi * d_m / wavelength)
+
+    @staticmethod
+    def free_space_radar_loss(f, d, sigma):
+        """Annex §3 radar free-space basic transmission loss L_br (dB) (Eq. 7).
+
+        Parameters ``f`` in GHz, ``d`` in km, ``sigma`` in m^2.
+        """
+        f = np.asarray(f, dtype=float)
+        d = np.asarray(d, dtype=float)
+        sigma = np.asarray(sigma, dtype=float)
+        if np.any(f <= 0.0):
+            raise ValueError("Frequency 'f' must be strictly positive.")
+        if np.any(d <= 0.0):
+            raise ValueError("Distance 'd' must be strictly positive.")
+        if np.any(sigma <= 0.0):
+            raise ValueError("Radar cross-section 'sigma' must be strictly positive.")
+        f_hz = f * 1e9
+        d_m = d * 1e3
+        wavelength = _SPEED_OF_LIGHT / f_hz
+        return 30.0 * np.log10(4.0 * np.pi) + 40.0 * np.log10(d_m) - 20.0 * np.log10(wavelength) - 10.0 * np.log10(sigma)
+
+    @staticmethod
+    def free_space_field_strength(eirp, d):
+        """Annex §2.1 r.m.s. electric field strength e (V/m) (Eq. 1).
+
+        Parameters ``eirp`` in W and ``d`` in km.
+        """
+        eirp = np.asarray(eirp, dtype=float)
+        d = np.asarray(d, dtype=float)
+        if np.any(eirp < 0.0):
+            raise ValueError("Transmitted e.i.r.p. must be non-negative.")
+        if np.any(d <= 0.0):
+            raise ValueError("Distance 'd' must be strictly positive.")
+        d_m = d * 1e3
+        return np.sqrt(30.0 * eirp) / d_m
+
+    @staticmethod
+    def free_space_power_flux_density(eirp, d):
+        """Annex §2.2 power flux-density s (W/m^2) (Eq. 3).
+
+        Parameters ``eirp`` in W and ``d`` in km.
+        """
+        eirp = np.asarray(eirp, dtype=float)
+        d = np.asarray(d, dtype=float)
+        if np.any(eirp < 0.0):
+            raise ValueError("Transmitted e.i.r.p. must be non-negative.")
+        if np.any(d <= 0.0):
+            raise ValueError("Distance 'd' must be strictly positive.")
+        d_m = d * 1e3
+        return eirp / (4.0 * np.pi * d_m**2)
+
+    @staticmethod
+    def free_space_received_power(eirp, f, d):
+        """Annex §2.3 isotropic received power p_r (W) (Eq. 4).
+
+        Parameters ``eirp`` in W, ``f`` in GHz, ``d`` in km.
+        """
+        eirp = np.asarray(eirp, dtype=float)
+        f = np.asarray(f, dtype=float)
+        d = np.asarray(d, dtype=float)
+        if np.any(eirp < 0.0):
+            raise ValueError("Transmitted e.i.r.p. must be non-negative.")
+        if np.any(f <= 0.0):
+            raise ValueError("Frequency 'f' must be strictly positive.")
+        if np.any(d <= 0.0):
+            raise ValueError("Distance 'd' must be strictly positive.")
+        f_hz = f * 1e9
+        d_m = d * 1e3
+        wavelength = _SPEED_OF_LIGHT / f_hz
+        return eirp * (wavelength / (4.0 * np.pi * d_m)) ** 2
+
+
+__model = __ITU525__()
+
+
+def change_version(new_version):
+    """Change the version of the ITU-R P.525 recommendation currently being used.
+
+    Parameters
+    ----------
+    new_version : int
+        Number of the version to use.
+        Valid values are:
+
+          * 5: Activates Recommendation ITU-R P.525-5 (11/24) (Current version)
+    """
+    global __model
+    __model = __ITU525__(new_version)
+
+
+def get_version():
+    """Obtain the version of the ITU-R P.525 recommendation currently being used.
+
+    Returns
+    -------
+    version : int
+        The version of the ITU-R P.525 recommendation being used.
+    """
+    return __model.__version__
+
+
+def free_space_basic_transmission_loss(f, d):
+    """Compute free-space basic transmission loss ``L_bf`` (ITU-R P.525-5 §2.3).
+
+    Implements Equation (5) of Recommendation ITU-R P.525-5:
+    ``L_bf = 20 * log10(4 * pi * d / lambda)``.
+
+    Parameters
+    ----------
+    f : number, sequence, numpy.ndarray, or Quantity
+        Frequency (GHz).
+    d : number, sequence, numpy.ndarray, or Quantity
+        Path distance (km).
+
+    Returns
+    -------
+    L_bf : Quantity
+        Free-space basic transmission loss (dB).
+
+    References
+    ----------
+    [1] Calculation of free-space attenuation:
+    https://www.itu.int/rec/R-REC-P.525/en
+    """
+    type_output = get_input_type(f)
+    if type_output in (float, int):
+        type_output = get_input_type(d)
+
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    d = prepare_quantity(d, u.km, "Distance")
+    val = __model.free_space_basic_transmission_loss(f, d)
+    return prepare_output_array(val, type_output) * u.dB
+
+
+def free_space_radar_loss(f, d, sigma):
+    """Compute radar free-space basic transmission loss ``L_br`` (ITU-R P.525-5 §3).
+
+    Implements Equation (7) of Recommendation ITU-R P.525-5 for a monostatic
+    radar (common transmit/receive antenna) and target radar cross-section
+    ``sigma``.
+
+    Parameters
+    ----------
+    f : number, sequence, numpy.ndarray, or Quantity
+        Radar frequency (GHz).
+    d : number, sequence, numpy.ndarray, or Quantity
+        Distance from the radar to the target (km).
+    sigma : number, sequence, numpy.ndarray, or Quantity
+        Radar target cross-section (m^2).
+
+    Returns
+    -------
+    L_br : Quantity
+        Radar free-space basic transmission loss (dB).
+
+    References
+    ----------
+    [1] Calculation of free-space attenuation:
+    https://www.itu.int/rec/R-REC-P.525/en
+    """
+    type_output = get_input_type(f)
+    if type_output in (float, int):
+        type_output = get_input_type(d)
+    if type_output in (float, int):
+        type_output = get_input_type(sigma)
+
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    d = prepare_quantity(d, u.km, "Distance")
+    sigma = prepare_quantity(sigma, u.m**2, "Radar cross-section")
+    val = __model.free_space_radar_loss(f, d, sigma)
+    return prepare_output_array(val, type_output) * u.dB
+
+
+def free_space_field_strength(eirp, d):
+    """Compute r.m.s. electric field strength in free space (ITU-R P.525-5 §2.1).
+
+    Implements Equation (1) of Recommendation ITU-R P.525-5:
+    ``e = sqrt(30 * p) / d``.
+
+    Parameters
+    ----------
+    eirp : number, sequence, numpy.ndarray, or Quantity
+        Equivalent isotropically radiated power (W).
+    d : number, sequence, numpy.ndarray, or Quantity
+        Distance from the transmitter (km).
+
+    Returns
+    -------
+    e : Quantity
+        R.m.s. electric field strength (V/m).
+
+    References
+    ----------
+    [1] Calculation of free-space attenuation:
+    https://www.itu.int/rec/R-REC-P.525/en
+    """
+    type_output = get_input_type(eirp)
+    if type_output in (float, int):
+        type_output = get_input_type(d)
+
+    eirp = prepare_quantity(eirp, u.W, "e.i.r.p.")
+    d = prepare_quantity(d, u.km, "Distance")
+    val = __model.free_space_field_strength(eirp, d)
+    return prepare_output_array(val, type_output) * u.V / u.m
+
+
+def free_space_power_flux_density(eirp, d):
+    """Compute free-space power flux-density ``s`` (ITU-R P.525-5 §2.2).
+
+    Implements Equation (3) of Recommendation ITU-R P.525-5:
+    ``s = p / (4 * pi * d^2)``.
+
+    Parameters
+    ----------
+    eirp : number, sequence, numpy.ndarray, or Quantity
+        Equivalent isotropically radiated power (W).
+    d : number, sequence, numpy.ndarray, or Quantity
+        Distance from the transmitter (km).
+
+    Returns
+    -------
+    s : Quantity
+        Power flux-density (W/m^2).
+
+    References
+    ----------
+    [1] Calculation of free-space attenuation:
+    https://www.itu.int/rec/R-REC-P.525/en
+    """
+    type_output = get_input_type(eirp)
+    if type_output in (float, int):
+        type_output = get_input_type(d)
+
+    eirp = prepare_quantity(eirp, u.W, "e.i.r.p.")
+    d = prepare_quantity(d, u.km, "Distance")
+    val = __model.free_space_power_flux_density(eirp, d)
+    return prepare_output_array(val, type_output) * u.W / u.m**2
+
+
+def free_space_received_power(eirp, f, d):
+    """Compute power received by an isotropic antenna in free space (ITU-R P.525-5 §2.3).
+
+    Implements Equation (4) of Recommendation ITU-R P.525-5:
+    ``p_r = (p / (4 * pi * d^2)) * (lambda^2 / (4 * pi))``.
+
+    Parameters
+    ----------
+    eirp : number, sequence, numpy.ndarray, or Quantity
+        Equivalent isotropically radiated power (W).
+    f : number, sequence, numpy.ndarray, or Quantity
+        Frequency (GHz).
+    d : number, sequence, numpy.ndarray, or Quantity
+        Path distance (km).
+
+    Returns
+    -------
+    p_r : Quantity
+        Power at the output of a receiving isotropic antenna (W).
+
+    References
+    ----------
+    [1] Calculation of free-space attenuation:
+    https://www.itu.int/rec/R-REC-P.525/en
+    """
+    type_output = get_input_type(eirp)
+    if type_output in (float, int):
+        type_output = get_input_type(f)
+    if type_output in (float, int):
+        type_output = get_input_type(d)
+
+    eirp = prepare_quantity(eirp, u.W, "e.i.r.p.")
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    d = prepare_quantity(d, u.km, "Distance")
+    val = __model.free_space_received_power(eirp, f, d)
+    return prepare_output_array(val, type_output) * u.W
