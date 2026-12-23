@@ -1652,6 +1652,50 @@ class TestFunctionsRecommendation835(test.TestCase):
         p_72_hi = models.itu835.pressure(10.0, 72.0 + 1e-9).value
         self.assertAlmostEqual(p_72_lo, p_72_hi, places=8)
 
+    def test_v6_custom_surface_t0_p0(self):
+        models.itu835.change_version(6)
+        # Custom T_0 shifts profile and matches T_0 at h=0
+        T0_custom = 300.0
+        self.assertAlmostEqual(
+            models.itu835.standard_temperature(0.0, T_0=T0_custom).value,
+            T0_custom,
+            places=10,
+        )
+        T_5_std = models.itu835.standard_temperature(5.0).value
+        T_5_cust = models.itu835.standard_temperature(
+            5.0, T_0=T0_custom
+        ).value
+        self.assertAlmostEqual(T_5_cust - T_5_std, T0_custom - 288.15, places=10)
+
+        # Custom P_0 scales pressure proportionally when T_0 is default
+        P0_custom = 950.0
+        self.assertAlmostEqual(
+            models.itu835.standard_pressure(0.0, P_0=P0_custom).value,
+            P0_custom,
+            places=10,
+        )
+        for h_val in (5.0, 15.0, 40.0, 60.0, 90.0):
+            p_std = models.itu835.standard_pressure(h_val).value
+            p_cust = models.itu835.standard_pressure(
+                h_val, P_0=P0_custom
+            ).value
+            self.assertAlmostEqual(
+                p_cust / p_std, P0_custom / 1013.25, places=4
+            )
+
+        # Custom (T_0, P_0) stays continuous across all layer boundaries incl. 86 km
+        p_86_lo = models.itu835.standard_pressure(
+            86.0 - 1e-7, T_0=300.0, P_0=980.0
+        ).value
+        p_86_hi = models.itu835.standard_pressure(
+            86.0, T_0=300.0, P_0=980.0
+        ).value
+        self.assertAlmostEqual(p_86_lo, p_86_hi, delta=1e-6)
+        # Higher surface T_0 increases scale height -> higher pressure aloft
+        self.assertGreater(
+            models.itu835.standard_pressure(10.0, T_0=305.0, P_0=1013.25).value,
+            models.itu835.standard_pressure(10.0, T_0=275.0, P_0=1013.25).value,
+        )
 
 
 class TestFunctionsRecommendation836(test.TestCase):
