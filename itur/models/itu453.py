@@ -4,6 +4,7 @@ from __future__ import division
 from __future__ import print_function
 
 import os
+import warnings
 import numpy as np
 from astropy import units as u
 
@@ -20,9 +21,7 @@ class __ITU453__():
 
     Available versions:
        * P.453-13 (12/17)
-       * P.453-12 (07/15)
-
-    TODO: Implement version P.453-13
+       * P.453-12 (09/16)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -171,9 +170,9 @@ class _ITU453_13_():
                     np.flipud(lats), lons, np.flipud(vals)
                 )
 
-        lon[lon > 180] = lon[lon > 180] - 360
+        lon_wrapped = np.where(lon > 180, lon - 360, lon)
         return self._N_wet[float(p)](
-            np.array([lat.ravel(), lon.ravel()]).T
+            np.array([lat.ravel(), lon_wrapped.ravel()]).T
         ).reshape(lat.shape)
 
     @classmethod
@@ -229,6 +228,11 @@ class _ITU453_13_():
             b = 23.036
             c = 279.82
             d = 333.7
+        else:
+            raise ValueError(
+                f"Invalid type_hydrometeor '{type_hydrometeor}'. "
+                "Valid values are 'water' and 'ice'."
+            )
 
         e_s = EF * a * np.exp(
             (b - T / d) * T / (T + c)
@@ -236,15 +240,19 @@ class _ITU453_13_():
         return e_s
 
     def map_wet_term_radio_refractivity(self, lat, lon, p):
-        # Fix lon because the data-set is now indexed -180 to 180 instead
-        # of 0 to 360
-        lon[lon > 180] = lon[lon > 180] - 360
-
-        lat_f = lat.flatten()
-        lon_f = lon.flatten()
+        if p <= 0:
+            return np.full(lat.shape, np.nan, dtype=float)
 
         available_p = np.array([0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10,
                                 20, 30, 50, 60, 70, 80, 90, 95, 99])
+
+        if p < available_p[0] or p > available_p[-1]:
+            warnings.warn(
+                RuntimeWarning(
+                    'Recommendation ITU-R P.453 N_wet digital maps are only '
+                    'defined for probabilities p between 0.1% and 99%'
+                )
+            )
 
         if p in available_p:
             p_below = p_above = p
@@ -252,43 +260,19 @@ class _ITU453_13_():
         else:
             pExact = False
             idx = available_p.searchsorted(p, side='right') - 1
-            idx = np.clip(idx, 0, len(available_p) - 1)
+            idx = np.clip(idx, 0, len(available_p) - 2)
 
             p_below = available_p[idx]
-            idx = np.clip(idx + 1, 0, len(available_p) - 1)
-            p_above = available_p[idx]
+            p_above = available_p[idx + 1]
 
-        R = -(lat_f - 90) // 0.75
-        C = (lon_f + 180) // 0.75
-
-        lats = np.array([90 - R * 0.75, 90 - (R + 1) * 0.75,
-                         90 - R * 0.75, 90 - (R + 1) * 0.75])
-
-        lons = np.array([C * 0.75, C * 0.75,
-                         (C + 1) * 0.75, (C + 1) * 0.75]) - 180
-
-        r = - (lat_f - 90) / 0.75
-        c = (lon_f + 180) / 0.75
-
-        N_wet_a = self.N_wet(lats, lons, p_above)
-        N_wet_a = (N_wet_a[0, :] * ((R + 1 - r) * (C + 1 - c)) +
-                   N_wet_a[1, :] * ((r - R) * (C + 1 - c)) +
-                   N_wet_a[2, :] * ((R + 1 - r) * (c - C)) +
-                   N_wet_a[3, :] * ((r - R) * (c - C)))
-
+        N_wet_a = self.N_wet(lat, lon, p_above)
         if not pExact:
-            N_wet_b = self.N_wet(lats, lons, p_below)
-            N_wet_b = (N_wet_b[0, :] * ((R + 1 - r) * (C + 1 - c)) +
-                       N_wet_b[1, :] * ((r - R) * (C + 1 - c)) +
-                       N_wet_b[2, :] * ((R + 1 - r) * (c - C)) +
-                       N_wet_b[3, :] * ((r - R) * (c - C)))
-
-        # Compute the values of Lred_a
-        if not pExact:
-            rho = N_wet_b + (N_wet_a - N_wet_b) * \
-                (np.log(p) - np.log(p_below)) / \
+            N_wet_b = self.N_wet(lat, lon, p_below)
+            res = N_wet_b + (N_wet_a - N_wet_b) * (
+                (np.log(p) - np.log(p_below)) /
                 (np.log(p_above) - np.log(p_below))
-            return rho.reshape(lat.shape)
+            )
+            return res.reshape(lat.shape)
         else:
             return N_wet_a.reshape(lat.shape)
 
@@ -593,11 +577,14 @@ def map_wet_term_radio_refractivity(lat, lon, p=50):
     https://www.itu.int/rec/R-REC-P.453/en
     """
     type_output = get_input_type(lat)
+    lat = prepare_quantity(lat, u.deg, 'Latitude')
+    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    p = prepare_quantity(p, u.pct, 'Percentage of time')
     lat = prepare_input_array(lat)
     lon = prepare_input_array(lon)
     lon = np.mod(lon, 360)
     val = __model.map_wet_term_radio_refractivity(lat, lon, p)
-    return prepare_output_array(val, type_output) * u.g / u.m**3
+    return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
 def DN65(lat, lon, p):
@@ -607,18 +594,19 @@ def DN65(lat, lon, p):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg)
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    p : number
-        Percentage of time exceeded for p% of the average year
+        Longitudes of the receiver points (deg)
+    p : number or Quantity
+        Percentage of time not exceeded for p% of the average year (%)
 
 
     Returns
     -------
     DN65_p: Quantity
         Vertical gradient of radio refractivity in the lowest 65 m from the
-        surface of the Earth exceeded for p% of the average year
+        surface of the Earth not exceeded for p% of the average year
+        (N-units/km)
 
 
 
@@ -629,11 +617,14 @@ def DN65(lat, lon, p):
 
     """
     type_output = get_input_type(lat)
+    lat = prepare_quantity(lat, u.deg, 'Latitude')
+    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    p = prepare_quantity(p, u.pct, 'Percentage of time')
     lat = prepare_input_array(lat)
     lon = prepare_input_array(lon)
     lon = np.mod(lon, 360)
     val = __model.DN65(lat, lon, p)
-    return prepare_output_array(val, type_output) * u.one
+    return prepare_output_array(val, type_output) * (1 / u.km)
 
 
 def DN1(lat, lon, p):
@@ -643,18 +634,18 @@ def DN1(lat, lon, p):
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg)
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    p : number
-        Percentage of time exceeded for p% of the average year
+        Longitudes of the receiver points (deg)
+    p : number or Quantity
+        Percentage of time exceeded for p% of the average year (%)
 
 
     Returns
     -------
     DN1_p: Quantity
         Vertical gradient of radio refractivity over a 1 km layer from the
-        surface exceeded for p% of the average year
+        surface exceeded for p% of the average year (N-units/km)
 
     References
     ----------
@@ -662,8 +653,11 @@ def DN1(lat, lon, p):
     https://www.itu.int/rec/R-REC-P.453/en
     """
     type_output = get_input_type(lat)
+    lat = prepare_quantity(lat, u.deg, 'Latitude')
+    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    p = prepare_quantity(p, u.pct, 'Percentage of time')
     lat = prepare_input_array(lat)
     lon = prepare_input_array(lon)
     lon = np.mod(lon, 360)
     val = __model.DN1(lat, lon, p)
-    return prepare_output_array(val, type_output) * u.one
+    return prepare_output_array(val, type_output) * (1 / u.km)
