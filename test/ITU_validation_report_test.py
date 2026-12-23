@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import sys
 import numpy as np
 import pandas as pd
@@ -8,7 +7,7 @@ from collections import defaultdict, OrderedDict
 import unittest as test
 
 import itur.models as models
-from itur import atmospheric_attenuation_slant_path
+from itur import atmospheric_attenuation_slant_path  # noqa: F401 (used via eval)
 
 try:
     from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
@@ -198,20 +197,20 @@ def formatter_fcn(s):
 
 def formatter_rel_error_cell(s):
     if np.isnan(float(s)) or np.isinf(float(s)):
-        return '\t\t\t<td bgcolor="cornflowerblue">{0:.3f}'.format(s)
+        return f'\t\t\t<td bgcolor="cornflowerblue">{s:.3f}'
     elif abs(float(s)) < 0.01:
-        return '\t\t\t<td bgcolor="lightgreen">{0:.3f}'.format(s)
+        return f'\t\t\t<td bgcolor="lightgreen">{s:.3f}'
     else:
-        return '\t\t\t<td bgcolor="salmon">{0:.3f}'.format(s)
+        return f'\t\t\t<td bgcolor="salmon">{s:.3f}'
 
 
 def formatter_error(s):
     if np.isnan(float(s)):
-        return '\t\t\t<td bgcolor="cornflowerblue">{0:.2e}'.format(s)
+        return f'\t\t\t<td bgcolor="cornflowerblue">{s:.2e}'
     elif abs(float(s)) < 0.1:
-        return '\t\t\t<td bgcolor="lightgreen">{0:.2e}'.format(s)
+        return f'\t\t\t<td bgcolor="lightgreen">{s:.2e}'
     else:
-        return '\t\t\t<td bgcolor="salmon">{0:.3e}'.format(s)
+        return f'\t\t\t<td bgcolor="salmon">{s:.3e}'
 
 
 def format_table(table):
@@ -231,7 +230,7 @@ def format_table(table):
 def formatter_digits(fcn, val):
     ret = []
     COL_STR = '<span style="color: {1}">{0}</span>'
-    for f, v in zip(fcn, val):
+    for f, v in zip(fcn, val, strict=True):
         i_equal = 0
 
         # Convert numbers to strings
@@ -239,7 +238,7 @@ def formatter_digits(fcn, val):
         s_v = f"{v:.6f}"
 
         # Determine how many numbers are equal
-        for c_f, c_v in zip(s_f, s_v):
+        for c_f, c_v in zip(s_f, s_v, strict=False):
             if c_f == c_v:
                 i_equal += 1
             else:
@@ -324,7 +323,7 @@ class ITU_TestCase(HermeticTestCase):
 
         # Evaluate all the functions
         res = []
-        for i, row in df.iterrows():
+        for _i, row in df.iterrows():
             args = {a: row[a] for a in attributes}
             # Evaluate function
             res_fcn = test_fcn(**args, **extra_kwargs)
@@ -401,7 +400,7 @@ class ITU_TestCase(HermeticTestCase):
         units = report["units"]
 
         # Write the attributesf
-        for attr_name, attr_val in zip(attributes, row_1[attributes]):
+        for attr_name, attr_val in zip(attributes, row_1[attributes], strict=True):
             ret.append(f"    {attr_name} = {attr_val}  # {units[attr_name]}")
 
         # Add call to test-function
@@ -1857,7 +1856,7 @@ if __name__ == "__main__":
     suite = create_ITU_suite()
     print("Validation tests for the ITU-R models")
     print("------------------------")
-    print("A total of %d test-cases are going to be tested" % suite.countTestCases())
+    print(f"A total of {suite.countTestCases()} test-cases are going to be tested")
     sys.stdout.flush()
     result = test.TextTestRunner(verbosity=2).run(suite)
     # suite.html_reports(html_path)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example shows the recommended pattern in ITU-Rpy for computing a 2D
 parameter sweep over BOTH elevation angle (`el`) and unavailability (`p`).

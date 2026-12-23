@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """This example shows how to compute the annual mean surface temperature
 over a large region of the Earth.
 

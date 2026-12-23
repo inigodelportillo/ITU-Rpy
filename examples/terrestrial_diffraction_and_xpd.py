@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates additional terrestrial Line-of-Sight (LOS) link
 functions from Recommendation ITU-R P.530 (`itur.models.itu530`):

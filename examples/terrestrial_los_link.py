@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates terrestrial Line-of-Sight (LOS) link propagation
 modeling using Recommendation ITU-R P.530 (`itur.models.itu530`) and

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates fade dynamics modeling using Recommendation
 ITU-R P.1623 (`itur.models.itu1623`):

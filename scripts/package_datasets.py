@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Package externalized ITU-Rpy datasets into deterministic ``.tar.gz`` archives.
 
 Usage

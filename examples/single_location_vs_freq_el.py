@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """This example shows how to compute the 'attenuation exceeded for 1% of
 time of the average year' vs. 'frequency' and 'elevation angle'
 for a single location.

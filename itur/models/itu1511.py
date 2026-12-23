@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 
 import os
@@ -32,7 +28,7 @@ def _load_egm2008_interpolator():
     return bicubic_2D_interpolator(np.flipud(lat_g), lon_g, np.flipud(vals))
 
 
-class __ITU1511():
+class __ITU1511:
     """Topography for Earth-space propagation modelling. This model shall be
     used to obtain the height above mean sea level when no local data are
     available or when no data with a better spatial resolution are available.
@@ -78,7 +74,7 @@ class __ITU1511():
         return self.instance.wgs84_geoid_undulation(lat, lon)
 
 
-class _ITU1511_3_():
+class _ITU1511_3_:
     """
     The values of topographical height (km) above mean sea level and EGM2008
     geoid undulation are provided on a 1/12° (5 arcmin) grid in both latitude
@@ -120,7 +116,7 @@ class _ITU1511_3_():
         return self.altitude(lat_d, lon_d) / 1000
 
 
-class _ITU1511_2_():
+class _ITU1511_2_:
     """
     The values of topographical height (km) above mean sea level of the surface
     of the Earth are provided on a 1/12° (5 arcmin) grid in both latitude and
@@ -165,7 +161,7 @@ class _ITU1511_2_():
         return self.altitude(lat_d, lon_d) / 1000
 
 
-class _ITU1511_1_():
+class _ITU1511_1_:
     """
     The values of topographical height (km) above mean sea level of the surface
     of the Earth are provided on a 0.5° grid in both latitude and longitude.
@@ -205,7 +201,7 @@ class _ITU1511_1_():
         )
 
 
-class _ITU1511_0_():
+class _ITU1511_0_:
     """
     The values of topographical height (km) above mean sea level of the surface
     of the Earth are provided on a 0.5° grid in both latitude and longitude.

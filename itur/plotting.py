@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """``itur.plotting`` provides convenient functions to plot maps in ITU-Rpy.
 
 This submodule uses ``matplotlib`` and ``cartopy`` as the default library to
@@ -30,9 +29,6 @@ temperature on the Earth.
             cbar_text='Annual mean surface temperature [K]')
 
 """
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import numpy as np
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Pytest configuration ensuring model versions never leak between tests."""
 import pytest
 

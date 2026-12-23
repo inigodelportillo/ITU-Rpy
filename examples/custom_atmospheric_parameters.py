@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example shows how to override ITU-Rpy's built-in digital maps with custom
 local meteorological / radiosonde parameters, compare gaseous attenuation modes

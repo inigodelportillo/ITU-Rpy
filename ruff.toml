@@ -1,0 +1,14 @@
+target-version = "py310"
+line-length = 127
+
+[lint]
+select = [
+    "E",       # pycodestyle errors
+    "F",       # Pyflakes
+    "W",       # pycodestyle warnings
+    "UP",      # pyupgrade (Python 3.10+ idioms)
+    "B",       # flake8-bugbear
+    "PIE",     # flake8-pie
+    "PLW0602", # global-variable-not-assigned
+    "PLW0604", # global-at-module-level
+]

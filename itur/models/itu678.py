@@ -1,8 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import os
 import warnings
 import numpy as np
@@ -15,7 +10,7 @@ from itur.utils import (prepare_input_array, prepare_output_array,
                         get_input_type)
 
 
-class __ITU678__():
+class __ITU678__:
     """Characterization of the variability of propagation phenomena and
     estimation of the risk associated with propagation margin.
 
@@ -51,7 +46,7 @@ class __ITU678__():
         return self.instance.risk_of_exceedance(p, pr, lat, lon)
 
 
-class _ITU678_3_():
+class _ITU678_3_:
 
     def __init__(self):
         self.__version__ = 3
@@ -117,10 +112,10 @@ class _ITU678_3_():
             )
         if p_val < 1e-4 or p_val > 0.02:
             warnings.warn(
-                RuntimeWarning(
-                    'Recommendation ITU-R P.678-3 estimation variance is '
-                    'validated for probabilities 0.0001 <= p <= 0.02.'
-                )
+                'Recommendation ITU-R P.678-3 estimation variance is '
+                'validated for probabilities 0.0001 <= p <= 0.02.',
+                RuntimeWarning,
+                stacklevel=2,
             )
 
         if p_val in self._variance_of_estimation_cache:

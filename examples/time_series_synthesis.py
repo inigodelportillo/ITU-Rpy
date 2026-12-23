@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates how to synthesize realistic atmospheric attenuation
 time series using Recommendation ITU-R P.1853 (`itur.models.itu1853`).

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """On-demand dataset downloader and local cache manager backed by ``pooch``."""
 
 import logging

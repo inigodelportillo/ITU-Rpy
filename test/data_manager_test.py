@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the pooch-backed ITU-Rpy data manager and CLI."""
 
 import functools

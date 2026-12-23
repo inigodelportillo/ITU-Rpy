@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example shows how to compute atmospheric attenuation along a Low Earth
 Orbit (LEO) satellite pass over a ground station.

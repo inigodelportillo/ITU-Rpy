@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates gaseous attenuation on inclined paths between two
 altitudes (within 0 to 10 km above mean sea level) using Recommendation

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Command-line interface for managing ITU-Rpy external datasets.
 
 Examples

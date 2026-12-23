@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import warnings
 import numpy as np
@@ -9,7 +5,7 @@ from astropy import units as u
 from itur.utils import prepare_quantity
 
 
-class __ITU838__():
+class __ITU838__:
     """Specific attenuation model for rain for use in prediction methods.
 
     Available versions include:
@@ -52,10 +48,10 @@ class __ITU838__():
         finite_pos = np.isfinite(f_arr) & (f_arr > 0)
         if np.any(finite_pos & ((f_arr < 1.0) | (f_arr > f_max))):
             warnings.warn(
-                RuntimeWarning(
-                    f'Recommendation ITU-R P.838-{self.__version__} is only '
-                    f'valid for frequencies between 1 GHz and {f_max:g} GHz.'
-                )
+                f'Recommendation ITU-R P.838-{self.__version__} is only '
+                f'valid for frequencies between 1 GHz and {f_max:g} GHz.',
+                RuntimeWarning,
+                stacklevel=2,
             )
 
         invalid_f = (~np.isfinite(f_arr)) | (f_arr <= 0)
@@ -88,7 +84,7 @@ class __ITU838__():
         return res
 
 
-class _ITU838_3_():
+class _ITU838_3_:
 
     def __init__(self):
         self.__version__ = 3
@@ -147,7 +143,7 @@ class _ITU838_3_():
         return k, alpha
 
 
-class _ITU838_2_():
+class _ITU838_2_:
 
     def __init__(self):
         self.__version__ = 2
@@ -207,7 +203,7 @@ class _ITU838_2_():
         return k, alpha
 
 
-class _ITU838_1_():
+class _ITU838_1_:
 
     def __init__(self):
         self.__version__ = 1
@@ -263,7 +259,7 @@ class _ITU838_1_():
         return k, alpha
 
 
-class _ITU838_0_():
+class _ITU838_0_:
 
     def __init__(self):
         self.__version__ = 0

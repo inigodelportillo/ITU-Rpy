@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates Recommendation ITU-R P.838 (`itur.models.itu838`)
 for computing specific attenuation due to rain (dB/km):
