@@ -42,7 +42,7 @@ The following ITU-R Recommendations are implemented in ITU-Rpy (default version 
 *   **ITU-R P.678-3:** Characterization of the variability of propagation phenomena and estimation of the risk associated with propagation margin
 *   **ITU-R P.835-6:** Reference Standard Atmospheres
 *   **ITU-R P.836-6:** Water vapour: surface density and total columnar content
-*   **ITU-R P.837-7:** Characteristics of precipitation for propagation modelling
+*   **ITU-R P.837-8:** Characteristics of precipitation for propagation modelling
 *   **ITU-R P.838-3:** Specific attenuation model for rain for use in prediction methods
 *   **ITU-R P.839-4:** Rain height model for prediction methods
 *   **ITU-R P.840-9:** Attenuation due to clouds and fog
