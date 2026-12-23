@@ -899,6 +899,9 @@ class TestFunctionsRecommendation837(test.TestCase):
     def setUp(self):
         self.versions = [6, 7]
 
+    def tearDown(self):
+        models.itu837.change_version(7)
+
     @staticmethod
     def test_all_functions_837():
         lat = 51
@@ -921,6 +924,97 @@ class TestFunctionsRecommendation837(test.TestCase):
             models.itu837.change_version(version)
             self.test_all_functions_837()
             self.assertEqual(models.itu837.get_version(), version)
+
+    def test_vectorized_rainfall_rate_matches_scalar(self):
+        models.itu837.change_version(7)
+        lats = [51.5, 25.78, 3.133]
+        lons = [-0.14, -80.22, 101.7]
+
+        for p, mode in [(0.1, 'approx'), (0.01, 'exact')]:
+            R_vec = models.itu837.rainfall_rate(lats, lons, p, mode=mode)
+            self.assertEqual(R_vec.unit, itur.u.mm / itur.u.hr)
+            self.assertEqual(len(R_vec), 3)
+            for i in range(3):
+                R_s = models.itu837.rainfall_rate(
+                    lats[i], lons[i], p, mode=mode)
+                self.assertAlmostEqual(R_vec.value[i], R_s.value, places=6)
+
+        # 2D grid check
+        lat_2d = np.array([[51.5, 25.78], [3.133, 40.4]])
+        lon_2d = np.array([[-0.14, -80.22], [101.7, -3.7]])
+        R_2d = models.itu837.rainfall_rate(lat_2d, lon_2d, 0.1)
+        self.assertEqual(R_2d.shape, (2, 2))
+        for r in range(2):
+            for c in range(2):
+                R_s = models.itu837.rainfall_rate(
+                    lat_2d[r, c], lon_2d[r, c], 0.1)
+                self.assertAlmostEqual(R_2d.value[r, c], R_s.value, places=6)
+
+    def test_mixed_dry_wet_array_no_int_truncation(self):
+        # First point is arid (p > P0 => 0.0); second point must keep float precision
+        models.itu837.change_version(7)
+        R_vec = models.itu837.rainfall_rate([23.0, 51.5], [30.0, -0.14], 0.1)
+        R_london = models.itu837.rainfall_rate(51.5, -0.14, 0.1)
+        self.assertEqual(R_vec.value[0], 0.0)
+        self.assertAlmostEqual(R_vec.value[1], R_london.value, places=6)
+        self.assertGreater(R_vec.value[1] - np.floor(R_vec.value[1]), 0.1)
+
+    def test_step8_tolerance_and_extreme_small_p(self):
+        models.itu837.change_version(7)
+        # Small Rref where absolute xtol=1e-5 previously violated 0.001% rel error
+        p_target = 1.9135
+        R_small = models.itu837.rainfall_rate(80.0, 0.0, p_target)
+        p_check = models.itu837.unavailability_from_rainfall_rate(
+            80.0, 0.0, R_small)
+        rel_err_pct = 100.0 * abs(p_check.value / p_target - 1.0)
+        self.assertLess(rel_err_pct, 0.001)
+
+        # Very small p in tropical zone (R > 1000 mm/h) must not crash bisect
+        R_extreme = models.itu837.rainfall_rate(3.133, 101.7, 1e-6)
+        self.assertGreater(R_extreme.value, 1000.0)
+
+        # Out-of-bounds lat returns NaN instead of crashing bisect
+        self.assertTrue(np.isnan(models.itu837.rainfall_rate(91.0, 0.0, 0.1).value))
+
+    def test_unavailability_from_rainfall_rate_roundtrip_and_arrays(self):
+        for version in [7, 6]:
+            models.itu837.change_version(version)
+            for p_in in [0.01, 0.1, 0.5]:
+                R = models.itu837.rainfall_rate(
+                    51.5, -0.14, p_in, mode='exact')
+                p_out = models.itu837.unavailability_from_rainfall_rate(
+                    51.5, -0.14, R)
+                self.assertEqual(p_out.unit, itur.u.pct)
+                self.assertAlmostEqual(p_out.value, p_in, places=5)
+
+            # Vectorized locations & R array
+            p_arr = models.itu837.unavailability_from_rainfall_rate(
+                [51.5, 25.78], [-0.14, -80.22], [10.0, 25.0])
+            self.assertEqual(p_arr.unit, itur.u.pct)
+            self.assertEqual(len(p_arr), 2)
+            p_0 = models.itu837.unavailability_from_rainfall_rate(
+                51.5, -0.14, 10.0)
+            p_1 = models.itu837.unavailability_from_rainfall_rate(
+                25.78, -80.22, 25.0)
+            self.assertAlmostEqual(p_arr.value[0], p_0.value, places=8)
+            self.assertAlmostEqual(p_arr.value[1], p_1.value, places=8)
+
+        # Zero-rain cell (Antarctica) must return 0% without crashing
+        models.itu837.change_version(7)
+        p_zero = models.itu837.unavailability_from_rainfall_rate(
+            -89.125, -173.125, 0.0)
+        self.assertEqual(p_zero.value, 0.0)
+
+    def test_quantity_inputs_837(self):
+        models.itu837.change_version(7)
+        R_ref = models.itu837.rainfall_rate(51.5, -0.14, 0.1)
+        R_q = models.itu837.rainfall_rate(
+            51.5 * itur.u.deg, -0.14 * itur.u.deg, 0.1 * itur.u.pct)
+        self.assertAlmostEqual(R_q.value, R_ref.value, places=10)
+        P0_ref = models.itu837.rainfall_probability(51.5, -0.14)
+        P0_q = models.itu837.rainfall_probability(
+            51.5 * itur.u.deg, -0.14 * itur.u.deg)
+        self.assertAlmostEqual(P0_q.value, P0_ref.value, places=10)
 
 
 class TestFunctionsRecommendation838(test.TestCase):
