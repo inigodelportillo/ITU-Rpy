@@ -535,7 +535,10 @@ class TestFunctionsRecommendation530(test.TestCase):
 
 class TestFunctionsRecommendation618(test.TestCase):
     def setUp(self):
-        self.versions = [12, 13]
+        self.versions = [12, 13, 14]
+
+    def tearDown(self):
+        models.itu618.change_version(14)
 
     @staticmethod
     def test_all_functions_618():
@@ -605,6 +608,7 @@ class TestFunctionsRecommendation618(test.TestCase):
                                                 [el, el], p, D)
         models.itu618.scintillation_attenuation([lat, lat], [lon, lon], [f, f],
                                                 [el, el], [p, p], [D, D])
+        models.itu618.scintillation_attenuation_sigma(lat, lon, f, el, p, D)
 
         models.itu618.rain_cross_polarization_discrimination(
             Ap, f, el, p, tau=45)
@@ -629,6 +633,115 @@ class TestFunctionsRecommendation618(test.TestCase):
             models.itu618.change_version(version)
             self.test_all_functions_618()
             self.assertEqual(models.itu618.get_version(), version)
+
+    def test_p618_14_eq66_and_plain_float_temperature(self):
+        models.itu618.change_version(14)
+        # Eq. (66): for 5% < p <= 50%, Ar is excluded and A = Ag + sqrt(Ac^2 + As^2)
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            Ag, Ac, Ar, As, A = itur.atmospheric_attenuation_slant_path(
+                51.5, -0.14, 14.25, 30.0, 10.0, 1.0, return_contributions=True)
+            rain_warnings = [x for x in w if "rain attenuation" in str(x.message)]
+            self.assertEqual(len(rain_warnings), 0)
+        self.assertEqual(Ar.value, 0.0)
+        expected_A = Ag.value + np.sqrt(Ac.value ** 2 + As.value ** 2)
+        self.assertAlmostEqual(A.value, expected_A, places=10)
+
+        # Mixed array p crossing 5% threshold
+        p_arr = np.array([1.0, 5.0, 10.0, 20.0])
+        Ag_a, Ac_a, Ar_a, As_a, A_a = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 14.25, 30.0, p_arr, 1.0, return_contributions=True)
+        self.assertGreater(Ar_a.value[0], 0.0)
+        self.assertGreater(Ar_a.value[1], 0.0)
+        self.assertEqual(Ar_a.value[2], 0.0)
+        self.assertEqual(Ar_a.value[3], 0.0)
+        np.testing.assert_allclose(
+            A_a.value[2:],
+            Ag_a.value[2:] + np.sqrt(Ac_a.value[2:] ** 2 + As_a.value[2:] ** 2),
+            rtol=1e-10)
+
+        # Plain-float T (deg C) must match Quantity deg_C and Kelvin
+        Ag_f, _, _, As_f, A_f = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=15.0,
+            return_contributions=True)
+        Ag_c, _, _, As_c, A_c = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=15.0 * itur.u.deg_C,
+            return_contributions=True)
+        Ag_k, _, _, As_k, A_k = itur.atmospheric_attenuation_slant_path(
+            51.5, -0.14, 20.0, 30.0, 1.0, 1.0, T=288.15 * itur.u.K,
+            return_contributions=True)
+        self.assertGreater(Ag_f.value, 0.1)
+        self.assertAlmostEqual(Ag_f.value, Ag_c.value, places=10)
+        self.assertAlmostEqual(Ag_f.value, Ag_k.value, places=10)
+        self.assertAlmostEqual(As_f.value, As_c.value, places=10)
+        self.assertAlmostEqual(A_f.value, A_c.value, places=10)
+
+    def test_rain_attenuation_edge_cases(self):
+        models.itu618.change_version(14)
+        # R001 == 0 => 0 dB (not NaN)
+        A_zero_r = models.itu618.rain_attenuation(
+            51.5, -0.14, 20.0, 30.0, p=0.001, R001=0.0)
+        self.assertEqual(A_zero_r.value, 0.0)
+
+        # hs >= hr => 0 dB (even at el < 5 deg)
+        A_high_hs = models.itu618.rain_attenuation(
+            51.5, -0.14, 20.0, 3.0, hs=6.0, p=0.01)
+        self.assertEqual(A_high_hs.value, 0.0)
+
+        # Step 10 el >= 25 deg continuity (no jump at el == 25)
+        A_25 = models.itu618.rain_attenuation(
+            25.0, -80.0, 20.0, 25.0, p=0.1, R001=50.0)
+        A_25_eps = models.itu618.rain_attenuation(
+            25.0, -80.0, 20.0, 25.0001, p=0.1, R001=50.0)
+        self.assertAlmostEqual(A_25.value, A_25_eps.value, places=3)
+
+        # tau as Quantity (u.deg)
+        A_tau_q = models.itu618.rain_attenuation(
+            51.5, -0.14, 20.0, 30.0, p=0.01, tau=45.0 * itur.u.deg)
+        A_tau_f = models.itu618.rain_attenuation(
+            51.5, -0.14, 20.0, 30.0, p=0.01, tau=45.0)
+        self.assertAlmostEqual(A_tau_q.value, A_tau_f.value, places=10)
+
+    def test_rain_probability_xpd_and_diversity_edge_cases(self):
+        models.itu618.change_version(14)
+        # el == 90 deg: P(A > 0) = P0 (no ZeroDivisionError)
+        P_zenith = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 90.0, P0=0.05)
+        self.assertAlmostEqual(P_zenith.value, 5.0, places=10)
+
+        # P0 as Quantity (% and dimensionless) matches raw float
+        P_f = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 30.0, P0=0.05)
+        P_pct = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 30.0, P0=5.0 * itur.u.pct)
+        P_one = models.itu618.rain_attenuation_probability(
+            51.5, -0.14, 30.0, P0=0.05 * itur.u.one)
+        self.assertAlmostEqual(P_pct.value, P_f.value, places=10)
+        self.assertAlmostEqual(P_one.value, P_f.value, places=10)
+        self.assertEqual(
+            models.itu618.rain_attenuation_probability(
+                51.5, -0.14, 30.0, P0=0.0).value, 0.0)
+
+        # XPD accepts Quantity Ap & tau, and returns NaN (not UnboundLocalError) for out-of-range f
+        Ap_q = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.01)
+        xpd_q = models.itu618.rain_cross_polarization_discrimination(
+            Ap_q, 20.0, 30.0, 0.01, tau=45.0 * itur.u.deg)
+        xpd_f = models.itu618.rain_cross_polarization_discrimination(
+            Ap_q.value, 20.0, 30.0, 0.01, tau=45.0)
+        self.assertAlmostEqual(xpd_q.value, xpd_f.value, places=10)
+        with warnings.catch_warnings(record=True):
+            warnings.simplefilter("always")
+            xpd_oor = models.itu618.rain_cross_polarization_discrimination(
+                10.0, 60.0, 30.0, 0.01)
+        self.assertTrue(np.isnan(xpd_oor.value))
+
+        # Site diversity: Quantity lon/tau and co-located sites (d == 0)
+        p_div_q = models.itu618.site_diversity_rain_outage_probability(
+            51.5 * itur.u.deg, -0.14 * itur.u.deg, 10.0 * itur.u.dB, 30.0 * itur.u.deg,
+            51.5 * itur.u.deg, -0.14 * itur.u.deg, 10.0 * itur.u.dB, 30.0 * itur.u.deg,
+            14.25 * itur.u.GHz, tau=45.0 * itur.u.deg)
+        self.assertTrue(np.isfinite(p_div_q.value))
+        self.assertGreater(p_div_q.value, 0.0)
 
 
 class TestFunctionsRecommendation676(test.TestCase):
