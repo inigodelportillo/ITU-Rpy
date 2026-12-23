@@ -650,6 +650,122 @@ class TestFunctionsRecommendation530(test.TestCase):
         sa_v16 = models.itu530._ITU530_16.s_a(np.array([[51.0]]), np.array([[0.0]]))
         self.assertTrue(np.isfinite(sa_v16).all())
 
+    def test_itu_table2_c0_formula_and_smoothness(self):
+        models.itu530.change_version(17)
+        # Official ITU-R WP 3M P.530 Table 2 Case 2:
+        # lat=1.17, lon=103.51, d=10 km, f=18 GHz, el=0, tau=0, R001=105.5145 mm/h
+        A_0001 = models.itu530.rain_attenuation(
+            1.17, 103.51, 10, 18, 0, 0.001, tau=0, R001=105.5145)
+        self.assertAlmostEqual(A_0001.value, 109.8450, places=3)
+
+        # Round-trip invertibility at f > 10 GHz (including f=18 and f=30 GHz)
+        for f_ghz in [10.0, 18.0, 30.0]:
+            for p_in in [0.001, 0.01, 0.1, 1.0]:
+                Ap = models.itu530.rain_attenuation(
+                    1.17, 103.51, 10, f_ghz, 0, p_in, tau=0, R001=105.5145)
+                p_out = models.itu530.inverse_rain_attenuation(
+                    1.17, 103.51, 10, f_ghz, 0, Ap, tau=0, R001=105.5145)
+                self.assertAlmostEqual(p_out.value, p_in, places=8)
+
+        # Smooth right-hand derivative of C0 at f=10 GHz (no (f-10)^(-0.2) spike)
+        df = 1e-4
+        a0 = models.itu530.rain_attenuation(
+            40, -3, 10, 10.0, 0, 0.001, tau=0, R001=40.0).value
+        a1 = models.itu530.rain_attenuation(
+            40, -3, 10, 10.0 + df, 0, 0.001, tau=0, R001=40.0).value
+        a2 = models.itu530.rain_attenuation(
+            40, -3, 10, 10.0 + 2 * df, 0, 0.001, tau=0, R001=40.0).value
+        slope1 = (a1 - a0) / df
+        slope2 = (a2 - a1) / df
+        self.assertAlmostEqual(slope1, slope2, delta=0.05)
+
+    def test_array_lat_lon_with_scalar_r001_and_quantity_coords(self):
+        models.itu530.change_version(17)
+        lats = np.array([40.0, 50.0])
+        lons = np.array([-3.0, 0.0])
+
+        A_arr = models.itu530.rain_attenuation(
+            lats, lons, 10, 20, 0, 0.01, R001=40.0)
+        self.assertEqual(A_arr.shape, (2,))
+        self.assertAlmostEqual(A_arr.value[0], A_arr.value[1], places=12)
+
+        p_arr = models.itu530.inverse_rain_attenuation(
+            lats, lons, 10, 20, 0, 10.0, R001=40.0)
+        self.assertEqual(p_arr.shape, (2,))
+        self.assertAlmostEqual(p_arr.value[0], p_arr.value[1], places=12)
+
+        n_arr = models.itu530.rain_event_count(
+            lats, lons, 10, 20, 0, 10.0, R001=40.0)
+        self.assertEqual(n_arr.shape, (2,))
+
+        # Quantity lat/lon in deg and rad must match plain degree floats
+        ref_r = models.itu530.rain_attenuation(45.0, -3.0, 10, 20, 0, 0.01)
+        deg_r = models.itu530.rain_attenuation(
+            45.0 * itur.u.deg, -3.0 * itur.u.deg, 10, 20, 0, 0.01)
+        rad_r = models.itu530.rain_attenuation(
+            (np.pi / 4) * itur.u.rad, np.deg2rad(-3.0) * itur.u.rad,
+            10, 20, 0, 0.01)
+        self.assertAlmostEqual(deg_r.value, ref_r.value, places=10)
+        self.assertAlmostEqual(rad_r.value, ref_r.value, places=10)
+
+        ref_mp = models.itu530.multipath_loss(45.0, 0.0, 100, 150, 30, 12, 10)
+        rad_mp = models.itu530.multipath_loss(
+            (np.pi / 4) * itur.u.rad, 0.0 * itur.u.deg, 100, 150, 30, 12, 10)
+        self.assertAlmostEqual(rad_mp.value, ref_mp.value, places=10)
+
+        # Mixed scalar lat + array lon broadcasting
+        mixed = models.itu530.rain_attenuation(45.0, np.array([-3.0, 0.0]), 10, 20, 0, 0.01)
+        self.assertEqual(mixed.shape, (2,))
+
+    def test_edge_cases_multipath_and_xpd(self):
+        models.itu530.change_version(17)
+        # Small p_t multipath_loss must not cancel to NaN
+        mp_tiny = models.itu530.multipath_loss(
+            28, 87, 3000, 4500, 0.2, 1, 0)
+        self.assertTrue(np.isfinite(mp_tiny.value))
+        self.assertGreaterEqual(mp_tiny.value, 0.0)
+
+        # Zero distance multipath_loss and clear-air XPD must be 0.0 (not NaN)
+        self.assertEqual(
+            models.itu530.multipath_loss_for_A(40.4, -3.7, 100, 100, 0.0, 12, 10).value,
+            0.0)
+        self.assertEqual(
+            models.itu530.multipath_loss(40.4, -3.7, 100, 100, 0.0, 12, 10).value,
+            0.0)
+        self.assertEqual(
+            models.itu530.XPD_outage_clear_air(40.4, -3.7, 100, 100, 0.0, 12, 30, 20).value,
+            0.0)
+
+        # Large p0 / large C0_I must clamp to <= 100%
+        mp_huge = models.itu530.multipath_loss(25, 55, 0, 0, 300, 40, 0)
+        self.assertLessEqual(mp_huge.value, 100.0)
+        xpd_ca_huge = models.itu530.XPD_outage_clear_air(
+            40.4, -3.7, 100, 100, 50, 12, 20, 60)
+        self.assertLessEqual(xpd_ca_huge.value, 100.0)
+        xpd_pr_huge = models.itu530.XPD_outage_precipitation(
+            1.17, 103.51, 10, 18, 0, 70, tau=0, R001=105.5145)
+        self.assertLessEqual(xpd_pr_huge.value, 100.0)
+
+        # Zero rain (R001=0, d=0, South Pole) -> 0.0% XPD outage (not 1.6015e-6%)
+        self.assertEqual(
+            models.itu530.XPD_outage_precipitation(
+                40.4, -3.7, 10, 20, 0, 20, R001=0.0).value,
+            0.0)
+        self.assertEqual(
+            models.itu530.XPD_outage_precipitation(
+                40.4, -3.7, 0.0, 20, 0, 20).value,
+            0.0)
+        self.assertEqual(
+            models.itu530.XPD_outage_precipitation(
+                -90.0, 0.0, 10, 20, 0, 20).value,
+            0.0)
+
+        # Official ITU-R WP 3M P.530 Table 4 Case 2 spot check with R001
+        p_xpr_t4 = models.itu530.XPD_outage_precipitation(
+            1.17, 103.51, 10, 18, 0, 20, tau=0, U0=15, XPIF=0, R001=105.5145)
+        self.assertAlmostEqual(p_xpr_t4.value, 0.0469013, places=4)
+
+
 
 class TestFunctionsRecommendation618(test.TestCase):
     def setUp(self):
