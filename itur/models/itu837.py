@@ -153,9 +153,13 @@ class _ITU837_7():
 
         # Step 5: For each month number, calculate rii
         rii = np.where(
-            tii >= 0,
-            0.5874 * np.exp(0.0883 * tii),
-            0.5874
+            np.isnan(tii),
+            np.nan,
+            np.where(
+                tii >= 0,
+                0.5874 * np.exp(0.0883 * tii),
+                0.5874
+            ),
         )  # Eq. 1
 
         # Step 6a: For each month number, calculate the probability of rain
@@ -198,9 +202,9 @@ class _ITU837_7():
         # each location
         out = np.empty(len(P0anual), dtype=float)
         for i, P0_i in enumerate(P0anual):
-            if np.isnan(P0_i) or p <= 0:
+            if np.isnan(P0_i) or np.isnan(p) or p <= 0:
                 out[i] = np.nan
-            elif p > P0_i or P0_i == 0:
+            elif p >= P0_i or P0_i == 0:
                 out[i] = 0.0
             else:
                 P0ii_i = P0ii[i]
@@ -313,6 +317,10 @@ class _ITU837_6():
     def rainfall_rate(self, lat_d, lon_d, p, mode=None):
         """
         """
+        if mode is not None and mode not in ('approx', 'exact'):
+            raise ValueError(
+                f"Invalid mode '{mode}'. Valid values are 'approx' and 'exact'."
+            )
         Pr6 = self.Pr6(lat_d, lon_d)
         Mt = self.Mt(lat_d, lon_d)
         Beta = self.Beta(lat_d, lon_d)
@@ -327,6 +335,7 @@ class _ITU837_6():
             P0 = np.where(Pr6 > 0,
                           Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6))),
                           0.0)  # Eq. 1
+            P0 = np.where(np.isnan(Pr6) | np.isnan(Ms), np.nan, P0)
 
             # Step 5: Derive the rainfall rate, Rp, exceeded for p% of the
             # average year, where p <= P0, from:
@@ -343,9 +352,12 @@ class _ITU837_6():
 
                 return Rp
 
-            # The value of Rp is 0 where p > P0
-            Rp = np.where(np.isnan(P0) | (p > P0) | (P0 <= 0),
-                          0.0, computeRp(P0, Mc, Ms))
+            # Return NaN for invalid inputs/OOB, 0 where p >= P0 or P0 <= 0
+            Rp = np.where(
+                np.isnan(P0) | np.isnan(p) | (p <= 0),
+                np.nan,
+                np.where((p >= P0) | (P0 <= 0), 0.0, computeRp(P0, Mc, Ms)),
+            )
         return Rp
 
     def unavailability_from_rainfall_rate(self, lat_d, lon_d, R):
@@ -363,13 +375,18 @@ class _ITU837_6():
             P0 = np.where(Pr6 > 0,
                           Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6))),
                           0.0)
+            P0 = np.where(np.isnan(Pr6) | np.isnan(Ms), np.nan, P0)
             a = 1.09
             b = (Mc + Ms) / (21797 * P0)
             c = 26.02 * b
             R_pos = np.maximum(R_b, 0.0)
             p_exceed = np.where(
                 P0 > 0,
-                P0 * np.exp(-a * R_pos * (1 + b * R_pos) / (1 + c * R_pos)),
+                np.where(
+                    np.isposinf(R_pos),
+                    0.0,
+                    P0 * np.exp(-a * R_pos * (1 + b * R_pos) / (1 + c * R_pos)),
+                ),
                 0.0,
             )
 
@@ -440,12 +457,15 @@ def rainfall_probability(lat, lon):
     https://www.itu.int/rec/R-REC-P.837/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_quantity(lat, u.deg, 'Latitude')
-    lon = prepare_quantity(lon, u.deg, 'Longitude')
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.rainfall_probability(lat, lon)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.rainfall_probability(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.pct
 
 
@@ -483,13 +503,16 @@ def rainfall_rate(lat, lon, p, mode='approx'):
     https://www.itu.int/rec/R-REC-P.837/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_quantity(lat, u.deg, 'Latitude')
-    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
     p = prepare_quantity(p, u.pct, 'Percentage of time')
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.rainfall_rate(lat, lon, p, mode=mode)
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.rainfall_rate(lat_arr, lon_arr, p, mode=mode)
     return prepare_output_array(val, type_output) * u.mm / u.hr
 
 
@@ -525,12 +548,15 @@ def unavailability_from_rainfall_rate(lat, lon, R):
     R_val = prepare_quantity(R, u.mm / u.hr, 'Rain rate')
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
     lon_val = prepare_quantity(lon, u.deg, 'Longitude')
-    if np.ndim(lat_val) == 0 and np.ndim(R_val) > 0:
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif np.ndim(lat_val) == 0 and np.ndim(R_val) > 0:
         type_output = get_input_type(R)
     else:
         type_output = get_input_type(lat)
-    lat_arr = prepare_input_array(lat_val)
-    lon_arr = prepare_input_array(lon_val)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
     lon_arr = np.mod(lon_arr, 360)
     val = __model.unavailability_from_rainfall_rate(lat_arr, lon_arr, R_val)
     return prepare_output_array(val, type_output) * u.pct
