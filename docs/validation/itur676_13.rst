@@ -39,7 +39,7 @@ first row of the results in the table:
     itur_val = itur.models.itu676.gamma0_exact(f=f, P=P, rho=rho, T=T)
 
     # Compute error with respect to value in ITU example file
-    ITU_example_val = 0.0053886581679065  # (dB/km)
+    ITU_example_val = 0.00538865816790655  # (dB/km)
     error = ITU_example_val - itur_val.value
     error_rel = error / ITU_example_val * 100  # (%)
 
@@ -115,7 +115,7 @@ first row of the results in the table:
     itur_val = itur.models.itu676.gamma_exact(f=f, P=P, rho=rho, T=T)
 
     # Compute error with respect to value in ITU example file
-    ITU_example_val = 0.0054395627852315  # (dB/km)
+    ITU_example_val = 0.00543956278523152  # (dB/km)
     error = ITU_example_val - itur_val.value
     error_rel = error / ITU_example_val * 100  # (%)
 
