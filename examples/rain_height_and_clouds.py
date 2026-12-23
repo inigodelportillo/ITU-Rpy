@@ -31,16 +31,20 @@ Ac_40 = itu840.cloud_attenuation(lat_lon, lon_lon, el, 40.0 * itur.u.GHz, p_vals
 Ac_50 = itu840.cloud_attenuation(lat_lon, lon_lon, el, 50.0 * itur.u.GHz, p_vals)
 Ac_50_ln = itu840.cloud_attenuation_lognormal(lat_lon, lon_lon, el, 50.0 * itur.u.GHz, p_vals)
 
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.5))
+fig, (ax1, ax2, ax3) = plt.subplots(
+    3, 1, figsize=(9, 12.2), gridspec_kw={"height_ratios": [1, 1, 0.9]}
+)
 
 im1 = ax1.pcolormesh(lon, lat, h_R.value, shading="auto", cmap="plasma")
-fig.colorbar(im1, ax=ax1, label="Rain height [km]")
+fig.colorbar(im1, ax=ax1, label="Rain height [km]", fraction=0.025, pad=0.02)
+ax1.set_aspect("equal")
 ax1.set_title("Mean Annual Rain Height (ITU-R P.839)")
 ax1.set_xlabel("Longitude [deg]")
 ax1.set_ylabel("Latitude [deg]")
 
 im2 = ax2.pcolormesh(lon, lat, L_red.value, shading="auto", cmap="Blues")
-fig.colorbar(im2, ax=ax2, label="L_red [kg/m^2]")
+fig.colorbar(im2, ax=ax2, label="L_red [kg/m^2]", fraction=0.025, pad=0.02)
+ax2.set_aspect("equal")
 ax2.set_title("Reduced Cloud Liquid Water (p = 1 %)")
 ax2.set_xlabel("Longitude [deg]")
 ax2.set_ylabel("Latitude [deg]")

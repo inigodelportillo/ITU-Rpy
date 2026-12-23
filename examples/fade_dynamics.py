@@ -23,7 +23,11 @@ T_tot = 365.25 * 24 * 3600  # 1 average year in seconds
 durations = np.logspace(0, 4, 100)  # 1 s to 10,000 s
 thresholds = [3, 6, 10, 15]
 
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.8))
+fig = plt.figure(figsize=(10, 7.8))
+gs = fig.add_gridspec(2, 2)
+ax1 = fig.add_subplot(gs[0, 0])
+ax2 = fig.add_subplot(gs[0, 1])
+ax3 = fig.add_subplot(gs[1, :])
 
 for A in thresholds:
     P_d = itu1623.fade_duration_cummulative_probability(durations, A, el, f)

@@ -47,7 +47,11 @@ fade_depths = np.linspace(5.0, 40.0, 50)
 p_mp_18 = itu530.multipath_loss(lat, lon, h_e, h_r, d_km, 18.0, fade_depths)
 p_mp_38 = itu530.multipath_loss(lat, lon, h_e, h_r, d_km, 38.0, fade_depths)
 
-fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.8))
+fig = plt.figure(figsize=(10, 7.8))
+gs = fig.add_gridspec(2, 2)
+ax1 = fig.add_subplot(gs[0, :])
+ax2 = fig.add_subplot(gs[1, 0])
+ax3 = fig.add_subplot(gs[1, 1])
 
 ax1.plot(d1, F1_18.value, label="18 GHz")
 ax1.plot(d1, F1_38.value, label="38 GHz")
