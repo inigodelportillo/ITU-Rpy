@@ -182,6 +182,14 @@ def create_ITU_suite():
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_probability"))
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_total_exceedance_time"))
 
+    # ITU-R P.2108-1 / P.2108-2
+    suite.add_test(ITUR2108_1TestCase("test_clutter_loss_height_gain"))
+    suite.add_test(ITUR2108_1TestCase("test_clutter_loss_terrestrial"))
+    suite.add_test(ITUR2108_1TestCase("test_clutter_loss_earth_space"))
+    suite.add_test(ITUR2108_2TestCase("test_clutter_loss_height_gain"))
+    suite.add_test(ITUR2108_2TestCase("test_clutter_loss_terrestrial"))
+    suite.add_test(ITUR2108_2TestCase("test_clutter_loss_earth_space"))
+
     # ITU-R P.2145-0
     suite.add_test(ITUR2145_0TestCase("test_barometric_surface_pressure"))
     suite.add_test(ITUR2145_0TestCase("test_surface_temperature"))
@@ -401,9 +409,10 @@ class ITU_TestCase(HermeticTestCase):
         row_1 = report["df"].iloc[0]
         units = report["units"]
 
-        # Write the attributesf
+        # Write the attributes
         for attr_name, attr_val in zip(attributes, row_1[attributes], strict=True):
-            ret.append(f"    {attr_name} = {attr_val}  # {units[attr_name]}")
+            formatted_val = repr(attr_val) if isinstance(attr_val, str) else attr_val
+            ret.append(f"    {attr_name} = {formatted_val}  # {units[attr_name]}")
 
         # Add call to test-function
         ret.extend(
@@ -1729,6 +1738,117 @@ class ITUR1144_13TestCase(ITU_TestCase):
         )
 
 
+class ITUR2108_1TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.2108-1"
+    itu_description = "Prediction of clutter loss"
+    MODEL_VERSIONS = {"itu2108": 1}
+
+    def test_clutter_loss_height_gain(self):
+        models.itu2108.change_version(1)
+        df = self.read_csv(
+            test_data / "2108/ITURP2108-1_Sect3_1.csv",
+            columns=["f", "h", "clutter_type", "R", "w_s", "A_h"],
+        )
+        self.__run__(
+            "itur2108_1_clutter_loss_height_gain",
+            test_fcn="models.itu2108.clutter_loss_height_gain",
+            df=df,
+            attributes=["f", "h", "clutter_type", "R", "w_s"],
+            result_value="A_h",
+            n_places=10,
+        )
+
+    def test_clutter_loss_terrestrial(self):
+        models.itu2108.change_version(1)
+        path = test_data / "2108/ITURP2108-1_Sect3_2.csv"
+        self.path_name = path
+        self.units = {"f": "(GHz)", "d": "(km)", "p": "(%)", "L_ctt": "(dB)"}
+        df = pd.read_csv(path).rename(columns={"f_GHz": "f", "d_km": "d", "p_pct": "p", "L_ctt_dB": "L_ctt"})
+        self.__run__(
+            "itur2108_1_clutter_loss_terrestrial",
+            test_fcn="models.itu2108.clutter_loss_terrestrial",
+            df=df,
+            attributes=["f", "d", "p"],
+            result_value="L_ctt",
+            n_places=10,
+        )
+
+    def test_clutter_loss_earth_space(self):
+        models.itu2108.change_version(1)
+        path = test_data / "2108/ITURP2108-1_Sect3_3.csv"
+        self.path_name = path
+        self.units = {"f": "(GHz)", "el": "(deg)", "p": "(%)", "L_ces": "(dB)"}
+        df = pd.read_csv(path).rename(columns={"f_GHz": "f", "el_deg": "el", "p_pct": "p", "L_ces_dB": "L_ces"})
+        self.__run__(
+            "itur2108_1_clutter_loss_earth_space",
+            test_fcn="models.itu2108.clutter_loss_earth_space",
+            df=df,
+            attributes=["f", "el", "p"],
+            result_value="L_ces",
+            n_places=10,
+        )
+
+
+class ITUR2108_2TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.2108-2"
+    itu_description = "Prediction of clutter loss"
+    MODEL_VERSIONS = {"itu2108": 2}
+
+    def test_clutter_loss_height_gain(self):
+        models.itu2108.change_version(2)
+        df = self.read_csv(
+            test_data / "2108/ITURP2108-1_Sect3_1.csv",
+            columns=["f", "h", "clutter_type", "R", "w_s", "A_h"],
+        )
+        self.__run__(
+            "itur2108_2_clutter_loss_height_gain",
+            test_fcn="models.itu2108.clutter_loss_height_gain",
+            df=df,
+            attributes=["f", "h", "clutter_type", "R", "w_s"],
+            result_value="A_h",
+            n_places=10,
+        )
+
+    def test_clutter_loss_terrestrial(self):
+        models.itu2108.change_version(2)
+        path = test_data / "2108/ITURP2108-1_Sect3_2.csv"
+        self.path_name = path
+        self.units = {"f": "(GHz)", "d": "(km)", "p": "(%)", "L_ctt": "(dB)"}
+        df = pd.read_csv(path).rename(columns={"f_GHz": "f", "d_km": "d", "p_pct": "p", "L_ctt_dB": "L_ctt"})
+        self.__run__(
+            "itur2108_2_clutter_loss_terrestrial",
+            test_fcn="models.itu2108.clutter_loss_terrestrial",
+            df=df,
+            attributes=["f", "d", "p"],
+            result_value="L_ctt",
+            n_places=10,
+        )
+
+    def test_clutter_loss_earth_space(self):
+        models.itu2108.change_version(2)
+        path = test_data / "2108/ITURP2108-2_Sect3_3.csv"
+        self.path_name = path
+        self.units = {"f": "(GHz)", "el": "(deg)", "p": "(%)", "h": "(m)", "h_m": "(m)", "L_ces": "(dB)"}
+        df = pd.read_csv(path, skipinitialspace=True).rename(
+            columns={
+                "f (GHz)": "f",
+                "theta (deg)": "el",
+                "p (%)": "p",
+                "h (m)": "h",
+                "hm (m)": "h_m",
+                "Lces (dB)": "L_ces",
+            }
+        )
+        self.__run__(
+            "itur2108_2_clutter_loss_earth_space",
+            test_fcn="models.itu2108.clutter_loss_earth_space",
+            df=df,
+            attributes=["f", "el", "p", "h", "h_m"],
+            result_value="L_ces",
+            n_places=6,
+        )
+
+
 class End2EndTestCase(ITU_TestCase):
     itu_name = "End-to-End Attenuation Components (ITU-R P.618-14)"
     itu_description = (
@@ -1977,6 +2097,26 @@ class TestValidationReports(HermeticTestCase):
                 "test_fade_duration_number_fades",
                 "test_fade_duration_probability",
                 "test_fade_duration_total_exceedance_time",
+            ],
+        )
+
+    def test_validation_report_itu2108_1(self):
+        self._assert_recommendation_report(
+            ITUR2108_1TestCase,
+            [
+                "test_clutter_loss_height_gain",
+                "test_clutter_loss_terrestrial",
+                "test_clutter_loss_earth_space",
+            ],
+        )
+
+    def test_validation_report_itu2108_2(self):
+        self._assert_recommendation_report(
+            ITUR2108_2TestCase,
+            [
+                "test_clutter_loss_height_gain",
+                "test_clutter_loss_terrestrial",
+                "test_clutter_loss_earth_space",
             ],
         )
 
