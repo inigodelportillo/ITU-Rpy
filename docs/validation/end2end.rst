@@ -1,22 +1,22 @@
 Validation results End-to-End Attenuation Components (ITU-R P.618-14)
 =====================================================================
 
-This page contains the validation examples for Recommendation End-to-End Attenuation Components (ITU-R P.618-14): End-to-end slant-path attenuation validation broken down by gaseous, cloud, rain, scintillation, and total components.
+This page contains the validation examples for End-to-End Attenuation Components (ITU-R P.618-14): End-to-end slant-path attenuation validation broken down by gaseous, cloud, rain, scintillation, and total components.
 
 All test cases were extracted from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
 
 .. contents:: Functions tested
     :depth: 2
 
 
-Function atmospheric_attenuation_slant_path
--------------------------------------------
+Function atmospheric_attenuation_slant_path (gaseous)
+-----------------------------------------------------
 
 The table below contains the results of testing function ``atmospheric_attenuation_slant_path``.
 The test cases were extracted from spreadsheet ``e2e_A_gaseous.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -53,13 +53,13 @@ first row of the results in the table:
     :file: end2end_gaseous_attenuation_table.html
 
 
-Function atmospheric_attenuation_slant_path
--------------------------------------------
+Function atmospheric_attenuation_slant_path (rain)
+--------------------------------------------------
 
 The table below contains the results of testing function ``atmospheric_attenuation_slant_path``.
 The test cases were extracted from spreadsheet ``e2e_A_rain.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -96,13 +96,13 @@ first row of the results in the table:
     :file: end2end_rain_attenuation_table.html
 
 
-Function atmospheric_attenuation_slant_path
--------------------------------------------
+Function atmospheric_attenuation_slant_path (scintillation)
+-----------------------------------------------------------
 
 The table below contains the results of testing function ``atmospheric_attenuation_slant_path``.
 The test cases were extracted from spreadsheet ``e2e_A_scintillation.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -139,13 +139,13 @@ first row of the results in the table:
     :file: end2end_scintillation_attenuation_table.html
 
 
-Function atmospheric_attenuation_slant_path
--------------------------------------------
+Function atmospheric_attenuation_slant_path (cloud)
+---------------------------------------------------
 
 The table below contains the results of testing function ``atmospheric_attenuation_slant_path``.
 The test cases were extracted from spreadsheet ``e2e_A_cloud.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -182,13 +182,13 @@ first row of the results in the table:
     :file: end2end_cloud_attenuation_table.html
 
 
-Function atmospheric_attenuation_slant_path
--------------------------------------------
+Function atmospheric_attenuation_slant_path (total)
+---------------------------------------------------
 
 The table below contains the results of testing function ``atmospheric_attenuation_slant_path``.
 The test cases were extracted from spreadsheet ``e2e_A_total.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is

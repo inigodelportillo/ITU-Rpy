@@ -20,9 +20,12 @@ class __ITU678__():
     estimation of the risk associated with propagation margin.
 
     Not available versions:
-    * P.678-1 (03/92) (Superseded)
+
+    * P.678-1 (03/1992) (Superseded)
     * P.678-2 (09/2013) (Superseded)
+
     Available versions include:
+
     * P.678-3 (07/2015) (Current version)
     """
     # This is an abstract class that contains an instance to a version of the
@@ -177,7 +180,11 @@ class _ITU678_3_():
         Parameters
         ----------
         p : float or ndarray
-            Probability of exceedance as a fraction [0, 1].
+            Probability of exceedance as a fraction in (0, 1).
+        lat : float or ndarray
+            Latitudes of the receiver points (degrees N).
+        lon : float or ndarray
+            Longitudes of the receiver points (degrees E).
 
         Returns
         -------
@@ -195,7 +202,11 @@ class _ITU678_3_():
         Parameters
         ----------
         p : float or ndarray
-            Probability of exceedance as a fraction [0, 1].
+            Probability of exceedance as a fraction in (0, 1).
+        lat : float or ndarray
+            Latitudes of the receiver points (degrees N).
+        lon : float or ndarray
+            Longitudes of the receiver points (degrees E).
 
         Returns
         -------
@@ -214,9 +225,13 @@ class _ITU678_3_():
         Parameters
         ----------
         p : float or ndarray
-            Long-term probability of exceedance as a fraction [0, 1].
+            Long-term probability of exceedance as a fraction in (0, 1).
         pr : float or ndarray
-            Annual probability of exceedance as a fraction [0, 1].
+            Annual probability of exceedance as a fraction in [0, 1].
+        lat : float or ndarray
+            Latitudes of the receiver points (degrees N).
+        lon : float or ndarray
+            Longitudes of the receiver points (degrees E).
 
         Returns
         -------
@@ -243,9 +258,9 @@ def change_version(new_version):
     Parameters
     ----------
     new_version : int
-        Number of the version to use.
-        Valid values are:
-          * 3: Activates recommendation ITU-R P.678-3 (07/2015) (Current version)
+        Number of the version to use. Valid values are:
+
+        * 3: Activates recommendation ITU-R P.678-3 (07/2015) (Current version)
     """
     global __model
     __model = __ITU678__(new_version)
@@ -257,7 +272,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -265,10 +280,10 @@ def get_version():
 
 def inter_annual_variability(p, lat, lon):
     """
-    Estimate the total inter-annual variance σ²(p) of rain-rate or rain-
-    attenuation statistics at a given location.
+    Estimate the total inter-annual variance σ²(p) at a given location.
 
-    Implements Eqs. (1)–(6) from Annex 2 of Recommendation ITU-R P.678-3.
+    Computes the total inter-annual variance of rain-rate or rain-attenuation
+    statistics using Eqs. (1)–(6) from Annex 2 of Recommendation ITU-R P.678-3.
 
     The total variance combines two independent components:
 
@@ -324,15 +339,21 @@ def inter_annual_variability(p, lat, lon):
 
 def risk_of_exceedance(p, pr, lat, lon):
     """
-    Estimate the risk ℜ that the annual exceedance fraction exceeds ``pr``
+    Estimate the annual exceedance risk ℜ for a given threshold ``pr``.
+
+    Estimates the risk ℜ that the annual exceedance fraction exceeds ``pr``
     in a randomly chosen year, given that the long-term (multi-year average)
     exceedance fraction is ``p``.
 
     Implements Eq. (8) from Annex 3 of Recommendation ITU-R P.678-3:
 
-        ℜ = Q((p_ℜ − p) / σ(p)) = 0.5 · erfc((p_ℜ − p) / (√2 · σ(p)))
+    .. math::
 
-    where σ(p) = √(``inter_annual_variability``(p, lat, lon)).
+        \\Re = Q\\left(\\frac{p_\\Re - p}{\\sigma(p)}\\right)
+             = 0.5 \\cdot \\operatorname{erfc}\\left(
+               \\frac{p_\\Re - p}{\\sqrt{2}\\,\\sigma(p)}\\right)
+
+    where :math:`\\sigma(p) = \\sqrt{\\text{inter\\_annual\\_variability}(p, \\text{lat}, \\text{lon})}`.
 
     **Identity check (Annex 3):** setting ``pr = p`` always yields ℜ = 50 %,
     regardless of location.

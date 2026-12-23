@@ -29,8 +29,7 @@ D = 1.2 * itur.u.m       # Antenna diameters
 # Define unavailabilities vector in logarithmic scale
 p = np.logspace(-1.5, 1.5, 100)
 
-# Compute the attenuation values for different unavailabilities.
-# The unavailability is the only parameter that is not vectorized in ITU-Rpy
+# Compute the attenuation values for different unavailabilities
 A_g, A_c, A_r, A_s, A_t = \
     itur.atmospheric_attenuation_slant_path(lat_GS, lon_GS, f, el, p, D,
                                             return_contributions=True)

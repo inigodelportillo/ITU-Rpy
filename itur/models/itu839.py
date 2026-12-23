@@ -14,16 +14,18 @@ from itur.utils import (prepare_input_array, prepare_output_array,
 
 
 class __ITU839__():
-
     """Rain height model for prediction methods.
 
-    Not available versions:
-    * P.839-0 (03/92) (Superseded)
-    * P.839-1 (83/97) (Superseded)
     Available versions include:
-    * P.839-2 (10/99) (Superseded)
-    * P.839-3 (02/01) (Superseded)
-    * P.839-4 (09/2013) (Current version)
+
+       * P.839-2 (10/99) (Superseded)
+       * P.839-3 (02/01) (Superseded)
+       * P.839-4 (09/13) (Current version)
+
+    Not available versions:
+
+       * P.839-0 (03/92) (Superseded)
+       * P.839-1 (08/97) (Superseded)
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.839 recommendation.
@@ -55,7 +57,7 @@ class __ITU839__():
         return self.instance.rain_height(lat, lon)
 
     def isoterm_0(self, lat, lon):
-        # Abstract method to compute the zero isoterm height
+        # Abstract method to compute the zero isotherm height
         return self.instance.isoterm_0(lat, lon)
 
 
@@ -65,8 +67,7 @@ class _ITU839_4_():
         self.__version__ = 4
         self.year = 2013
         self.month = 9
-        self.link = 'https://www.itu.int/rec/R-REC-P.839/' +\
-                    'recommendation.asp?lang=en&parent=R-REC-P.839-4-201309-I'
+        self.link = 'https://www.itu.int/rec/R-REC-P.839-4-201309-I/en'
 
         self._zero_isoterm_data = {}
 
@@ -85,7 +86,7 @@ class _ITU839_4_():
 
         .. math::
 
-            h_r = h_0 + 0.36 (km)
+            h_r = h_0 + 0.36 \\quad \\text{(km)}
         """
         return self.isoterm_0(lat_d, lon_d) + 0.36
 
@@ -116,7 +117,7 @@ class _ITU839_3_():
 
         .. math::
 
-            h_r = h_0 + 0.36 (km)
+            h_r = h_0 + 0.36 \\quad \\text{(km)}
         """
         return self.isoterm_0(lat_d, lon_d) + 0.36
 
@@ -132,7 +133,7 @@ class _ITU839_2_():
     @staticmethod
     def isoterm_0(lat_d, lon_d):
         """
-        The 0C mean isotherm height can be approximated as
+        The 0°C mean isotherm height can be approximated as
         per ITU-R P.839-2 Recommends 1.
         """
         h0 = np.where(
@@ -152,14 +153,14 @@ class _ITU839_2_():
     def rain_height(self, lat_d, lon_d):
         """
         For areas of the world where no specific information is available,
-        the mean rain height may be approximated by the mean 0C isotherm
+        the mean rain height may be approximated by the mean 0°C isotherm
         height, and for North America and for Europe west of 60° E
         longitude the mean rain height is approximated by
 
         .. math::
 
-            h_r = 3.2 - 0.075 (\\phi - 35) \\qquad for \\qquad
-            35 \\le \\phi \\le 70  (km)
+            h_r = 3.2 - 0.075 (\\phi - 35) \\qquad \\text{for} \\qquad
+            35 \\le \\phi \\le 70 \\quad \\text{(km)}
         """
         h0 = self.isoterm_0(lat_d, lon_d)
         lon_signed = ((lon_d + 180.0) % 360.0) - 180.0
@@ -188,11 +189,10 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 4: Activates recommendation ITU-R P.839-4 (09/2013) (Current version)
-          * 3: Activates recommendation ITU-R P.839-3 (02/01) (Superseded)
-          * 2: Activates recommendation ITU-R P.839-2 (10/99) (Superseded)
 
-
+          * 4: Activates Recommendation ITU-R P.839-4 (09/13) (Current version)
+          * 3: Activates Recommendation ITU-R P.839-3 (02/01) (Superseded)
+          * 2: Activates Recommendation ITU-R P.839-2 (10/99) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU839__(new_version)
@@ -204,7 +204,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -212,28 +212,24 @@ def get_version():
 
 def isoterm_0(lat, lon):
     """
-    Estimate the zero degree Celsius isoterm height for propagation prediction.
-
+    Estimate the zero degree Celsius isotherm height for propagation prediction.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
 
     Returns
     -------
-    h0: numpy.ndarray
-        Zero degree Celsius isoterm height (km)
-
+    h0 : Quantity
+        Zero degree Celsius isotherm height (km).
 
     References
     ----------
     [1] Rain height model for prediction methods:
     https://www.itu.int/rec/R-REC-P.839/en
-
     """
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
@@ -259,20 +255,17 @@ def rain_height(lat, lon):
 
       h_R = h_0 + 0.36 \\qquad \\text{km}
 
-
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
 
     Returns
     -------
-    hR: numpy.ndarray
-        Annual mean rain height (km)
-
+    hR : Quantity
+        Annual mean rain height (km).
 
     References
     ----------

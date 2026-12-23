@@ -1,13 +1,10 @@
 # -*- coding: utf-8 -*-
-""" This example shows how to compute the atmospheric attenuation exceeded
-for 0.1 % of the time for multiple ground stations.
+"""This example shows how to compute the atmospheric attenuation exceeded
+for 0.1% of the time for multiple ground stations.
 
 It is assumed that the satellite is located in geostationary orbit, at the
-77 W slot, and the link operates at 22.5 GHz with receiver-dishes of 1.2 m
+77 W slot, and the link operates at 22.5 GHz with receiver dishes of 1.2 m
 diameter.
-
-Finally, we also plot the surface mean temperature distribution to illustrate
-that other variables can also be computed using vectorized operations.
 """
 import itur
 import numpy as np
@@ -25,7 +22,7 @@ cities = {'Boston': (42.36, -71.06),
 lat = [coords[0] for coords in cities.values()]
 lon = [coords[1] for coords in cities.values()]
 
-# Satellite coordinates (GEO, 4 E)
+# Satellite coordinates (GEO, 77 W)
 lat_sat = 0
 lon_sat = -77
 h_sat = 35786 * itur.u.km
@@ -47,10 +44,10 @@ city_idx = np.arange(len(cities))
 width = 0.15
 
 fig, ax = plt.subplots(1, 1)
-ax.bar(city_idx, Att.value, 0.6, label='Total atmospheric Attenuation')
+ax.bar(city_idx, Att.value, 0.6, label='Total atmospheric attenuation')
 ax.bar(city_idx - 1.5 * width, Ar.value, width, label='Rain attenuation')
 ax.bar(city_idx - 0.5 * width, Ag.value, width, label='Gaseous attenuation')
-ax.bar(city_idx + 0.5 * width, Ac.value, width, label='Clouds attenuation')
+ax.bar(city_idx + 0.5 * width, Ac.value, width, label='Cloud attenuation')
 ax.bar(city_idx + 1.5 * width, As.value, width,
        label='Scintillation attenuation')
 

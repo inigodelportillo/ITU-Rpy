@@ -9,11 +9,11 @@ This Recommendation provides global topographical data, information on geographi
 Introduction
 ************
 
-This model shall be used to obtain the height above mean sea level when no local data are available or when no data with a better spatial resolution is available.
+This model shall be used to obtain the height above mean sea level when no local data are available or when no data with a better spatial resolution are available.
 
-The values of topographic height of the surface of the Earth above mean sea level (km) are an integral part of this Recommendation. The data is provided on a 1/12° 
-grid in both latitude and longitude. For a location different from the grid points, the height above mean sea level at the desired location can be obtained by 
-performing a bi-cubic interpolation on the values at the sixteen closest grid points
+The values of topographic height of the surface of the Earth above mean sea level (km) are an integral part of this Recommendation. The data are provided on a 1/12°
+grid in both latitude and longitude. For a location different from the grid points, the height above mean sea level at the desired location can be obtained by
+performing a bicubic interpolation on the values at the sixteen closest grid points.
 
 Module description
 ******************

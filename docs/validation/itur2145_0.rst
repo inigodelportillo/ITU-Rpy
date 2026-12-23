@@ -4,7 +4,7 @@ Validation results ITU-R P.2145-0
 This page contains the validation examples for Recommendation ITU-R P.2145-0: Digital maps related to the calculation of gaseous attenuation and related effects.
 
 All test cases were extracted from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
 
 .. contents:: Functions tested
     :depth: 2
@@ -15,8 +15,8 @@ Function barometric_surface_pressure
 
 The table below contains the results of testing function ``barometric_surface_pressure``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_barometric_surface_pressure.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -53,8 +53,8 @@ Function surface_temperature
 
 The table below contains the results of testing function ``surface_temperature``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_surface_temperature.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -91,8 +91,8 @@ Function surface_water_vapour_density
 
 The table below contains the results of testing function ``surface_water_vapour_density``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_surface_water_vapour_density_annual.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -129,8 +129,8 @@ Function total_water_vapour_content
 
 The table below contains the results of testing function ``total_water_vapour_content``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_total_water_vapour_content_annual.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -162,13 +162,13 @@ first row of the results in the table:
     :file: itur2145_0_total_water_vapour_content_table.html
 
 
-Function barometric_surface_pressure
-------------------------------------
+Function barometric_surface_pressure (annual mean)
+--------------------------------------------------
 
 The table below contains the results of testing function ``barometric_surface_pressure``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_barometric_surface_pressure_mean.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -199,13 +199,13 @@ first row of the results in the table:
     :file: itur2145_0_barometric_surface_pressure_mean_table.html
 
 
-Function surface_temperature
-----------------------------
+Function surface_temperature (annual mean)
+------------------------------------------
 
 The table below contains the results of testing function ``surface_temperature``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_surface_temperature_mean.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -236,13 +236,13 @@ first row of the results in the table:
     :file: itur2145_0_surface_temperature_mean_table.html
 
 
-Function surface_water_vapour_density
--------------------------------------
+Function surface_water_vapour_density (annual mean)
+---------------------------------------------------
 
 The table below contains the results of testing function ``surface_water_vapour_density``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_surface_water_vapour_density_annual_mean.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is
@@ -273,13 +273,13 @@ first row of the results in the table:
     :file: itur2145_0_surface_water_vapour_density_mean_table.html
 
 
-Function total_water_vapour_content
------------------------------------
+Function total_water_vapour_content (annual mean)
+-------------------------------------------------
 
 The table below contains the results of testing function ``total_water_vapour_content``.
 The test cases were extracted from spreadsheet ``ITURP2145-0_total_water_vapour_content_annual_mean.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
 ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
 are shown. Each test case is color-coded depending on the magnitude of the
 errors (green = pass, errors are negligible, red = fail, relative error is

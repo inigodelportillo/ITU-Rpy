@@ -52,38 +52,41 @@ class _ITU618():
     Earth-space telecommunication systems.
 
     Available versions include:
-       * P.618-14 (08/23) (Current version)
-       * P.618-13 (12/17) (Superseded)
-       * P.618-12 (07/15) (Superseded)
 
-    Versions that need to be implemented
-       * P.618-11
-       * P.618-10
-       * P.618-09
-       * P.618-08
-       * P.618-07
-       * P.618-06
-       * P.618-05
-       * P.618-04
-       * P.618-03
-       * P.618-02
-       * P.618-01
+    * P.618-14 (08/23) (Current version)
+    * P.618-13 (12/17) (Superseded)
+    * P.618-12 (07/15) (Superseded)
+
+    Versions that need to be implemented:
+
+    * P.618-11
+    * P.618-10
+    * P.618-09
+    * P.618-08
+    * P.618-07
+    * P.618-06
+    * P.618-05
+    * P.618-04
+    * P.618-03
+    * P.618-02
+    * P.618-01
 
     Recommendation ITU-R P.618 provides methods to estimate the propagation
     loss on an Earth-space path, relative to the free-space loss. This value
     is the sum of different contributions as follows:
-      * attenuation by atmospheric gases;
-      * attenuation by rain, other precipitation and clouds;
-      * focusing and defocusing;
-      * decrease in antenna gain due to wave-front incoherence;
-      * scintillation and multipath effects;
-      * attenuation by sand and dust storms.
+
+    * attenuation by atmospheric gases;
+    * attenuation by rain, other precipitation and clouds;
+    * focusing and defocusing;
+    * decrease in antenna gain due to wave-front incoherence;
+    * scintillation and multipath effects;
+    * attenuation by sand and dust storms.
 
     Each of these contributions has its own characteristics as a function of
-    frequency, geographic location and elevation angle. As a rule, at elevation
-    angles above 10°, only gaseous attenuation, rain and cloud attenuation and
-    possibly scintillation will be significant, depending on propagation
-    conditions.
+    frequency, geographic location, and elevation angle. As a rule, at
+    elevation angles above 10°, only gaseous attenuation, rain and cloud
+    attenuation, and possibly scintillation will be significant, depending on
+    propagation conditions.
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.618 recommendation.
@@ -219,9 +222,9 @@ class _ITU618_13():
             warnings.warn(
                 RuntimeWarning('The method to compute the rain attenuation in '
                                'Recommendation ITU-R P.618 is only valid for '
-                               'unavailability values between 0.001 and 5'))
+                               'unavailability values between 0.001% and 5%'))
 
-        Re = 8500   # Efective radius of the Earth (8500 km)
+        Re = 8500   # Effective radius of the Earth (8500 km)
 
         if hs is None:
             hs = topographic_altitude(lat, lon).to(u.km).value
@@ -553,7 +556,7 @@ class _ITU618_13():
         # Step 5: Estimate the effective antenna diameter, Deff
         D_eff = np.sqrt(eta) * D  # Eq. 45   [m]
 
-        # Step 6: Step 6: Calculate the antenna averaging factor
+        # Step 6: Calculate the antenna averaging factor
         x = 1.22 * D_eff**2 * f / L
         g = np.where(x >= 7.0, 0,
                      np.sqrt(3.86 * (x**2 + 1)**(11. / 12) *
@@ -595,10 +598,10 @@ class _ITU618_12():
         if p < 0.001 or p > 5:
             warnings.warn(
                 RuntimeWarning('The method to compute the rain attenuation in '
-                               'recommendation ITU-P 618-12 is only valid for '
+                               'Recommendation ITU-R P.618-12 is only valid for '
                                'unavailability values between 0.001% and 5%'))
 
-        Re = 8500   # Efective radius of the Earth (8500 km)
+        Re = 8500   # Effective radius of the Earth (8500 km)
 
         if hs is None:
             hs = topographic_altitude(lat, lon).to(u.km).value
@@ -620,7 +623,7 @@ class _ITU618_12():
         # slant-path length
         Lg = np.abs(Ls * np.cos(np.deg2rad(el)))
 
-        # Obtain the raingall rate, exceeded for 0.01% of an average year,
+        # Obtain the rainfall rate, exceeded for 0.01% of an average year,
         # if not provided, as described in ITU-R P.837.
         if R001 is None:
             R001 = (
@@ -722,73 +725,69 @@ def change_version(new_version):
     Parameters
     ----------
     new_version : int
-        Number of the version to use.
-        Valid values are:
-          *  14: Activates recommendation ITU-R P.618-14 (08/23) (Current version)
-          *  13: Activates recommendation ITU-R P.618-13 (12/17) (Superseded)
-          *  12: Activates recommendation ITU-R P.618-12 (07/15) (Superseded)
+        Number of the version to use. Valid values are:
+
+        * 14: Activates recommendation ITU-R P.618-14 (08/23) (Current version)
+        * 13: Activates recommendation ITU-R P.618-13 (12/17) (Superseded)
+        * 12: Activates recommendation ITU-R P.618-12 (07/15) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
 
 
 def get_version():
-    """ The version of the current model for the ITU-R P.618 recommendation.
-
-    Obtain the version of the ITU-R P.618 recommendation currently being used.
+    """Obtain the version of the ITU-R P.618 recommendation currently in use.
 
     Returns
     -------
-    version: int
-       The version of the ITU-R P.618 recommendation being used.
+    version : int
+        The version of the ITU-R P.618 recommendation being used.
     """
     return __model.__version__
 
 
 def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None,
                      tau=45, Ls=None, rain_rate_mode='approx'):
-    """
-    Calculation of long-term rain attenuation statistics from point rainfall
-    rate.
-    The following procedure provides estimates of the long-term statistics of
-    the slant-path rain attenuation at a given location for frequencies up
-    to 55 GHz.
+    """Calculate long-term rain attenuation statistics from point rainfall rate.
 
+    Provides estimates of the long-term statistics of the slant-path rain
+    attenuation at a given location for frequencies up to 55 GHz.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    f : number
-        Frequency (GHz)
-    el : sequence, or number
-        Elevation angle (degrees)
+        Longitudes of the receiver points (deg).
+    f : number or Quantity
+        Frequency (GHz).
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
     hs : number, sequence, or numpy.ndarray, optional
-        Heigh above mean sea level of the earth station (km). If local data for
-        the earth station height above mean sea level is not available, an
+        Height above mean sea level of the earth station (km). If local data
+        for the earth station height above mean sea level are not available, an
         estimate is obtained from the maps of topographic altitude
         given in Recommendation ITU-R P.1511.
     p : number, optional
-        Percentage of the time the rain attenuation value is exceeded.
-    R001: number, optional
+        Percentage of the time the rain attenuation value is exceeded (%).
+        Default value is 0.01.
+    R001 : number or Quantity, optional
         Point rainfall rate for the location for 0.01% of an average year
-        (mm/h).
-        If not provided, an estimate is obtained from Recommendation
-        Recommendation ITU-R P.837. Some useful values:
-            * 0.25 mm/h : Drizzle
-            *  2.5 mm/h : Light rain
-            * 12.5 mm/h : Medium rain
-            * 25.0 mm/h : Heavy rain
-            * 50.0 mm/h : Downpour
-            * 100  mm/h : Tropical
-            * 150  mm/h : Monsoon
-    tau : number, optional
+        (mm/h). If not provided, an estimate is obtained from Recommendation
+        ITU-R P.837. Some useful values:
+
+        * 0.25 mm/h : Drizzle
+        * 2.5 mm/h : Light rain
+        * 12.5 mm/h : Medium rain
+        * 25.0 mm/h : Heavy rain
+        * 50.0 mm/h : Downpour
+        * 100 mm/h : Tropical
+        * 150 mm/h : Monsoon
+    tau : number or Quantity, optional
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
-    Ls :number, optional
-        Slant path length (km). If not provided, it will be computed using the
+        (tau = 45 deg for circular polarization). Default value is 45.
+    Ls : number or Quantity, optional
+        Slant path length (km). If not provided, it is computed using the
         rain height and the elevation angle. The ITU model does not require
         this parameter as an input.
     rain_rate_mode : string, optional
@@ -797,17 +796,16 @@ def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None,
         Annex 1 Note 1) or ``'exact'`` (iterative procedure from ITU-R P.837
         Annex 1). Default is ``'approx'``.
 
-
     Returns
     -------
-    attenuation: Quantity
-        Attenuation due to rain (dB)
+    attenuation : Quantity
+        Attenuation due to rain (dB).
 
     References
-    --------
+    ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
+    https://www.itu.int/rec/R-REC-P.618/en
     """
     type_output = get_input_type(lat)
 
@@ -818,7 +816,7 @@ def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None,
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
     hs = prepare_quantity(
-        hs, u.km, 'Heigh above mean sea level of the earth station')
+        hs, u.km, 'Height above mean sea level of the earth station')
     R001 = prepare_quantity(R001, u.mm / u.hr, 'Point rainfall rate')
     tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     Ls = prepare_quantity(Ls, u.km, 'Slant path length')
@@ -835,44 +833,41 @@ def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None,
 
 
 def rain_attenuation_probability(lat, lon, el, hs=None, Ls=None, P0=None):
-    """
-    The following procedure computes the probability of non-zero rain
-    attenuation on a given slant path Pr(Ar > 0).
+    """Compute the probability of non-zero rain attenuation on a slant path.
 
+    Computes ``Pr(Ar > 0)``, the probability of non-zero rain attenuation on
+    a given slant path.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-    el : sequence, or number
-        Elevation angle (degrees)
+        Longitudes of the receiver points (deg).
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
     hs : number, sequence, or numpy.ndarray, optional
-        Heigh above mean sea level of the earth station (km). If local data for
-        the earth station height above mean sea level is not available, an
+        Height above mean sea level of the earth station (km). If local data
+        for the earth station height above mean sea level are not available, an
         estimate is obtained from the maps of topographic altitude
         given in Recommendation ITU-R P.1511.
     Ls : number, sequence, or numpy.ndarray, optional
         Slant path length from the earth station to the rain height (km). If
-        data about the rain height is not available, this value is estimated
-        automatically using Recommendation ITU-R P.839
+        data about the rain height are not available, this value is estimated
+        automatically using Recommendation ITU-R P.839.
     P0 : number, sequence, or numpy.ndarray, optional
-        Probability of rain at the earth station, (0 ≤ P0 ≤ 1)
-
-
+        Probability of rain at the earth station (0 ≤ P0 ≤ 1).
 
     Returns
     -------
-    p: Quantity
-         Probability of rain attenuation on the slant path (%)
-
+    p : Quantity
+        Probability of rain attenuation on the slant path (%).
 
     References
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
+    https://www.itu.int/rec/R-REC-P.618/en
     """
     type_output = get_input_type(lat)
 
@@ -895,63 +890,61 @@ def rain_attenuation_probability(lat, lon, el, hs=None, Ls=None, P0=None):
 def site_diversity_rain_outage_probability(lat1, lon1, a1, el1, lat2,
                                            lon2, a2, el2, f, tau=45, hs1=None,
                                            hs2=None):
-    """
-    Calculate the link outage probability in a diversity based scenario (two
-    ground stations) due to rain attenuation. This method is valid for
-    frequencies below 20 GHz, as at higher frequencies other impairments might
-    affect affect site diversity performance.
+    """Calculate the two-site diversity rain outage probability.
 
-    This method predicts Pr(A1 > a1, A2 > a2), the joint probability (%) that
-    the attenuation on the path to the first site is greater than a1 and the
-    attenuation on the path to the second site is greater than a2.
+    Calculates the link outage probability in a two-ground-station diversity
+    scenario due to rain attenuation. This method is valid for frequencies
+    below 20 GHz, as at higher frequencies other impairments might affect
+    site diversity performance.
 
+    This method predicts ``Pr(A1 > a1, A2 > a2)``, the joint probability (%)
+    that the attenuation on the path to the first site is greater than ``a1``
+    and the attenuation on the path to the second site is greater than ``a2``.
 
     Parameters
     ----------
     lat1 : number or Quantity
-        Latitude of the first ground station (deg)
+        Latitude of the first ground station (deg).
     lon1 : number or Quantity
-        Longitude of the first ground station (deg)
+        Longitude of the first ground station (deg).
     a1 : number or Quantity
-        Maximum admissible attenuation of the first ground station (dB)
+        Maximum admissible attenuation of the first ground station (dB).
     el1 : number or Quantity
-        Elevation angle to the first ground station (deg)
+        Elevation angle to the first ground station (deg).
     lat2 : number or Quantity
-        Latitude of the second ground station (deg)
+        Latitude of the second ground station (deg).
     lon2 : number or Quantity
-        Longitude of the second ground station (deg)
+        Longitude of the second ground station (deg).
     a2 : number or Quantity
-        Maximum admissible attenuation of the second ground station (dB)
+        Maximum admissible attenuation of the second ground station (dB).
     el2 : number or Quantity
-        Elevation angle to the second ground station (deg)
+        Elevation angle to the second ground station (deg).
     f : number or Quantity
-        Frequency (GHz)
-    tau : number, optional
+        Frequency (GHz).
+    tau : number or Quantity, optional
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
+        (tau = 45 deg for circular polarization). Default value is 45.
     hs1 : number or Quantity, optional
-        Altitude over the sea level of the first ground station (km). If not
-        provided, uses Recommendation ITU-R P.1511 to compute the toporgraphic
-        altitude
+        Altitude above mean sea level of the first ground station (km). If not
+        provided, uses Recommendation ITU-R P.1511 to compute the topographic
+        altitude.
     hs2 : number or Quantity, optional
-        Altitude over the sea level of the first ground station (km). If not
-        provided, uses Recommendation ITU-R P.1511 to compute the toporgraphic
-        altitude
-
+        Altitude above mean sea level of the second ground station (km). If not
+        provided, uses Recommendation ITU-R P.1511 to compute the topographic
+        altitude.
 
     Returns
     -------
-    probability: Quantity
+    probability : Quantity
         Joint probability (%) that the attenuation on the path to the first
-        site is greater than a1 and the attenuation on the path to the second
-        site is greater than a2
-
+        site is greater than ``a1`` and the attenuation on the path to the
+        second site is greater than ``a2``.
 
     References
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
+    https://www.itu.int/rec/R-REC-P.618/en
     """
     type_output = get_input_type(lat1)
     lat1 = prepare_quantity(lat1, u.deg, 'Latitude in ground station 1')
@@ -969,9 +962,9 @@ def site_diversity_rain_outage_probability(lat1, lon1, a1, el1, lat2,
     el1 = prepare_quantity(el1, u.deg, 'Elevation angle in ground station 1')
     el2 = prepare_quantity(el2, u.deg, 'Elevation angle in ground station 2')
     hs1 = prepare_quantity(
-        hs1, u.km, 'Altitude over the sea level for ground station 1')
+        hs1, u.km, 'Altitude above sea level for ground station 1')
     hs2 = prepare_quantity(
-        hs2, u.km, 'Altitude over the sea level for ground station 2')
+        hs2, u.km, 'Altitude above sea level for ground station 2')
 
     val = __model.site_diversity_rain_outage_probability(
         lat1, lon1, a1, el1, lat2, lon2, a2, el2, f, tau=tau, hs1=hs1, hs2=hs2)
@@ -981,51 +974,52 @@ def site_diversity_rain_outage_probability(lat1, lon1, a1, el1, lat2,
 
 def scintillation_attenuation(lat, lon, f, el, p, D, eta=0.5, T=None,
                               H=None, P=None, hL=1000):
-    """
-    Calculation of monthly and long-term statistics of amplitude scintillations
-    at elevation angles greater than 5° and frequencies up to 55 GHz.
+    """Calculate monthly and long-term statistics of amplitude scintillations.
 
+    Valid at elevation angles greater than 5° and frequencies up to 55 GHz.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     f : number or Quantity
-        Frequency (GHz)
-    el : sequence, or number
-        Elevation angle (degrees)
+        Frequency (GHz).
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
     p : number
-        Percentage of the time the scintillation attenuation value is exceeded.
-    D: number
-        Physical diameter of the earth-station antenna (m)
-    eta: number, optional
-        Antenna efficiency. Default value 0.5 (conservative estimate)
-    T: number, sequence, or numpy.ndarray, optional
-        Average surface ambient temperature (°C) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    H: number, sequence, or numpy.ndarray, optional
-        Average surface relative humidity (%) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    P: number, sequence, or numpy.ndarray, optional
-        Average surface pressure (hPa) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    hL : number, optional
-        Height of the turbulent layer (m). Default value 1000 m
-
+        Percentage of the time the scintillation attenuation value is
+        exceeded (%).
+    D : number or Quantity
+        Physical diameter of the earth-station antenna (m).
+    eta : number, optional
+        Antenna efficiency. Default value is 0.5 (conservative estimate).
+    T : number, sequence, or numpy.ndarray, optional
+        Average surface ambient temperature (°C) at the site. If None, uses
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    H : number, sequence, or numpy.ndarray, optional
+        Average surface relative humidity (%) at the site. If None, uses
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    P : number, sequence, or numpy.ndarray, optional
+        Average surface pressure (hPa) at the site. If None, uses
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    hL : number or Quantity, optional
+        Height of the turbulent layer (m). Default value is 1000 m.
 
     Returns
     -------
-    attenuation: Quantity
-        Attenuation due to scintillation (dB)
-
+    attenuation : Quantity
+        Attenuation due to scintillation (dB).
 
     References
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
+    https://www.itu.int/rec/R-REC-P.618/en
     """
     type_output = get_input_type(lat)
 
@@ -1054,52 +1048,52 @@ def scintillation_attenuation(lat, lon, f, el, p, D, eta=0.5, T=None,
 
 def scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta=0.5, T=None,
                                     H=None, P=None, hL=1000):
-    """
-    Calculation of the standard deviation of the amplitude of the
-    scintillations attenuation at elevation angles greater than 5° and
-    frequencies up to 55 GHz.
+    """Calculate the standard deviation of scintillation signal amplitude.
 
+    Computes the standard deviation of the scintillation signal amplitude at
+    elevation angles greater than 5° and frequencies up to 55 GHz.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     f : number or Quantity
-        Frequency (GHz)
-    el : sequence, or number
-        Elevation angle (degrees)
+        Frequency (GHz).
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
     p : number
-        Percentage of the time the scintillation attenuation value is exceeded.
-    D: number
-        Physical diameter of the earth-station antenna (m)
-    eta: number, optional
-        Antenna efficiency. Default value 0.5 (conservative estimate)
-    T: number, sequence, or numpy.ndarray, optional
-        Average surface ambient temperature (°C) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    H: number, sequence, or numpy.ndarray, optional
-        Average surface relative humidity (%) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    P: number, sequence, or numpy.ndarray, optional
-        Average surface pressure (hPa) at the site. If None, uses the
-        ITU-R P.453 to estimate the wet term of the radio refractivity.
-    hL : number, optional
-        Height of the turbulent layer (m). Default value 1000 m
-
+        Percentage of time (%).
+    D : number or Quantity
+        Physical diameter of the earth-station antenna (m).
+    eta : number, optional
+        Antenna efficiency. Default value is 0.5 (conservative estimate).
+    T : number, sequence, or numpy.ndarray, optional
+        Average surface ambient temperature (°C) at the site. If None, uses
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    H : number, sequence, or numpy.ndarray, optional
+        Average surface relative humidity (%) at the site. If None, uses
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    P : number, sequence, or numpy.ndarray, optional
+        Average surface pressure (hPa) at the site. If None, uses
+        Recommendation ITU-R P.453 to estimate the wet term of the radio
+        refractivity.
+    hL : number or Quantity, optional
+        Height of the turbulent layer (m). Default value is 1000 m.
 
     Returns
     -------
-    attenuation: Quantity
-        Attenuation due to scintillation (dB)
-
+    sigma : Quantity
+        Standard deviation of scintillation signal amplitude (dB).
 
     References
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
+    https://www.itu.int/rec/R-REC-P.618/en
     """
     type_output = get_input_type(lat)
 
@@ -1123,41 +1117,38 @@ def scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta=0.5, T=None,
 
 
 def rain_cross_polarization_discrimination(Ap, f, el, p, tau=45):
-    """
-    Calculation of the cross-polarization discrimination (XPD) statistics from
-    rain attenuation statistics. The following procedure provides estimates of
-    the long-term statistics of the cross-polarization discrimination (XPD)
-    statistics for frequencies up to 55 GHz and elevation angles lower than 60
-    deg.
+    """Calculate cross-polarization discrimination (XPD) from rain attenuation.
 
+    Provides estimates of the long-term statistics of cross-polarization
+    discrimination (XPD) for frequencies up to 55 GHz and elevation angles
+    lower than 60 degrees.
 
     Parameters
     ----------
     Ap : number, sequence, or numpy.ndarray
-        Rain attenuation (dB) exceeded for the required percentage of time, p,
-        for the path in question, commonly called co-polar attenuation (CPA)
-    f : number
-        Frequency
+        Rain attenuation (dB) exceeded for the required percentage of time,
+        ``p``, for the path in question, commonly called co-polar attenuation
+        (CPA).
+    f : number or Quantity
+        Frequency (GHz).
     el : number, sequence, or numpy.ndarray
-        Elevation angle (degrees)
+        Elevation angle (degrees).
     p : number
-        Percentage of the time the XPD is exceeded.
-    tau : number, optional
+        Percentage of time the XPD value is not exceeded (%).
+    tau : number or Quantity, optional
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
-
+        (tau = 45 deg for circular polarization). Default value is 45.
 
     Returns
     -------
-    attenuation: Quantity
-        Cross-polarization discrimination (dB)
-
+    XPD : Quantity
+        Cross-polarization discrimination (dB).
 
     References
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
+    https://www.itu.int/rec/R-REC-P.618/en
     """
     type_output = get_input_type(Ap)
     Ap = prepare_quantity(Ap, u.dB, 'Rain attenuation')
@@ -1170,45 +1161,43 @@ def rain_cross_polarization_discrimination(Ap, f, el, p, tau=45):
 
 
 def fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau):
-    """
-    Compute the log-normal fit of rain attenuation vs. probability of
-    occurrence.
+    """Compute the log-normal fit of rain attenuation vs. probability.
 
+    Computes the log-normal distribution parameters of rain attenuation vs.
+    probability of occurrence.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     f : number or Quantity
-        Frequency (GHz)
-    el : sequence, or number
-        Elevation angle (degrees)
-    hs : number, sequence, or numpy.ndarray, optional
-        Heigh above mean sea level of the earth station (km). If local data for
-        the earth station height above mean sea level is not available, an
+        Frequency (GHz).
+    el : sequence, number, or Quantity
+        Elevation angle (degrees).
+    hs : number, sequence, or numpy.ndarray
+        Height above mean sea level of the earth station (km). If None, an
         estimate is obtained from the maps of topographic altitude
         given in Recommendation ITU-R P.1511.
     P_k : number
-        Rain probability
-    tau : number, optional
+        Rain probability (%).
+    tau : number or Quantity
         Polarization tilt angle relative to the horizontal (degrees)
-        (tau = 45 deg for circular polarization). Default value is 45
+        (tau = 45 deg for circular polarization).
 
     Returns
     -------
-    sigma_lna:
-        Standar deviation of the lognormal distribution
-    m_lna:
-        Mean of the lognormal distribution
+    sigma_lna : float or numpy.ndarray
+        Standard deviation of the log-normal distribution.
+    m_lna : float or numpy.ndarray
+        Mean of the log-normal distribution.
 
     References
     ----------
     [1] Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems:
-    https://www.itu.int/rec/R-REC-P.618-12-201507-S/en
-
+    https://www.itu.int/rec/R-REC-P.618/en
     """
     type_output = get_input_type(lat)
     lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
@@ -1217,7 +1206,7 @@ def fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau):
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
     hs = prepare_quantity(
-        hs, u.km, 'Heigh above mean sea level of the earth station')
+        hs, u.km, 'Height above mean sea level of the earth station')
     tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     sigma_lna, m_lna = __model.fit_rain_attenuation_to_lognormal(
         lat, lon, f, el, hs, P_k, tau)

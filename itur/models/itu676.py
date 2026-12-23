@@ -111,6 +111,7 @@ class __ITU676__():
     """Attenuation by atmospheric gases.
 
     Available versions include:
+
        * P.676-9 (02/12) (Superseded)
        * P.676-10 (09/13) (Superseded)
        * P.676-11 (09/16) (Superseded)
@@ -118,6 +119,7 @@ class __ITU676__():
        * P.676-13 (08/22) (Current version)
 
     Not available versions:
+
        * P.676-1 (03/92) (Superseded)
        * P.676-2 (10/95) (Superseded)
        * P.676-3 (08/97) (Superseded)
@@ -168,7 +170,8 @@ class __ITU676__():
         return self.instance.__version__
 
     def gaseous_attenuation_terrestrial_path(self, r, f, el, rho, P, T, mode):
-        # Abstract method to compute the gaseous attenuation over a slant path
+        # Abstract method to compute the gaseous attenuation over a
+        # terrestrial path
         fcn = np.vectorize(self.instance.gaseous_attenuation_terrestrial_path)
         return fcn(r, f, el, rho, P, T, mode)
 
@@ -234,7 +237,7 @@ class __ITU676__():
 
     def gamma0_exact(self, f, p, rho, t):
         # Abstract method to compute the specific attenuation due to dry
-        # atmoshere
+        # atmosphere
         fcn = np.vectorize(self.instance.gamma0_exact)
         return fcn(f, p, rho, t)
 
@@ -247,7 +250,7 @@ class __ITU676__():
 
     def gamma0_approx(self, f, p, rho, t):
         # Abstract method to compute the specific attenuation due to dry
-        # atmoshere
+        # atmosphere
         fcn = np.vectorize(self.instance.gamma0_approx)
         with np.errstate(invalid='ignore'):
             return fcn(f, p, rho, t)
@@ -884,9 +887,9 @@ class _ITU676_11_():
 
     def __init__(self):
         self.__version__ = 11
-        self.year = 2017
-        self.month = 12
-        self.link = 'https://www.itu.int/rec/R-REC-P.676-11-201712-S/en'
+        self.year = 2016
+        self.month = 9
+        self.link = 'https://www.itu.int/rec/R-REC-P.676-11-201609-S/en'
 
     @classmethod
     def gammaw_approx(self, f, p, rho, T):
@@ -1328,15 +1331,15 @@ class _ITU676_10_():
         if np.any(f > 350):
             warnings.warn(
                 RuntimeWarning(
-                    'The approximated method to computes '
-                    'the gaseous attenuation in recommendation ITU-P 676-11 '
-                    'is only recommended for frequencies below 350GHz'))
+                    'The approximated method to compute '
+                    'the gaseous attenuation in Recommendation ITU-R P.676-10 '
+                    'is only recommended for frequencies below 350 GHz'))
 
         if el is not None and (np.any(el < 5) or np.any(el > 90)):
             warnings.warn(
                 RuntimeWarning(
                     'The approximated method to compute '
-                    'the gaseous attenuation in recommendation ITU-R P.676-10 '
+                    'the gaseous attenuation in Recommendation ITU-R P.676-10 '
                     'is only recommended for elevation angles between '
                     '5 and 90 degrees'))
 
@@ -1567,18 +1570,16 @@ def change_version(new_version):
     This function changes the model used for the ITU-R P.676 recommendation
     to a different version.
 
-
     Parameters
     ----------
     new_version : int
-        Number of the version to use.
-        Valid values are:
-          *  13: Activates recommendation ITU-R P.676-13 (08/22) (Current version)
-          *  12: Activates recommendation ITU-R P.676-12 (08/19) (Superseded)
-          *  11: Activates recommendation ITU-R P.676-11 (09/16) (Superseded)
-          *  10: Activates recommendation ITU-R P.676-10 (09/13) (Superseded)
-          *  9: Activates recommendation ITU-R P.676-9 (02/12) (Superseded)
+        Number of the version to use. Valid values are:
 
+        * 13: Activates recommendation ITU-R P.676-13 (08/22) (Current version)
+        * 12: Activates recommendation ITU-R P.676-12 (08/19) (Superseded)
+        * 11: Activates recommendation ITU-R P.676-11 (09/16) (Superseded)
+        * 10: Activates recommendation ITU-R P.676-10 (09/13) (Superseded)
+        * 9: Activates recommendation ITU-R P.676-9 (02/12) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
@@ -1590,50 +1591,50 @@ def get_version():
 
     Returns
     -------
-    version: int
-       The version of the ITU-R P.676 recommendation being used.
+    version : int
+        The version of the ITU-R P.676 recommendation being used.
     """
     return __model.__version__
 
 
 def gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, mode='approx'):
-    """
-    Estimate the attenuation of atmospheric gases on terrestrial paths.
-    This function operates in two modes, 'approx', and 'exact':
-      * 'approx': a simplified approximate method to estimate gaseous attenuation
-        that is applicable in the frequency range 1-350 GHz.
-      * 'exact': an estimate of gaseous attenuation computed by summation of
-        individual absorption lines that is valid for the frequency
-        range 1-1,000 GHz
+    """Estimate the attenuation of atmospheric gases on terrestrial paths.
 
+    This function operates in two modes, ``'approx'`` and ``'exact'``:
+
+    * ``'approx'``: a simplified approximate method to estimate gaseous
+      attenuation that is applicable in the frequency range 1–350 GHz.
+    * ``'exact'``: an estimate of gaseous attenuation computed by summation of
+      individual absorption lines that is valid for the frequency
+      range 1–1,000 GHz.
 
     Parameters
     ----------
     r : number or Quantity
-        Path length (km)
+        Path length (km).
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     el : sequence, number or Quantity
-        Elevation angle (degrees)
+        Elevation angle (degrees).
     rho : number or Quantity
-        Water vapor density (g/m**3)
+        Water vapour density (g/m**3).
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     T : number or Quantity
-        Absolute temperature (K)
+        Absolute temperature (K).
     mode : string, optional
-        Mode for the calculation. Valid values are 'approx', 'exact'. If
-        'approx' Uses the method in Annex 2 of the recommendation (if any),
-        else uses the method described in Section 1. Default, 'approx'
-
+        Mode for the calculation. Valid values are ``'approx'`` and
+        ``'exact'``. If ``'approx'``, uses the method in Annex 2 of the
+        recommendation (if any); otherwise uses the line-by-line method
+        described in Annex 1. Default is ``'approx'``.
 
     Returns
     -------
-    attenuation: Quantity
-        Terrestrial path attenuation (dB)
+    attenuation : Quantity
+        Terrestrial path attenuation (dB).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
@@ -1641,8 +1642,8 @@ def gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, mode='approx'):
     r = prepare_quantity(r, u.km, 'Path Length')
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
-    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
-    P = prepare_quantity(P, u.hPa, 'Atospheric pressure')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapour density')
+    P = prepare_quantity(P, u.hPa, 'Atmospheric pressure')
     T = prepare_quantity(T, u.K, 'Temperature')
     val = __model.gaseous_attenuation_terrestrial_path(
         r, f, el, rho, P, T, mode)
@@ -1652,43 +1653,41 @@ def gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, mode='approx'):
 def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None,
                                    mode='approx', rho_mean=None, P_mean=None,
                                    T_mean=None):
-    """
-    Estimate the attenuation of atmospheric gases on slant paths. This function
-    operates in two modes, 'approx', and 'exact':
-      * 'approx': a simplified approximate method to estimate gaseous attenuation
-        that is applicable in the frequency range 1-350 GHz.
-      * 'exact': an estimate of gaseous attenuation computed by summation of
-        individual absorption lines that is valid for the frequency
-        range 1-1,000 GHz
+    """Estimate the attenuation of atmospheric gases on slant paths.
 
+    This function operates in two modes, ``'approx'`` and ``'exact'``:
+
+    * ``'approx'``: a simplified approximate method to estimate gaseous
+      attenuation that is applicable in the frequency range 1–350 GHz.
+    * ``'exact'``: an estimate of gaseous attenuation computed by summation of
+      individual absorption lines that is valid for the frequency
+      range 1–1,000 GHz.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     el : sequence, number or Quantity
-        Elevation angle (degrees)
+        Elevation angle (degrees).
     rho : number or Quantity
-        Water vapor density (g/m3)
+        Water vapour density (g/m3).
     P : number or Quantity
-        Dry air atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     T : number or Quantity
-        Absolute temperature (K)
-    V_t: number or Quantity (kg/m2)
-        Integrated water vapour content from: a) local radiosonde or
-        radiometric data or b) at the required percentage of time (kg/m2)
-        obtained from the digital maps in Recommendation ITU-R P.836 (kg/m2).
-        If None, use general method to compute the wet-component of the
-        gaseous attenuation. If provided, 'h' must be also provided. Default
-        is None.
-    h : number, sequence, or numpy.ndarray
-        Altitude of the receivers. If None, use the topographical altitude as
-        described in recommendation ITU-R P.1511. If provided, 'V_t' needs to
-        be also provided. Default is None.
+        Absolute temperature (K).
+    V_t : number or Quantity, optional
+        Integrated water vapour content (kg/m2) from local radiosonde or
+        radiometric data, or obtained at the required percentage of time from
+        the digital maps in Recommendation ITU-R P.836. If None, uses the
+        general method to compute the wet component of gaseous attenuation.
+        Default is None.
+    h : number, sequence, or numpy.ndarray, optional
+        Altitude of the receivers above mean sea level (km). Default is None.
     mode : string, optional
-        Mode for the calculation. Valid values are 'approx', 'exact'. If
-        'approx' Uses the method in Annex 2 of the recommendation (if any),
-        else uses the method described in Section 1. Default, 'approx'
+        Mode for the calculation. Valid values are ``'approx'`` and
+        ``'exact'``. If ``'approx'``, uses the method in Annex 2 of the
+        recommendation (if any); otherwise uses the line-by-line method
+        described in Annex 1. Default is ``'approx'``.
     rho_mean : number or Quantity, optional
         Mean surface water vapour density (g/m3) for statistical gaseous
         attenuation in ITU-R P.676-13 Annex 2 Table 3. If None, defaults to
@@ -1702,21 +1701,20 @@ def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None,
         attenuation in ITU-R P.676-13 Annex 2 Table 3. If None, defaults to
         ``T`` (instantaneous method).
 
-
     Returns
     -------
-    attenuation: Quantity
-        Slant path attenuation (dB)
+    attenuation : Quantity
+        Slant path attenuation (dB).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
     type_output = get_input_type(el)
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(prepare_input_array(el), u.deg, 'Elevation angle')
-    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapour density')
     P = prepare_quantity(P, u.hPa, 'Atmospheric pressure (dry air)')
     T = prepare_quantity(T, u.K, 'Temperature')
     V_t = prepare_quantity(V_t, u.kg / u.m**2,
@@ -1738,54 +1736,55 @@ def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None,
 
 
 def gaseous_attenuation_inclined_path(f, el, rho, P, T, h1, h2, mode='approx'):
-    """
-    Estimate the attenuation of atmospheric gases on inclined paths between two
-    ground stations at heights h1 and h2. This function operates in two modes,
-    'approx', and 'exact':
-      * 'approx': a simplified approximate method to estimate gaseous attenuation
-        that is applicable in the frequency range 1-350 GHz.
-      * 'exact': an estimate of gaseous attenuation computed by summation of
-        individual absorption lines that is valid for the frequency
-        range 1-1,000 GHz
+    """Estimate the attenuation of atmospheric gases on inclined paths.
 
+    Estimates gaseous attenuation on inclined paths between two stations at
+    heights ``h1`` and ``h2``. This function operates in two modes,
+    ``'approx'`` and ``'exact'``:
+
+    * ``'approx'``: a simplified approximate method to estimate gaseous
+      attenuation that is applicable in the frequency range 1–350 GHz.
+    * ``'exact'``: an estimate of gaseous attenuation computed by summation of
+      individual absorption lines that is valid for the frequency
+      range 1–1,000 GHz.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     el : sequence, number or Quantity
-        Elevation angle (degrees)
+        Elevation angle (degrees).
     rho : number or Quantity
-        Water vapor density (g/m3)
+        Water vapour density (g/m3).
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     T : number or Quantity
-        Absolute temperature (K)
+        Absolute temperature (K).
     h1 : number or Quantity
-        Height of ground station 1 (km)
+        Height of ground station 1 (km).
     h2 : number or Quantity
-        Height of ground station 2 (km)
+        Height of ground station 2 (km).
     mode : string, optional
-        Mode for the calculation. Valid values are 'approx', 'exact'. If
-        'approx' Uses the method in Annex 2 of the recommendation (if any),
-        else uses the method described in Section 1. Default, 'approx'
-
+        Mode for the calculation. Valid values are ``'approx'`` and
+        ``'exact'``. If ``'approx'``, uses the method in Annex 2 of the
+        recommendation (if any); otherwise uses the line-by-line method
+        described in Annex 1. Default is ``'approx'``.
 
     Returns
     -------
-    attenuation: Quantity
-        Inclined path attenuation (dB)
+    attenuation : Quantity
+        Inclined path attenuation (dB).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
     f = prepare_quantity(f, u.GHz, 'Frequency')
     el = prepare_quantity(el, u.deg, 'Elevation angle')
     type_output = get_input_type(el)
-    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
-    P = prepare_quantity(P, u.hPa, 'Atospheric pressure')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapour density')
+    P = prepare_quantity(P, u.hPa, 'Atmospheric pressure')
     T = prepare_quantity(T, u.K, 'Temperature')
     h1 = prepare_quantity(h1, u.km, 'Height of Ground Station 1')
     h2 = prepare_quantity(h2, u.km, 'Height of Ground Station 2')
@@ -1795,35 +1794,33 @@ def gaseous_attenuation_inclined_path(f, el, rho, P, T, h1, h2, mode='approx'):
 
 
 def slant_inclined_path_equivalent_height(f, P, rho=7.5, T=298.15):
-    """ Computes the equivalent height to be used for oxygen and water vapour
-    gaseous attenuation computations.
+    """Compute equivalent heights for oxygen and water vapour attenuation.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     P : number or Quantity
-        Atmospheric pressure (hPa)
-    rho : number or Quantity
-        Water vapor density (g/m3)
-    T : number or Quantity
-        Absolute temperature (K)
+        Dry air atmospheric pressure (hPa).
+    rho : number or Quantity, optional
+        Water vapour density (g/m3). Default is 7.5 g/m3.
+    T : number or Quantity, optional
+        Absolute temperature (K). Default is 298.15 K.
 
     Returns
     -------
-    ho, hw : Quantity
-        Equivalent height for oxygen and water vapour (km)
+    h0, hw : Quantity
+        Equivalent heights for oxygen and water vapour (km).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
-
     """
     type_output = get_input_type(f)
     f = prepare_quantity(f, u.GHz, 'Frequency')
     P = prepare_quantity(P, u.hPa, 'Atmospheric pressure ')
-    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapour density')
     T = prepare_quantity(T, u.K, 'Temperature')
 
     val = __model.slant_inclined_path_equivalent_height(f, P, rho, T)
@@ -1831,22 +1828,20 @@ def slant_inclined_path_equivalent_height(f, P, rho=7.5, T=298.15):
 
 
 def water_vapour_mass_absorption_coefficient(f, P, rho=7.5, T=288.15):
-    """
-    Compute the water vapour mass absorption coefficient ``K_V``
-    (dB / (kg/m^2)) per ITU-R P.676-13 Annex 2 Eqs. 39 and 41.
+    """Compute the water vapour mass absorption coefficient ``K_V``.
 
+    Computes ``K_V`` (dB / (kg/m^2)) per ITU-R P.676-13 Annex 2 Eqs. 39 and 41.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz), valid in 1-350 GHz.
+        Frequency (GHz), valid in 1–350 GHz.
     P : number or Quantity
         Dry air atmospheric pressure (hPa).
     rho : number or Quantity, optional
         Water vapour density (g/m3). Default is 7.5 g/m3.
     T : number or Quantity, optional
         Absolute temperature (K). Default is 288.15 K.
-
 
     Returns
     -------
@@ -1861,7 +1856,7 @@ def water_vapour_mass_absorption_coefficient(f, P, rho=7.5, T=288.15):
     type_output = get_input_type(f)
     f = prepare_quantity(f, u.GHz, 'Frequency')
     P = prepare_quantity(P, u.hPa, 'Atmospheric pressure (dry air)')
-    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapour density')
     T = prepare_quantity(T, u.K, 'Temperature')
     val = __model.water_vapour_mass_absorption_coefficient(f, P, rho, T)
     return prepare_output_array(val, type_output) * u.dB * u.m**2 / u.kg
@@ -1869,31 +1864,32 @@ def water_vapour_mass_absorption_coefficient(f, P, rho=7.5, T=288.15):
 
 def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None,
                                    P=None, rho=None, T=None):
-    """
-    An alternative method may be used to compute the slant path attenuation by
-    water vapour, in cases where the integrated water vapour content along the
-    path, ``V_t``, is known.
+    """Compute zenith water vapour attenuation from integrated water vapour.
 
+    Alternative method to compute zenith attenuation due to water vapour when
+    the integrated water vapour content along the path, ``V_t``, is known or
+    estimated from Recommendation ITU-R P.836.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
+        Longitudes of the receiver points (deg).
     p : number
-        Percentage of the time the zenit water vapour attenuation value is
-        exceeded.
+        Percentage of the time the zenith water vapour attenuation value is
+        exceeded (%).
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     V_t : number or Quantity, optional
         Integrated water vapour content along the path (kg/m2 or mm).
-        If not provided this value is estimated using Recommendation
-        ITU-R P.2145 (for P.676-13) or ITU-R P.836 (earlier versions).
-        Default value None
-    h : number, sequence, or numpy.ndarray
-        Altitude of the receivers. If None, use the topographical altitude as
-        described in recommendation ITU-R P.1511
+        If not provided, this value is estimated using Recommendation
+        ITU-R P.2145 (for P.676-13) or Recommendation ITU-R P.836
+        (for earlier versions). Default value is None.
+    h : number, sequence, or numpy.ndarray, optional
+        Altitude of the receivers above mean sea level (km). If None, uses the
+        topographical altitude as described in Recommendation ITU-R P.1511.
+        Default value is None.
     P : number or Quantity, optional
         Dry air atmospheric pressure (hPa), used in ITU-R P.676-13. If None,
         estimated from ITU-R P.2145 annual mean barometric surface pressure
@@ -1905,14 +1901,13 @@ def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None,
         Absolute surface temperature (K), used in ITU-R P.676-13. If None,
         estimated from ITU-R P.2145 annual mean surface temperature.
 
-
     Returns
     -------
     A_w : Quantity
-        Water vapour attenuation along the slant path (dB)
+        Zenith water vapour attenuation (dB).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
@@ -1928,7 +1923,7 @@ def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None,
         'Integrated water vapour content along the path')
     h = prepare_quantity(h, u.km, 'Altitude')
     P = prepare_quantity(P, u.hPa, 'Atmospheric pressure (dry air)')
-    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapor density')
+    rho = prepare_quantity(rho, u.g / u.m**3, 'Water vapour density')
     T = prepare_quantity(T, u.K, 'Temperature')
     val = __model.zenit_water_vapour_attenuation(
         lat, lon, p, f, V_t=V_t, h=h, P=P, rho=rho, T=T)
@@ -1936,30 +1931,29 @@ def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None,
 
 
 def gammaw_approx(f, P, rho, T):
-    """
-    Method to estimate the specific attenuation due to water vapour using the
-    approximate method descibed in Annex 2.
+    """Estimate specific attenuation due to water vapour (approximate method).
 
+    Estimates the specific attenuation due to water vapour using the
+    approximate method described in Annex 2.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     rho : number or Quantity
-        Water vapor density (g/m3)
+        Water vapour density (g/m3).
     T : number or Quantity
-        Absolute temperature (K)
-
+        Absolute temperature (K).
 
     Returns
     -------
     gamma_w : Quantity
-        Water vapour specific attenuation (dB/km)
+        Water vapour specific attenuation (dB/km).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
@@ -1973,29 +1967,29 @@ def gammaw_approx(f, P, rho, T):
 
 
 def gamma0_approx(f, P, rho, T):
-    """
-    Method to estimate the specific attenuation due to dry atmosphere using the
-    approximate method descibed in Annex 2.
+    """Estimate specific attenuation due to dry air (approximate method).
+
+    Estimates the specific attenuation due to dry atmosphere using the
+    approximate method described in Annex 2.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     rho : number or Quantity
-        Water vapor density (g/m3)
+        Water vapour density (g/m3).
     T : number or Quantity
-        Absolute temperature (K)
-
+        Absolute temperature (K).
 
     Returns
     -------
-    gamma_w : Quantity
-        Dry atmosphere specific attenuation (dB/km)
+    gamma_0 : Quantity
+        Dry atmosphere specific attenuation (dB/km).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
@@ -2009,30 +2003,29 @@ def gamma0_approx(f, P, rho, T):
 
 
 def gammaw_exact(f, P, rho, T):
-    """
-    Method to estimate the specific attenuation due to water vapour using
-    the line-by-line method described in Annex 1 of the recommendation.
+    """Estimate specific attenuation due to water vapour (line-by-line method).
 
+    Estimates the specific attenuation due to water vapour using the
+    line-by-line method described in Annex 1 of the recommendation.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     rho : number or Quantity
-        Water vapor density (g/m3)
+        Water vapour density (g/m3).
     T : number or Quantity
-        Absolute temperature (K)
-
+        Absolute temperature (K).
 
     Returns
     -------
     gamma_w : Quantity
-        Water vapour specific attenuation (dB/km)
+        Water vapour specific attenuation (dB/km).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
@@ -2046,29 +2039,29 @@ def gammaw_exact(f, P, rho, T):
 
 
 def gamma0_exact(f, P, rho, T):
-    """
-    Method to estimate the specific attenuation due to dry atmosphere using
-    the line-by-line method described in Annex 1 of the recommendation.
+    """Estimate specific attenuation due to dry air (line-by-line method).
+
+    Estimates the specific attenuation due to dry atmosphere using the
+    line-by-line method described in Annex 1 of the recommendation.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     rho : number or Quantity
-        Water vapor density (g/m3)
+        Water vapour density (g/m3).
     T : number or Quantity
-        Absolute temperature (K)
-
+        Absolute temperature (K).
 
     Returns
     -------
-    gamma_w : Quantity
-        Dry atmosphere specific attenuation (dB/km)
+    gamma_0 : Quantity
+        Dry atmosphere specific attenuation (dB/km).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """
@@ -2082,29 +2075,29 @@ def gamma0_exact(f, P, rho, T):
 
 
 def gamma_exact(f, P, rho, T):
-    """
-    Method to estimate the specific attenuation using the line-by-line method
-    described in Annex 1 of the recommendation.
+    """Estimate total specific gaseous attenuation (line-by-line method).
 
+    Estimates the total specific attenuation due to dry air and water vapour
+    using the line-by-line method described in Annex 1 of the recommendation.
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     P : number or Quantity
-        Atmospheric pressure (hPa)
+        Dry air atmospheric pressure (hPa).
     rho : number or Quantity
-        Water vapor density (g/m3)
+        Water vapour density (g/m3).
     T : number or Quantity
-        Absolute temperature (K)
+        Absolute temperature (K).
 
     Returns
     -------
     gamma : Quantity
-        Specific attenuation (dB/km)
+        Specific attenuation (dB/km).
 
     References
-    --------
+    ----------
     [1] Attenuation by atmospheric gases:
     https://www.itu.int/rec/R-REC-P.676/en
     """

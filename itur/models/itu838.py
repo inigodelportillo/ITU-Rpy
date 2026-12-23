@@ -10,13 +10,14 @@ from itur.utils import prepare_quantity
 
 
 class __ITU838__():
-    """Specific attenuation model for rain for use in prediction methods
+    """Specific attenuation model for rain for use in prediction methods.
 
     Available versions include:
-    * P.838-0 (03/92) (Superseded)
-    * P.838-1 (10/99) (Superseded)
-    * P.838-2 (04/03) (Superseded)
-    * P.838-3 (03/05) (Current version)
+
+       * P.838-0 (03/92) (Superseded)
+       * P.838-1 (10/99) (Superseded)
+       * P.838-2 (04/03) (Superseded)
+       * P.838-3 (03/05) (Current version)
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.838 recommendation.
@@ -220,7 +221,7 @@ class _ITU838_1_():
         The frequency-dependent coefficients k and α are given in Table 1 for
         linear polarizations (horizontal: H, vertical: V) and horizontal paths.
         Values of k and α at frequencies other than those in Table 1 can be
-        obtained by interpolator using a logarithmic scale for frequency,
+        obtained by interpolation using a logarithmic scale for frequency,
         a logarithmic scale for k and a linear scale for α.
 
         The values in Table 1 have been tested and found to be sufficiently
@@ -283,7 +284,6 @@ def change_version(new_version):
     """
     Change the version of the ITU-R P.838 recommendation currently being used.
 
-
     This function changes the model used for the ITU-R P.838 recommendation
     to a different version.
 
@@ -292,11 +292,11 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          *  3: Activates recommendation ITU-R P.838-3 (03/05) (Current version)
-          *  2: Activates recommendation ITU-R P.838-2 (04/03) (Superseded)
-          *  1: Activates recommendation ITU-R P.838-1 (10/99) (Superseded)
-          *  0: Activates recommendation ITU-R P.838-0 (03/92) (Superseded)
 
+          * 3: Activates Recommendation ITU-R P.838-3 (03/05) (Current version)
+          * 2: Activates Recommendation ITU-R P.838-2 (04/03) (Superseded)
+          * 1: Activates Recommendation ITU-R P.838-1 (10/99) (Superseded)
+          * 0: Activates Recommendation ITU-R P.838-0 (03/92) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU838__(new_version)
@@ -308,7 +308,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -318,31 +318,28 @@ def rain_specific_attenuation_coefficients(f, el, tau):
     """Compute the values for the coefficients k and α.
 
     A method to compute the values for the coefficients k and α to compute
-    the rain specific attenuation :math:`\\gamma_R` (dB/km) (dB/km)
-
+    the rain specific attenuation :math:`\\gamma_R` (dB/km).
 
     Parameters
     ----------
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     el : number, sequence, or numpy.ndarray
-        Elevation angle of the receiver points
+        Elevation angle of the receiver points (degrees).
     tau : number, sequence, or numpy.ndarray
-        Polarization tilt angle relative to the horizontal (degrees). Tau = 45
-        deg for circular polarization)
-
+        Polarization tilt angle relative to the horizontal (degrees).
+        ``tau = 45`` deg for circular polarization.
 
     Returns
     -------
-    k: number
-        Coefficient k (non-dimensional)
-    α: number
-        Coefficient α (non-dimensional)
-
+    k : float or numpy.ndarray
+        Coefficient k (non-dimensional).
+    alpha : float or numpy.ndarray
+        Coefficient α (non-dimensional).
 
     References
     ----------
-    [1] Rain height model for prediction methods:
+    [1] Specific attenuation model for rain for use in prediction methods:
     https://www.itu.int/rec/R-REC-P.838/en
     """
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -359,27 +356,25 @@ def rain_specific_attenuation(R, f, el, tau):
     relationship.
 
     .. math::
-        \\gamma_R = k R^\\alpha
 
+        \\gamma_R = k R^\\alpha
 
     Parameters
     ----------
     R : number, sequence, numpy.ndarray or Quantity
-        Rain rate (mm/h)
+        Rain rate (mm/h).
     f : number or Quantity
-        Frequency (GHz)
+        Frequency (GHz).
     el : number, sequence, or numpy.ndarray
-        Elevation angle of the receiver points (degrees)
+        Elevation angle of the receiver points (degrees).
     tau : number, sequence, or numpy.ndarray
-        Polarization tilt angle relative to the horizontal (degrees). Tau = 45
-        deg for circular polarization
-
+        Polarization tilt angle relative to the horizontal (degrees).
+        ``tau = 45`` deg for circular polarization.
 
     Returns
     -------
-    γ_R: astropy.units.Quantity
-        Specific attenuation from rain (dB/km)
-
+    gamma_R : astropy.units.Quantity
+        Specific attenuation from rain (dB/km).
 
     References
     ----------

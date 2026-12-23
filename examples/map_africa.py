@@ -13,7 +13,7 @@ that other variables can also be computed using vectorized operations.
 """
 import itur
 
-# Generate a regular grid of latitude and longitudes with 0.1 degree resolution
+# Generate a regular grid of latitudes and longitudes with 1-degree resolution
 # for the region of interest.
 lat, lon = itur.utils.regular_lat_lon_grid(lat_max=60,
                                            lat_min=-60,

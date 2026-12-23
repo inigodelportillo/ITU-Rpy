@@ -52,7 +52,7 @@ ax1.set_ylabel("Latitude [deg]")
 ax1.legend(loc="lower right")
 
 im2 = ax2.pcolormesh(lon, lat, geoid_map.value, shading="auto", cmap="coolwarm")
-fig.colorbar(im2, ax=ax2, label="Geoid undulation [m]")
+fig.colorbar(im2, ax=ax2, label="Geoid undulation [km]")
 ax2.set_aspect("equal")
 ax2.set_title("WGS84 Geoid Undulation (ITU-R P.1511)")
 ax2.set_xlabel("Longitude [deg]")

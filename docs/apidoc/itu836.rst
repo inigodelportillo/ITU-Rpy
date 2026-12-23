@@ -14,7 +14,7 @@ excess path length and for the attenuation due to atmospheric water vapour, wher
 due to atmospheric water vapour is assumed to be proportional to the total water vapour content
 through its specific mass absorption coefficient.
 
-This Recommendation provides method used for global calculations of propagation effects that require an estimate of surface water vapour density or total columnar content of water vapour and its seasonal variation, when more accurate local data are not available.
+This Recommendation provides methods used for global calculations of propagation effects that require an estimate of surface water vapour density or total columnar content of water vapour and its seasonal variation, when more accurate local data are not available.
 
 Module description
 ******************

@@ -35,13 +35,14 @@ def _load_egm2008_interpolator():
 class __ITU1511():
     """Topography for Earth-space propagation modelling. This model shall be
     used to obtain the height above mean sea level when no local data are
-    available or when no data with a better spatial resolution is available.
+    available or when no data with a better spatial resolution are available.
 
     Available versions include:
-    * P.1511-3 (08/24) (Current version)
-    * P.1511-2 (08/19) (Superseded)
-    * P.1511-1 (07/15) (Superseded)
-    * P.1511-0 (02/01) (Superseded)
+
+       * P.1511-3 (08/24) (Current version)
+       * P.1511-2 (08/19) (Superseded)
+       * P.1511-1 (07/15) (Superseded)
+       * P.1511-0 (02/01) (Superseded)
     """
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.1511 recommendation.
@@ -64,7 +65,7 @@ class __ITU1511():
     @property
     def __version__(self):
         """
-        Version of the model (similar to version of the ITU Recommendation)
+        Version of the model (similar to version of the ITU Recommendation).
         """
         return self.instance.__version__
 
@@ -167,7 +168,7 @@ class _ITU1511_2_():
 class _ITU1511_1_():
     """
     The values of topographical height (km) above mean sea level of the surface
-    of the Earth are  provided on a 0.5° grid in both latitude and longitude.
+    of the Earth are provided on a 0.5° grid in both latitude and longitude.
     For a location different from the gridpoints, the height above mean sea
     level at the desired location can be obtained by performing a bi-cubic
     interpolation.
@@ -177,8 +178,7 @@ class _ITU1511_1_():
         self.__version__ = 1
         self.year = 2015
         self.month = 7
-        self.link = 'https://www.itu.int/rec/R-REC-P.1511/' +\
-                    'recommendation.asp?lang=en&parent=R-REC-P.1511-1-201507-I'
+        self.link = 'https://www.itu.int/rec/R-REC-P.1511-1-201507-S/en'
 
         self._altitude = None
 
@@ -208,7 +208,7 @@ class _ITU1511_1_():
 class _ITU1511_0_():
     """
     The values of topographical height (km) above mean sea level of the surface
-    of the Earth are  provided on a 0.5° grid in both latitude and longitude.
+    of the Earth are provided on a 0.5° grid in both latitude and longitude.
     For a location different from the gridpoints, the height above mean sea
     level at the desired location can be obtained by performing a bi-cubic
     interpolation.
@@ -218,8 +218,7 @@ class _ITU1511_0_():
         self.__version__ = 0
         self.year = 2001
         self.month = 2
-        self.link = 'https://www.itu.int/rec/R-REC-P.1511/' +\
-                    'recommendation.asp?lang=en&parent=R-REC-P.1511-0-200102-I'
+        self.link = 'https://www.itu.int/rec/R-REC-P.1511-0-200102-S/en'
 
         self._altitude = None
 
@@ -253,17 +252,16 @@ def change_version(new_version):
     """
     Change the version of the ITU-R P.1511 recommendation currently being used.
 
-
     Parameters
     ----------
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 3:  Activates recommendation ITU-R P.1511-3 (08/24) (Current version)
-          * 2:  Activates recommendation ITU-R P.1511-2 (08/19) (Superseded)
-          * 1:  Activates recommendation ITU-R P.1511-1 (07/15) (Superseded)
-          * 0:  Activates recommendation ITU-R P.1511-0 (02/01) (Superseded)
 
+          * 3: Activates Recommendation ITU-R P.1511-3 (08/24) (Current version)
+          * 2: Activates Recommendation ITU-R P.1511-2 (08/19) (Superseded)
+          * 1: Activates Recommendation ITU-R P.1511-1 (07/15) (Superseded)
+          * 0: Activates Recommendation ITU-R P.1511-0 (02/01) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU1511(new_version)
@@ -275,7 +273,7 @@ def get_version():
 
     Returns
     -------
-    version: int
+    version : int
         Version currently being used.
     """
     return __model.__version__
@@ -285,26 +283,22 @@ def topographic_altitude(lat, lon):
     """
     Topographical height (km) above mean sea level of the surface of the Earth.
 
-
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
 
     Returns
     -------
-    altitude: numpy.ndarray
-        Topographic altitude (km)
-
+    altitude : Quantity
+        Topographic altitude (km).
 
     References
     ----------
-    [1] Topography for Earth-to-space propagation modelling:
+    [1] Topography for Earth-space propagation modelling:
     https://www.itu.int/rec/R-REC-P.1511/en
-
     """
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')
@@ -325,26 +319,24 @@ def wgs84_geoid_undulation(lat, lon):
     WGS 84 geoid undulation (km) between the WGS 84 ellipsoid and the EGM2008
     geoid.
 
+    Only available in Recommendation ITU-R P.1511-2 and later.
 
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
-        Latitudes of the receiver points
+        Latitudes of the receiver points (deg).
     lon : number, sequence, or numpy.ndarray
-        Longitudes of the receiver points
-
+        Longitudes of the receiver points (deg).
 
     Returns
     -------
-    undulation: Quantity
-        WGS 84 / EGM2008 geoid undulation (km)
-
+    undulation : Quantity
+        WGS 84 / EGM2008 geoid undulation (km).
 
     References
     ----------
     [1] Topography for Earth-space propagation modelling:
     https://www.itu.int/rec/R-REC-P.1511/en
-
     """
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, 'Latitude')

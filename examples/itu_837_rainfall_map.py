@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-""" This example shows how to compute the rainfall-rate (mm/hr) exceeded
-for 0.01 % of the time of the average year over a large region of the Earth.
+"""This example shows how to compute the rainfall rate (mm/hr) exceeded
+for 0.01% of the time of the average year over a large region of the Earth.
 
-This image is similar to the one plotted in page 5 of Recommendation
+This image is similar to the one plotted on page 5 of Recommendation
 ITU-R P.837-7.
 """
 import itur

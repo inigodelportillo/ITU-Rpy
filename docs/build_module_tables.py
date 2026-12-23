@@ -38,7 +38,6 @@ URL = "https://www.itu.int/rec/R-REC-P.{0}/en"
 URL_PDF = "https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.{0}!!PDF-E.pdf"
 RECs = [453, 530, 618, 676, 678, 835, 836, 837, 838, 839, 840, 1510, 1511, 1623, 1853, 2145]
 
-
 def main():
     apidoc_dir = Path(__file__).resolve().parent / "apidoc"
     for rec in RECs:
@@ -48,8 +47,8 @@ def main():
         resp.raise_for_status()
         txt = resp.text.replace("\xa0", " ")
         header = re.findall("<strong>(.+)</strong>", txt)[0]
-        title = header.split(":")[0].strip().capitalize()
-        desc = header.split(":")[-1].strip()
+        title = header.split(":", 1)[0].strip().capitalize()
+        desc = header.split(":", 1)[-1].strip()
         approved_in = re.findall("Approved in (.+)</p>", txt)[0]
 
         recs_and_links = re.findall('<a href="(.+)"><strong>(.+)</strong></a>', txt)
@@ -65,15 +64,15 @@ def main():
         table = [
             ["Title", "PDF", "Latest approved in"],
             [
-                f"`Recommendation ITU-R {title} <{url}>`_",
-                f"`[PDF] <{pdf_latest}>`_",
+                f"`Recommendation ITU-R {title} <{url}>`__",
+                f"`[PDF] <{pdf_latest}>`__",
                 approved_in,
             ],
             [desc],
             ["**Current recommendation version (In force)**", "", "**Date**"],
             [
-                f"`Recommendation ITU-R {name_latest} <{link_latest}>`_",
-                f"`[PDF] <{pdf_latest}>`_",
+                f"`Recommendation ITU-R {name_latest} <{link_latest}>`__",
+                f"`[PDF] <{pdf_latest}>`__",
                 date_latest,
             ],
         ]
@@ -106,16 +105,16 @@ def main():
                 module.change_version(version)
                 rec_implemented.append(
                     [
-                        f"`Recommendation ITU-R {name} <{link}>`_",
-                        f"`[PDF] <{pdf_link}>`_",
+                        f"`Recommendation ITU-R {name} <{link}>`__",
+                        f"`[PDF] <{pdf_link}>`__",
                         date,
                     ]
                 )
             except ValueError:
                 rec_not_implemented.append(
                     [
-                        f"`Recommendation ITU-R {name} <{link}>`_",
-                        f"`[PDF] <{pdf_link}>`_",
+                        f"`Recommendation ITU-R {name} <{link}>`__",
+                        f"`[PDF] <{pdf_link}>`__",
                         date,
                     ]
                 )

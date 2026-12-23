@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-This example reproduces the graphs plotted in ITU-R P.676 recommendation.
+This example reproduces the graphs plotted in Recommendation ITU-R P.676.
 """
 import itur
 import itur.models.itu676 as itu676
@@ -18,7 +18,7 @@ rho_dry = 0 * itur.u.g / itur.u.m**3
 P = 1013.25 * itur.u.hPa
 T = 15 * itur.u.deg_C
 
-# Define frequency logspace parameters
+# Define frequency grid parameters
 N_freq = 1000
 fs = np.linspace(0, 1000, N_freq)
 
@@ -50,7 +50,7 @@ plt.tight_layout()
 # Define atmospheric parameters
 hs = np.array([0, 5, 10, 15, 20]) * itur.u.km
 
-# Define frequency logspace parameters
+# Define frequency grid parameters
 N_freq = 2001
 fs = np.linspace(50, 70, N_freq)
 
@@ -76,7 +76,7 @@ plt.grid(which='both', linestyle=':', color='gray', linewidth=0.3, alpha=0.5)
 plt.grid(which='major', linestyle=':', color='black')
 plt.title('FIGURE 2. - Specific attenuation in the range 50-70 GHz at the\n'
           ' altitudes indicated, calculated at intervals of 10 MHz\n'
-          ' including line centers (0, 5, 10 15, 20) km')
+          ' including line centers (0, 5, 10, 15, 20) km')
 plt.tight_layout()
 
 ###############################################################################
@@ -88,7 +88,7 @@ rho = 7.5 * itur.u.g / itur.u.m**3
 P = 1013.25 * itur.u.hPa
 T = 15 * itur.u.deg_C
 
-# Define frequency logspace parameters
+# Define frequency grid parameters
 N_freq = 350
 fs = np.linspace(0, 350, N_freq)
 
