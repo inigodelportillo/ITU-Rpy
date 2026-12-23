@@ -537,6 +537,9 @@ class TestFunctionsRecommendation530(test.TestCase):
     def setUp(self):
         self.versions = [16, 17]
 
+    def tearDown(self):
+        models.itu530.change_version(17)
+
     @staticmethod
     def test_all_functions_530():
 
@@ -569,6 +572,83 @@ class TestFunctionsRecommendation530(test.TestCase):
             models.itu530.change_version(version)
             self.test_all_functions_530()
             self.assertEqual(models.itu530.get_version(), version)
+
+    def test_return_units_and_diffraction(self):
+        models.itu530.change_version(17)
+        F1 = models.itu530.fresnel_ellipse_radius(10, 10, 29)
+        Ad = models.itu530.diffraction_loss(10, 10, -5, 29)
+        self.assertEqual(F1.unit, itur.u.m)
+        self.assertEqual(Ad.unit, itur.u.dB)
+        self.assertAlmostEqual(Ad.value, -20.0 * (-5.0) / F1.value + 10.0, places=10)
+
+        N10s = models.itu530.rain_event_count(51, -53, 10, 29, 45, 10)
+        self.assertEqual(N10s.unit, itur.u.dimensionless_unscaled)
+        self.assertGreater(N10s.value, 1.0)
+
+    def test_rain_attenuation_eq32_and_inverse_roundtrip(self):
+        models.itu530.change_version(17)
+        # Negative Eq. (32) denominator case: must clamp r=2.5 (positive attenuation)
+        A_low = models.itu530.rain_attenuation(
+            40, -3, d=50, f=5, el=0, p=0.01, R001=1.0)
+        self.assertEqual(A_low.unit, itur.u.dB)
+        self.assertGreater(A_low.value, 0.0)
+
+        # Quantity p and tau inputs
+        A_ref = models.itu530.rain_attenuation(51, -53, 10, 29, 45, 0.05, tau=45)
+        A_q = models.itu530.rain_attenuation(
+            51, -53, 10 * itur.u.km, 29 * itur.u.GHz, 45 * itur.u.deg,
+            0.05 * itur.u.percent, tau=45 * itur.u.deg)
+        self.assertEqual(A_q.unit, itur.u.dB)
+        self.assertAlmostEqual(A_q.value, A_ref.value, places=10)
+
+        # Closed-form inverse_rain_attenuation round-trip (scalar & array)
+        for p_in in [0.001, 0.01, 0.05, 0.5, 1.0]:
+            Ap = models.itu530.rain_attenuation(51, -53, 10, 29, 45, p_in)
+            p_out = models.itu530.inverse_rain_attenuation(
+                51, -53, 10, 29, 45, Ap)
+            self.assertEqual(p_out.unit, itur.u.percent)
+            self.assertAlmostEqual(p_out.value, p_in, places=8)
+
+        # Vectorized array inverse_rain_attenuation
+        p_vec = models.itu530.inverse_rain_attenuation(
+            [51, 40], [-53, -3], 10, 29, 45, 10)
+        self.assertEqual(len(p_vec), 2)
+        self.assertTrue(np.all(p_vec.value > 0))
+
+    def test_xpd_outage_clear_air_and_precipitation(self):
+        models.itu530.change_version(17)
+        # Clear-air XPD: verify exact §4.1 formula with P0 = p_w(0) / 100 and % output
+        p_w0 = models.itu530.multipath_loss_for_A(
+            51, -53, 100, 100, 30, 10, 0).value
+        P0 = p_w0 / 100.0
+        eta = 1.0 - np.exp(-0.2 * P0 ** 0.75)
+        Q = -10.0 * np.log10(0.7 * eta / P0)
+        XPD_0 = 35.0  # XPD_g=30 <= 35 => 35
+        M_XPD = (XPD_0 + Q) - 20.0
+        expected_pct = 100.0 * P0 * 10.0 ** (-M_XPD / 10.0)
+        p_xp = models.itu530.XPD_outage_clear_air(
+            51, -53, 100, 100, 30, 10, 30, 20)
+        self.assertEqual(p_xp.unit, itur.u.percent)
+        self.assertAlmostEqual(p_xp.value, expected_pct, places=10)
+
+        # Precipitation XPD: el and tau must affect output, and array inputs must work
+        p_el0 = models.itu530.XPD_outage_precipitation(
+            51, -53, 10, 29, 0, 20, tau=0)
+        p_el60 = models.itu530.XPD_outage_precipitation(
+            51, -53, 10, 29, 60, 20, tau=0)
+        self.assertEqual(p_el0.unit, itur.u.percent)
+        self.assertNotAlmostEqual(p_el0.value, p_el60.value, places=6)
+
+        p_arr = models.itu530.XPD_outage_precipitation(
+            [51, 40], [-53, -3], 10, 29, 0, 20)
+        self.assertEqual(len(p_arr), 2)
+        self.assertTrue(np.all(np.isfinite(p_arr.value)))
+
+        # High p0 multipath_loss stays finite and _ITU530_16.s_a works directly
+        mp_high = models.itu530.multipath_loss(25, 55, 10, 10, 200, 30, 10)
+        self.assertTrue(np.isfinite(mp_high.value))
+        sa_v16 = models.itu530._ITU530_16.s_a(np.array([[51.0]]), np.array([[0.0]]))
+        self.assertTrue(np.isfinite(sa_v16).all())
 
 
 class TestFunctionsRecommendation618(test.TestCase):
