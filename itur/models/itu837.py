@@ -63,17 +63,21 @@ class __ITU837():
         return self.instance.__version__
 
     def rainfall_probability(self, lat, lon):
-        # Abstract method to compute the rain height
+        # Abstract method to compute the rainfall probability
         return self.instance.rainfall_probability(lat, lon)
 
     def rainfall_rate(self, lat, lon, p, mode='approx'):
-        # Abstract method to compute the zero isoterm height
+        # Abstract method to compute the rainfall rate
         fcn = np.vectorize(
             self.instance.rainfall_rate,
             excluded=[0, 1, 3],
             otypes=[np.ndarray]
         )
         return np.array(fcn(lat, lon, p, mode).tolist())
+
+    def unavailability_from_rainfall_rate(self, lat, lon, R):
+        # Abstract method to compute unavailability from rainfall rate
+        return self.instance.unavailability_from_rainfall_rate(lat, lon, R)
 
 
 class _ITU837_7():
@@ -82,7 +86,7 @@ class _ITU837_7():
         self.__version__ = 7
         self.year = 2017
         self.month = 6
-        self.link = 'https://www.itu.int/rec/R-REC-P.837-7-201706-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.837-7-201706-S/en'
 
         self.months = np.array([
             1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
@@ -125,10 +129,7 @@ class _ITU837_7():
             np.array([lat.ravel(), lon.ravel()]).T
         ).reshape(lat.shape)
 
-    def rainfall_probability(self, lat_d, lon_d):
-        """
-
-        """
+    def _monthly_rain_params(self, lat_d, lon_d):
         lat_f = lat_d.flatten()
         lon_f = lon_d.flatten()
 
@@ -137,17 +138,17 @@ class _ITU837_7():
         ]])
 
         # Step 2: For each month, determine the monthly mean surface
-        # temperature
-        Tii = surface_month_mean_temperature(
-            lat_f, lon_f, self.months
-        ).value.T
+        # temperature (K)
+        Tii = np.atleast_2d(
+            surface_month_mean_temperature(lat_f, lon_f, self.months).value.T
+        )
 
         # Step 3: For each month, determine the monthly mean total rainfall
         MTii = np.array([
             self.Mt(lat_f, lon_f, m) for m in self.months
         ]).T
 
-        # Step 4: For each month, determine the monthly mean total rainfall
+        # Step 4: Convert monthly mean surface temperature from K to deg C
         tii = Tii - 273.15
 
         # Step 5: For each month number, calculate rii
@@ -155,12 +156,12 @@ class _ITU837_7():
             tii >= 0,
             0.5874 * np.exp(0.0883 * tii),
             0.5874
-        )  # Eq.1
+        )  # Eq. 1
 
-        # Step 6a For each month number, calculate the probability of rain:
+        # Step 6a: For each month number, calculate the probability of rain
         P0ii = 100 * MTii / (24 * Nii * rii)  # Eq. 2
 
-        # Step 7b:
+        # Step 6b: Cap monthly rain probability at 70%
         rii = np.where(
             P0ii > 70,
             100 / 70. * MTii / (24 * Nii),
@@ -171,6 +172,13 @@ class _ITU837_7():
         # Step 7: Calculate the annual probability of rain, P0anual
         P0anual = np.sum(Nii * P0ii, axis=-1) / 365.25  # Eq. 3
 
+        return Nii, P0ii, rii, P0anual
+
+    def rainfall_probability(self, lat_d, lon_d):
+        """
+
+        """
+        _, _, _, P0anual = self._monthly_rain_params(lat_d, lon_d)
         return P0anual.reshape(lat_d.shape)
 
     def rainfall_rate(self, lat_d, lon_d, p, mode='approx'):
@@ -183,65 +191,60 @@ class _ITU837_7():
         if p == 0.01 and mode == 'approx':
             return self.R001(lat_d, lon_d)
 
-        lat_f = lat_d.flatten()
-        lon_f = lon_d.flatten()
+        Nii, P0ii, rii, P0anual = self._monthly_rain_params(lat_d, lon_d)
+        Nii_1d = Nii[0]
 
-        Nii = np.array([[
-            31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
-        ]])
-
-        # Step 2: For each month, determine the monthly mean surface
-        # temperature
-        Tii = surface_month_mean_temperature(
-            lat_f, lon_f, self.months
-        ).value.T
-
-        # Step 3: For each month, determine the monthly mean total rainfall
-        MTii = np.array([
-            self.Mt(lat_f, lon_f, m) for m in self.months
-        ]).T
-
-        # Step 4: For each month, determine the monthly mean total rainfall
-        tii = Tii - 273.15
-
-        # Step 5: For each month number, calculate rii
-        rii = np.where(
-            tii >= 0,
-            0.5874 * np.exp(0.0883 * tii),
-            0.5874
-        )
-
-        # Step 6a For each month number, calculate the probability of rain:
-        P0ii = 100 * MTii / (24 * Nii * rii)
-
-        # Step 7b:
-        rii = np.where(
-            P0ii > 70,
-            100 / 70. * MTii / (24 * Nii),
-            rii
-        )
-        P0ii = np.where(P0ii > 70, 70, P0ii)
-
-        # Step 7: Calculate the annual probability of rain, P0anual
-        P0anual = np.sum(Nii * P0ii, axis=-1) / 365.25
-
-        # Step 8: Compute the rainfall rate exceeded for p
-        def _ret_fcn(P0):
-            if p > P0:
-                return 0
+        # Step 8: Compute the rainfall rate exceeded for p independently for
+        # each location
+        out = np.empty(len(P0anual), dtype=float)
+        for i, P0_i in enumerate(P0anual):
+            if np.isnan(P0_i) or p <= 0:
+                out[i] = np.nan
+            elif p > P0_i or P0_i == 0:
+                out[i] = 0.0
             else:
-                # Use a bisection method to determine
+                P0ii_i = P0ii[i]
+                log_rii_i = np.log(rii[i])
+
                 def f_Rp(Rref):
-                    P_r_ge_Rii = P0ii * stats.norm.sf(
-                        (np.log(Rref) + 0.7938 - np.log(rii)) / 1.26
+                    P_r_ge_Rii = P0ii_i * stats.norm.sf(
+                        (np.log(Rref) + 0.7938 - log_rii_i) / 1.26
                     )
-                    P_r_ge_R = np.sum(Nii * P_r_ge_Rii) / 365.25
-                    return 100 * (P_r_ge_R / p - 1)
+                    P_r_ge_R = np.sum(Nii_1d * P_r_ge_Rii) / 365.25
+                    return 100.0 * (P_r_ge_R / p - 1.0)
 
-                return bisect(f_Rp, 1e-10, 1000, xtol=1e-5)
+                lo = 1e-10
+                hi = 1000.0
+                while f_Rp(hi) > 0:
+                    hi *= 2.0
+                while f_Rp(lo) < 0 and lo > 1e-300:
+                    lo *= 1e-3
+                if f_Rp(lo) < 0:
+                    out[i] = 0.0
+                else:
+                    out[i] = bisect(f_Rp, lo, hi, xtol=1e-12, rtol=1e-7)
 
-        fcn = np.vectorize(_ret_fcn)
-        return fcn(P0anual).reshape(lat_d.shape)
+        return out.reshape(lat_d.shape)
+
+    def unavailability_from_rainfall_rate(self, lat_d, lon_d, R):
+        """Closed-form exceedance probability p(R) from P.837-7 Annex 1."""
+        lat_b, lon_b, R_b = np.broadcast_arrays(
+            lat_d, lon_d, np.asarray(R, dtype=float)
+        )
+        Nii, P0ii, rii, P0anual = self._monthly_rain_params(lat_b, lon_b)
+        R_f = R_b.ravel()[:, np.newaxis]
+
+        with np.errstate(divide='ignore', invalid='ignore'):
+            log_R = np.where(R_f > 0, np.log(R_f), -np.inf)
+            P_r_ge_Rii = P0ii * stats.norm.sf(
+                (log_R + 0.7938 - np.log(rii)) / 1.26
+            )
+            p_exceed = np.sum(Nii * P_r_ge_Rii, axis=-1) / 365.25
+
+        p_exceed = np.where(R_b.ravel() <= 0, P0anual, p_exceed)
+        p_exceed = np.where(np.isnan(P0anual) | np.isnan(R_b.ravel()),
+                            np.nan, p_exceed)
+        return p_exceed.reshape(lat_b.shape)
 
 
 class _ITU837_6():
@@ -250,7 +253,7 @@ class _ITU837_6():
         self.__version__ = 6
         self.year = 2012
         self.month = 2
-        self.link = 'https://www.itu.int/rec/R-REC-P.837-6-201202-I/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.837-6-201202-S/en'
 
         self._Pr6 = {}
         self._Mt = {}
@@ -297,9 +300,13 @@ class _ITU837_6():
         # Step 3: Convert MT and β to Mc and Ms as follows:
         Ms = (1 - Beta) * Mt
 
-        # Step 4: Derive the percentage propability of rain in an average year,
+        # Step 4: Derive the percentage probability of rain in an average year,
         # P0:
-        P0 = Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6)))  # Eq. 1
+        with np.errstate(divide='ignore', invalid='ignore'):
+            P0 = np.where(Pr6 > 0,
+                          Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6))),
+                          0.0)  # Eq. 1
+        P0 = np.where(np.isnan(Pr6) | np.isnan(Ms), np.nan, P0)
 
         return P0
 
@@ -314,30 +321,60 @@ class _ITU837_6():
         Mc = Beta * Mt
         Ms = (1 - Beta) * Mt
 
-        # Step 4: Derive the percentage propability of rain in an average year,
+        # Step 4: Derive the percentage probability of rain in an average year,
         # P0:
-        P0 = np.where(Pr6 > 0,
-                      Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6))),
-                      0)  # Eq. 1
+        with np.errstate(divide='ignore', invalid='ignore'):
+            P0 = np.where(Pr6 > 0,
+                          Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6))),
+                          0.0)  # Eq. 1
 
-        # Step 5: Derive the rainfall rate, Rp, exceeded for p% of the average
-        # year, where p <= P0, from:
-        def computeRp(P0, Mc, Ms):
-            a = 1.09                        # Eq. 2d
-            b = (Mc + Ms) / (21797 * P0)    # Eq. 2e
-            c = 26.02 * b                   # Eq. 2f
+            # Step 5: Derive the rainfall rate, Rp, exceeded for p% of the
+            # average year, where p <= P0, from:
+            def computeRp(P0, Mc, Ms):
+                a = 1.09                        # Eq. 2d
+                b = (Mc + Ms) / (21797 * P0)    # Eq. 2e
+                c = 26.02 * b                   # Eq. 2f
 
-            A = a * b                       # Eq. 2a
-            B = a + c * np.log(p / P0)      # Eq. 2b
-            C = np.log(p / P0)              # Eq. 2c
+                A = a * b                       # Eq. 2a
+                B = a + c * np.log(p / P0)      # Eq. 2b
+                C = np.log(p / P0)              # Eq. 2c
 
-            Rp = (-B + np.sqrt(B**2 - 4 * A * C)) / (2 * A)  # Eq. 2
+                Rp = (-B + np.sqrt(B**2 - 4 * A * C)) / (2 * A)  # Eq. 2
 
-            return Rp
+                return Rp
 
-        # The value of Rp can only be computed for those values where p > P0
-        Rp = np.where(np.isnan(P0) | (p > P0), 0, computeRp(P0, Mc, Ms))
+            # The value of Rp is 0 where p > P0
+            Rp = np.where(np.isnan(P0) | (p > P0) | (P0 <= 0),
+                          0.0, computeRp(P0, Mc, Ms))
         return Rp
+
+    def unavailability_from_rainfall_rate(self, lat_d, lon_d, R):
+        """Closed-form exceedance probability p(R) from P.837-6 Eq. (2)."""
+        lat_b, lon_b, R_b = np.broadcast_arrays(
+            lat_d, lon_d, np.asarray(R, dtype=float)
+        )
+        Pr6 = self.Pr6(lat_b, lon_b)
+        Mt = self.Mt(lat_b, lon_b)
+        Beta = self.Beta(lat_b, lon_b)
+        Mc = Beta * Mt
+        Ms = (1 - Beta) * Mt
+
+        with np.errstate(divide='ignore', invalid='ignore'):
+            P0 = np.where(Pr6 > 0,
+                          Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6))),
+                          0.0)
+            a = 1.09
+            b = (Mc + Ms) / (21797 * P0)
+            c = 26.02 * b
+            R_pos = np.maximum(R_b, 0.0)
+            p_exceed = np.where(
+                P0 > 0,
+                P0 * np.exp(-a * R_pos * (1 + b * R_pos) / (1 + c * R_pos)),
+                0.0,
+            )
+
+        p_exceed = np.where(np.isnan(P0) | np.isnan(R_b), np.nan, p_exceed)
+        return p_exceed.reshape(lat_b.shape)
 
 
 global __model  # noqa: F824
@@ -357,7 +394,7 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          *  7: Activates recommendation ITU-R P.837-7 (12/17) (Current version)
+          *  7: Activates recommendation ITU-R P.837-7 (06/17) (Current version)
           *  6: Activates recommendation ITU-R P.837-6 (02/12) (Superseded)
 
     """
@@ -393,7 +430,7 @@ def rainfall_probability(lat, lon):
 
     Returns
     -------
-    P0: numpy.ndarray
+    P0: Quantity
         Percentage probability of rain in an average year (%)
 
 
@@ -403,6 +440,8 @@ def rainfall_probability(lat, lon):
     https://www.itu.int/rec/R-REC-P.837/en
     """
     type_output = get_input_type(lat)
+    lat = prepare_quantity(lat, u.deg, 'Latitude')
+    lon = prepare_quantity(lon, u.deg, 'Longitude')
     lat = prepare_input_array(lat)
     lon = prepare_input_array(lon)
     lon = np.mod(lon, 360)
@@ -422,8 +461,8 @@ def rainfall_rate(lat, lon, p, mode='approx'):
         Latitudes of the receiver points
     lon : number, sequence, or numpy.ndarray
         Longitudes of the receiver points
-    p : number
-        Percentage of time exceeded for p% of the average year
+    p : number or Quantity
+        Percentage of time exceeded for p% of the average year (%)
     mode : string, optional
         Mode for determining the rainfall rate when the percentage of time
         exceeded ``p`` is 0.01 in ITU-R P.837-7. Valid values are ``'approx'``
@@ -434,8 +473,8 @@ def rainfall_rate(lat, lon, p, mode='approx'):
 
     Returns
     -------
-    R001: numpy.ndarray
-        Rainfall rate exceeded for p% of the average year
+    Rp: Quantity
+        Rainfall rate exceeded for p% of the average year (mm/h)
 
 
     References
@@ -444,6 +483,9 @@ def rainfall_rate(lat, lon, p, mode='approx'):
     https://www.itu.int/rec/R-REC-P.837/en
     """
     type_output = get_input_type(lat)
+    lat = prepare_quantity(lat, u.deg, 'Latitude')
+    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    p = prepare_quantity(p, u.pct, 'Percentage of time')
     lat = prepare_input_array(lat)
     lon = prepare_input_array(lon)
     lon = np.mod(lon, 360)
@@ -453,27 +495,26 @@ def rainfall_rate(lat, lon, p, mode='approx'):
 
 def unavailability_from_rainfall_rate(lat, lon, R):
     """Compute the percentage of time of the average year that a given rainfall
-    rate (R) is exceeded at a given location
+    rate (R) is exceeded at a given location.
 
-    This method calls successively to `rainfall_rate` (sing bisection) with
-    different values of p.
-
-    Note: This method cannot operate in a vectorized manner.
+    Uses the exact closed-form exceedance probability expression from
+    ITU-R P.837-7 (Annex 1 Eqs. 4-5) or ITU-R P.837-6 (Eq. 2).
 
     Parameters
     ----------
-    lat : number
-        Latitude of the receiver point
-    lon : number
-        Longitude of the receiver point
+    lat : number, sequence, or numpy.ndarray
+        Latitude of the receiver point (deg)
+    lon : number, sequence, or numpy.ndarray
+        Longitude of the receiver point (deg)
     R : number, sequence, or numpy.ndarray
         Rainfall rate (mm/h)
 
 
     Returns
     -------
-    p: numpy.ndarray
-        Rainfall rate exceeded for p% of the average year
+    p: Quantity
+        Percentage of time of the average year that rainfall rate R is
+        exceeded (%)
 
 
     References
@@ -481,14 +522,15 @@ def unavailability_from_rainfall_rate(lat, lon, R):
     [1] Characteristics of precipitation for propagation modelling
     https://www.itu.int/rec/R-REC-P.837/en
     """
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    R = prepare_quantity(R, u.mm / u.hr, 'Rain rate')
-
-    # TODO: Cehck for bound on R (between 0 and 200 mm/hr?)
-
-    def fcn(x):
-        return (rainfall_rate(lat, lon, x).value - R - 1e-6)
-
-    return bisect(fcn, 1e-5, 100, maxiter=50)
+    R_val = prepare_quantity(R, u.mm / u.hr, 'Rain rate')
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(R_val) > 0:
+        type_output = get_input_type(R)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr = prepare_input_array(lat_val)
+    lon_arr = prepare_input_array(lon_val)
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.unavailability_from_rainfall_rate(lat_arr, lon_arr, R_val)
+    return prepare_output_array(val, type_output) * u.pct
