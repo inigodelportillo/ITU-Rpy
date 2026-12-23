@@ -60,11 +60,12 @@ class TestMapAfrica(test.TestCase):
         T = itur.surface_mean_temperature(lat, lon)\
             .to(itur.u.Celsius, equivalencies=itur.u.temperature())
 
-        # Plot the results
-        try:
-            m = itur.plotting.plot_in_map(Att.value, lat, lon,
-                                          cbar_text='Atmospheric attenuation [dB]',
-                                          cmap='magma')
+        # Plot the results (only when optional cartopy dependency is installed)
+        if itur.plotting.plotting_installed:
+            m = itur.plotting.plot_in_map(
+                Att.value, lat, lon,
+                cbar_text='Atmospheric attenuation [dB]',
+                cmap='magma')
 
             # Plot the satellite location
             m.scatter(lon_sat, lat_sat, c='white', s=20)
@@ -72,8 +73,6 @@ class TestMapAfrica(test.TestCase):
             m = itur.plotting.plot_in_map(
                 T.value, lat, lon, cbar_text='Surface mean temperature [C]',
                 cmap='RdBu_r')
-        except RuntimeError as e:
-            print(e)
 
 
 class TestMultipleLocations(test.TestCase):
