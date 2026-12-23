@@ -4,9 +4,9 @@
 
 Usage
 -----
-    python scripts/package_datasets.py                  # package default external datasets
-    python scripts/package_datasets.py 840 2145         # package specific datasets
-    python scripts/package_datasets.py --out dist_data  # custom output directory
+    python scripts/package_datasets.py                      # package default external datasets
+    python scripts/package_datasets.py 840 2145             # package specific datasets
+    python scripts/package_datasets.py --out-dir dist_data  # custom output directory
 
 Each archive ``itur-data-<name>.tar.gz`` contains ``<name>/<file>`` entries with
 normalized tar metadata and zeroed gzip mtime so repeated runs produce identical
@@ -34,7 +34,18 @@ EXCLUDED_FILES = frozenset({
 
 
 def _reset_tarinfo(tarinfo):
-    """Normalize tar member metadata for reproducible builds."""
+    """Normalize tar member metadata for reproducible builds.
+
+    Parameters
+    ----------
+    tarinfo : tarfile.TarInfo
+        Tar archive member whose ownership and timestamp fields will be zeroed.
+
+    Returns
+    -------
+    tarinfo : tarfile.TarInfo
+        Normalized tar archive member.
+    """
     tarinfo.uid = 0
     tarinfo.gid = 0
     tarinfo.uname = ""
@@ -44,6 +55,18 @@ def _reset_tarinfo(tarinfo):
 
 
 def _sha256_file(path):
+    """Compute the hexadecimal SHA-256 digest of a file on disk.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Path to the file to hash.
+
+    Returns
+    -------
+    digest : str
+        Lowercase 64-character SHA-256 hex digest.
+    """
     digest = hashlib.sha256()
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
@@ -52,7 +75,31 @@ def _sha256_file(path):
 
 
 def package_dataset(name, data_dir=DEFAULT_DATA_DIR, out_dir=DEFAULT_OUT_DIR):
-    """Build ``itur-data-<name>.tar.gz`` and return ``(path, sha256, size_mb)``."""
+    """Build ``itur-data-<name>.tar.gz`` deterministically for a dataset directory.
+
+    Parameters
+    ----------
+    name : str
+        Dataset subdirectory name under ``data_dir`` (e.g. ``'840'``).
+    data_dir : str or pathlib.Path, optional
+        Root directory containing dataset subdirectories.
+    out_dir : str or pathlib.Path, optional
+        Destination directory for the generated ``.tar.gz`` archive.
+
+    Returns
+    -------
+    archive_path : pathlib.Path
+        Path to the written ``.tar.gz`` archive.
+    sha256 : str
+        Hexadecimal SHA-256 digest of the archive.
+    size_mb : float
+        Archive size in mebibytes (MiB).
+
+    Raises
+    ------
+    FileNotFoundError
+        If ``data_dir / name`` does not exist.
+    """
     src_dir = Path(data_dir) / name
     if not src_dir.is_dir():
         raise FileNotFoundError(f"Dataset directory not found: {src_dir}")
@@ -77,6 +124,7 @@ def package_dataset(name, data_dir=DEFAULT_DATA_DIR, out_dir=DEFAULT_OUT_DIR):
 
 
 def main():
+    """Parse CLI arguments, package datasets, and write ``SHA256SUMS.txt``."""
     parser = argparse.ArgumentParser(
         description="Package ITU-Rpy datasets for GitHub Release assets."
     )
