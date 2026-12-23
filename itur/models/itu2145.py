@@ -78,9 +78,11 @@ def _resolve_p_bounds(p):
 
     Returns ``(None, None, False)`` for non-finite or non-positive numeric ``p``.
     """
-    if p is None or (isinstance(p, str) and p == "mean"):
+    if p is None:
         return "mean", "mean", True
     if isinstance(p, str):
+        if p == "mean":
+            return "mean", "mean", True
         raise ValueError(
             f"Invalid exceedance probability '{p}' for ITU-R P.2145. "
             "Expected 'mean', None, or a numeric percentage in [0.01, 99]."
@@ -371,9 +373,11 @@ __model = __ITU2145()
 
 def _prepare_p(p):
     """Normalize exceedance probability ``p`` for ITU-R P.2145 public API."""
-    if p is None or (isinstance(p, str) and p == "mean"):
+    if p is None:
         return "mean"
     if isinstance(p, str):
+        if p == "mean":
+            return "mean"
         raise ValueError(
             f"Invalid exceedance probability '{p}' for ITU-R P.2145. "
             "Expected 'mean', None, or a numeric percentage in [0.01, 99]."

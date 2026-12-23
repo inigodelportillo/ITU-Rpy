@@ -65,7 +65,7 @@ class _ITU1510_1_:
 
     def month_temperature(self, lat, lon, m):
         if isinstance(m, (bool, np.bool_)) or not isinstance(m, (int, np.integer)):
-            raise ValueError(f"Month index m must be an integer between 1 and 12, got {m!r}.")
+            raise TypeError(f"Month index m must be an integer between 1 and 12, got {m!r}.")
         m_int = int(m)
         if m_int not in self.__months:
             raise ValueError(f"Month index m must be between 1 and 12, got {m!r}.")
@@ -205,6 +205,13 @@ def surface_month_mean_temperature(lat, lon, m):
     -------
     monthly_temperature : Quantity
         Monthly mean surface temperature (K). Same dimensions as lat and lon.
+
+    Raises
+    ------
+    TypeError
+        If ``m`` is not an integer (booleans are rejected).
+    ValueError
+        If ``m`` is an integer outside the range ``1`` to ``12``.
 
     References
     ----------
