@@ -11,9 +11,9 @@ import itur.models as models
 from itur import atmospheric_attenuation_slant_path
 
 try:
-    from test.hermetic import HermeticTestCase
+    from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
 except ImportError:
-    from hermetic import HermeticTestCase
+    from hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
 
 pd.set_option('display.max_colwidth', None)
 
@@ -168,6 +168,23 @@ def create_ITU_suite():
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_number_fades"))
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_probability"))
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_total_exceedance_time"))
+
+    # ITU-R P.2145-0
+    suite.add_test(ITUR2145_0TestCase("test_barometric_surface_pressure"))
+    suite.add_test(ITUR2145_0TestCase("test_surface_temperature"))
+    suite.add_test(ITUR2145_0TestCase("test_surface_water_vapour_density"))
+    suite.add_test(ITUR2145_0TestCase("test_total_water_vapour_content"))
+    suite.add_test(ITUR2145_0TestCase("test_barometric_surface_pressure_mean"))
+    suite.add_test(ITUR2145_0TestCase("test_surface_temperature_mean"))
+    suite.add_test(ITUR2145_0TestCase("test_surface_water_vapour_density_mean"))
+    suite.add_test(ITUR2145_0TestCase("test_total_water_vapour_content_mean"))
+
+    # End-to-end slant-path attenuation component validation (ITU-R P.618-14)
+    suite.add_test(End2EndTestCase("test_total_gaseous_attenuation"))
+    suite.add_test(End2EndTestCase("test_total_rain_attenuation"))
+    suite.add_test(End2EndTestCase("test_total_scintillation_attenuation"))
+    suite.add_test(End2EndTestCase("test_total_cloud_attenuation"))
+    suite.add_test(End2EndTestCase("test_total_attenuation"))
 
     return suite
 
@@ -657,6 +674,7 @@ class ITUR618_14TestCase(ITU_TestCase):
         "itu840": 9,
         "itu1510": 1,
         "itu1511": 3,
+        "itu2145": 0,
     }
 
     def test_rain_attenuation(self):
@@ -749,18 +767,15 @@ class ITUR618_14TestCase(ITU_TestCase):
             columns=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs", "A_total"],
         )
 
-        # Run test and generate the report.
-        # Remaining <= 0.044 dB A_gas difference is from ITU-R P.2145 maps
-        # (not yet implemented; P.835/P.1510/P.836 are used instead).
+        # Run test and generate the report
         self.__run__(
             "itur618_14_total_attenuation",
             test_fcn="atmospheric_attenuation_slant_path",
             df=df,
             attributes=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs"],
             result_value="A_total",
-            n_places=4,
+            n_places=5,
             extra_kwargs={"rain_rate_mode": "exact"},
-            delta=0.05,
         )
 
 
@@ -891,6 +906,7 @@ class ITUR676_13TestCase(ITU_TestCase):
         "itu836": 6,
         "itu1510": 1,
         "itu1511": 3,
+        "itu2145": 0,
     }
 
     def test_gamma0(self):
@@ -1423,6 +1439,256 @@ class ITUR1623_1TestCase(ITU_TestCase):
             attributes=["D", "A", "el", "f", "T_tot"],
             result_value="N",
             n_places=5,
+        )
+
+
+class ITUR2145_0TestCase(ITU_TestCase):
+
+    itu_name = "ITU-R P.2145-0"
+    itu_description = (
+        "Digital maps related to the calculation of gaseous attenuation "
+        "and related effects"
+    )
+    MODEL_VERSIONS = {"itu2145": 0, "itu1511": 3}
+
+    def test_barometric_surface_pressure(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(test_data, "2145/ITURP2145-0_barometric_surface_pressure.csv"),
+            columns=["lat", "lon", "alt", "p", "P"],
+        )
+        self.__run__(
+            "itur2145_0_barometric_surface_pressure",
+            test_fcn="models.itu2145.barometric_surface_pressure",
+            df=df,
+            attributes=["lat", "lon", "alt", "p"],
+            result_value="P",
+            n_places=5,
+        )
+
+    def test_surface_temperature(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(test_data, "2145/ITURP2145-0_surface_temperature.csv"),
+            columns=["lat", "lon", "alt", "p", "T"],
+        )
+        self.__run__(
+            "itur2145_0_surface_temperature",
+            test_fcn="models.itu2145.surface_temperature",
+            df=df,
+            attributes=["lat", "lon", "alt", "p"],
+            result_value="T",
+            n_places=5,
+        )
+
+    def test_surface_water_vapour_density(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(
+                test_data,
+                "2145/ITURP2145-0_surface_water_vapour_density_annual.csv",
+            ),
+            columns=["lat", "lon", "alt", "p", "rho"],
+        )
+        self.__run__(
+            "itur2145_0_surface_water_vapour_density",
+            test_fcn="models.itu2145.surface_water_vapour_density",
+            df=df,
+            attributes=["lat", "lon", "alt", "p"],
+            result_value="rho",
+            n_places=5,
+        )
+
+    def test_total_water_vapour_content(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(
+                test_data,
+                "2145/ITURP2145-0_total_water_vapour_content_annual.csv",
+            ),
+            columns=["lat", "lon", "alt", "p", "V"],
+        )
+        self.__run__(
+            "itur2145_0_total_water_vapour_content",
+            test_fcn="models.itu2145.total_water_vapour_content",
+            df=df,
+            attributes=["lat", "lon", "alt", "p"],
+            result_value="V",
+            n_places=5,
+        )
+
+    def test_barometric_surface_pressure_mean(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(
+                test_data, "2145/ITURP2145-0_barometric_surface_pressure_mean.csv"
+            ),
+            columns=["lat", "lon", "alt", "P"],
+        )
+        self.__run__(
+            "itur2145_0_barometric_surface_pressure_mean",
+            test_fcn="models.itu2145.barometric_surface_pressure",
+            df=df,
+            attributes=["lat", "lon", "alt"],
+            result_value="P",
+            n_places=5,
+        )
+
+    def test_surface_temperature_mean(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(test_data, "2145/ITURP2145-0_surface_temperature_mean.csv"),
+            columns=["lat", "lon", "alt", "T"],
+        )
+        self.__run__(
+            "itur2145_0_surface_temperature_mean",
+            test_fcn="models.itu2145.surface_temperature",
+            df=df,
+            attributes=["lat", "lon", "alt"],
+            result_value="T",
+            n_places=5,
+        )
+
+    def test_surface_water_vapour_density_mean(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(
+                test_data,
+                "2145/ITURP2145-0_surface_water_vapour_density_annual_mean.csv",
+            ),
+            columns=["lat", "lon", "alt", "rho"],
+        )
+        self.__run__(
+            "itur2145_0_surface_water_vapour_density_mean",
+            test_fcn="models.itu2145.surface_water_vapour_density",
+            df=df,
+            attributes=["lat", "lon", "alt"],
+            result_value="rho",
+            n_places=5,
+        )
+
+    def test_total_water_vapour_content_mean(self):
+        models.itu2145.change_version(0)
+        df = self.read_csv(
+            path.join(
+                test_data,
+                "2145/ITURP2145-0_total_water_vapour_content_annual_mean.csv",
+            ),
+            columns=["lat", "lon", "alt", "V"],
+        )
+        self.__run__(
+            "itur2145_0_total_water_vapour_content_mean",
+            test_fcn="models.itu2145.total_water_vapour_content",
+            df=df,
+            attributes=["lat", "lon", "alt"],
+            result_value="V",
+            n_places=5,
+        )
+
+
+class End2EndTestCase(ITU_TestCase):
+
+    itu_name = "End-to-End Attenuation Components (ITU-R P.618-14)"
+    itu_description = (
+        "End-to-end slant-path attenuation validation broken down by "
+        "gaseous, cloud, rain, scintillation, and total components"
+    )
+    MODEL_VERSIONS = SLANT_PATH_VERSIONS
+
+    def test_total_gaseous_attenuation(self):
+        df = self.read_csv(
+            path.join(test_data, "e2e/e2e_A_gaseous.csv"),
+            columns=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs", "A_total"],
+        )
+        self.__run__(
+            "end2end_gaseous_attenuation",
+            test_fcn="atmospheric_attenuation_slant_path",
+            df=df,
+            attributes=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs"],
+            result_value="A_total",
+            n_places=5,
+            extra_kwargs={
+                "include_rain": False,
+                "include_gas": True,
+                "include_scintillation": False,
+                "include_clouds": False,
+            },
+        )
+
+    def test_total_rain_attenuation(self):
+        df = self.read_csv(
+            path.join(test_data, "e2e/e2e_A_rain.csv"),
+            columns=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs", "A_total"],
+        )
+        self.__run__(
+            "end2end_rain_attenuation",
+            test_fcn="atmospheric_attenuation_slant_path",
+            df=df,
+            attributes=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs"],
+            result_value="A_total",
+            n_places=5,
+            extra_kwargs={
+                "rain_rate_mode": "exact",
+                "include_rain": True,
+                "include_gas": False,
+                "include_scintillation": False,
+                "include_clouds": False,
+            },
+        )
+
+    def test_total_scintillation_attenuation(self):
+        df = self.read_csv(
+            path.join(test_data, "e2e/e2e_A_scintillation.csv"),
+            columns=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs", "A_total"],
+        )
+        self.__run__(
+            "end2end_scintillation_attenuation",
+            test_fcn="atmospheric_attenuation_slant_path",
+            df=df,
+            attributes=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs"],
+            result_value="A_total",
+            n_places=5,
+            extra_kwargs={
+                "include_rain": False,
+                "include_gas": False,
+                "include_scintillation": True,
+                "include_clouds": False,
+            },
+        )
+
+    def test_total_cloud_attenuation(self):
+        df = self.read_csv(
+            path.join(test_data, "e2e/e2e_A_cloud.csv"),
+            columns=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs", "A_total"],
+        )
+        self.__run__(
+            "end2end_cloud_attenuation",
+            test_fcn="atmospheric_attenuation_slant_path",
+            df=df,
+            attributes=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs"],
+            result_value="A_total",
+            n_places=5,
+            extra_kwargs={
+                "include_rain": False,
+                "include_gas": False,
+                "include_scintillation": False,
+                "include_clouds": True,
+            },
+        )
+
+    def test_total_attenuation(self):
+        df = self.read_csv(
+            path.join(test_data, "e2e/e2e_A_total.csv"),
+            columns=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs", "A_total"],
+        )
+        self.__run__(
+            "end2end_total_attenuation",
+            test_fcn="atmospheric_attenuation_slant_path",
+            df=df,
+            attributes=["lat", "lon", "f", "el", "p", "D", "eta", "tau", "hs"],
+            result_value="A_total",
+            n_places=5,
+            extra_kwargs={"rain_rate_mode": "exact"},
         )
 
 

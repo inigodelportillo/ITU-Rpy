@@ -31,6 +31,7 @@ SLANT_PATH_VERSIONS = {
     "itu840": 9,
     "itu1510": 1,
     "itu1511": 3,
+    "itu2145": 0,
 }
 
 

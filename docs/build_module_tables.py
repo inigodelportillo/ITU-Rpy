@@ -36,7 +36,7 @@ def normalize_cell(string, length):
 
 URL = "https://www.itu.int/rec/R-REC-P.{0}/en"
 URL_PDF = "https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.{0}!!PDF-E.pdf"
-RECs = [453, 530, 618, 676, 678, 835, 836, 837, 838, 839, 840, 1510, 1511, 1623, 1853]
+RECs = [453, 530, 618, 676, 678, 835, 836, 837, 838, 839, 840, 1510, 1511, 1623, 1853, 2145]
 
 
 def main():
