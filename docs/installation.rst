@@ -22,8 +22,7 @@ To install the development version of ITU-Rpy, please type the following command
 
     git clone https://github.com/inigodelportillo/ITU-Rpy
     cd ITU-Rpy
-    pip install -U -r requirements.txt
-    python setup.py install
+    pip install .
 	
 	
 Installing Cartopy
