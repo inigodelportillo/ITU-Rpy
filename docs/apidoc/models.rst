@@ -45,6 +45,7 @@ Package contents
    :maxdepth: 1
     
    itu453
+   itu525
    itu530
    itu618
    itu676

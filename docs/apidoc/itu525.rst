@@ -1,0 +1,33 @@
+
+Recommendation ITU-R P.525
+--------------------------
+
+This Recommendation provides fundamental formulae for the calculation of
+free-space attenuation, field strength, power flux-density, isotropic received
+power, and monostatic radar free-space transmission loss.
+
+.. include:: itu525_table.rst
+
+Introduction
+************
+
+This module implements the Annex of Recommendation ITU-R P.525-5:
+
+* ``free_space_basic_transmission_loss``: Point-to-point free-space basic
+  transmission loss ``L_bf`` between isotropic antennas (§2.3, Equation 5).
+* ``free_space_radar_loss``: Monostatic radar free-space basic transmission
+  loss ``L_br`` (§3, Equation 7).
+* ``free_space_field_strength``: R.m.s. electric field strength in free space
+  (§2.1, Equation 1).
+* ``free_space_power_flux_density``: Plane-wave power flux-density (§2.2,
+  Equation 3).
+* ``free_space_received_power``: Power received by a conjugately matched
+  isotropic antenna (§2.3, Equation 4).
+
+Module description
+******************
+
+.. automodule:: itur.models.itu525
+    :members:
+    :undoc-members:
+    :show-inheritance:
