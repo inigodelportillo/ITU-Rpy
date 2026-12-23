@@ -18,13 +18,17 @@ vectorial computation of the different contributions to atmospheric
 attenuation.
 """
 
+from __future__ import annotations
+
 import warnings
+from typing import Literal, overload
 
 import astropy.units as u
 import numpy as np
 
 from . import models, plotting, utils
 from .__version__ import __version__
+from ._typing import ApproximationMode, NumberLike
 from .data_manager import (
     DataUnavailableError,
     clear_data_cache,
@@ -80,7 +84,7 @@ __all__ = [
 ]
 
 
-def _total_to_dry_pressure(P_total, rho, T):
+def _total_to_dry_pressure(P_total: NumberLike, rho: NumberLike, T: NumberLike) -> u.Quantity:
     """Convert total barometric pressure (hPa) to dry air pressure (hPa)."""
     p_tot = utils.prepare_quantity(P_total, u.hPa, "Average surface pressure")
     rho_val = utils.prepare_quantity(rho, u.g / u.m**3, "Water vapor density")
@@ -88,7 +92,19 @@ def _total_to_dry_pressure(P_total, rho, T):
     return (p_tot - rho_val * t_k / 216.7) * u.hPa
 
 
-def _compute_gaseous_attenuation_v14(lat, lon, f, el, p_c_g, hs, mode, rho, P, T, V_t):
+def _compute_gaseous_attenuation_v14(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p_c_g: NumberLike,
+    hs: NumberLike,
+    mode: ApproximationMode,
+    rho: NumberLike | None,
+    P: NumberLike | None,
+    T: u.Quantity | None,
+    V_t: NumberLike | None,
+) -> tuple[u.Quantity, u.Quantity, u.Quantity]:
     """Compute slant-path gaseous attenuation for ITU-R P.618-14 / P.676-13.
 
     Uses Recommendation ITU-R P.2145-0 digital maps for missing surface
@@ -136,32 +152,149 @@ def _compute_gaseous_attenuation_v14(lat, lon, f, el, p_c_g, hs, mode, rho, P, T
     return Ag, T_mean, P_tot_mean
 
 
+@overload
 def atmospheric_attenuation_slant_path(
-    lat,
-    lon,
-    f,
-    el,
-    p,
-    D,
-    hs=None,
-    rho=None,
-    R001=None,
-    eta=0.5,
-    T=None,
-    H=None,
-    P=None,
-    hL=1e3,
-    Ls=None,
-    tau=45,
-    V_t=None,
-    mode="approx",
-    rain_rate_mode="approx",
-    return_contributions=False,
-    include_rain=True,
-    include_gas=True,
-    include_scintillation=True,
-    include_clouds=True,
-):
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    hs: NumberLike | None = None,
+    rho: NumberLike | None = None,
+    R001: NumberLike | None = None,
+    eta: NumberLike = 0.5,
+    T: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1e3,
+    Ls: NumberLike | None = None,
+    tau: NumberLike = 45,
+    V_t: NumberLike | None = None,
+    mode: ApproximationMode = "approx",
+    rain_rate_mode: ApproximationMode = "approx",
+    return_contributions: Literal[False] = False,
+    include_rain: bool = True,
+    include_gas: bool = True,
+    include_scintillation: bool = True,
+    include_clouds: bool = True,
+) -> u.Quantity: ...
+
+
+@overload
+def atmospheric_attenuation_slant_path(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    hs: NumberLike | None = None,
+    rho: NumberLike | None = None,
+    R001: NumberLike | None = None,
+    eta: NumberLike = 0.5,
+    T: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1e3,
+    Ls: NumberLike | None = None,
+    tau: NumberLike = 45,
+    V_t: NumberLike | None = None,
+    mode: ApproximationMode = "approx",
+    rain_rate_mode: ApproximationMode = "approx",
+    *,
+    return_contributions: Literal[True],
+    include_rain: bool = True,
+    include_gas: bool = True,
+    include_scintillation: bool = True,
+    include_clouds: bool = True,
+) -> tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]: ...
+
+
+@overload
+def atmospheric_attenuation_slant_path(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    hs: NumberLike | None,
+    rho: NumberLike | None,
+    R001: NumberLike | None,
+    eta: NumberLike,
+    T: NumberLike | None,
+    H: NumberLike | None,
+    P: NumberLike | None,
+    hL: NumberLike,
+    Ls: NumberLike | None,
+    tau: NumberLike,
+    V_t: NumberLike | None,
+    mode: ApproximationMode,
+    rain_rate_mode: ApproximationMode,
+    return_contributions: Literal[True],
+    include_rain: bool = True,
+    include_gas: bool = True,
+    include_scintillation: bool = True,
+    include_clouds: bool = True,
+) -> tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]: ...
+
+
+@overload
+def atmospheric_attenuation_slant_path(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    hs: NumberLike | None = None,
+    rho: NumberLike | None = None,
+    R001: NumberLike | None = None,
+    eta: NumberLike = 0.5,
+    T: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1e3,
+    Ls: NumberLike | None = None,
+    tau: NumberLike = 45,
+    V_t: NumberLike | None = None,
+    mode: ApproximationMode = "approx",
+    rain_rate_mode: ApproximationMode = "approx",
+    return_contributions: bool = False,
+    include_rain: bool = True,
+    include_gas: bool = True,
+    include_scintillation: bool = True,
+    include_clouds: bool = True,
+) -> u.Quantity | tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]: ...
+
+
+def atmospheric_attenuation_slant_path(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    hs: NumberLike | None = None,
+    rho: NumberLike | None = None,
+    R001: NumberLike | None = None,
+    eta: NumberLike = 0.5,
+    T: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1e3,
+    Ls: NumberLike | None = None,
+    tau: NumberLike = 45,
+    V_t: NumberLike | None = None,
+    mode: ApproximationMode = "approx",
+    rain_rate_mode: ApproximationMode = "approx",
+    return_contributions: bool = False,
+    include_rain: bool = True,
+    include_gas: bool = True,
+    include_scintillation: bool = True,
+    include_clouds: bool = True,
+) -> u.Quantity | tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]:
     """
     Calculate long-term atmospheric attenuation statistics for slant paths.
 
@@ -280,7 +413,8 @@ def atmospheric_attenuation_slant_path(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
-    if np.logical_or(p < 0.001, p > 50).any():
+    p_arr = np.asarray(p)
+    if np.logical_or(p_arr < 0.001, p_arr > 50).any():
         warnings.warn(
             "The method to compute the total "
             "atmospheric attenuation in recommendation ITU-R P.618 "
@@ -300,7 +434,7 @@ def atmospheric_attenuation_slant_path(
     # gaseous attenuation are capped at p = 5% for time percentages below 5%.
     # Earlier versions (P.618-12/13, Eqs. 64 and 65) capped at 1%.
     use_v14 = get_version_618() >= 14
-    p_c_g = np.maximum(5, p) if use_v14 else np.maximum(1, p)
+    p_c_g = np.maximum(5, p_arr) if use_v14 else np.maximum(1, p_arr)
 
     # Estimate the ground station altitude
     if hs is None:
@@ -313,7 +447,6 @@ def atmospheric_attenuation_slant_path(
     # Per ITU-R P.618-14 Section 2.5:
     #   Eq. (65) for 0.001% <= p <= 5%: A_G + sqrt((A_R + A_C)^2 + A_S^2)
     #   Eq. (66) for 5% < p <= 50%:     A_G + sqrt(A_C^2 + A_S^2)
-    p_arr = np.asarray(p)
     if include_rain:
         if use_v14 and np.all(p_arr > 5):
             Ar = 0 * u.dB

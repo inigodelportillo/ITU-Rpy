@@ -1,27 +1,31 @@
 """On-demand dataset downloader and local cache manager backed by ``pooch``."""
 
+from __future__ import annotations
+
 import logging
 import os
 import shutil
 import uuid
+from collections.abc import Iterable
 from pathlib import Path
 
 import pooch
 
+from itur._typing import PathLike
 from itur.data_registry import DATA_BASE_URL, DATA_REGISTRY
 
 logger = logging.getLogger(__name__)
 
-_PACKAGE_DATA_DIR = Path(__file__).resolve().parent / "data"
-_MARKER_FILENAME = ".sha256"
-_VERIFIED_DATASETS = set()
+_PACKAGE_DATA_DIR: Path = Path(__file__).resolve().parent / "data"
+_MARKER_FILENAME: str = ".sha256"
+_VERIFIED_DATASETS: set[tuple[str, str, str]] = set()
 
 
 class DataUnavailableError(RuntimeError):
     """Raised when a required ITU-R dataset cannot be located or downloaded."""
 
 
-def get_data_dir():
+def get_data_dir() -> Path:
     """Return the local cache directory used for downloaded ITU-R datasets.
 
     Precedence:
@@ -40,7 +44,7 @@ def get_data_dir():
     return Path(pooch.os_cache("itur"))
 
 
-def _is_offline():
+def _is_offline() -> bool:
     """Return whether network dataset downloads are disabled via ``ITUR_OFFLINE``.
 
     Returns
@@ -52,7 +56,7 @@ def _is_offline():
     return os.environ.get("ITUR_OFFLINE", "").strip().lower() in ("1", "true", "yes")
 
 
-def _dataset_url(name):
+def _dataset_url(name: str) -> str:
     """Resolve the download URL for a registered dataset archive.
 
     Precedence:
@@ -80,7 +84,7 @@ def _dataset_url(name):
     return f"{DATA_BASE_URL.rstrip('/')}/{entry['filename']}"
 
 
-def _normalize_rel_path(path):
+def _normalize_rel_path(path: PathLike) -> Path:
     """Normalize a relative or ``dataset_dir``-prefixed path into a relative Path.
 
     Handles forward/back slashes, duplicate separators (such as ``676//...``),
@@ -108,7 +112,7 @@ def _normalize_rel_path(path):
     return Path(os.path.normpath(raw))
 
 
-def _marker_matches(dataset_dir, expected_hash):
+def _marker_matches(dataset_dir: Path, expected_hash: str) -> bool:
     """Check whether ``dataset_dir`` contains a matching SHA-256 marker file.
 
     Parameters
@@ -130,7 +134,7 @@ def _marker_matches(dataset_dir, expected_hash):
     return marker.read_text(encoding="utf-8").strip() == expected_hash
 
 
-def _install_extracted_dataset(tmp_extract_dir, name, expected_hash, dataset_dir, force):
+def _install_extracted_dataset(tmp_extract_dir: Path, name: str, expected_hash: str, dataset_dir: Path, force: bool) -> None:
     """Move an extracted dataset atomically into ``dataset_dir`` with its hash marker.
 
     Parameters
@@ -172,7 +176,7 @@ def _install_extracted_dataset(tmp_extract_dir, name, expected_hash, dataset_dir
             raise
 
 
-def download_dataset(name, force=False, progressbar=False):
+def download_dataset(name: str | int, force: bool = False, progressbar: bool = False) -> Path:
     """Ensure external dataset ``name`` (e.g. ``'840'``) is downloaded and cached.
 
     Downloads the corresponding ``.tar.gz`` archive via ``pooch``, verifies
@@ -266,7 +270,7 @@ def download_dataset(name, force=False, progressbar=False):
     return dataset_dir
 
 
-def download_data(datasets="all", force=False, progressbar=False):
+def download_data(datasets: str | Iterable[str | int] = "all", force: bool = False, progressbar: bool = False) -> None:
     """Pre-download one, several, or all registered ITU-R datasets.
 
     Parameters
@@ -286,6 +290,7 @@ def download_data(datasets="all", force=False, progressbar=False):
     DataUnavailableError
         If a dataset cannot be downloaded or fails integrity verification.
     """
+    names: list[str | int]
     if datasets == "all":
         names = sorted(DATA_REGISTRY.keys())
     elif isinstance(datasets, str):
@@ -297,7 +302,7 @@ def download_data(datasets="all", force=False, progressbar=False):
         download_dataset(name, force=force, progressbar=progressbar)
 
 
-def clear_data_cache(datasets="all"):
+def clear_data_cache(datasets: str | Iterable[str | int] = "all") -> None:
     """Remove cached ITU-R datasets from the local cache directory.
 
     Parameters
@@ -313,12 +318,12 @@ def clear_data_cache(datasets="all"):
     if datasets == "all":
         shutil.rmtree(cache_root)
         return
-    names = [datasets] if isinstance(datasets, str) else list(datasets)
+    names: list[str | int] = [datasets] if isinstance(datasets, str) else list(datasets)
     for name in names:
         shutil.rmtree(cache_root / str(name), ignore_errors=True)
 
 
-def _resolve_cached_file(cache_root, cached, dataset_name):
+def _resolve_cached_file(cache_root: Path, cached: Path, dataset_name: str) -> str | None:
     """Validate a cached file and refresh stale datasets when online.
 
     Manually staged directories without a ``.sha256`` marker are accepted as
@@ -362,7 +367,7 @@ def _resolve_cached_file(cache_root, cached, dataset_name):
     return None
 
 
-def resolve_data_path(path):
+def resolve_data_path(path: PathLike) -> str:
     """Resolve an ITU-R data file path, downloading its dataset on demand.
 
     Resolution order:
