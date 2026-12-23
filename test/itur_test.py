@@ -1339,7 +1339,10 @@ class TestFunctionsRecommendation839(test.TestCase):
 
 class TestFunctionsRecommendation840(test.TestCase):
     def setUp(self):
-        self.versions = [4, 5, 6, 7, 8]
+        self.versions = [4, 5, 6, 7, 8, 9]
+
+    def tearDown(self):
+        models.itu840.change_version(9)
 
     @staticmethod
     def test_all_functions_840():
@@ -1369,6 +1372,7 @@ class TestFunctionsRecommendation840(test.TestCase):
         models.itu840.cloud_attenuation(
             [lat, lat], [lon, lon], el, f, [p, p])
 
+        models.itu840.cloud_attenuation_lognormal(lat, lon, el, f, p)
         models.itu840.lognormal_approximation_coefficient(lat, lon)
         models.itu840.lognormal_approximation_coefficient(
             [lat, lat], [lon, lon])
@@ -1379,6 +1383,74 @@ class TestFunctionsRecommendation840(test.TestCase):
             models.itu840.change_version(version)
             self.test_all_functions_840()
             self.assertEqual(models.itu840.get_version(), version)
+
+    def test_scalar_and_quantity_lred(self):
+        models.itu840.change_version(9)
+        A_scalar = models.itu840.cloud_attenuation(
+            40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5)
+        A_qty = models.itu840.cloud_attenuation(
+            40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5 * itur.u.kg / itur.u.m**2)
+        self.assertEqual(A_scalar.shape, ())
+        self.assertGreater(A_scalar.value, 0.0)
+        self.assertAlmostEqual(A_scalar.value, A_qty.value, places=12)
+
+        # Negative Lred clamps cleanly to 0 dB even for scalar input
+        A_neg = models.itu840.cloud_attenuation(
+            40.4, -3.7, 30.0, 20.0, 1.0, Lred=-0.1)
+        self.assertEqual(A_neg.value, 0.0)
+
+    def test_lognormal_four_corner_pl_threshold_and_versions(self):
+        # P.840-9 §3.3 NOTE: (-70.125, 92.875) has interpolated PL > 0.02 but
+        # one of the four surrounding 0.25 deg grid corners has PL <= 0.02,
+        # so Ac must be 0 dB.
+        models.itu840.change_version(9)
+        A_boundary = models.itu840.cloud_attenuation_lognormal(
+            -70.125, 92.875, 30.0, 20.0, 0.01)
+        self.assertEqual(A_boundary.value, 0.0)
+
+        # Normal location returns positive attenuation on both v9 and v8
+        for version in (8, 9):
+            models.itu840.change_version(version)
+            A_ok = models.itu840.cloud_attenuation_lognormal(
+                40.4, -3.7, 30.0, 20.0, 1.0)
+            self.assertGreater(A_ok.value, 0.0)
+
+    def test_probability_frequency_bounds_and_quantities(self):
+        import warnings
+
+        # p > max(available_p) warns without raising IndexError (v8 and v9)
+        for version, p_hi in ((8, 99.5), (9, 101.0)):
+            models.itu840.change_version(version)
+            with warnings.catch_warnings(record=True) as w:
+                warnings.simplefilter('always')
+                val = models.itu840.columnar_content_reduced_liquid(
+                    40.4, -3.7, p_hi)
+            self.assertTrue(np.isfinite(val.value))
+            self.assertTrue(
+                any(issubclass(x.category, RuntimeWarning) for x in w))
+
+        # p <= 0 returns NaN
+        models.itu840.change_version(9)
+        self.assertTrue(
+            np.isnan(models.itu840.columnar_content_reduced_liquid(
+                40.4, -3.7, 0.0).value))
+
+        # Quantity p and lat/lon match plain numbers
+        L_num = models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 1.0)
+        L_qty = models.itu840.columnar_content_reduced_liquid(
+            40.4 * itur.u.deg, -3.7 * itur.u.deg, 1.0 * itur.u.percent)
+        self.assertAlmostEqual(L_num.value, L_qty.value, places=12)
+
+        # f <= 0 raises ValueError; f > 200 GHz warns in P.840-9 KL(f)
+        with self.assertRaises(ValueError):
+            models.itu840.specific_attenuation_coefficients(0.0, 0.0)
+        with self.assertRaises(ValueError):
+            models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 0.0, 1.0)
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 250.0, 1.0)
+        self.assertTrue(
+            any(issubclass(x.category, RuntimeWarning) for x in w))
 
 
 class TestFunctionsRecommendation1510(test.TestCase):
