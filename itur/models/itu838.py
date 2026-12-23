@@ -41,15 +41,24 @@ class __ITU838__():
         return self.instance.__version__
 
     def rain_specific_attenuation_coefficients(self, f, el, tau):
-        # Abstract method to compute the rain height
-        fcn = np.vectorize(self.instance.rain_specific_attenuation_coefficients,
-                           excluded=[1], otypes=[np.ndarray])
-        return np.array(fcn(f, el, tau).tolist())
+        # Abstract method to compute rain specific attenuation coefficients
+        f_arr = np.asarray(f, dtype=float)
+        el_arr = np.asarray(el, dtype=float)
+        tau_arr = np.asarray(tau, dtype=float)
+        k, alpha = self.instance.rain_specific_attenuation_coefficients(
+            f_arr, el_arr, tau_arr)
+        if np.ndim(k) == 0:
+            return float(k), float(alpha)
+        return k, alpha
 
     def rain_specific_attenuation(self, R, f, el, tau):
-        # Abstract method to compute the zero isoterm height
+        # Abstract method to compute rain specific attenuation
         k, alpha = self.rain_specific_attenuation_coefficients(f, el, tau)
-        return k * R**alpha
+        R_arr = np.asarray(R, dtype=float)
+        res = k * R_arr**alpha
+        if np.ndim(res) == 0:
+            return float(res)
+        return res
 
 
 class _ITU838_3_():
@@ -232,7 +241,7 @@ class _ITU838_0_():
     def __init__(self):
         self.__version__ = 0
         self.year = 1992
-        self.month = 8
+        self.month = 3
         self.link = 'https://www.itu.int/rec/R-REC-P.838-0-199203-S/en'
 
     @staticmethod
@@ -311,6 +320,8 @@ def rain_specific_attenuation_coefficients(f, el, tau):
     https://www.itu.int/rec/R-REC-P.838/en
     """
     f = prepare_quantity(f, u.GHz, 'Frequency')
+    el = prepare_quantity(el, u.deg, 'Elevation angle')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     return __model.rain_specific_attenuation_coefficients(f, el, tau)
 
 
@@ -332,23 +343,25 @@ def rain_specific_attenuation(R, f, el, tau):
     f : number or Quantity
         Frequency (GHz)
     el : number, sequence, or numpy.ndarray
-        Elevation angle of the receiver points
+        Elevation angle of the receiver points (degrees)
     tau : number, sequence, or numpy.ndarray
         Polarization tilt angle relative to the horizontal (degrees). Tau = 45
-        deg for circular polarization)
+        deg for circular polarization
 
 
     Returns
     -------
-    γ_R: numpy.ndarray
+    γ_R: astropy.units.Quantity
         Specific attenuation from rain (dB/km)
 
 
     References
     ----------
-    [1] Rain height model for prediction methods:
+    [1] Specific attenuation model for rain for use in prediction methods:
     https://www.itu.int/rec/R-REC-P.838/en
     """
     R = prepare_quantity(R, u.mm / u.hr, 'Rain rate')
     f = prepare_quantity(f, u.GHz, 'Frequency')
+    el = prepare_quantity(el, u.deg, 'Elevation angle')
+    tau = prepare_quantity(tau, u.deg, 'Polarization tilt angle')
     return __model.rain_specific_attenuation(R, f, el, tau) * u.dB / u.km
