@@ -10,8 +10,17 @@ from astropy import units as u
 
 from itur.models.itu1144 import bicubic_2D_interpolator
 from itur.utils import (prepare_input_array, prepare_output_array,
-                        load_data, load_data_interpolator, dataset_dir,
-                        get_input_type)
+                        prepare_quantity, load_data, load_data_interpolator,
+                        dataset_dir, get_input_type)
+
+
+def _load_topo_interpolator():
+    """Build bicubic interpolator for the 1/12-deg Earth2014 topography grid."""
+    vals = load_data(os.path.join(dataset_dir, '1511/v2_topo.npz'))
+    lat_1d = np.linspace(90.0 + 1.5 / 12.0, -90.0 - 1.5 / 12.0, vals.shape[0])
+    lon_1d = np.linspace(-180.0 - 1.5 / 12.0, 180.0 + 1.5 / 12.0, vals.shape[1])
+    lon_g, lat_g = np.meshgrid(lon_1d, lat_1d)
+    return bicubic_2D_interpolator(np.flipud(lat_g), lon_g, np.flipud(vals))
 
 
 def _load_egm2008_interpolator():
@@ -24,7 +33,7 @@ def _load_egm2008_interpolator():
 
 
 class __ITU1511():
-    """Topography for Earth-to-space propagation modelling. This model shall be
+    """Topography for Earth-space propagation modelling. This model shall be
     used to obtain the height above mean sea level when no local data are
     available or when no data with a better spatial resolution is available.
 
@@ -86,9 +95,7 @@ class _ITU1511_3_():
 
     def altitude(self, lat, lon):
         if not self._altitude:
-            self._altitude = load_data_interpolator(
-                '1511/v2_lat.npz', '1511/v2_lon.npz',
-                '1511/v2_topo.npz', bicubic_2D_interpolator)
+            self._altitude = _load_topo_interpolator()
 
         return self._altitude(
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -125,17 +132,14 @@ class _ITU1511_2_():
         self.__version__ = 2
         self.year = 2019
         self.month = 8
-        self.link = 'https://www.itu.int/rec/R-REC-P.1511/' +\
-                    'recommendation.asp?lang=en&parent=R-REC-P.1511-2-201908-I'
+        self.link = 'https://www.itu.int/rec/R-REC-P.1511-2-201908-S/en'
 
         self._altitude = None
         self._wgs84_undulation = None
 
     def altitude(self, lat, lon):
         if not self._altitude:
-            self._altitude = load_data_interpolator(
-                '1511/v2_lat.npz', '1511/v2_lon.npz',
-                '1511/v2_topo.npz', bicubic_2D_interpolator)
+            self._altitude = _load_topo_interpolator()
 
         return self._altitude(
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -154,8 +158,8 @@ class _ITU1511_2_():
         sea level of the surface of the Earth.
         """
 
-        # The new recommendation provides the output in meters and uses
-        # a -180 to 180 longitude refernce
+        # The recommendation provides the output in meters and uses
+        # a -180 to 180 longitude reference
         lon_d = np.where(lon_d > 180, lon_d - 360, lon_d)
         return self.altitude(lat_d, lon_d) / 1000
 
@@ -303,11 +307,15 @@ def topographic_altitude(lat, lon):
 
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.topographic_altitude(lat, lon)
-    val = np.maximum(val, 1e-9)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.topographic_altitude(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.km
 
 
@@ -333,13 +341,18 @@ def wgs84_geoid_undulation(lat, lon):
 
     References
     ----------
-    [1] Topography for Earth-to-space propagation modelling:
+    [1] Topography for Earth-space propagation modelling:
     https://www.itu.int/rec/R-REC-P.1511/en
 
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.wgs84_geoid_undulation(lat, lon)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.wgs84_geoid_undulation(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.km
