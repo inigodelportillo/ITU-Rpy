@@ -148,3 +148,6 @@ write_test_cases.py
 # Local notes (not for version control)
 CLAUDE.md
 itur/VALIDATION_SUMMARY.md
+
+# Staged dataset release archives
+dist_data/
