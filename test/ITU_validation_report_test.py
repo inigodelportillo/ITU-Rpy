@@ -102,6 +102,7 @@ def create_ITU_suite():
     * ITU-R P.838-3
     * ITU-R P.839-4
     * ITU-R P.840-8 / P.840-9
+    * ITU-R P.1144-13
     * ITU-R P.1510-1
     * ITU-R P.1511-1 / P.1511-2 / P.1511-3
     * ITU-R P.1623-1
@@ -161,6 +162,10 @@ def create_ITU_suite():
     suite.add_test(ITUR840_9TestCase("test_columnar_content_reduced_liquid"))
     suite.add_test(ITUR840_9TestCase("test_cloud_attenuation"))
     suite.add_test(ITUR840_9TestCase("test_cloud_attenuation_lognormal"))
+
+    # ITU-R P.1144-13
+    suite.add_test(ITUR1144_13TestCase("test_gaussian_quadrature_nodes"))
+    suite.add_test(ITUR1144_13TestCase("test_gaussian_quadrature_weights"))
 
     # ITU-R P.1510
     suite.add_test(ITUR1510_1TestCase("test_surface_mean_temperature"))
@@ -1580,6 +1585,150 @@ class ITUR2145_0TestCase(ITU_TestCase):
         )
 
 
+class ITUR1144_13TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.1144-13"
+    itu_description = (
+        "Guidelines for the application of numerical methods used in propagation methods of "
+        "Radiocommunication Study Group 3 (Gaussian quadrature nodes and weights)"
+    )
+    _NODE_COUNTS = (16, 32, 64, 128, 256)
+
+    def _run_quadrature_report(self, test_name, quantity_label, ref_col, out_idx):
+        res = []
+        for n in self._NODE_COUNTS:
+            ref_path = test_data / "1144" / f"GaussQuadrature_{n}.txt"
+            ref = np.loadtxt(ref_path, skiprows=1)
+            X, W = models.itu1144.gaussian_quadrature_nodes_weights(n)
+            computed = X if out_idx == 0 else W
+            for idx_row in range(n):
+                i_node = int(ref[idx_row, 0])
+                res_val = float(ref[idx_row, ref_col])
+                res_fcn = float(computed[idx_row])
+                err = res_val - res_fcn
+                err_rel = 0.0 if res_val == 0 and abs(err) < 1e-12 else round(err / res_val * 100.0, 3)
+                res.append(
+                    {
+                        "fcn": f"models.itu1144.gaussian_quadrature_nodes_weights ({quantity_label})",
+                        "n": n,
+                        "i": i_node,
+                        "res_val": res_val,
+                        "res_fcn": res_fcn,
+                        "error": err,
+                        "error_rel": err_rel,
+                    }
+                )
+
+        df = pd.DataFrame(res)
+        order = ["fcn", "n", "i", "res_val", "res_fcn", "error", "error_rel"]
+        units = {
+            "n": "(nodes)",
+            "i": "(index)",
+            "res_val": f"({quantity_label})",
+            "res_fcn": f"({quantity_label})",
+        }
+        self.report[self.__class__.__name__][test_name] = {
+            "df": df,
+            "class_name": self.__class__.__name__,
+            "test_name": test_name,
+            "units": units,
+            "path_csv": "GaussQuadrature_{16,32,64,128,256}.txt",
+            "test_fcn": "models.itu1144.gaussian_quadrature_nodes_weights",
+            "section_title": f"Function gaussian_quadrature_nodes_weights ({quantity_label})",
+            "quantity_label": quantity_label,
+            "out_idx": out_idx,
+            "attributes": ["n", "i"],
+            "n_places": 14,
+            "report_html": df[order],
+        }
+
+        failures = []
+        for idx, ret in enumerate(res):
+            try:
+                self.assertAlmostEqual(ret["res_val"], ret["res_fcn"], delta=1e-14)
+            except AssertionError as e:
+                failures.append(f"row {idx} (n={ret['n']}, i={ret['i']}): {e}")
+
+        if failures:
+            summary = "\n".join(failures[:10])
+            if len(failures) > 10:
+                summary += f"\n... and {len(failures) - 10} more failures"
+            self.fail(f"{test_name} failed {len(failures)}/{len(res)} rows:\n{summary}")
+
+    def generate_code_example(self, report):
+        row_1 = report["df"].iloc[0]
+        n = int(row_1["n"])
+        i_node = int(row_1["i"])
+        var_name = "X" if report["out_idx"] == 0 else "W"
+        return "\n".join(
+            [
+                "    import itur",
+                "",
+                "    # Compute Gaussian quadrature nodes and weights (ITU-R P.1144-13 §3.3)",
+                f"    n = {n}  # number of quadrature nodes",
+                "    X, W = itur.models.itu1144.gaussian_quadrature_nodes_weights(n=n)",
+                f"    itur_val = {var_name}[{i_node - 1}]  # 1-based index i = {i_node}",
+                "",
+                "    # Compute error with respect to value in ITU supplemental file",
+                f"    ITU_example_val = {float(row_1['res_val'])!r}",
+                "    error = ITU_example_val - itur_val",
+                "    error_rel = error / ITU_example_val * 100  # (%)",
+            ]
+        )
+
+    def produce_rst_report(self, path_report=None):
+        out_dir = path_report or html_path
+        ret = []
+        title = f"Validation results {self.itu_name}"
+        ret.append(title)
+        ret.append("=" * len(title))
+        ret.append("")
+        ret.append(desc_validation.format(self.itu_name, self.itu_description))
+
+        for test_name, report in self.report[self.__class__.__name__].items():
+            table = self.create_html_table(report, include_header=True)
+            html_file = Path(out_dir) / (test_name + "_table.html")
+            with html_file.open("w", encoding="utf-8") as fd:
+                fd.write(table)
+
+            test_case_name = report["section_title"]
+            ret.append(test_case_name)
+            ret.append("-" * len(test_case_name))
+            ret.append("")
+            ret.append(
+                desc_test_case.format(
+                    f"gaussian_quadrature_nodes_weights ({report['quantity_label']})",
+                    report["path_csv"],
+                    self.generate_code_example(report),
+                )
+            )
+            ret.extend(
+                [
+                    ".. raw:: html",
+                    f"    :file: {test_name + '_table.html'}",
+                    "",
+                    "",
+                ]
+            )
+
+        return "\n".join(ret)
+
+    def test_gaussian_quadrature_nodes(self):
+        self._run_quadrature_report(
+            "itur1144_13_gaussian_quadrature_nodes",
+            quantity_label="X_i",
+            ref_col=1,
+            out_idx=0,
+        )
+
+    def test_gaussian_quadrature_weights(self):
+        self._run_quadrature_report(
+            "itur1144_13_gaussian_quadrature_weights",
+            quantity_label="W_i",
+            ref_col=2,
+            out_idx=1,
+        )
+
+
 class End2EndTestCase(ITU_TestCase):
     itu_name = "End-to-End Attenuation Components (ITU-R P.618-14)"
     itu_description = (
@@ -1793,6 +1942,15 @@ class TestValidationReports(HermeticTestCase):
                 "test_columnar_content_reduced_liquid",
                 "test_cloud_attenuation",
                 "test_cloud_attenuation_lognormal",
+            ],
+        )
+
+    def test_validation_report_itu1144_13(self):
+        self._assert_recommendation_report(
+            ITUR1144_13TestCase,
+            [
+                "test_gaussian_quadrature_nodes",
+                "test_gaussian_quadrature_weights",
             ],
         )
 
