@@ -299,6 +299,23 @@ class TestDataManager(HermeticTestCase):
                 dm.clear_data_cache("all")
                 self.assertFalse(self.cache_dir.exists())
 
+    def test_load_data_integration_fetches_on_demand(self):
+        with _LocalArchiveServer(self.server_dir) as srv:
+            env = {
+                "ITUR_DATA_DIR": str(self.cache_dir),
+                "ITUR_DATA_BASE_URL": srv.base_url,
+            }
+            with mock.patch.dict(os.environ, env), \
+                 mock.patch.object(dm, "_PACKAGE_DATA_DIR", self.pkg_data_dir), \
+                 mock.patch.object(dm, "DATA_REGISTRY", self.fake_registry):
+                arr = itur.utils.load_data(
+                    os.path.join(str(self.pkg_data_dir), "999/sample.npz")
+                )
+                self.assertEqual(srv.request_count, 1)
+                np.testing.assert_array_equal(
+                    arr, np.array([[1.0, 2.0], [3.0, 4.0]])
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
