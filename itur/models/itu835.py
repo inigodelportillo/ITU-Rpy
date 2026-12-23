@@ -83,6 +83,7 @@ class _ITU835_6():
     @staticmethod
     def standard_temperature(h, T_0=288.15):
         h = np.asarray(h, dtype=float)
+        dT = 0.0 if T_0 is None else (np.asarray(T_0, dtype=float) - 288.15)
         with np.errstate(divide='ignore', invalid='ignore'):
             h_p = 6356.766 * h / (6356.766 + h)
             T = np.where(
@@ -125,43 +126,84 @@ class _ITU835_6():
                 )
             )
 
-        return T
+        return T + dT
 
     @staticmethod
-    def standard_pressure(h, T_0=None, P_0=None):
+    def standard_pressure(h, T_0=288.15, P_0=1013.25):
         h = np.asarray(h, dtype=float)
+        t0_is_default = (
+            T_0 is None or np.all(np.asarray(T_0, dtype=float) == 288.15)
+        )
+        p0_is_default = (
+            P_0 is None or np.all(np.asarray(P_0, dtype=float) == 1013.25)
+        )
         with np.errstate(divide='ignore', invalid='ignore', over='ignore'):
             h_p = 6356.766 * h / (6356.766 + h)
+            if t0_is_default and p0_is_default:
+                P0_v, P11, P20, P32 = 1013.25, 226.3226, 54.74980, 8.680422
+                P47, P51, P71 = 1.109106, 0.6694167, 0.03956649
+                T0_v, T11, T20, T32 = 288.15, 216.65, 216.65, 228.65
+                T47, T51, T71 = 270.65, 270.65, 214.65
+                scale_86 = 1.0
+            else:
+                T0_v = 288.15 if T_0 is None else np.asarray(T_0, dtype=float)
+                P0_v = 1013.25 if P_0 is None else np.asarray(P_0, dtype=float)
+                dT = T0_v - 288.15
+                T11 = 216.65 + dT
+                T20 = 216.65 + dT
+                T32 = 228.65 + dT
+                T47 = 270.65 + dT
+                T51 = 270.65 + dT
+                T71 = 214.65 + dT
+                P11 = P0_v * (T0_v / T11)**(-34.1632 / 6.5)
+                P20 = P11 * np.exp(-34.1632 * (20.0 - 11.0) / T11)
+                P32 = P20 * (T20 / T32)**34.1632
+                P47 = P32 * (T32 / T47)**(34.1632 / 2.8)
+                P51 = P47 * np.exp(-34.1632 * (51.0 - 47.0) / T47)
+                P71 = P51 * (T51 / T71)**(-34.1632 / 2.8)
+                h_p86 = 6356.766 * 86.0 / (6356.766 + 86.0)
+                P86 = P71 * (
+                    T71 / (T71 - 2.0 * (h_p86 - 71.0))
+                )**(-34.1632 / 2.0)
+                P86_std = np.exp(
+                    95.571899 -
+                    4.011801 * 86.0 +
+                    6.424731e-2 * 86.0**2 -
+                    4.789660e-4 * 86.0**3 +
+                    1.340543e-6 * 86.0**4
+                )
+                scale_86 = P86 / P86_std
+
             P = np.where(
                 h_p <= 11,
-                1013.25 * (288.15 / (288.15 - 6.5 * h_p))**(-34.1632 / 6.5),
+                P0_v * (T0_v / (T0_v - 6.5 * h_p))**(-34.1632 / 6.5),
                 np.where(
                     np.logical_and(11 < h_p, h_p <= 20),
-                    226.3226 * np.exp(-34.1632 * (h_p - 11) / 216.65),
+                    P11 * np.exp(-34.1632 * (h_p - 11) / T11),
                     np.where(
                         np.logical_and(20 < h_p, h_p <= 32),
-                        54.74980 * (216.65 / (216.65 + (h_p - 20))) ** 34.1632,
+                        P20 * (T20 / (T20 + (h_p - 20))) ** 34.1632,
                         np.where(
                             np.logical_and(32 < h_p, h_p <= 47),
-                            8.680422 * (
-                                228.65 / (228.65 + 2.8 * (h_p - 32))
+                            P32 * (
+                                T32 / (T32 + 2.8 * (h_p - 32))
                             ) ** (34.1632 / 2.8),
                             np.where(
                                 np.logical_and(47 < h_p, h_p <= 51),
-                                1.109106 * np.exp(-34.1632 * (h_p - 47) / 270.65),
+                                P47 * np.exp(-34.1632 * (h_p - 47) / T47),
                                 np.where(
                                     np.logical_and(51 < h_p, h_p <= 71),
-                                    0.6694167 * (
-                                        270.65 / (270.65 - 2.8 * (h_p - 51))
+                                    P51 * (
+                                        T51 / (T51 - 2.8 * (h_p - 51))
                                     )**(-34.1632 / 2.8),
                                     np.where(
                                         np.logical_and(71 < h_p, h < 86),
-                                        0.03956649 * (
-                                            214.65 / (214.65 - 2.0 * (h_p - 71))
+                                        P71 * (
+                                            T71 / (T71 - 2.0 * (h_p - 71))
                                         )**(-34.1632 / 2.0),
                                         np.where(
                                             np.logical_and(86 <= h, h <= 100),
-                                            np.exp(
+                                            scale_86 * np.exp(
                                                 95.571899 -
                                                 4.011801 * h +
                                                 6.424731e-2 * h**2 -
