@@ -7,7 +7,7 @@ from __future__ import print_function
 import warnings
 import numpy as np
 from astropy import units as u
-from scipy.optimize import fsolve
+from scipy.optimize import brentq
 from scipy.special import erfc
 
 from itur.utils import get_input_type, prepare_quantity, prepare_output_array, prepare_input_array
@@ -107,6 +107,14 @@ class _ITU1623_1_:
             )
 
         D_arr = np.asarray(D_arr, dtype=float)
+        if np.any(D_arr < 1):
+            warnings.warn(
+                RuntimeWarning(
+                    'The method to compute fade duration parameters '
+                    'in recommendation ITU-R P.1623-1 is only '
+                    'recommended for durations D >= 1 s'
+                )
+            )
 
         # Step 1: Calculate the mean duration D0 of the log-normal
         # distribution of the fraction of fading time due to fades of long
@@ -141,25 +149,31 @@ class _ITU1623_1_:
 
         # Step 7: Calculate the probability of occurrence of fade events
         # duration d longer than D given that attenuation a is greater than A:
-        Q_ratio_p = (Qfunc(np.log(D_arr / D_2) / sigma) /
+        invalid_D = ~np.isfinite(D_arr) | (D_arr <= 0)
+        D_safe = np.where(invalid_D, 1.0, D_arr)
+
+        Q_ratio_p = (Qfunc(np.log(D_safe / D_2) / sigma) /
                      Qfunc(np.log(D_t / D_2) / sigma))
 
         p = np.where(
-            np.logical_and(D_arr >= 1, D_arr <= D_t),
-            D_arr ** -gamma,
+            D_safe <= D_t,
+            D_safe ** -gamma,
             (D_t ** -gamma) * Q_ratio_p,
         )
 
         # Step 8: Calculate the cumulative probability of exceedance, i.e. the
         # total fraction of fade time due to fades of duration d longer than D:
-        Q_ratio_F = (Qfunc(np.log(D_arr / D_0) / sigma) /
+        Q_ratio_F = (Qfunc(np.log(D_safe / D_0) / sigma) /
                      Qfunc(np.log(D_t / D_0) / sigma))
 
         F = np.where(
-            np.logical_and(D_arr >= 1, D_arr <= D_t),
-            (1 - (k * (D_arr / D_t) ** (1 - gamma))),
+            D_safe <= D_t,
+            (1 - (k * (D_safe / D_t) ** (1 - gamma))),
             ((1 - k) * Q_ratio_F),
         )
+
+        p = np.where(invalid_D, np.nan, p)
+        F = np.where(invalid_D, np.nan, F)
 
         # Step 9: Compute N(D,A), The total number of fades of duration d
         # longer than D for a given threshold A.
@@ -191,6 +205,15 @@ class _ITU1623_1_:
         s = 0.01
         sigma_z = s * F * A
 
+        if np.all(np.asarray(sigma_z) == 0):
+            z_arr = np.asarray(z, dtype=float)
+            p = np.where(z_arr == 0, np.inf, 0.0)
+            P = np.where(z_arr < 0, 1.0, np.where(z_arr > 0, 0.0, 0.5))
+            P2 = np.where(z_arr == 0, 1.0, 0.0)
+            if np.ndim(z) == 0:
+                return float(p), float(P), float(P2), sigma_z
+            return p, P, P2, sigma_z
+
         # Step 3a: Calculate the conditional probability density function (Eq. 20)
         z_over_sigmaz = z / sigma_z
         abs_z_over_sigmaz = np.abs(z) / sigma_z
@@ -216,23 +239,44 @@ class _ITU1623_1_:
 
     @classmethod
     def fade_depth(self, N_target, D_target, A, PofA, el, f):
-        # Each (N_target, D_target) pair is an independent root-finding
-        # problem: fsolve is given a scalar initial guess, so the residual has
-        # to stay scalar too. Broadcast the targets and solve them one by one.
+        # Sort (A, PofA) by ascending attenuation so np.interp is always valid
+        A_arr = np.asarray(A, dtype=float)
+        PofA_arr = np.asarray(PofA, dtype=float)
+        order = np.argsort(A_arr)
+        A_sorted = A_arr[order]
+        log10_PofA = np.log10(PofA_arr[order])
+
+        a_lo = max(float(A_sorted[0]), 1e-12)
+        a_hi = float(A_sorted[-1])
+
+        # Each (N_target, D_target) pair is an independent bounded 1-D root
+        # problem on [a_lo, a_hi]. Broadcast the targets and solve each pair.
         n_target, d_target = np.broadcast_arrays(np.atleast_1d(N_target),
                                                  np.atleast_1d(D_target))
 
         def solve(n_t, d_t):
             def delta_N_events(x):
-                P_it = 10 ** (np.interp(x, A, np.log10(PofA)))
-                T_tot_it = (P_it / 100) * 365.25 * 86400
+                P_it = 10 ** np.interp(x, A_sorted, log10_PofA)
+                T_tot_it = (P_it / 100.0) * 365.25 * 86400.0
                 _, _, N_it, _ = self.fade_duration(
                     np.atleast_1d(d_t), x, el, f, T_tot_it)
-                delta = n_t - N_it
-                return delta
+                return float(n_t - N_it.item())
 
-            a_min = fsolve(delta_N_events, 1)  # a_min has shape (1,)
-            return a_min.item()
+            f_lo = delta_N_events(a_lo)
+            f_hi = delta_N_events(a_hi)
+            if f_lo == 0.0:
+                return a_lo
+            if f_hi == 0.0:
+                return a_hi
+            if not (np.isfinite(f_lo) and np.isfinite(f_hi)) or f_lo * f_hi > 0:
+                warnings.warn(
+                    RuntimeWarning(
+                        f"Target N={n_t} at D={d_t} s is outside the "
+                        f"reachable fade depth range [{a_lo}, {a_hi}] dB."
+                    )
+                )
+                return np.nan
+            return float(brentq(delta_N_events, a_lo, a_hi, xtol=1e-12, rtol=1e-12))
 
         a_min = np.array([solve(n_t, d_t) for n_t, d_t
                           in zip(n_target.ravel(), d_target.ravel())])
@@ -634,7 +678,7 @@ def fade_depth(N_target, D_target, A, PofA, el, f):
     The fade depth is computed by numerical solution of the fade_duration
     problem.
 
-    See ITU-R P.1623 Annex 1 Section 3.2
+    See ITU-R P.1623 Annex 1 Section 2.2
 
     Parameters
     ----------
@@ -661,7 +705,7 @@ def fade_depth(N_target, D_target, A, PofA, el, f):
 
     Remark
     ------
-    This function uses scipy's fsolve as optimizer.
+    This function uses scipy's brentq root finder.
 
     Example
     -------
@@ -685,7 +729,9 @@ def fade_depth(N_target, D_target, A, PofA, el, f):
     [1] Prediction method of fade dynamics on Earth-space paths:
     https://www.itu.int/rec/R-REC-P.1623/en
     """
-    get_input_type(A)
+    D_target = prepare_quantity(D_target, u.s, 'Event duration')
+    A = prepare_quantity(A, u.dB, 'Attenuation distribution')
+    PofA = prepare_quantity(PofA, u.percent, 'Probability that A is exceeded')
     el = prepare_quantity(el, u.deg, 'Elevation angle')
     f = prepare_quantity(f, u.GHz, 'Frequency')
 
