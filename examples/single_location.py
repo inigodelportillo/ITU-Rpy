@@ -3,7 +3,7 @@
 In this example we compute different atmospheric parameters for a single ground
 station.
 
-The ground station is located in Boston (GPS coordinates 41.36, -71.05) and
+The ground station is located in Boston (GPS coordinates 42.3601, -71.0942) and
 the link operates at a frequency of 22.5 GHz, elevation angle of 60 degrees,
 and with a receiver antenna of 1 m diameter.
 
@@ -12,9 +12,9 @@ Values exceeded during 0.1 % of the average year are reported.
 
 import itur
 
-# Location of the receiver ground stations
-lat = 41.39
-lon = -71.05
+# Location of the receiver ground station (Boston)
+lat = 42.3601
+lon = -71.0942
 
 # Link parameters
 el = 60                # Elevation angle equal to 60 degrees
