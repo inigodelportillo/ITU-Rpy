@@ -20,7 +20,7 @@ VERSIONED_MODELS = _discover_versioned_models()
 # Latest/default versions for all models involved in Earth-space slant-path
 # atmospheric attenuation calculations (itur.atmospheric_attenuation_slant_path).
 SLANT_PATH_VERSIONS = {
-    "itu453": 13,
+    "itu453": 14,
     "itu618": 14,
     "itu676": 13,
     "itu835": 6,

@@ -576,11 +576,11 @@ class TestIturUtils(HermeticTestCase):
 
 
 class TestFunctionsRecommendation453(HermeticTestCase):
-    MODEL_VERSIONS = {"itu453": 13}
+    MODEL_VERSIONS = {"itu453": 14}
 
     def setUp(self):
         super().setUp()
-        self.versions = [12, 13]
+        self.versions = [12, 13, 14]
 
     @staticmethod
     def test_all_functions_453():
@@ -638,12 +638,31 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         models.itu453.DN1([lat, lat], [lon, lon], [p_exact, p_exact])
         models.itu453.DN1(lat, lon, [p_exact, p_exact])
 
+        models.itu453.surface_refractivity(0.5)
+        models.itu453.modified_refractivity(315.0, 0.5)
+
     def test_453(self):
 
         for version in self.versions:
             models.itu453.change_version(version)
             self.test_all_functions_453()
             self.assertEqual(models.itu453.get_version(), version)
+
+    def test_surface_and_modified_refractivity(self):
+        models.itu453.change_version(14)
+        # Eq. 12: Ns = N0 * exp(-hs / h0)
+        ns_0 = models.itu453.surface_refractivity(0.0)
+        self.assertEqual(ns_0.unit, itur.u.dimensionless_unscaled)
+        self.assertAlmostEqual(ns_0.value, 315.0, places=10)
+        ns_1 = models.itu453.surface_refractivity(1000.0 * itur.u.m)
+        self.assertAlmostEqual(ns_1.value, 315.0 * np.exp(-1.0 / 7.35), places=10)
+        # Eq. 17: M(h) = N(h) + 157 * h
+        m_val = models.itu453.modified_refractivity(300.0, 500.0 * itur.u.m)
+        self.assertEqual(m_val.unit, itur.u.dimensionless_unscaled)
+        self.assertAlmostEqual(m_val.value, 300.0 + 157.0 * 0.5, places=10)
+        # Verify P.453-14 ValEx Nwet values (Kuala Lumpur, London)
+        self.assertAlmostEqual(models.itu453.map_wet_term_radio_refractivity(3.133, 101.7, 50).value, 128.14080027, places=5)
+        self.assertAlmostEqual(models.itu453.map_wet_term_radio_refractivity(25.78, -80.22, 50).value, 113.2738672, places=5)
 
     def test_map_units_and_bounds(self):
         models.itu453.change_version(13)
