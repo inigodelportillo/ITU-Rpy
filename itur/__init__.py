@@ -221,15 +221,19 @@ def atmospheric_attenuation_slant_path(
     if hs is None:
         hs = topographic_altitude(lat, lon)
 
-    # Surface mean temperature
+    # Surface mean temperature (docstring specifies deg C for bare numeric input)
     if T is None:
         T = surface_mean_temperature(lat, lon)
+    else:
+        T = itur.utils.prepare_quantity(
+            T, u.deg_C, "Average surface temperature"
+        ) * u.deg_C
 
     # Estimate the surface Pressure
     if P is None:
         P = standard_pressure(hs)
 
-    # Estimate the surface Pressure
+    # Estimate the integrated water vapour content
     if V_t is None:
         V_t = total_water_vapour_content(lat, lon, p_c_g, hs)
 
@@ -238,11 +242,26 @@ def atmospheric_attenuation_slant_path(
         rho = surface_water_vapour_density(lat, lon, p_c_g, hs)
 
     # Compute the attenuation components
+    # Per ITU-R P.618-14 Section 2.5:
+    #   Eq. (65) for 0.001% <= p <= 5%: A_G + sqrt((A_R + A_C)^2 + A_S^2)
+    #   Eq. (66) for 5% < p <= 50%:     A_G + sqrt(A_C^2 + A_S^2)
+    p_arr = np.asarray(p)
+    use_v14 = get_version_618() >= 14
     if include_rain:
-        Ar = rain_attenuation(
-            lat, lon, f, el, hs, p, R001, tau, Ls,
-            rain_rate_mode=rain_rate_mode
-        )
+        if use_v14 and np.all(p_arr > 5):
+            Ar = 0 * u.dB
+        elif use_v14 and np.any(p_arr > 5):
+            p_rain = np.where(p_arr > 5, 5.0, p_arr)
+            Ar = rain_attenuation(
+                lat, lon, f, el, hs, p_rain, R001, tau, Ls,
+                rain_rate_mode=rain_rate_mode
+            )
+            Ar = np.where(p_arr > 5, 0.0, Ar.value) * u.dB
+        else:
+            Ar = rain_attenuation(
+                lat, lon, f, el, hs, p, R001, tau, Ls,
+                rain_rate_mode=rain_rate_mode
+            )
     else:
         Ar = 0 * u.dB
 
@@ -261,7 +280,7 @@ def atmospheric_attenuation_slant_path(
     else:
         As = 0 * u.dB
 
-    # Compute the total attenuation according to
+    # Compute the total attenuation according to P.618 Section 2.5
     A = Ag + np.sqrt((Ar + Ac) ** 2 + As ** 2)
 
     if return_contributions:
