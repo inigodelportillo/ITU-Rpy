@@ -12,7 +12,6 @@ Computes elevation angle, slant range, ground station altitude, and atmospheric 
    :language: python
 
 .. figure:: images/leo_satellite_pass.png
-   :scale: 80 %
    :align: center
    :figclass: align-center
    :alt: LEO satellite pass atmospheric attenuation
@@ -29,7 +28,6 @@ Synthesizes 1-hour (1 Hz) time series of gaseous, cloud, rain, scintillation, an
    :language: python
 
 .. figure:: images/time_series_synthesis.png
-   :scale: 80 %
    :align: center
    :figclass: align-center
    :alt: ITU-R P.1853 time series synthesis
@@ -46,7 +44,6 @@ Computes fade duration exceedance probability, annual number of fades, and condi
    :language: python
 
 .. figure:: images/fade_dynamics.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: ITU-R P.1623 fade duration and fade slope
@@ -63,7 +60,6 @@ Evaluates two-site diversity rain outage probability (ITU-R P.618), rain cross-p
    :language: python
 
 .. figure:: images/site_diversity_and_xpd.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Site diversity, XPD, and inter-annual risk
@@ -80,7 +76,6 @@ Models a 15 km terrestrial LOS link at 18 GHz and 38 GHz, including first Fresne
    :language: python
 
 .. figure:: images/terrestrial_los_link.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Terrestrial LOS link propagation
@@ -97,7 +92,6 @@ Demonstrates overriding ITU-R digital maps with local meteorological measurement
    :language: python
 
 .. figure:: images/custom_atmospheric_parameters.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Custom atmospheric parameters and model versions
@@ -114,7 +108,6 @@ Shows the recommended pattern for sweeping over both elevation angle (``el``) an
    :language: python
 
 .. figure:: images/vectorized_2d_sweep.png
-   :scale: 80 %
    :align: center
    :figclass: align-center
    :alt: 2D atmospheric attenuation sweep
@@ -131,7 +124,6 @@ Computes gaseous attenuation on inclined paths between two altitudes (0-10 km) f
    :language: python
 
 .. figure:: images/inclined_path_airborne.png
-   :scale: 80 %
    :align: center
    :figclass: align-center
    :alt: Inclined-path gaseous attenuation
@@ -148,7 +140,6 @@ Maps the wet term of radio refractivity (``N_wet``) and the refractivity gradien
    :language: python
 
 .. figure:: images/radio_refractivity_maps.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Radio refractivity maps
@@ -165,7 +156,6 @@ Plots specific rain attenuation (dB/km) from 1 to 1000 GHz across rain rates and
    :language: python
 
 .. figure:: images/rain_specific_attenuation.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Rain specific attenuation
@@ -182,7 +172,6 @@ Maps mean annual rain height (ITU-R P.839) and reduced cloud liquid water conten
    :language: python
 
 .. figure:: images/rain_height_and_clouds.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Rain height and cloud attenuation
@@ -199,7 +188,6 @@ Computes knife-edge diffraction loss, inverse rain attenuation (exceedance proba
    :language: python
 
 .. figure:: images/terrestrial_diffraction_and_xpd.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Terrestrial diffraction and XPD outage
@@ -216,7 +204,6 @@ Combines free-space path loss, total atmospheric attenuation, and atmospheric sk
    :language: python
 
 .. figure:: images/satellite_link_budget.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Satellite downlink budget
@@ -233,7 +220,6 @@ Maps topographic altitude and WGS84 geoid undulation over South America, and sho
    :language: python
 
 .. figure:: images/topographic_altitude_map.png
-   :scale: 85 %
    :align: center
    :figclass: align-center
    :alt: Topographic altitude and geoid undulation
