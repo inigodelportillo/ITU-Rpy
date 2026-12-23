@@ -23,7 +23,7 @@ SLANT_PATH_VERSIONS = {
     "itu453": 14,
     "itu618": 14,
     "itu676": 13,
-    "itu835": 6,
+    "itu835": 7,
     "itu836": 6,
     "itu837": 8,
     "itu838": 3,
