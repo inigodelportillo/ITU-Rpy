@@ -98,19 +98,28 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
                          'lon_max}} need to be provided')
 
     elif lat is not None and lon is not None:
-        if not(np.shape(lat) == np.shape(lon) and
-               np.shape(lat) == np.shape(data)):
+        if not (np.shape(lat) == np.shape(lon) and
+                np.shape(lat) == np.shape(data)):
             raise RuntimeError('Shape of latitude grid is not equal to shape'
                                'of longitude grid')
         lat_max = np.max(lat)
         lat_min = np.min(lat)
         lon_max = np.max(lon)
         lon_min = np.min(lon)
+    elif any(el is None for el in [lat_min, lon_min, lat_max, lon_max]):
+        raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
+                         'lon_max}} need to be provided')
+    else:
+        lon, lat = np.meshgrid(
+            np.linspace(lon_min, lon_max, np.shape(data)[1]),
+            np.linspace(lat_max, lat_min, np.shape(data)[0]))
 
     if ax is None:
         fig = plt.figure(figsize=figsize)
         proj = ccrs.PlateCarree(central_longitude=0.0)
         ax = fig.add_subplot(111, projection=proj)
+    else:
+        fig = ax.get_figure()
 
     ax.set_extent([lon_min, lon_max, lat_min, lat_max],
                   crs=ccrs.PlateCarree())
@@ -126,7 +135,7 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
     im = ax.contourf(lon, lat, data, 100, transform=ccrs.PlateCarree(),
                      **kwargs)
 
-    cbar = fig.colorbar(im, orientation='horizontal', fraction=0.046, pad=0.04)
+    cbar = fig.colorbar(im, orientation='horizontal', fraction=0.046, pad=0.08)
     cbar.set_label(cbar_text)
     fig.show()
     return ax
@@ -186,8 +195,8 @@ def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
                          'lon_max}} need to be provided')
 
     elif lat is not None and lon is not None:
-        if not(np.shape(lat) == np.shape(lon) and
-               np.shape(lat) == np.shape(data)):
+        if not (np.shape(lat) == np.shape(lon) and
+                np.shape(lat) == np.shape(data)):
             raise RuntimeError('Shape of latitude grid is not equal to shape'
                                'of longitude grid')
         lat_max = np.max(lat)
