@@ -86,6 +86,28 @@ def __gammaw_exact__(self, f, p, rho, T):
     return gamma
 
 
+def _slant_exact_layers(h):
+    """Build ITU-R P.676 Annex 1 exponential layers starting at altitude h."""
+    delta_h = 0.0001 * np.exp(np.arange(0, 922) / 100.0)
+    h_n = 0.0001 * (
+        (np.exp(np.arange(0, 922) / 100.0) - 1.0) /
+        (np.exp(1.0 / 100.0) - 1.0)
+    )
+    if h is not None:
+        h_start = float(np.asarray(h).item())
+        if h_start > 0.0:
+            h_top = h_n + delta_h
+            mask = h_top > h_start
+            h_n = h_n[mask]
+            h_top = h_top[mask]
+            if len(h_n) > 0:
+                h_n[0] = max(h_n[0], h_start)
+                delta_h = h_top - h_n
+            else:
+                delta_h = np.empty(0, dtype=float)
+    return h_n, delta_h
+
+
 class __ITU676__():
     """Attenuation by atmospheric gases.
 
@@ -413,10 +435,9 @@ class _ITU676_12_():
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
         else:
-            delta_h = 0.0001 * \
-                np.exp((np.arange(0, 922)) / 100)             # Eq. 14
-            h_n = 0.0001 * ((np.exp(np.arange(0, 922) / 100.0) -
-                             1.0) / (np.exp(1.0 / 100.0) - 1.0))             # Eq. 15
+            h_n, delta_h = _slant_exact_layers(h)
+            if len(h_n) == 0:
+                return 0.0
             T_n = standard_temperature(h_n).to(u.K).value
             press_n = standard_pressure(h_n).value
             rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
@@ -436,7 +457,8 @@ class _ITU676_12_():
                                     (2 * a * r + 2 * a * delta), -1, 1)
                 # Eq. 18a
                 alpha = np.pi - np.arccos(a_cos_arg)
-                gamma = self.gamma_exact(f, press, rho, t)
+                p_dry = press - rho * t / 216.7
+                gamma = self.gamma_exact(f, p_dry, rho, t)
                 Agas += a * gamma                                            # Eq. 13
                 b = np.arcsin(np.sin(alpha) *
                               n_r)                           # Eq. 19a
@@ -706,10 +728,9 @@ class _ITU676_13_():
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
         else:
-            delta_h = 0.0001 * \
-                np.exp((np.arange(0, 922)) / 100)             # Eq. 14
-            h_n = 0.0001 * ((np.exp(np.arange(0, 922) / 100.0) -
-                             1.0) / (np.exp(1.0 / 100.0) - 1.0))             # Eq. 15
+            h_n, delta_h = _slant_exact_layers(h)
+            if len(h_n) == 0:
+                return 0.0
             # Evaluate atmospheric profiles at layer mid-points (Annex 1)
             h_mid = h_n + delta_h / 2
             T_n = standard_temperature(h_mid).to(u.K).value
@@ -1033,10 +1054,9 @@ class _ITU676_11_():
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
         else:
-            delta_h = 0.0001 * \
-                np.exp((np.arange(0, 922)) / 100)             # Eq. 21
-            h_n = 0.0001 * ((np.exp(np.arange(0, 922) / 100.0) -
-                             1.0) / (np.exp(1.0 / 100.0) - 1.0))
+            h_n, delta_h = _slant_exact_layers(h)
+            if len(h_n) == 0:
+                return 0.0
             T_n = standard_temperature(h_n).to(u.K).value
             press_n = standard_pressure(h_n).value
             rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
@@ -1056,7 +1076,8 @@ class _ITU676_11_():
                                     (2 * a * r + 2 * a * delta), -1, 1)
                 # Eq. 18
                 alpha = np.pi - np.arccos(a_cos_arg)
-                gamma = self.gamma_exact(f, press, rho, t)
+                p_dry = press - rho * t / 216.7
+                gamma = self.gamma_exact(f, p_dry, rho, t)
                 Agas += a * gamma                                            # Eq. 20
                 b = np.arcsin(np.sin(alpha) *
                               n_r)                           # Eq. 19
@@ -1385,10 +1406,9 @@ class _ITU676_10_():
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
         else:
-            delta_h = 0.0001 * \
-                np.exp((np.arange(0, 922)) / 100)             # Eq. 21
-            h_n = 0.0001 * ((np.exp(np.arange(0, 922) / 100.0) -
-                             1.0) / (np.exp(1.0 / 100.0) - 1.0))
+            h_n, delta_h = _slant_exact_layers(h)
+            if len(h_n) == 0:
+                return 0.0
             T_n = standard_temperature(h_n).to(u.K).value
             press_n = standard_pressure(h_n).value
             rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
@@ -1408,7 +1428,8 @@ class _ITU676_10_():
                                     (2 * a * r + 2 * a * delta), -1, 1)
                 # Eq. 18
                 alpha = np.pi - np.arccos(a_cos_arg)
-                gamma = self.gamma_exact(f, press, rho, t)
+                p_dry = press - rho * t / 216.7
+                gamma = self.gamma_exact(f, p_dry, rho, t)
                 Agas += a * gamma                                            # Eq. 20
                 b = np.arcsin(np.sin(alpha) *
                               n_r)                           # Eq. 19
