@@ -306,7 +306,7 @@ class _ITU676_12_():
         self.__version__ = 12
         self.year = 2019
         self.month = 8
-        self.link = 'https://www.itu.int/rec/R-REC-P.676-11-201712-S/en'
+        self.link = 'https://www.itu.int/rec/R-REC-P.676-12-201908-S/en'
 
     def gammaw_approx(self, f, p, rho, T):
         warnings.warn(

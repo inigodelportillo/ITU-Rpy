@@ -83,7 +83,8 @@ class _ITU839_4_():
     def rain_height(self, lat_d, lon_d):
         """The rain height is computed as
 
-        ..math:
+        .. math::
+
             h_r = h_0 + 0.36 (km)
         """
         return self.isoterm_0(lat_d, lon_d) + 0.36
@@ -113,7 +114,8 @@ class _ITU839_3_():
         """
         The rain height is computed as
 
-        ..math:
+        .. math::
+
             h_r = h_0 + 0.36 (km)
         """
         return self.isoterm_0(lat_d, lon_d) + 0.36
@@ -154,7 +156,8 @@ class _ITU839_2_():
         height, and for North America and for Europe west of 60° E
         longitude the mean rain height is approximated by
 
-        ..math:
+        .. math::
+
             h_r = 3.2 - 0.075 (\\phi - 35) \\qquad for \\qquad
             35 \\le \\phi \\le 70  (km)
         """

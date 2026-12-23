@@ -24,7 +24,8 @@ class __ITU530__():
     terrestrial line-of-sight systems
 
     Available versions:
-       * P.530-16 (07/15) (Current version)
+       * P.530-17 (12/17) (Current version)
+       * P.530-16 (07/15) (Superseded)
 
     Not available versions:
 
@@ -131,7 +132,7 @@ class _ITU530_17_():
         Compute the Fresnel ellipse radius at a given frequency.
 
         Implementation of 'fresnel_ellipse_radius' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.fresnel_ellipse_radius'
         """
         return 17.3 * np.sqrt(d1 * d2 / (f * (d1 + d2)))
@@ -142,7 +143,7 @@ class _ITU530_17_():
         Compute the diffraction losses at a given frequency.
 
         Implementation of 'diffraction_loss' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.diffraction_loss'
         """
         F1 = self.fresnel_ellipse_radius(d1, d2, f)       # Eq. 2 [m]
@@ -159,7 +160,7 @@ class _ITU530_17_():
         due to multi-path losses.
 
         Implementation of 'multipath_loss_for_A' method for recommendation
-        ITU-P R.530-16. See documentation for function
+        ITU-R P.530-17. See documentation for function
         'ITUR530.multipath_loss_for_A'
         """
         # Step 1: Estimate the geoclimatic factor K
@@ -466,7 +467,8 @@ def change_version(new_version):
     new_version : int
         Number of the version to use.
         Valid values are:
-          * 16: Activates recommendation ITU-R P.530-16 (07/15) (Current version)
+          * 17: Activates recommendation ITU-R P.530-17 (12/17) (Current version)
+          * 16: Activates recommendation ITU-R P.530-16 (07/15) (Superseded)
     """
     global __model  # noqa: F824
     __model = __ITU530__(new_version)
