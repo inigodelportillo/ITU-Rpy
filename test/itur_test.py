@@ -1618,6 +1618,58 @@ class TestFunctionsRecommendation840(test.TestCase):
         self.assertTrue(
             any(issubclass(x.category, RuntimeWarning) for x in w))
 
+    def test_v4_v8_arctic_nans_lognormal_bounds_and_lred_clamp(self):
+        # v4-v8 North Polar cap (87.75..90 deg) must be finite (no row-1 NaN poisoning)
+        for ver in (4, 5, 6, 7, 8):
+            models.itu840.change_version(ver)
+            for lat_test in (90.0, 88.875, 87.75):
+                val = models.itu840.columnar_content_reduced_liquid(
+                    lat_test, 100.0, 1.0)
+                self.assertTrue(np.isfinite(val.value))
+                self.assertGreaterEqual(val.value, 0.0)
+
+        # v8 lognormal p >= 100% must return 0.0 dB even on pclw > 100% cells
+        models.itu840.change_version(8)
+        self.assertEqual(
+            models.itu840.cloud_attenuation_lognormal(
+                -3.375, 137.25, 30.0, 30.0, 100.0).value,
+            0.0)
+
+        # v9 lognormal invalid inputs -> NaN (not 20.96 dB or 0.0 dB)
+        models.itu840.change_version(9)
+        for bad_args in [
+            (40.4, -3.7, 30.0, 20.0, 0.0),
+            (40.4, -3.7, 30.0, 20.0, -1.0),
+            (40.4, -3.7, 30.0, 20.0, np.nan),
+            (95.0, 0.0, 30.0, 20.0, 1.0),
+        ]:
+            self.assertTrue(
+                np.isnan(models.itu840.cloud_attenuation_lognormal(*bad_args).value))
+
+        # Exact 4-corner PL <= 0.02 check even 2.5e-7 deg from valid corner
+        a_near = models.itu840.cloud_attenuation_lognormal(
+            -89.75 + 2.5e-7, 101.0 + 2.5e-7, 30.0, 20.0, 0.01)
+        self.assertEqual(a_near.value, 0.0)
+
+        # Extrapolated Lred above max(available_p) must never be negative
+        with warnings.catch_warnings(record=True):
+            warnings.simplefilter('always')
+            l_ext = models.itu840.columnar_content_reduced_liquid(
+                -2.25, 280.75, 101.0)
+            self.assertEqual(l_ext.value, 0.0)
+
+        # el <= 0 returns NaN with RuntimeWarning
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            a_el0 = models.itu840.cloud_attenuation(40.4, -3.7, 0.0, 20.0, 1.0)
+            a_elneg = models.itu840.cloud_attenuation_lognormal(
+                40.4, -3.7, -10.0, 20.0, 1.0)
+            self.assertTrue(np.isnan(a_el0.value))
+            self.assertTrue(np.isnan(a_elneg.value))
+            self.assertTrue(
+                any(issubclass(x.category, RuntimeWarning) for x in w))
+
+
 
 class TestFunctionsRecommendation1510(test.TestCase):
     def setUp(self):
