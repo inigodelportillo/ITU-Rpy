@@ -15,8 +15,9 @@ class __ITU453__:
 
     Available versions:
 
-    * P.453-13 (12/17)
-    * P.453-12 (09/16)
+    * P.453-14 (08/19) (Current version)
+    * P.453-13 (12/17) (Superseded)
+    * P.453-12 (09/16) (Superseded)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -28,8 +29,10 @@ class __ITU453__:
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.453 recommendation.
 
-    def __init__(self, version=13):
-        if version == 13:
+    def __init__(self, version=14):
+        if version == 14:
+            self.instance = _ITU453_14_()
+        elif version == 13:
             self.instance = _ITU453_13_()
         elif version == 12:
             self.instance = _ITU453_12_()
@@ -66,6 +69,12 @@ class __ITU453__:
     def DN1(self, lat, lon, p):
         fcn = np.vectorize(self.instance.DN1, excluded=[0, 1], otypes=[np.ndarray])
         return np.array(fcn(lat, lon, p).tolist())
+
+    def surface_refractivity(self, hs, N0=315.0, h0=7.35):
+        return self.instance.surface_refractivity(hs, N0=N0, h0=h0)
+
+    def modified_refractivity(self, N, h):
+        return self.instance.modified_refractivity(N, h)
 
 
 _DN_AVAILABLE_P = np.array([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 98, 99, 99.5, 99.8, 99.9])
@@ -204,6 +213,27 @@ class _ITU453_13_:
     def map_wet_term_radio_refractivity(self, lat, lon, p):
         return _interpolate_log_p(lat, lon, p, _NWET_AVAILABLE_P, self.N_wet, "N_wet", clamp_nonneg=True)
 
+    @classmethod
+    def surface_refractivity(cls, hs, N0=315.0, h0=7.35):
+        """Surface refractivity Ns from sea-level refractivity N0 (Eq. 12)."""
+        return N0 * np.exp(-hs / h0)
+
+    @classmethod
+    def modified_refractivity(cls, N, h):
+        """Modified refractivity M(h) = N(h) + 157 * h (Eq. 17, M-units)."""
+        return N + 157.0 * h
+
+
+class _ITU453_14_(_ITU453_13_):
+    """Implementation of Recommendation ITU-R P.453-14 (08/2019)."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 14
+        self.year = 2019
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.453-14-201908-I/en"
+
 
 class _ITU453_12_:
     def __init__(self):
@@ -275,6 +305,14 @@ class _ITU453_12_:
     def saturation_vapour_pressure(T, P, type_hydrometeor="water"):
         return _ITU453_13_.saturation_vapour_pressure(T, P, type_hydrometeor)
 
+    @staticmethod
+    def surface_refractivity(hs, N0=315.0, h0=7.35):
+        return _ITU453_13_.surface_refractivity(hs, N0=N0, h0=h0)
+
+    @staticmethod
+    def modified_refractivity(N, h):
+        return _ITU453_13_.modified_refractivity(N, h)
+
     def map_wet_term_radio_refractivity(self, lat, lon, p):
         if not np.isfinite(p) or p <= 0:
             return np.full(lat.shape, np.nan, dtype=float)
@@ -296,8 +334,9 @@ def change_version(new_version):
     new_version : int
         Number of the version to use. Valid values are:
 
-        * 13: Activates recommendation ITU-R P.453-13 (12/17)
-        * 12: Activates recommendation ITU-R P.453-12 (09/16)
+        * 14: Activates recommendation ITU-R P.453-14 (08/19) (Current version)
+        * 13: Activates recommendation ITU-R P.453-13 (12/17) (Superseded)
+        * 12: Activates recommendation ITU-R P.453-12 (09/16) (Superseded)
     """
     global __model
     __model = __ITU453__(new_version)
@@ -568,3 +607,65 @@ def DN1(lat, lon, p):
     lon_arr = np.mod(lon_arr, 360)
     val = __model.DN1(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * (1 / u.km)
+
+
+def surface_refractivity(hs, N0=315.0, h0=7.35):
+    """Compute the surface radio refractivity Ns from sea-level refractivity N0.
+
+    Implements Recommendation ITU-R P.453-14 Annex 1 §2.1 Eq. (12):
+    ``Ns = N0 * exp(-hs / h0)``.
+
+    Parameters
+    ----------
+    hs : number, sequence, or Quantity
+        Height of the Earth's surface above mean sea level (km).
+    N0 : number, sequence, or Quantity, optional
+        Average value of atmospheric refractivity extrapolated to sea level
+        (N-units). Default is 315.0.
+    h0 : number, sequence, or Quantity, optional
+        Scale height (km). Default is 7.35 km.
+
+    Returns
+    -------
+    Ns : Quantity
+        Surface radio refractivity (N-units, dimensionless).
+
+    References
+    ----------
+    [1] The radio refractive index: its formula and refractivity data
+    https://www.itu.int/rec/R-REC-P.453/en
+    """
+    hs_val = prepare_quantity(hs, u.km, "Surface height")
+    N0_val = prepare_quantity(N0, u.dimensionless_unscaled, "Sea-level refractivity")
+    h0_val = prepare_quantity(h0, u.km, "Scale height")
+    val = __model.surface_refractivity(hs_val, N0=N0_val, h0=h0_val)
+    return val * u.dimensionless_unscaled
+
+
+def modified_refractivity(N, h):
+    """Compute the modified refractivity M(h) used to characterize ducts.
+
+    Implements Recommendation ITU-R P.453-14 Annex 1 §5 Eq. (17):
+    ``M(h) = N(h) + 157 * h``.
+
+    Parameters
+    ----------
+    N : number, sequence, or Quantity
+        Radio refractivity at height ``h`` (N-units).
+    h : number, sequence, or Quantity
+        Height above the surface (km).
+
+    Returns
+    -------
+    M : Quantity
+        Modified refractivity (M-units, dimensionless).
+
+    References
+    ----------
+    [1] The radio refractive index: its formula and refractivity data
+    https://www.itu.int/rec/R-REC-P.453/en
+    """
+    N_val = prepare_quantity(N, u.dimensionless_unscaled, "Radio refractivity")
+    h_val = prepare_quantity(h, u.km, "Height")
+    val = __model.modified_refractivity(N_val, h_val)
+    return val * u.dimensionless_unscaled
