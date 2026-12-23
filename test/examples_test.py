@@ -8,7 +8,7 @@ import pytest
 import itur
 
 matplotlib.use("agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 try:
     from test.hermetic import get_model_versions, restore_model_versions

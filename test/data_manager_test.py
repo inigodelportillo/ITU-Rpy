@@ -29,21 +29,23 @@ except ImportError:
 def _make_dataset_archive(dest_dir, dataset_name, files):
     """Create a deterministic ``itur-data-<name>.tar.gz`` and return ``(path, sha256)``."""
     archive_path = Path(dest_dir) / f"itur-data-{dataset_name}.tar.gz"
-    with open(archive_path, "wb") as raw_fh:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz_fh:
-            with tarfile.open(fileobj=gz_fh, mode="w") as tf:
-                for rel_name, content in sorted(files.items()):
-                    info = tarfile.TarInfo(name=f"{dataset_name}/{rel_name}")
-                    info.size = len(content)
-                    info.mtime = 0
-                    tf.addfile(info, io.BytesIO(content))
+    with (
+        open(archive_path, "wb") as raw_fh,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz_fh,
+        tarfile.open(fileobj=gz_fh, mode="w") as tf,
+    ):
+        for rel_name, content in sorted(files.items()):
+            info = tarfile.TarInfo(name=f"{dataset_name}/{rel_name}")
+            info.size = len(content)
+            info.mtime = 0
+            tf.addfile(info, io.BytesIO(content))
 
     digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
     return archive_path, f"sha256:{digest}"
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, format, *args):  # noqa: A002
+    def log_message(self, format, *args):
         pass
 
 

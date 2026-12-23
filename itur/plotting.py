@@ -95,12 +95,12 @@ def plot_in_map(data, lat=None, lon=None, lat_min=None, lat_max=None,
     except ImportError as exc:
         raise RuntimeError(_PLOT_IN_MAP_INSTALL_MSG) from exc
 
-    if all([el is None for el in [lat, lon, lat_min, lon_min,
-                                  lat_max, lon_max]]):
+    if all(el is None for el in [lat, lon, lat_min, lon_min,
+                                  lat_max, lon_max]):
         raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
                          'lon_max}} need to be provided')
 
-    elif lat is not None and lon is not None:
+    if lat is not None and lon is not None:
         if not (np.shape(lat) == np.shape(lon) and
                 np.shape(lat) == np.shape(data)):
             raise RuntimeError(
@@ -198,12 +198,12 @@ def plot_in_map_basemap(data, lat=None, lon=None, lat_min=None,
             'function you need to install the basemap library'
         ) from exc
 
-    if all([el is None for el in [lat, lon, lat_min, lon_min,
-                                  lat_max, lon_max]]):
+    if all(el is None for el in [lat, lon, lat_min, lon_min,
+                                  lat_max, lon_max]):
         raise ValueError('Either {{lat, lon}} or {{lat_min, lon_min, lat_max,'
                          'lon_max}} need to be provided')
 
-    elif lat is not None and lon is not None:
+    if lat is not None and lon is not None:
         if not (np.shape(lat) == np.shape(lon) and
                 np.shape(lat) == np.shape(data)):
             raise RuntimeError(

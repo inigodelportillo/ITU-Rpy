@@ -1,11 +1,11 @@
 """
 This example reproduces the graphs plotted in Recommendation ITU-R P.676.
 """
-import itur
-import itur.models.itu676 as itu676
-import itur.models.itu835 as itu835
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu676, itu835
 
 ###############################################################################
 #                     Comparison of wet and dry atmospheres                   #

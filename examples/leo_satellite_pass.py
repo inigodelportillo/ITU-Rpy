@@ -14,9 +14,10 @@ Note: `itur` requires elevation angles >= 5 degrees for the ITU-R P.618 / P.676
 approximated slant-path models. Here we filter the pass to elevation angles
 above 5 degrees.
 """
-import itur
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
 
 # Ground station coordinates (Madrid)
 lat_GS = 40.4168

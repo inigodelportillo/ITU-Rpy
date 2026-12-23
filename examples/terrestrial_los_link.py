@@ -9,11 +9,11 @@ For a 15 km terrestrial microwave/mmWave link at 18 GHz and 38 GHz, it computes:
   3. Rain attenuation vs. unavailability (`itu530.rain_attenuation`).
   4. Multipath fading exceedance probability vs. fade depth (`itu530.multipath_loss`).
 """
-import itur
-import itur.models.itu530 as itu530
-import itur.models.itu676 as itu676
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu530, itu676
 
 # Link endpoints (near Lisbon) and geometry
 lat, lon = 38.7223, -9.1393

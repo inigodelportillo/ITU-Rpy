@@ -1,18 +1,20 @@
 import sys
+import unittest as test
+from collections import OrderedDict, defaultdict
+from os import path
+
 import numpy as np
 import pandas as pd
-import os.path as path
-from collections import defaultdict, OrderedDict
 
-import unittest as test
-
-import itur.models as models
-from itur import atmospheric_attenuation_slant_path  # noqa: F401 (used via eval)
+from itur import (
+    atmospheric_attenuation_slant_path,  # noqa: F401 (used via eval)
+    models,
+)
 
 try:
-    from test.hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+    from test.hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 except ImportError:
-    from hermetic import HermeticTestCase, SLANT_PATH_VERSIONS
+    from hermetic import SLANT_PATH_VERSIONS, HermeticTestCase
 
 pd.set_option('display.max_colwidth', None)
 
@@ -198,19 +200,17 @@ def formatter_fcn(s):
 def formatter_rel_error_cell(s):
     if np.isnan(float(s)) or np.isinf(float(s)):
         return f'\t\t\t<td bgcolor="cornflowerblue">{s:.3f}'
-    elif abs(float(s)) < 0.01:
+    if abs(float(s)) < 0.01:
         return f'\t\t\t<td bgcolor="lightgreen">{s:.3f}'
-    else:
-        return f'\t\t\t<td bgcolor="salmon">{s:.3f}'
+    return f'\t\t\t<td bgcolor="salmon">{s:.3f}'
 
 
 def formatter_error(s):
     if np.isnan(float(s)):
         return f'\t\t\t<td bgcolor="cornflowerblue">{s:.2e}'
-    elif abs(float(s)) < 0.1:
+    if abs(float(s)) < 0.1:
         return f'\t\t\t<td bgcolor="lightgreen">{s:.2e}'
-    else:
-        return f'\t\t\t<td bgcolor="salmon">{s:.3e}'
+    return f'\t\t\t<td bgcolor="salmon">{s:.3e}'
 
 
 def format_table(table):
@@ -343,7 +343,7 @@ class ITU_TestCase(HermeticTestCase):
             res.append(line)
 
         # Create data frame with the report
-        order = ["fcn"] + attributes + ["res_val", "res_fcn", "error", "error_rel"]
+        order = ["fcn", *attributes, "res_val", "res_fcn", "error", "error_rel"]
         df = pd.DataFrame(res)
         self.report[self.__class__.__name__][test_name] = {
             "df": df,
@@ -538,7 +538,7 @@ class ITUR618_13TestCase(ITU_TestCase):
     itu_name = "ITU-R P.618-13"
     itu_description = (
         "Propagation data and prediction methods required for"
-        + " the design of Earth-space telecommunication systems"
+         " the design of Earth-space telecommunication systems"
     )
     MODEL_VERSIONS = {
         "itu453": 13,
@@ -661,7 +661,7 @@ class ITUR618_14TestCase(ITU_TestCase):
     itu_name = "ITU-R P.618-14"
     itu_description = (
         "Propagation data and prediction methods required for"
-        + " the design of Earth-space telecommunication systems"
+         " the design of Earth-space telecommunication systems"
     )
     MODEL_VERSIONS = {
         "itu453": 13,

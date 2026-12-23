@@ -2,10 +2,7 @@
 import numpy as np
 from astropy import units as u
 
-from itur.utils import (prepare_input_array,
-                        prepare_output_array,
-                        get_input_type,
-                        prepare_quantity)
+from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 class __ITU835__:
@@ -461,15 +458,14 @@ class _ITU835_6:
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_temperature_summer(h),
                     self.high_latitude_temperature_summer(h)))
-        elif season == 'winter':
+        if season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_temperature(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_temperature_winter(h),
                     self.high_latitude_temperature_winter(h)))
-        else:
-            raise ValueError("The value for argument 'season' is not correct. "
-                             "Valid values are 'summer' and 'winter'.")
+        raise ValueError("The value for argument 'season' is not correct. "
+                         "Valid values are 'summer' and 'winter'.")
 
     def pressure(self, lat, h, season='summer'):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
@@ -479,15 +475,14 @@ class _ITU835_6:
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_pressure_summer(h),
                     self.high_latitude_pressure_summer(h)))
-        elif season == 'winter':
+        if season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_pressure(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_pressure_winter(h),
                     self.high_latitude_pressure_winter(h)))
-        else:
-            raise ValueError("The value for argument 'season' is not correct. "
-                             "Valid values are 'summer' and 'winter'.")
+        raise ValueError("The value for argument 'season' is not correct. "
+                         "Valid values are 'summer' and 'winter'.")
 
     def water_vapour_density(self, lat, h, season='summer'):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
@@ -497,15 +492,14 @@ class _ITU835_6:
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_summer(h),
                     self.high_latitude_water_vapour_summer(h)))
-        elif season == 'winter':
+        if season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_water_vapour(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_winter(h),
                     self.high_latitude_water_vapour_winter(h)))
-        else:
-            raise ValueError("The value for argument 'season' is not correct. "
-                             "Valid values are 'summer' and 'winter'.")
+        raise ValueError("The value for argument 'season' is not correct. "
+                         "Valid values are 'summer' and 'winter'.")
 
 
 class _ITU835_5:
@@ -539,8 +533,8 @@ class _ITU835_5:
         num_splits = np.minimum(np.searchsorted(H, h_flat), 7)
 
         ret = np.full(h_flat.shape, float(P_0), dtype=float)
-        for ret_i, n in enumerate(num_splits):
-            n = int(n)
+        for ret_i, n_split in enumerate(num_splits):
+            n = int(n_split)
             P = np.zeros(n + 1)
             P[0] = P_0
             for i in range(n):
@@ -763,15 +757,14 @@ class _ITU835_5:
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_temperature_summer(h),
                     self.high_latitude_temperature_summer(h)))
-        elif season == 'winter':
+        if season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_temperature(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_temperature_winter(h),
                     self.high_latitude_temperature_winter(h)))
-        else:
-            raise ValueError("The value for argument 'season' is not correct. "
-                             "Valid values are 'summer' and 'winter'.")
+        raise ValueError("The value for argument 'season' is not correct. "
+                         "Valid values are 'summer' and 'winter'.")
 
     def pressure(self, lat, h, season='summer'):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
@@ -781,15 +774,14 @@ class _ITU835_5:
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_pressure_summer(h),
                     self.high_latitude_pressure_summer(h)))
-        elif season == 'winter':
+        if season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_pressure(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_pressure_winter(h),
                     self.high_latitude_pressure_winter(h)))
-        else:
-            raise ValueError("The value for argument 'season' is not correct. "
-                             "Valid values are 'summer' and 'winter'.")
+        raise ValueError("The value for argument 'season' is not correct. "
+                         "Valid values are 'summer' and 'winter'.")
 
     def water_vapour_density(self, lat, h, season='summer'):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
@@ -799,15 +791,14 @@ class _ITU835_5:
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_summer(h),
                     self.high_latitude_water_vapour_summer(h)))
-        elif season == 'winter':
+        if season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_water_vapour(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_winter(h),
                     self.high_latitude_water_vapour_winter(h)))
-        else:
-            raise ValueError("The value for argument 'season' is not correct. "
-                             "Valid values are 'summer' and 'winter'.")
+        raise ValueError("The value for argument 'season' is not correct. "
+                         "Valid values are 'summer' and 'winter'.")
 
 
 __model = __ITU835__()
@@ -829,7 +820,7 @@ def change_version(new_version):
           * 6: Activates Recommendation ITU-R P.835-6 (12/17) (Superseded)
           * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
     """
-    global __model  # noqa: F824
+    global __model
     __model = __ITU835__(new_version)
 
 

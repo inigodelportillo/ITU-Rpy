@@ -1,13 +1,20 @@
 
 
 import os
+
 import numpy as np
 from astropy import units as u
 
 from itur.models.itu1144 import bicubic_2D_interpolator
-from itur.utils import (prepare_input_array, prepare_output_array,
-                        prepare_quantity, load_data, load_data_interpolator,
-                        dataset_dir, get_input_type)
+from itur.utils import (
+    dataset_dir,
+    get_input_type,
+    load_data,
+    load_data_interpolator,
+    prepare_input_array,
+    prepare_output_array,
+    prepare_quantity,
+)
 
 
 def _load_topo_interpolator():
@@ -259,7 +266,7 @@ def change_version(new_version):
           * 1: Activates Recommendation ITU-R P.1511-1 (07/15) (Superseded)
           * 0: Activates Recommendation ITU-R P.1511-0 (02/01) (Superseded)
     """
-    global __model  # noqa: F824
+    global __model
     __model = __ITU1511(new_version)
 
 

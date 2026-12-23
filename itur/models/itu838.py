@@ -1,7 +1,9 @@
 
 import warnings
+
 import numpy as np
 from astropy import units as u
+
 from itur.utils import prepare_quantity
 
 
@@ -294,7 +296,7 @@ def change_version(new_version):
           * 1: Activates Recommendation ITU-R P.838-1 (10/99) (Superseded)
           * 0: Activates Recommendation ITU-R P.838-0 (03/92) (Superseded)
     """
-    global __model  # noqa: F824
+    global __model
     __model = __ITU838__(new_version)
 
 

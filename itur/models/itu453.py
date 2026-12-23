@@ -1,12 +1,12 @@
 
 import os
 import warnings
+
 import numpy as np
 from astropy import units as u
 
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import (prepare_input_array, prepare_quantity, load_data,
-                        prepare_output_array, dataset_dir, get_input_type)
+from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 class __ITU453__:
@@ -220,7 +220,7 @@ class _ITU453_13_:
         ).reshape(lat.shape)
 
     @classmethod
-    def wet_term_radio_refractivity(self, e, T):
+    def wet_term_radio_refractivity(cls, e, T):
         N_wet = (
             72 * e / T +
             3.75e5 * e / T**2
@@ -228,12 +228,12 @@ class _ITU453_13_:
         return N_wet
 
     @classmethod
-    def dry_term_radio_refractivity(self, Pd, T):
+    def dry_term_radio_refractivity(cls, Pd, T):
         N_dry = 77.6 * Pd / T  # Eq. 3
         return N_dry
 
     @classmethod
-    def radio_refractive_index(self, Pd, e, T):
+    def radio_refractive_index(cls, Pd, e, T):
         N = (
             77.6 * Pd / T +
             72 * e / T +
@@ -244,16 +244,16 @@ class _ITU453_13_:
 
     @classmethod
     def water_vapour_pressure(
-        self, T, P, H, type_hydrometeor='water'
+        cls, T, P, H, type_hydrometeor='water'
     ):
-        e_s = self.saturation_vapour_pressure(
+        e_s = cls.saturation_vapour_pressure(
             T, P, type_hydrometeor
         )
         return H * e_s / 100   # Eq. 8
 
     @classmethod
     def saturation_vapour_pressure(
-        self, T, P, type_hydrometeor='water'
+        cls, T, P, type_hydrometeor='water'
     ):
         if type_hydrometeor == 'water':
             EF = 1 + 1e-4 * (

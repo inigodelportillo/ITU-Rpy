@@ -8,9 +8,10 @@ for computing and mapping tropospheric radio refractivity parameters:
   3. Surface radio refractive index `n` from dry pressure, water vapour
      pressure, and temperature (`radio_refractive_index`).
 """
-import itur
-import itur.models.itu453 as itu453
 import matplotlib.pyplot as plt
+
+import itur
+from itur.models import itu453
 
 # Generate a global 2-degree lat/lon grid
 lat, lon = itur.utils.regular_lat_lon_grid(resolution_lat=2.0, resolution_lon=2.0)

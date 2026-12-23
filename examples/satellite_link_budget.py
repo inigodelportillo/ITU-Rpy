@@ -10,9 +10,10 @@ It combines:
      T_sky = T_m * (1 - 10^(-A / 10)), with mean radiating temperature T_m = 275 K.
   4. Resulting carrier-to-noise-density ratio (C/N0) in dB-Hz.
 """
-import itur
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
 
 # Ground station (Boston) and GEO satellite (77 W)
 lat_GS, lon_GS = 42.3601, -71.0942

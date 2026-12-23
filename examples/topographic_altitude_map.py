@@ -6,12 +6,11 @@ for terrain and geoid modeling over South America and the Andes:
   3. Effect of terrain altitude on Ka-band (20 GHz) gaseous attenuation along
      an East-West transect across the Andes at 20 deg S latitude.
 """
-import itur
-import itur.models.itu1511 as itu1511
-import itur.models.itu676 as itu676
-import itur.models.itu835 as itu835
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
+import itur
+from itur.models import itu676, itu835, itu1511
 
 # Regional grid over South America (0.5 deg resolution)
 lat, lon = itur.utils.regular_lat_lon_grid(

@@ -105,14 +105,16 @@ def package_dataset(name, data_dir=DEFAULT_DATA_DIR, out_dir=DEFAULT_OUT_DIR):
     archive_path = out_dir / f"itur-data-{name}.tar.gz"
 
     files = sorted(p for p in src_dir.rglob("*") if p.is_file())
-    with open(archive_path, "wb") as raw_fh:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz_fh:
-            with tarfile.open(fileobj=gz_fh, mode="w") as tf:
-                for file_path in files:
-                    rel = file_path.relative_to(data_dir).as_posix()
-                    if rel in EXCLUDED_FILES:
-                        continue
-                    tf.add(file_path, arcname=rel, filter=_reset_tarinfo)
+    with (
+        open(archive_path, "wb") as raw_fh,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, mtime=0) as gz_fh,
+        tarfile.open(fileobj=gz_fh, mode="w") as tf,
+    ):
+        for file_path in files:
+            rel = file_path.relative_to(data_dir).as_posix()
+            if rel in EXCLUDED_FILES:
+                continue
+            tf.add(file_path, arcname=rel, filter=_reset_tarinfo)
 
     sha256 = _sha256_file(archive_path)
     size_mb = archive_path.stat().st_size / (1024 * 1024)
@@ -143,14 +145,7 @@ def main():
     )
     args = parser.parse_args()
 
-    if args.datasets:
-        names = args.datasets
-    else:
-        names = sorted(
-            p.name
-            for p in args.data_dir.iterdir()
-            if p.is_dir() and p.name not in BUNDLED_DATASETS
-        )
+    names = args.datasets or sorted(p.name for p in args.data_dir.iterdir() if p.is_dir() and p.name not in BUNDLED_DATASETS)
 
     checksum_lines = []
     registry_lines = []

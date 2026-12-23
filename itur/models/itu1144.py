@@ -10,7 +10,7 @@ Study Group 3: https://www.itu.int/rec/R-REC-P.1144/en
 """
 
 import numpy as np
-from scipy.interpolate import griddata, RegularGridInterpolator
+from scipy.interpolate import RegularGridInterpolator, griddata
 
 
 def is_regular_grid(lats_o, lons_o):
@@ -98,8 +98,7 @@ def nearest_2D_interpolator(lats_o, lons_o, values):
     # Determine if we are dealing with a regular grid
     if _check_regular_grid(lats_o, lons_o):
         return _nearest_2D_interpolator_reg(lats_o, lons_o, values)
-    else:
-        return _nearest_2D_interpolator_arb(lats_o, lons_o, values)
+    return _nearest_2D_interpolator_arb(lats_o, lons_o, values)
 
 
 def _nearest_2D_interpolator_reg(lats_o, lons_o, values):
@@ -163,8 +162,7 @@ def bilinear_2D_interpolator(lats_o, lons_o, values):
     """
     if _check_regular_grid(lats_o, lons_o):
         return _bilinear_2D_interpolator_reg(lats_o, lons_o, values)
-    else:
-        return _bilinear_2D_interpolator_arb(lats_o, lons_o, values)
+    return _bilinear_2D_interpolator_arb(lats_o, lons_o, values)
 
 
 def _bilinear_2D_interpolator_reg(lats_o, lons_o, values):
@@ -224,8 +222,7 @@ def bicubic_2D_interpolator(lats_o, lons_o, values):
     """
     if _check_regular_grid(lats_o, lons_o) and lats_o.shape[0] >= 4 and lats_o.shape[1] >= 4:
         return _bicubic_2D_interpolator_reg(lats_o, lons_o, values)
-    else:
-        return _bicubic_2D_interpolator_arb(lats_o, lons_o, values)
+    return _bicubic_2D_interpolator_arb(lats_o, lons_o, values)
 
 
 def _bicubic_2D_interpolator_arb(lats_o, lons_o, values):

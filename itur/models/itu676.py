@@ -2,18 +2,15 @@
 import os
 import warnings
 
-
 import numpy as np
 from astropy import units as u
 
+from itur.models import itu2145
 from itur.models.itu453 import radio_refractive_index
-from itur.models.itu835 import (standard_pressure, standard_temperature,
-                                standard_water_vapour_density)
+from itur.models.itu835 import standard_pressure, standard_temperature, standard_water_vapour_density
 from itur.models.itu836 import total_water_vapour_content
 from itur.models.itu1511 import topographic_altitude
-from itur.models import itu2145
-from itur.utils import (prepare_quantity, prepare_output_array, get_input_type,
-                        prepare_input_array, load_data, dataset_dir)
+from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 def __gamma0_exact__(self, f, p, rho, T):
@@ -328,20 +325,20 @@ class _ITU676_12_:
         return self.gamma0_exact(f, p, rho, T)
 
     @classmethod
-    def gamma0_exact(self, f, p, rho, T):
-        return __gamma0_exact__(self, f, p, rho, T)
+    def gamma0_exact(cls, f, p, rho, T):
+        return __gamma0_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gammaw_exact(self, f, p, rho, T):
-        return __gammaw_exact__(self, f, p, rho, T)
+    def gammaw_exact(cls, f, p, rho, T):
+        return __gammaw_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gamma_exact(self, f, p, rho, T):
-        return (self.gamma0_exact(f, p, rho, T) +
-                self.gammaw_exact(f, p, rho, T))
+    def gamma_exact(cls, f, p, rho, T):
+        return (cls.gamma0_exact(f, p, rho, T) +
+                cls.gammaw_exact(f, p, rho, T))
 
     @classmethod
-    def gaseous_attenuation_approximation(self, f, el, rho, P, T):
+    def gaseous_attenuation_approximation(cls, f, el, rho, P, T):
         if np.any(f > 350):
             warnings.warn(
                 'The approximated method to compute '
@@ -363,13 +360,13 @@ class _ITU676_12_:
 
         # Water vapour attenuation (gammaw) computation as in Section 1 of
         # Annex 2 of [1]
-        gamma0 = self.gamma0_exact(f, P, rho, T)
-        gammaw = self.gammaw_exact(f, P, rho, T)
+        gamma0 = cls.gamma0_exact(f, P, rho, T)
+        gammaw = cls.gammaw_exact(f, P, rho, T)
 
         return gamma0, gammaw
 
     @classmethod
-    def slant_inclined_path_equivalent_height(self, f, P, rho, T):
+    def slant_inclined_path_equivalent_height(cls, f, P, rho, T):
         """
         """
         e = rho * T / 216.7
@@ -381,7 +378,7 @@ class _ITU676_12_:
 
         t2 = sum([(ci * np.exp(2.12 * rp)) /
                   ((f - fi)**2 + 0.025 * np.exp(2.2 * rp))
-                  for ci, fi in self.t2_coeffs])
+                  for ci, fi in cls.t2_coeffs])
 
         t3 = 0.0114 * f / (1 + 0.14 * rp**-2.6) * \
             (15.02 * f**2 - 1353 * f + 5.333e4) / \
@@ -403,37 +400,36 @@ class _ITU676_12_:
 
         # Eq. 35 b
         hw = A + B * sum([(ai * sigmaw) / ((f - fi)**2 + bi * sigmaw)
-                          for fi, ai, bi in self.hw_coeffs])
+                          for fi, ai, bi in cls.hw_coeffs])
         return h0, hw
 
     @classmethod
     def gaseous_attenuation_terrestrial_path(
-            self, r, f, el, rho, P, T, mode='approx'):
+            cls, r, f, el, rho, P, T, mode='approx'):
         """
         """
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, None, rho, P, T)
             return (gamma0 + gammaw) * r
-        else:
-            gamma = self.gamma_exact(f, P, rho, T)
-            return gamma * r
+        gamma = cls.gamma_exact(f, P, rho, T)
+        return gamma * r
 
     @classmethod
-    def gaseous_attenuation_slant_path(self, f, el, rho, P, T, V_t=None,
+    def gaseous_attenuation_slant_path(cls, f, el, rho, P, T, V_t=None,
                                        h=None, mode='approx'):
         """
         """
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho, P, T)
 
-            h0, hw = self.slant_inclined_path_equivalent_height(f, P, rho, T)
+            h0, hw = cls.slant_inclined_path_equivalent_height(f, P, rho, T)
 
             # Use the zenit water-vapour method if the values of V_t
             # and h are provided
             if V_t is not None and h is not None:
-                Aw = self.zenit_water_vapour_attenuation(None, None, None,
+                Aw = cls.zenit_water_vapour_attenuation(None, None, None,
                                                          f, V_t, h)
             else:
                 Aw = gammaw * hw
@@ -441,40 +437,39 @@ class _ITU676_12_:
             A0 = gamma0 * h0
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
-        else:
-            h_n, delta_h = _slant_exact_layers(h)
-            if len(h_n) == 0:
-                return 0.0
-            T_n = standard_temperature(h_n).to(u.K).value
-            press_n = standard_pressure(h_n).value
-            rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
+        h_n, delta_h = _slant_exact_layers(h)
+        if len(h_n) == 0:
+            return 0.0
+        T_n = standard_temperature(h_n).to(u.K).value
+        press_n = standard_pressure(h_n).value
+        rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
 
-            e_n = rho_n * T_n / 216.7
-            n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-            n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
-            r_n = 6371 + h_n
+        e_n = rho_n * T_n / 216.7
+        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
+        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
+        r_n = 6371 + h_n
 
-            b = np.pi / 2 - np.deg2rad(el)
-            Agas = 0
-            for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
-                a = - r * np.cos(b) + 0.5 * np.sqrt(
-                    4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
-                a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
-                                    (2 * a * r + 2 * a * delta), -1, 1)
-                # Eq. 18a
-                alpha = np.pi - np.arccos(a_cos_arg)
-                p_dry = press - rho * t / 216.7
-                gamma = self.gamma_exact(f, p_dry, rho, t)
-                Agas += a * gamma                                            # Eq. 13
-                b = np.arcsin(np.sin(alpha) *
-                              n_r)                           # Eq. 19a
+        b = np.pi / 2 - np.deg2rad(el)
+        Agas = 0
+        for t, press, rho_layer, r, delta, n_r in zip(
+                T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
+            a = - r * np.cos(b) + 0.5 * np.sqrt(
+                4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
+            a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
+                                (2 * a * r + 2 * a * delta), -1, 1)
+            # Eq. 18a
+            alpha = np.pi - np.arccos(a_cos_arg)
+            p_dry = press - rho_layer * t / 216.7
+            gamma = cls.gamma_exact(f, p_dry, rho_layer, t)
+            Agas += a * gamma                                            # Eq. 13
+            b = np.arcsin(np.sin(alpha) *
+                          n_r)                           # Eq. 19a
 
-            return Agas
+        return Agas
 
     @classmethod
     def gaseous_attenuation_inclined_path(
-            self, f, el, rho, P, T, h1, h2, mode='approx'):
+            cls, f, el, rho, P, T, h1, h2, mode='approx'):
         """
         """
         if h1 > 10 or h2 > 10:
@@ -487,48 +482,47 @@ class _ITU676_12_:
 
         if mode == 'approx':
             rho = rho * np.exp(h_low / 2)
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho, P, T)
         else:
-            gamma0 = self.gamma0_exact(f, P, rho, T)
-            gammaw = self.gammaw_exact(f, P, rho, T)
+            gamma0 = cls.gamma0_exact(f, P, rho, T)
+            gammaw = cls.gammaw_exact(f, P, rho, T)
 
-        h0, hw = self.slant_inclined_path_equivalent_height(f, P, rho, T)
+        h0, hw = cls.slant_inclined_path_equivalent_height(f, P, rho, T)
 
         if 5 < el <= 90:
             h0_p = h0 * (np.exp(-h_low / h0) - np.exp(-h_high / h0))
             hw_p = hw * (np.exp(-h_low / hw) - np.exp(-h_high / hw))
             return (gamma0 * h0_p + gammaw * hw_p) / np.sin(np.deg2rad(el))
-        else:
-            def F(x):
-                return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
+        def F(x):
+            return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
 
-            el1 = el
-            Re = 8500  # TODO: change to ITU-R P 834
-            el2 = np.rad2deg(
-                np.arccos(np.clip(
-                    ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
-                    -1.0, 1.0)))
+        el1 = el
+        Re = 8500  # TODO: change to ITU-R P 834
+        el2 = np.rad2deg(
+            np.arccos(np.clip(
+                ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
+                -1.0, 1.0)))
 
-            def xi(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
+        def xi(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
 
-            def xi_p(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
+        def xi_p(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
 
-            def eq_33(h_num, h_den, el, x):
-                return np.sqrt(Re + h_num) * F(x) * \
-                    np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
+        def eq_33(h_num, h_den, el, x):
+            return np.sqrt(Re + h_num) * F(x) * \
+                np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
 
-            A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
-                                        eq_33(h_high, h0, el2, xi(el2, h_high))) +\
-                gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
-                                        eq_33(h_high, hw, el2, xi_p(el2, h_high)))
-            return A
+        A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
+                                    eq_33(h_high, h0, el2, xi(el2, h_high))) +\
+            gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
+                                    eq_33(h_high, hw, el2, xi_p(el2, h_high)))
+        return A
 
     @classmethod
     def zenit_water_vapour_attenuation(
-            self, lat, lon, p, f, V_t=None, h=None):
+            cls, lat, lon, p, f, V_t=None, h=None):
         f_ref = 20.6        # [GHz]
         p_ref = 845         # [hPa]
 
@@ -550,7 +544,7 @@ class _ITU676_12_:
         b = 8.741e4 * np.exp(-0.587 * f) + 312.2 * f**(-2.38) + 0.723
         h = np.clip(h, 0, 4)
 
-        gammaw_approx_vect = np.vectorize(self.gammaw_exact)
+        gammaw_approx_vect = np.vectorize(cls.gammaw_exact)
 
         Aw_term1 = (0.0176 * V_t_safe *
                     gammaw_approx_vect(f, p_ref, rho_ref, t_ref + 273.15) /
@@ -640,20 +634,20 @@ class _ITU676_13_:
         return self.gamma0_exact(f, p, rho, T)
 
     @classmethod
-    def gamma0_exact(self, f, p, rho, T):
-        return __gamma0_exact__(self, f, p, rho, T)
+    def gamma0_exact(cls, f, p, rho, T):
+        return __gamma0_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gammaw_exact(self, f, p, rho, T):
-        return __gammaw_exact__(self, f, p, rho, T)
+    def gammaw_exact(cls, f, p, rho, T):
+        return __gammaw_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gamma_exact(self, f, p, rho, T):
-        return (self.gamma0_exact(f, p, rho, T) +
-                self.gammaw_exact(f, p, rho, T))
+    def gamma_exact(cls, f, p, rho, T):
+        return (cls.gamma0_exact(f, p, rho, T) +
+                cls.gammaw_exact(f, p, rho, T))
 
     @classmethod
-    def gaseous_attenuation_approximation(self, f, el, rho, P, T):
+    def gaseous_attenuation_approximation(cls, f, el, rho, P, T):
         if np.any(f > 350):
             warnings.warn(
                 'The approximated method to compute '
@@ -673,12 +667,12 @@ class _ITU676_13_:
                 stacklevel=2,
             )
 
-        gamma0 = self.gamma0_exact(f, P, rho, T)
-        gammaw = self.gammaw_exact(f, P, rho, T)
+        gamma0 = cls.gamma0_exact(f, P, rho, T)
+        gammaw = cls.gammaw_exact(f, P, rho, T)
         return gamma0, gammaw
 
     @classmethod
-    def slant_inclined_path_equivalent_height(self, f, P, rho, T):
+    def slant_inclined_path_equivalent_height(cls, f, P, rho, T):
         """
         Compute oxygen (h0) and water vapour (hw) equivalent heights
         for P.676-13 Annex 2.
@@ -692,31 +686,30 @@ class _ITU676_13_:
         # Eq. 31 uses total surface pressure Ps = P(dry) + e (water vapour)
         e = rho * T / 216.7
         Ps = P + e
-        a0 = np.interp(f, self._h0_freq, self._h0_a0)
-        b0 = np.interp(f, self._h0_freq, self._h0_b0)
-        c0 = np.interp(f, self._h0_freq, self._h0_c0)
-        d0 = np.interp(f, self._h0_freq, self._h0_d0)
+        a0 = np.interp(f, cls._h0_freq, cls._h0_a0)
+        b0 = np.interp(f, cls._h0_freq, cls._h0_b0)
+        c0 = np.interp(f, cls._h0_freq, cls._h0_c0)
+        d0 = np.interp(f, cls._h0_freq, cls._h0_d0)
         h0 = a0 + b0 * T + c0 * Ps + d0 * rho
 
         # Water vapour equivalent height hw (Eq. 37)
-        hw = (self._hw_A * f + self._hw_B +
+        hw = (cls._hw_A * f + cls._hw_B +
               sum(ai / ((f - fi) ** 2 + bi)
-                  for fi, ai, bi in self._hw_line_coeffs))
+                  for fi, ai, bi in cls._hw_line_coeffs))
         return h0, hw
 
     @classmethod
     def gaseous_attenuation_terrestrial_path(
-            self, r, f, el, rho, P, T, mode='approx'):
+            cls, r, f, el, rho, P, T, mode='approx'):
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, None, rho, P, T)
             return (gamma0 + gammaw) * r
-        else:
-            gamma = self.gamma_exact(f, P, rho, T)
-            return gamma * r
+        gamma = cls.gamma_exact(f, P, rho, T)
+        return gamma * r
 
     @classmethod
-    def gaseous_attenuation_slant_path(self, f, el, rho, P, T, V_t=None,
+    def gaseous_attenuation_slant_path(cls, f, el, rho, P, T, V_t=None,
                                        h=None, mode='approx',
                                        rho_mean=None, P_mean=None,
                                        T_mean=None):
@@ -728,13 +721,13 @@ class _ITU676_13_:
             T_mean = T
 
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho_mean, P_mean, T_mean)
 
-            h0, hw = self.slant_inclined_path_equivalent_height(f, P, rho, T)
+            h0, hw = cls.slant_inclined_path_equivalent_height(f, P, rho, T)
 
             if V_t is not None:
-                Aw = self.zenit_water_vapour_attenuation(
+                Aw = cls.zenit_water_vapour_attenuation(
                     None, None, None, f, V_t=V_t, h=h,
                     P=P_mean, rho=rho_mean, T=T_mean)
             else:
@@ -743,42 +736,41 @@ class _ITU676_13_:
             A0 = gamma0 * h0
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
-        else:
-            h_n, delta_h = _slant_exact_layers(h)
-            if len(h_n) == 0:
-                return 0.0
-            # Evaluate atmospheric profiles at layer mid-points (Annex 1)
-            h_mid = h_n + delta_h / 2
-            T_n = standard_temperature(h_mid).to(u.K).value
-            press_n = standard_pressure(h_mid).value
-            rho_n = standard_water_vapour_density(h_mid, rho_0=rho).value
+        h_n, delta_h = _slant_exact_layers(h)
+        if len(h_n) == 0:
+            return 0.0
+        # Evaluate atmospheric profiles at layer mid-points (Annex 1)
+        h_mid = h_n + delta_h / 2
+        T_n = standard_temperature(h_mid).to(u.K).value
+        press_n = standard_pressure(h_mid).value
+        rho_n = standard_water_vapour_density(h_mid, rho_0=rho).value
 
-            e_n = rho_n * T_n / 216.7
-            n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-            n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
-            r_n = 6371 + h_n
+        e_n = rho_n * T_n / 216.7
+        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
+        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
+        r_n = 6371 + h_n
 
-            b = np.pi / 2 - np.deg2rad(el)
-            Agas = 0
-            for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
-                a = - r * np.cos(b) + 0.5 * np.sqrt(
-                    4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
-                # Eq. 18b (replaces deprecated Eq. 18a from P.676-12)
-                alpha = np.arcsin(
-                    np.clip((r / (r + delta)) * np.sin(b), -1, 1))
-                # Use dry air pressure for specific attenuation (p = P_total - e)
-                p_dry = press - rho * t / 216.7
-                gamma = self.gamma_exact(f, p_dry, rho, t)
-                Agas += a * gamma                                            # Eq. 13
-                b = np.arcsin(np.sin(alpha) *
-                              n_r)                           # Eq. 19a
+        b = np.pi / 2 - np.deg2rad(el)
+        Agas = 0
+        for t, press, rho_layer, r, delta, n_r in zip(
+                T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
+            a = - r * np.cos(b) + 0.5 * np.sqrt(
+                4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
+            # Eq. 18b (replaces deprecated Eq. 18a from P.676-12)
+            alpha = np.arcsin(
+                np.clip((r / (r + delta)) * np.sin(b), -1, 1))
+            # Use dry air pressure for specific attenuation (p = P_total - e)
+            p_dry = press - rho_layer * t / 216.7
+            gamma = cls.gamma_exact(f, p_dry, rho_layer, t)
+            Agas += a * gamma                                            # Eq. 13
+            b = np.arcsin(np.sin(alpha) *
+                          n_r)                           # Eq. 19a
 
-            return Agas
+        return Agas
 
     @classmethod
     def gaseous_attenuation_inclined_path(
-            self, f, el, rho, P, T, h1, h2, mode='approx'):
+            cls, f, el, rho, P, T, h1, h2, mode='approx'):
         if h1 > 10 or h2 > 10:
             raise ValueError(
                 'Both the transmitter and the receiver must be at'
@@ -789,44 +781,43 @@ class _ITU676_13_:
 
         if mode == 'approx':
             rho = rho * np.exp(h_low / 2)
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho, P, T)
         else:
-            gamma0 = self.gamma0_exact(f, P, rho, T)
-            gammaw = self.gammaw_exact(f, P, rho, T)
+            gamma0 = cls.gamma0_exact(f, P, rho, T)
+            gammaw = cls.gammaw_exact(f, P, rho, T)
 
-        h0, hw = self.slant_inclined_path_equivalent_height(f, P, rho, T)
+        h0, hw = cls.slant_inclined_path_equivalent_height(f, P, rho, T)
 
         if 5 < el <= 90:
             h0_p = h0 * (np.exp(-h_low / h0) - np.exp(-h_high / h0))
             hw_p = hw * (np.exp(-h_low / hw) - np.exp(-h_high / hw))
             return (gamma0 * h0_p + gammaw * hw_p) / np.sin(np.deg2rad(el))
-        else:
-            def F(x):
-                return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
+        def F(x):
+            return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
 
-            el1 = el
-            Re = 8500  # TODO: change to ITU-R P 834
-            el2 = np.rad2deg(
-                np.arccos(np.clip(
-                    ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
-                    -1.0, 1.0)))
+        el1 = el
+        Re = 8500  # TODO: change to ITU-R P 834
+        el2 = np.rad2deg(
+            np.arccos(np.clip(
+                ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
+                -1.0, 1.0)))
 
-            def xi(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
+        def xi(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
 
-            def xi_p(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
+        def xi_p(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
 
-            def eq_33(h_num, h_den, el, x):
-                return np.sqrt(Re + h_num) * F(x) * \
-                    np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
+        def eq_33(h_num, h_den, el, x):
+            return np.sqrt(Re + h_num) * F(x) * \
+                np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
 
-            A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
-                                        eq_33(h_high, h0, el2, xi(el2, h_high))) +\
-                gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
-                                        eq_33(h_high, hw, el2, xi_p(el2, h_high)))
-            return A
+        A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
+                                    eq_33(h_high, h0, el2, xi(el2, h_high))) +\
+            gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
+                                    eq_33(h_high, hw, el2, xi_p(el2, h_high)))
+        return A
 
     @classmethod
     def water_vapour_mass_absorption_coefficient(cls, f, P, rho, T):
@@ -907,20 +898,20 @@ class _ITU676_11_:
         self.link = 'https://www.itu.int/rec/R-REC-P.676-11-201609-S/en'
 
     @classmethod
-    def gammaw_approx(self, f, p, rho, T):
+    def gammaw_approx(cls, f, p, rho, T):
         # T in Kelvin
         # e : water vapour partial pressure in hPa (total barometric pressure
         # ptot = p + e)
         theta = 300 / T
         e = rho * T / 216.7
 
-        f_wv = self.f_wv[self.idx_approx]
-        b1 = self.b1[self.idx_approx]
-        b2 = self.b2[self.idx_approx]
-        b3 = self.b3[self.idx_approx]
-        b4 = self.b4[self.idx_approx]
-        b5 = self.b5[self.idx_approx]
-        b6 = self.b6[self.idx_approx]
+        f_wv = cls.f_wv[cls.idx_approx]
+        b1 = cls.b1[cls.idx_approx]
+        b2 = cls.b2[cls.idx_approx]
+        b3 = cls.b3[cls.idx_approx]
+        b4 = cls.b4[cls.idx_approx]
+        b5 = cls.b5[cls.idx_approx]
+        b6 = cls.b6[cls.idx_approx]
 
         D_f_wv = b3 * 1e-4 * (p * theta ** b4 +
                               b5 * e * theta ** b6)
@@ -938,26 +929,26 @@ class _ITU676_11_:
         return gamma
 
     @classmethod
-    def gamma0_approx(self, f, p, rho, T):
+    def gamma0_approx(cls, f, p, rho, T):
         # T in Kelvin
         # e : water vapour partial pressure in hPa (total barometric pressure
         # ptot = p + e)
         theta = 300 / T
         e = rho * T / 216.7
 
-        f_ox = self.f_ox
+        f_ox = cls.f_ox
 
-        D_f_ox = self.a3 * 1e-4 * (p * (theta ** (0.8 - self.a4)) +
+        D_f_ox = cls.a3 * 1e-4 * (p * (theta ** (0.8 - cls.a4)) +
                                    1.1 * e * theta)
 
-        delta_ox = (self.a5 + self.a6 * theta) * 1e-4 * (p + e) * theta**0.8
+        delta_ox = (cls.a5 + cls.a6 * theta) * 1e-4 * (p + e) * theta**0.8
 
         F_i_ox = f / f_ox * ((D_f_ox - delta_ox * (f_ox - f)) /
                              ((f_ox - f) ** 2 + D_f_ox ** 2) +
                              (D_f_ox - delta_ox * (f_ox + f)) /
                              ((f_ox + f) ** 2 + D_f_ox ** 2))
 
-        Si_ox = self.a1 * 1e-7 * p * theta**3 * np.exp(self.a2 * (1 - theta))
+        Si_ox = cls.a1 * 1e-7 * p * theta**3 * np.exp(cls.a2 * (1 - theta))
 
         N_pp_ox = Si_ox * F_i_ox
 
@@ -973,20 +964,20 @@ class _ITU676_11_:
         return gamma
 
     @classmethod
-    def gamma0_exact(self, f, p, rho, T):
-        return __gamma0_exact__(self, f, p, rho, T)
+    def gamma0_exact(cls, f, p, rho, T):
+        return __gamma0_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gammaw_exact(self, f, p, rho, T):
-        return __gammaw_exact__(self, f, p, rho, T)
+    def gammaw_exact(cls, f, p, rho, T):
+        return __gammaw_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gamma_exact(self, f, p, rho, T):
-        return (self.gamma0_exact(f, p, rho, T) +
-                self.gammaw_exact(f, p, rho, T))
+    def gamma_exact(cls, f, p, rho, T):
+        return (cls.gamma0_exact(f, p, rho, T) +
+                cls.gammaw_exact(f, p, rho, T))
 
     @classmethod
-    def gaseous_attenuation_approximation(self, f, el, rho, P, T):
+    def gaseous_attenuation_approximation(cls, f, el, rho, P, T):
         """
         T goes in Kelvin
         """
@@ -1011,13 +1002,13 @@ class _ITU676_11_:
 
         # Water vapour attenuation (gammaw) computation as in Section 1 of
         # Annex 2 of [1]
-        gamma0 = self.gamma0_approx(f, P, rho, T)
-        gammaw = self.gammaw_approx(f, P, rho, T)
+        gamma0 = cls.gamma0_approx(f, P, rho, T)
+        gammaw = cls.gammaw_approx(f, P, rho, T)
 
         return gamma0, gammaw
 
     @classmethod
-    def slant_inclined_path_equivalent_height(self, f, P, rho=None, T=None):
+    def slant_inclined_path_equivalent_height(cls, f, P, rho=None, T=None):
         """
         """
         rp = P / 1013.25
@@ -1044,33 +1035,32 @@ class _ITU676_11_:
 
     @classmethod
     def gaseous_attenuation_terrestrial_path(
-            self, r, f, el, rho, P, T, mode='approx'):
+            cls, r, f, el, rho, P, T, mode='approx'):
         """
         """
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, None, rho, P, T)
             return (gamma0 + gammaw) * r
-        else:
-            gamma = self.gamma_exact(f, P, rho, T)
-            return gamma * r
+        gamma = cls.gamma_exact(f, P, rho, T)
+        return gamma * r
 
     @classmethod
-    def gaseous_attenuation_slant_path(self, f, el, rho, P, T, V_t=None,
+    def gaseous_attenuation_slant_path(cls, f, el, rho, P, T, V_t=None,
                                        h=None, mode='approx'):
         """
         """
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho, P, T)
 
             e = rho * T / 216.7
-            h0, hw = self.slant_inclined_path_equivalent_height(f, P + e)
+            h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
 
             # Use the zenit water-vapour method if the values of V_t
             # and h are provided
             if V_t is not None and h is not None:
-                Aw = self.zenit_water_vapour_attenuation(None, None, None,
+                Aw = cls.zenit_water_vapour_attenuation(None, None, None,
                                                          f, V_t, h)
             else:
                 Aw = gammaw * hw
@@ -1078,40 +1068,39 @@ class _ITU676_11_:
             A0 = gamma0 * h0
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
-        else:
-            h_n, delta_h = _slant_exact_layers(h)
-            if len(h_n) == 0:
-                return 0.0
-            T_n = standard_temperature(h_n).to(u.K).value
-            press_n = standard_pressure(h_n).value
-            rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
+        h_n, delta_h = _slant_exact_layers(h)
+        if len(h_n) == 0:
+            return 0.0
+        T_n = standard_temperature(h_n).to(u.K).value
+        press_n = standard_pressure(h_n).value
+        rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
 
-            e_n = rho_n * T_n / 216.7
-            n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-            n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
-            r_n = 6371 + h_n
+        e_n = rho_n * T_n / 216.7
+        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
+        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
+        r_n = 6371 + h_n
 
-            b = np.pi / 2 - np.deg2rad(el)
-            Agas = 0
-            for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
-                a = - r * np.cos(b) + 0.5 * np.sqrt(
-                    4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
-                a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
-                                    (2 * a * r + 2 * a * delta), -1, 1)
-                # Eq. 18
-                alpha = np.pi - np.arccos(a_cos_arg)
-                p_dry = press - rho * t / 216.7
-                gamma = self.gamma_exact(f, p_dry, rho, t)
-                Agas += a * gamma                                            # Eq. 20
-                b = np.arcsin(np.sin(alpha) *
-                              n_r)                           # Eq. 19
+        b = np.pi / 2 - np.deg2rad(el)
+        Agas = 0
+        for t, press, rho_layer, r, delta, n_r in zip(
+                T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
+            a = - r * np.cos(b) + 0.5 * np.sqrt(
+                4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
+            a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
+                                (2 * a * r + 2 * a * delta), -1, 1)
+            # Eq. 18
+            alpha = np.pi - np.arccos(a_cos_arg)
+            p_dry = press - rho_layer * t / 216.7
+            gamma = cls.gamma_exact(f, p_dry, rho_layer, t)
+            Agas += a * gamma                                            # Eq. 20
+            b = np.arcsin(np.sin(alpha) *
+                          n_r)                           # Eq. 19
 
-            return Agas
+        return Agas
 
     @classmethod
     def gaseous_attenuation_inclined_path(
-            self, f, el, rho, P, T, h1, h2, mode='approx'):
+            cls, f, el, rho, P, T, h1, h2, mode='approx'):
         """
         """
         if h1 > 10 or h2 > 10:
@@ -1124,49 +1113,48 @@ class _ITU676_11_:
 
         if mode == 'approx':
             rho = rho * np.exp(h_low / 2)
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho, P, T)
         else:
-            gamma0 = self.gamma0_exact(f, P, rho, T)
-            gammaw = self.gammaw_exact(f, P, rho, T)
+            gamma0 = cls.gamma0_exact(f, P, rho, T)
+            gammaw = cls.gammaw_exact(f, P, rho, T)
 
         e = rho * T / 216.7
-        h0, hw = self.slant_inclined_path_equivalent_height(f, P + e)
+        h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
 
         if 5 < el <= 90:
             h0_p = h0 * (np.exp(-h_low / h0) - np.exp(-h_high / h0))
             hw_p = hw * (np.exp(-h_low / hw) - np.exp(-h_high / hw))
             return (gamma0 * h0_p + gammaw * hw_p) / np.sin(np.deg2rad(el))
-        else:
-            def F(x):
-                return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
+        def F(x):
+            return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
 
-            el1 = el
-            Re = 8500  # TODO: change to ITU-R P 834
-            el2 = np.rad2deg(
-                np.arccos(np.clip(
-                    ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
-                    -1.0, 1.0)))
+        el1 = el
+        Re = 8500  # TODO: change to ITU-R P 834
+        el2 = np.rad2deg(
+            np.arccos(np.clip(
+                ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
+                -1.0, 1.0)))
 
-            def xi(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
+        def xi(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
 
-            def xi_p(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
+        def xi_p(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
 
-            def eq_33(h_num, h_den, el, x):
-                return np.sqrt(Re + h_num) * F(x) * \
-                    np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
+        def eq_33(h_num, h_den, el, x):
+            return np.sqrt(Re + h_num) * F(x) * \
+                np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
 
-            A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
-                                        eq_33(h_high, h0, el2, xi(el2, h_high))) +\
-                gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
-                                        eq_33(h_high, hw, el2, xi_p(el2, h_high)))
-            return A
+        A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
+                                    eq_33(h_high, h0, el2, xi(el2, h_high))) +\
+            gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
+                                    eq_33(h_high, hw, el2, xi_p(el2, h_high)))
+        return A
 
     @classmethod
     def zenit_water_vapour_attenuation(
-            self, lat, lon, p, f, V_t=None, h=None):
+            cls, lat, lon, p, f, V_t=None, h=None):
         f_ref = 20.6        # [GHz]
         p_ref = 815         # [hPa]
 
@@ -1188,7 +1176,7 @@ class _ITU676_11_:
         b = 8.741e4 * np.exp(-0.587 * f) + 312.2 * f**(-2.38) + 0.723
         h = np.minimum(h, 4)
 
-        gammaw_approx_vect = np.vectorize(self.gammaw_approx)
+        gammaw_approx_vect = np.vectorize(cls.gammaw_approx)
 
         Aw_term1 = (0.0176 * V_t_safe *
                     gammaw_approx_vect(f, p_ref, rho_ref, t_ref + 273.15) /
@@ -1229,7 +1217,7 @@ class _ITU676_10_:
         self.link = 'https://www.itu.int/rec/R-REC-P.676-10-201309-S/en'
 
     @classmethod
-    def gammaw_approx(self, f, P, rho, T):
+    def gammaw_approx(cls, f, P, rho, T):
         rp = P / 1013
         rt = 288 / (T)
         eta1 = 0.955 * rp * rt**0.68 + 0.006 * rho
@@ -1256,7 +1244,7 @@ class _ITU676_10_:
         return gammaw
 
     @classmethod
-    def gamma0_approx(self, f, P, rho, T):
+    def gamma0_approx(cls, f, P, rho, T):
         rp = P / 1013.0
         rt = 288.0 / (T)
 
@@ -1331,20 +1319,20 @@ class _ITU676_10_:
         return gamma0
 
     @classmethod
-    def gamma0_exact(self, f, p, rho, T):
-        return __gamma0_exact__(self, f, p, rho, T)
+    def gamma0_exact(cls, f, p, rho, T):
+        return __gamma0_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gammaw_exact(self, f, p, rho, T):
-        return __gammaw_exact__(self, f, p, rho, T)
+    def gammaw_exact(cls, f, p, rho, T):
+        return __gammaw_exact__(cls, f, p, rho, T)
 
     @classmethod
-    def gamma_exact(self, f, p, rho, T):
-        return (self.gamma0_exact(f, p, rho, T) +
-                self.gammaw_exact(f, p, rho, T))
+    def gamma_exact(cls, f, p, rho, T):
+        return (cls.gamma0_exact(f, p, rho, T) +
+                cls.gammaw_exact(f, p, rho, T))
 
     @classmethod
-    def gaseous_attenuation_approximation(self, f, el, rho, P, T):
+    def gaseous_attenuation_approximation(cls, f, el, rho, P, T):
         """
         T goes in Kelvin
         """
@@ -1369,13 +1357,13 @@ class _ITU676_10_:
 
         # Water vapour attenuation (gammaw) computation as in Section 1 of
         # Annex 2 of [1]
-        gamma0 = self.gamma0_approx(f, P, rho, T)
-        gammaw = self.gammaw_approx(f, P, rho, T)
+        gamma0 = cls.gamma0_approx(f, P, rho, T)
+        gammaw = cls.gammaw_approx(f, P, rho, T)
 
         return gamma0, gammaw
 
     @classmethod
-    def slant_inclined_path_equivalent_height(self, f, P, rho=None, T=None):
+    def slant_inclined_path_equivalent_height(cls, f, P, rho=None, T=None):
         """
         """
         rp = P / 1013.0
@@ -1402,32 +1390,31 @@ class _ITU676_10_:
 
     @classmethod
     def gaseous_attenuation_terrestrial_path(
-            self, r, f, el, rho, P, T, mode='approx'):
+            cls, r, f, el, rho, P, T, mode='approx'):
         """
         """
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, None, rho, P, T)
             return (gamma0 + gammaw) * r
-        else:
-            gamma = self.gamma_exact(f, P, rho, T)
-            return gamma * r
+        gamma = cls.gamma_exact(f, P, rho, T)
+        return gamma * r
 
     @classmethod
-    def gaseous_attenuation_slant_path(self, f, el, rho, P, T, V_t=None,
+    def gaseous_attenuation_slant_path(cls, f, el, rho, P, T, V_t=None,
                                        h=None, mode='approx'):
         """
         """
         if mode == 'approx':
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho, P, T)
             e = rho * T / 216.7
-            h0, hw = self.slant_inclined_path_equivalent_height(f, P + e)
+            h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
 
             # Use the zenit water-vapour method if the values of V_t
             # and h are provided
             if V_t is not None and h is not None:
-                Aw = self.zenit_water_vapour_attenuation(None, None, None,
+                Aw = cls.zenit_water_vapour_attenuation(None, None, None,
                                                          f, V_t, h)
             else:
                 Aw = gammaw * hw
@@ -1435,40 +1422,39 @@ class _ITU676_10_:
             A0 = gamma0 * h0
             return (A0 + Aw) / np.sin(np.deg2rad(el))
 
-        else:
-            h_n, delta_h = _slant_exact_layers(h)
-            if len(h_n) == 0:
-                return 0.0
-            T_n = standard_temperature(h_n).to(u.K).value
-            press_n = standard_pressure(h_n).value
-            rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
+        h_n, delta_h = _slant_exact_layers(h)
+        if len(h_n) == 0:
+            return 0.0
+        T_n = standard_temperature(h_n).to(u.K).value
+        press_n = standard_pressure(h_n).value
+        rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
 
-            e_n = rho_n * T_n / 216.7
-            n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-            n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
-            r_n = 6371 + h_n
+        e_n = rho_n * T_n / 216.7
+        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
+        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode='edge')
+        r_n = 6371 + h_n
 
-            b = np.pi / 2 - np.deg2rad(el)
-            Agas = 0
-            for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
-                a = - r * np.cos(b) + 0.5 * np.sqrt(
-                    4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
-                a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
-                                    (2 * a * r + 2 * a * delta), -1, 1)
-                # Eq. 18
-                alpha = np.pi - np.arccos(a_cos_arg)
-                p_dry = press - rho * t / 216.7
-                gamma = self.gamma_exact(f, p_dry, rho, t)
-                Agas += a * gamma                                            # Eq. 20
-                b = np.arcsin(np.sin(alpha) *
-                              n_r)                           # Eq. 19
+        b = np.pi / 2 - np.deg2rad(el)
+        Agas = 0
+        for t, press, rho_layer, r, delta, n_r in zip(
+                T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
+            a = - r * np.cos(b) + 0.5 * np.sqrt(
+                4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
+            a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
+                                (2 * a * r + 2 * a * delta), -1, 1)
+            # Eq. 18
+            alpha = np.pi - np.arccos(a_cos_arg)
+            p_dry = press - rho_layer * t / 216.7
+            gamma = cls.gamma_exact(f, p_dry, rho_layer, t)
+            Agas += a * gamma                                            # Eq. 20
+            b = np.arcsin(np.sin(alpha) *
+                          n_r)                           # Eq. 19
 
-            return Agas
+        return Agas
 
     @classmethod
     def gaseous_attenuation_inclined_path(
-            self, f, el, rho, P, T, h1, h2, mode='approx'):
+            cls, f, el, rho, P, T, h1, h2, mode='approx'):
         """
         """
         if h1 > 10 or h2 > 10:
@@ -1481,49 +1467,48 @@ class _ITU676_10_:
 
         if mode == 'approx':
             rho = rho * np.exp(h_low / 2)
-            gamma0, gammaw = self.gaseous_attenuation_approximation(
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(
                 f, el, rho, P, T)
         else:
-            gamma0 = self.gamma0_exact(f, P, rho, T)
-            gammaw = self.gammaw_exact(f, P, rho, T)
+            gamma0 = cls.gamma0_exact(f, P, rho, T)
+            gammaw = cls.gammaw_exact(f, P, rho, T)
 
         e = rho * T / 216.7
-        h0, hw = self.slant_inclined_path_equivalent_height(f, P + e)
+        h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
 
         if 5 < el <= 90:
             h0_p = h0 * (np.exp(-h_low / h0) - np.exp(-h_high / h0))
             hw_p = hw * (np.exp(-h_low / hw) - np.exp(-h_high / hw))
             return (gamma0 * h0_p + gammaw * hw_p) / np.sin(np.deg2rad(el))
-        else:
-            def F(x):
-                return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
+        def F(x):
+            return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
 
-            el1 = el
-            Re = 8500  # TODO: change to ITU-R P 834
-            el2 = np.rad2deg(
-                np.arccos(np.clip(
-                    ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
-                    -1.0, 1.0)))
+        el1 = el
+        Re = 8500  # TODO: change to ITU-R P 834
+        el2 = np.rad2deg(
+            np.arccos(np.clip(
+                ((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)),
+                -1.0, 1.0)))
 
-            def xi(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
+        def xi(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
 
-            def xi_p(eli, hi):
-                return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
+        def xi_p(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
 
-            def eq_33(h_num, h_den, el, x):
-                return np.sqrt(Re + h_num) * F(x) * \
-                    np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
+        def eq_33(h_num, h_den, el, x):
+            return np.sqrt(Re + h_num) * F(x) * \
+                np.exp(-h_num / h_den) / np.cos(np.deg2rad(el))
 
-            A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
-                                        eq_33(h_high, h0, el2, xi(el2, h_high))) +\
-                gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
-                                        eq_33(h_high, hw, el2, xi_p(el2, h_high)))
-            return A
+        A = gamma0 * np.sqrt(h0) * (eq_33(h_low, h0, el1, xi(el1, h_low)) -
+                                    eq_33(h_high, h0, el2, xi(el2, h_high))) +\
+            gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) -
+                                    eq_33(h_high, hw, el2, xi_p(el2, h_high)))
+        return A
 
     @classmethod
     def zenit_water_vapour_attenuation(
-            self, lat, lon, p, f, V_t=None, h=None):
+            cls, lat, lon, p, f, V_t=None, h=None):
         f_ref = 20.6        # [GHz]
         p_ref = 780         # [hPa]
         if V_t is None:
@@ -1533,7 +1518,7 @@ class _ITU676_10_:
         rho_ref = V_t_safe / 4     # [g/m3]
         t_ref = 14 * np.log(0.22 * V_t_safe / 4) + 3    # [Celsius]
 
-        gammaw_approx_vect = np.vectorize(self.gammaw_approx)
+        gammaw_approx_vect = np.vectorize(cls.gammaw_approx)
         res = (0.0173 * V_t_safe *
                gammaw_approx_vect(f, p_ref, rho_ref, t_ref + 273) /
                gammaw_approx_vect(f_ref, p_ref, rho_ref, t_ref + 273))
