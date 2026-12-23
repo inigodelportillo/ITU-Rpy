@@ -85,9 +85,9 @@ class __ITU530__():
                                                   XPD_g, C0_I, XPIF)
 
     def XPD_outage_precipitation(self, lat, lon, d, f, el, C0_I, tau=45,
-                                 U0=15, XPIF=0):
+                                 U0=15, XPIF=0, R001=None):
         return self.instance.XPD_outage_precipitation(lat, lon, d, f, el, C0_I,
-                                                      tau, U0, XPIF)
+                                                      tau, U0, XPIF, R001=R001)
 
 
 class _ITU530_17_():
@@ -172,14 +172,19 @@ class _ITU530_17_():
 
         # Step 2: Calculate the magnitude of the path inclination
         # Eq. 6 [mrad]
-        e_p = np.abs(h_r - h_e) / d
+        with np.errstate(divide='ignore', invalid='ignore'):
+            e_p = np.where(d > 0, np.abs(h_r - h_e) / d, 0.0)
 
         # Step 3: For detailed link design applications calculate the
         # percentage of time (p_W) that fade depth A (dB) is exceeded in the
         # average worst month
         h_L = np.minimum(h_e, h_r)
-        p_W = K * d**3.4 * (1 + e_p)**-1.03 * f**0.8 * \
-            10**(-0.00076 * h_L - A / 10)
+        p_W = np.where(
+            d > 0,
+            K * d**3.4 * (1 + e_p)**-1.03 * f**0.8 *
+            10**(-0.00076 * h_L - A / 10),
+            0.0,
+        )
         # Eq. 7 [%]
         return p_W
 
@@ -201,23 +206,29 @@ class _ITU530_17_():
         # Step 2: Calculate the value of fade depth, At, at which the
         # transition occurs between the deep-fading distribution and the
         # shallow-fading distribution
-        At = 25 + 1.2 * np.log10(p0)                        # Eq. 12 [dB]
+        with np.errstate(divide='ignore', invalid='ignore'):
+            At = 25 + 1.2 * np.log10(p0)                    # Eq. 12 [dB]
 
         # Step 3: Calculate the percentage of time that A is exceeded in the
         # average worst month:
         def step_3b(p_0, At, A):
             with np.errstate(divide='ignore', invalid='ignore'):
                 p_t = np.minimum(p_0 * 10 ** (-At / 10), 99.9999)
-                qa_p = -20 * np.log10(-np.log((100 - p_t) / 100)) / At
+                qa_p = -20 * np.log10(-np.log1p(-p_t / 100.0)) / At
                 q_t = ((qa_p - 2) /
                        ((1 + 0.3 * 10 ** (-At / 20)) * 10 ** (-0.016 * At)) -
                        4.3 * (10**(-At / 20) + At / 800))
                 q_a = 2 + (1 + 0.3 * 10**(-A / 20)) * (10**(-0.016 * A)) *\
                     (q_t + 4.3 * (10**(-A / 20) + A / 800))
-                p_W = 100 * (1 - np.exp(-10 ** (-q_a * A / 20)))
+                p_W = -100.0 * np.expm1(-10 ** (-q_a * A / 20))
             return p_W
 
-        p_W = np.where(A >= At, p0 * 10 ** (-A / 10), step_3b(p0, At, A))
+        p_W = np.where(
+            p0 <= 0,
+            0.0,
+            np.where(A >= At, p0 * 10 ** (-A / 10), step_3b(p0, At, A)),
+        )
+        p_W = np.clip(p_W, 0.0, 100.0)
         # Eq. 13 and Eq. 18 [%]
         return p_W
 
@@ -229,6 +240,8 @@ class _ITU530_17_():
         """Compute A_0.01 (dB) per ITU-R P.530-17 Section 2.4.1 Steps 1-4."""
         if R001 is None:
             R001 = rainfall_rate(lat, lon, 0.01).value
+        else:
+            R001 = R001 + np.zeros_like(lat, dtype=float)
 
         gammar = rain_specific_attenuation(R001, f, el, tau).value
         _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
@@ -254,9 +267,10 @@ class _ITU530_17_():
         """
         A001 = self._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
 
-        # Step 5: Attenuation exceeded for other percentages of time p
+        # Step 5: Attenuation exceeded for other percentages of time p (Eq. 36)
         f_safe = np.maximum(f, 10.0)
-        C0 = np.where(f >= 10, 0.12 + 0.4 * (np.log10(f_safe / 10.0) ** 0.8), 0.12)
+        C0 = np.where(
+            f >= 10, 0.12 + 0.4 * np.log10((f_safe / 10.0) ** 0.8), 0.12)
         C1 = (0.07**C0) * (0.12**(1 - C0))
         C2 = 0.855 * C0 + 0.546 * (1 - C0)
         C3 = 0.139 * C0 + 0.043 * (1 - C0)
@@ -277,7 +291,8 @@ class _ITU530_17_():
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
 
         f_safe = np.maximum(f, 10.0)
-        C0 = np.where(f >= 10, 0.12 + 0.4 * (np.log10(f_safe / 10.0) ** 0.8), 0.12)
+        C0 = np.where(
+            f >= 10, 0.12 + 0.4 * np.log10((f_safe / 10.0) ** 0.8), 0.12)
         C1 = (0.07**C0) * (0.12**(1 - C0))
         C2 = 0.855 * C0 + 0.546 * (1 - C0)
         C3 = 0.139 * C0 + 0.043 * (1 - C0)
@@ -337,21 +352,15 @@ class _ITU530_17_():
         P0 = self.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0) / 100.0
         eta = 1 - np.exp(-0.2 * P0**0.75)                       # Eq. 102
 
-        # Step 3:
+        # Steps 3-5: Substituting Q = -10*log10(kXP * eta / P0) into Eq. (106)
+        # cancels P0 algebraically and avoids 0/0 when P0 == 0 (e.g., d == 0).
         kXP = 0.7                                               # Eq. 104
-        Q = -10 * np.log10(kXP * eta / P0)                      # Eq. 103
-
-        # Step 4: Derive the parameter C:
-        C = XPD_0 + Q                                           # Eq. 105
-
-        # Step 5: Calculate the probability of outage PXP (dimensionless)
-        M_XPD = C - C0_I + XPIF
-        P_XP = P0 * 10 ** (-M_XPD / 10)                         # Eq. 106 [-]
-        return P_XP
+        P_XP = kXP * eta * 10 ** (-(XPD_0 - C0_I + XPIF) / 10)  # Eq. 106 [-]
+        return np.clip(P_XP, 0.0, 1.0)
 
     @classmethod
     def XPD_outage_precipitation(self, lat, lon, d, f, el, C0_I, tau=45,
-                                 U0=15, XPIF=0):
+                                 U0=15, XPIF=0, R001=None):
         """
         Estimate the probability of outage due to cross-polar discrimination
         reduction due to precipitation effects, assuming that a target C0_I is
@@ -363,20 +372,20 @@ class _ITU530_17_():
         """
         # Step 1: Determine the path attenuation, A0.01 (dB), exceeded
         # for 0.01% of the time (Eq. 33)
-        A001 = self._rain_attenuation_001(lat, lon, d, f, el, tau=tau)
+        A001 = self._rain_attenuation_001(
+            lat, lon, d, f, el, tau=tau, R001=R001)
 
         # Step 2: Determine the equivalent path attenuation, Ap
         U = U0 + 30 * np.log10(f)
         V = np.where(f <= 20, 12.8 * f**0.19, 22.6)
         Ap = 10 ** ((U - C0_I + XPIF) / V)                     # Eq. 112
 
-        # Step 3: Determine parameters m and n
-        m = np.minimum(23.26 * np.log10(Ap / (0.12 * A001)), 40.0)  # Eq. 113
-        n = (-12.7 + np.sqrt(161.23 - 4 * m)) / 2                   # Eq. 114
-
-        # Step 4: Determine the outage probability (dimensionless)
-        P_XPR = 10**(n - 2)                                         # Eq. 115 [-]
-        return P_XPR
+        # Step 3-4: Determine parameters m, n and outage probability
+        with np.errstate(divide='ignore', invalid='ignore'):
+            m = np.minimum(23.26 * np.log10(Ap / (0.12 * A001)), 40.0)  # Eq. 113
+            n = (-12.7 + np.sqrt(161.23 - 4 * m)) / 2                   # Eq. 114
+            P_XPR = np.where(A001 <= 0, 0.0, 10**(n - 2))               # Eq. 115 [-]
+        return np.clip(P_XPR, 0.0, 1.0)
 
 
 class _ITU530_16():
@@ -598,8 +607,9 @@ def multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A):
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
+    lat, lon = np.broadcast_arrays(lat, lon)
     lon = np.mod(lon, 360)
     h_e = prepare_quantity(
         h_e, u.m, 'Emitter antenna height (above sea level)')
@@ -659,8 +669,9 @@ def multipath_loss(lat, lon, h_e, h_r, d, f, A):
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
+    lat, lon = np.broadcast_arrays(lat, lon)
     lon = np.mod(lon, 360)
     h_e = prepare_quantity(
         h_e, u.m, 'Emitter antenna height (above sea level)')
@@ -726,8 +737,9 @@ def rain_attenuation(lat, lon, d, f, el, p, tau=45, R001=None):
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
+    lat, lon = np.broadcast_arrays(lat, lon)
     lon = np.mod(lon, 360)
     d = prepare_quantity(d, u.km, 'Distance between antennas')
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -789,8 +801,9 @@ def inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau=45, R001=None):
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
+    lat, lon = np.broadcast_arrays(lat, lon)
     lon = np.mod(lon, 360)
     d = prepare_quantity(d, u.km, 'Distance between antennas')
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -853,8 +866,9 @@ def rain_event_count(lat, lon, d, f, el, A, tau=45, R001=None):
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
+    lat, lon = np.broadcast_arrays(lat, lon)
     lon = np.mod(lon, 360)
     d = prepare_quantity(d, u.km, 'Distance between antennas')
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -915,8 +929,9 @@ def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0):
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
+    lat, lon = np.broadcast_arrays(lat, lon)
     lon = np.mod(lon, 360)
     h_e = prepare_quantity(
         h_e, u.m, 'Emitter antenna height (above sea level)')
@@ -935,7 +950,7 @@ def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0):
 
 
 def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
-                             U0=15, XPIF=0):
+                             U0=15, XPIF=0, R001=None):
     """Estimate the probability of outage due to cross-polar discrimination.
 
     Estimate the probability of outage due to cross-polar discrimination
@@ -969,6 +984,9 @@ def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
         systems with and without cross polar interference canceler (XPIC).
         A typical value of XPIF is about 20 dB. Default value 0 dB (no XPIC)
         [dB]
+    R001 : number, optional
+        Point rainfall rate for the location for 0.01% of an average year
+        (mm/h). If not provided, an estimate is obtained from ITU-R P.837.
 
 
     Returns
@@ -983,8 +1001,9 @@ def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
+    lat, lon = np.broadcast_arrays(lat, lon)
     lon = np.mod(lon, 360)
     d = prepare_quantity(d, u.km, 'Distance between antennas')
     f = prepare_quantity(f, u.GHz, 'Frequency')
@@ -994,7 +1013,8 @@ def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45,
     U0 = prepare_quantity(U0, u.dB, 'Coefficient for the CPA')
     XPIF = prepare_quantity(
         XPIF, u.dB, 'Cross-polarization improvement factor')
+    R001 = prepare_quantity(R001, u.mm / u.hr, 'Rainfall Rate')
 
     val = __model.XPD_outage_precipitation(
-        lat, lon, d, f, el, C0_I, tau, U0, XPIF)
+        lat, lon, d, f, el, C0_I, tau, U0, XPIF, R001=R001)
     return prepare_output_array(val * 100.0, type_output) * u.percent
