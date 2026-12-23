@@ -1,7 +1,7 @@
 Validation results ITU-R P.453-14
 =================================
 
-This page contains the validation examples for Recommendation ITU-R P.453-14: TBD.
+This page contains the validation examples for Recommendation ITU-R P.453-14: The radio refractive index: its formula and refractivity data.
 
 All test cases were extracted from the
 `ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.

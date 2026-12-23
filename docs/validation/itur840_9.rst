@@ -10,6 +10,43 @@ All test cases were extracted from the
     :depth: 2
 
 
+Function columnar_content_reduced_liquid
+----------------------------------------
+
+The table below contains the results of testing function ``columnar_content_reduced_liquid``.
+The test cases were extracted from spreadsheet ``ITURP840-9_columnar_content_reduced_liquid.csv`` from the
+`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
+In addition to the input-arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible, red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    lat = 0.0  #  (°N)
+    lon = 0.0  # (°E)
+    p = 0.015  # (%)
+
+    # Make call to test-function columnar_content_reduced_liquid
+    itur_val = itur.models.itu840.columnar_content_reduced_liquid(lat=lat, lon=lon, p=p)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 0.82359246235649  # (kg/m2)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur840_9_columnar_content_reduced_liquid_table.html
+
+
 Function cloud_attenuation
 --------------------------
 
@@ -30,17 +67,17 @@ first row of the results in the table:
     import itur
 
     # Define input attributes
-    lat = 0.0  #  (Â°N)
-    lon = 0.0  # (Â°E)
+    lat = 0.0  #  (°N)
+    lon = 0.0  # (°E)
     f = 6.0  # (GHz)
-    el = 15.0  # (Â°)
+    el = 15.0  # (°)
     p = 0.015  # (%)
 
     # Make call to test-function cloud_attenuation
     itur_val = itur.models.itu840.cloud_attenuation(lat=lat, lon=lon, f=f, el=el, p=p)
 
     # Compute error with respect to value in ITU example file
-    ITU_example_val = 0.0990522412874046  # (dB)
+    ITU_example_val = 0.09905224128740467  # (dB)
     error = ITU_example_val - itur_val.value
     error_rel = error / ITU_example_val * 100  # (%)
 
@@ -69,58 +106,21 @@ first row of the results in the table:
     import itur
 
     # Define input attributes
-    lat = 0.0  #  (Â°N)
-    lon = 0.0  # (Â°E)
+    lat = 0.0  #  (°N)
+    lon = 0.0  # (°E)
     f = 6.0  # (GHz)
-    el = 15.0  # (Â°)
+    el = 15.0  # (°)
     p = 0.015  # (%)
 
     # Make call to test-function cloud_attenuation_lognormal
     itur_val = itur.models.itu840.cloud_attenuation_lognormal(lat=lat, lon=lon, f=f, el=el, p=p)
 
     # Compute error with respect to value in ITU example file
-    ITU_example_val = 0.0867495998379649  # (dB)
+    ITU_example_val = 0.08674959983796496  # (dB)
     error = ITU_example_val - itur_val.value
     error_rel = error / ITU_example_val * 100  # (%)
 
 
 .. raw:: html
     :file: itur840_9_cloud_attenuation_lognormal_table.html
-
-
-Function columnar_content_reduced_liquid
-----------------------------------------
-
-The table below contains the results of testing function ``columnar_content_reduced_liquid``.
-The test cases were extracted from spreadsheet ``ITURP840-9_columnar_content_reduced_liquid.csv`` from the
-`ITU Validation examples file (rev 5.1) <https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx>`_.
-In addition to the input-arguments, expected result (``ITU Validation``), and
-ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
-are shown. Each test case is color-coded depending on the magnitude of the
-errors (green = pass, errors are negligible, red = fail, relative error is
-above 0.01%).
-
-In addition, the code snippet below shows an example of how to generate the
-first row of the results in the table:
-
-.. code-block:: python
-
-    import itur
-
-    # Define input attributes
-    lat = 0.0  #  (Â°N)
-    lon = 0.0  # (Â°E)
-    p = 0.015  # (%)
-
-    # Make call to test-function columnar_content_reduced_liquid
-    itur_val = itur.models.itu840.columnar_content_reduced_liquid(lat=lat, lon=lon, p=p)
-
-    # Compute error with respect to value in ITU example file
-    ITU_example_val = 0.82359246235649  # (kg/m2)
-    error = ITU_example_val - itur_val.value
-    error_rel = error / ITU_example_val * 100  # (%)
-
-
-.. raw:: html
-    :file: itur840_9_columnar_content_reduced_liquid_table.html
 
