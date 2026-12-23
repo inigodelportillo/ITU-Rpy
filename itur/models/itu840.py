@@ -827,7 +827,7 @@ def columnar_content_reduced_liquid(lat, lon, p):
 
 
 def cloud_attenuation(lat, lon, el, f, p, Lred=None):
-    """
+    r"""
     Compute the cloud attenuation along a slant path.
 
     A method to estimate the attenuation due to clouds along slant paths for
@@ -841,7 +841,7 @@ def cloud_attenuation(lat, lon, el, f, p, Lred=None):
 
     .. math::
 
-      A=\\frac{L_{red}(\\text{lat}, \\text{lon}, p, T) \\cdot K_l(f, T)}{\\sin(\\text{el})}
+      A=\frac{L_{red}(\text{lat}, \text{lon}, p, T) \cdot K_l(f, T)}{\sin(\text{el})}
 
     where:
 
@@ -898,7 +898,7 @@ def cloud_attenuation(lat, lon, el, f, p, Lred=None):
 
 
 def cloud_attenuation_lognormal(lat, lon, el, f, p):
-    """
+    r"""
     Compute cloud attenuation using the log-normal approximation (P.840-9 §3.3).
 
     Uses the log-normal distribution parameters (mL, sL, PL) from the digital
@@ -908,8 +908,8 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
 
     .. math::
 
-      A_c(f,p) = \\frac{K_L(f) \\cdot e^{m_L + \\sigma_L Q^{-1}(p/P_L)}}{\\sin(\\theta)}
-      \\quad \\text{for } p < P_L
+      A_c(f,p) = \frac{K_L(f) \cdot e^{m_L + \sigma_L Q^{-1}(p/P_L)}}{\sin(\theta)}
+      \quad \text{for } p < P_L
 
     and zero otherwise. :math:`Q^{-1}(x)` is the inverse standard normal CCDF
     as defined in Recommendation ITU-R P.1057.
@@ -951,13 +951,13 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
 
 
 def lognormal_approximation_coefficient(lat, lon):
-    """
+    r"""
     Total columnar content of cloud liquid water distribution coefficients.
 
     The annual statistics of the total columnar content of reduced cloud
     liquid water can be approximated by a log-normal distribution.
     This function computes the coefficients for the mean, :math:`m`,
-    standard deviation, :math:`\\sigma`, and probability of non-zero reduced
+    standard deviation, :math:`\sigma`, and probability of non-zero reduced
     total columnar content of cloud liquid water, :math:`P_{clw}`, for the
     log-normal distribution.
 
