@@ -82,9 +82,9 @@ class _ITU835_6():
 
     @staticmethod
     def standard_temperature(h, T_0=288.15):
-        h_p = 6356.766 * h / (6356.766 + h)
-        # Warnings because of sqrt are expected
-        with np.errstate(invalid='ignore'):
+        h = np.asarray(h, dtype=float)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            h_p = 6356.766 * h / (6356.766 + h)
             T = np.where(
                 h_p <= 11,
                 288.15 - 6.5 * h_p,
@@ -114,7 +114,7 @@ class _ITU835_6():
                                                 263.1905 - 76.3232 * np.sqrt(
                                                     (1 - ((h - 91)/19.9429)**2)
                                                 ),
-                                                195.08134
+                                                np.nan
                                             )
                                         )
                                     )
@@ -129,8 +129,9 @@ class _ITU835_6():
 
     @staticmethod
     def standard_pressure(h, T_0=None, P_0=None):
-        h_p = 6356.766 * h / (6356.766 + h)
-        with np.errstate(invalid='ignore'):
+        h = np.asarray(h, dtype=float)
+        with np.errstate(divide='ignore', invalid='ignore', over='ignore'):
+            h_p = 6356.766 * h / (6356.766 + h)
             P = np.where(
                 h_p <= 11,
                 1013.25 * (288.15 / (288.15 - 6.5 * h_p))**(-34.1632 / 6.5),
@@ -167,7 +168,7 @@ class _ITU835_6():
                                                 4.789660e-4 * h**3 +
                                                 1.340543e-6 * h**4
                                             ),
-                                            1e-62
+                                            np.nan
                                         )
                                     )
                                 )
@@ -175,7 +176,7 @@ class _ITU835_6():
                         )
                     )
                 )
-            ).astype(float)
+            )
 
         return P
 
@@ -221,8 +222,8 @@ class _ITU835_6():
 
     def low_latitude_pressure(self, h):
         """Section 2 of Recommendation ITU-R P.835-6."""
-        P10 = 284.8526   # Pressure at 10 km using the equation below
-        P72 = 0.0313660  # Pressure at 72 km using the equation below
+        P10 = 284.8526    # Pressure at 10 km using the equation below
+        P72 = 0.03136608  # Pressure at 72 km using the equation below
         return np.where(
             np.logical_and((0 <= h), (h <= 10)),
             1012.0306 - 109.0338 * h + 3.6316 * h**2,
@@ -239,16 +240,17 @@ class _ITU835_6():
 
     @staticmethod
     def low_latitude_water_vapour(h):
-        """Section 3.1 of Recommendation ITU-R P.835-6."""
+        """Section 2 of Recommendation ITU-R P.835-6."""
+        h_s = np.clip(h, 0.0, 15.0)
         return np.where(
             np.logical_and((0 <= h), (h <= 15)),
             19.6542 * np.exp(
-                - 0.2313 * h -
-                0.1122 * h**2 +
-                0.01351 * h**3 -
-                0.0005923 * h**4
+                - 0.2313 * h_s -
+                0.1122 * h_s**2 +
+                0.01351 * h_s**3 -
+                0.0005923 * h_s**4
             ),
-            0
+            np.where(np.logical_and(15 < h, h <= 100), 0.0, np.nan)
         )
 
     # Mid latitude standard atmosphere functions  (Section ITU-R P.835-6 3)
@@ -301,9 +303,12 @@ class _ITU835_6():
     @staticmethod
     def mid_latitude_water_vapour_summer(h):
         """Section 3.1 of Recommendation ITU-R P.835-6."""
-        return np.where(np.logical_and((0 <= h), (h <= 15)),
-                        14.3542 * np.exp(- 0.4174 * h - 0.02290 * h**2 +
-                                         0.001007 * h**3), 0)
+        h_s = np.clip(h, 0.0, 15.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 15)),
+            14.3542 * np.exp(- 0.4174 * h_s - 0.02290 * h_s**2 +
+                             0.001007 * h_s**3),
+            np.where(np.logical_and(15 < h, h <= 100), 0.0, np.nan))
 
     @staticmethod
     def mid_latitude_temperature_winter(h):
@@ -333,9 +338,12 @@ class _ITU835_6():
     @staticmethod
     def mid_latitude_water_vapour_winter(h):
         """Section 3.2 of Recommendation ITU-R P.835-6."""
-        return np.where(np.logical_and(0 <= h, h <= 10),
-                        3.4742 * np.exp(- 0.2697 * h - 0.03604 * h**2 +
-                                        0.0004489 * h**3), 0)
+        h_s = np.clip(h, 0.0, 10.0)
+        return np.where(
+            np.logical_and(0 <= h, h <= 10),
+            3.4742 * np.exp(- 0.2697 * h_s - 0.03604 * h_s**2 +
+                            0.0004489 * h_s**3),
+            np.where(np.logical_and(10 < h, h <= 100), 0.0, np.nan))
 
     #  High latitude standard atmosphere functions  (Section ITU-R P.835-6 4)  #
     @staticmethod
@@ -366,9 +374,12 @@ class _ITU835_6():
     @staticmethod
     def high_latitude_water_vapour_summer(h):
         """Section 4.1 of Recommendation ITU-R P.835-6."""
-        return np.where(np.logical_and((0 <= h), (h <= 15)),
-                        8.988 * np.exp(- 0.3614 * h - 0.005402 * h**2 -
-                                       0.001955 * h**3), 0)
+        h_s = np.clip(h, 0.0, 15.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 15)),
+            8.988 * np.exp(- 0.3614 * h_s - 0.005402 * h_s**2 -
+                           0.001955 * h_s**3),
+            np.where(np.logical_and(15 < h, h <= 100), 0.0, np.nan))
 
     @staticmethod
     def high_latitude_temperature_winter(h):
@@ -397,9 +408,12 @@ class _ITU835_6():
     @staticmethod
     def high_latitude_water_vapour_winter(h):
         """Section 4.2 of Recommendation ITU-R P.835-6."""
-        return np.where(np.logical_and((0 <= h), (h <= 10)),
-                        1.2319 * np.exp(0.07481 * h - 0.0981 * h**2 +
-                                        0.00281 * h**3), 0)
+        h_s = np.clip(h, 0.0, 10.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 10)),
+            1.2319 * np.exp(0.07481 * h_s - 0.0981 * h_s**2 +
+                            0.00281 * h_s**3),
+            np.where(np.logical_and(10 < h, h <= 100), 0.0, np.nan))
 
     def temperature(self, lat, h, season='summer'):
         """ Section 2 of Recommendation ITU-R P.835-6."""
@@ -551,12 +565,15 @@ class _ITU835_5():
 
     @staticmethod
     def low_latitude_water_vapour(h):
-        """Section 3.1 of Recommendation ITU-R P.835-5."""
-        return np.where(np.logical_and((0 <= h), (h <= 15)), 19.6542 *
-                        np.exp(- 0.2313 * h - 0.1122 * h**2 + 0.01351 * h**3 -
-                               0.0005923 * h**4), 0)
+        """Section 2 of Recommendation ITU-R P.835-5."""
+        h_s = np.clip(h, 0.0, 15.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 15)),
+            19.6542 * np.exp(- 0.2313 * h_s - 0.1122 * h_s**2 +
+                             0.01351 * h_s**3 - 0.0005923 * h_s**4),
+            np.where(np.logical_and(15 < h, h <= 100), 0.0, np.nan))
 
-    # Mid latitude standard atmosphere functions  (Section ITU-R P.835-6 3)
+    # Mid latitude standard atmosphere functions  (Section ITU-R P.835-5 3)
     @staticmethod
     def mid_latitude_temperature_summer(h):
         """Section 3.1 of Recommendation ITU-R P.835-5."""
@@ -588,9 +605,12 @@ class _ITU835_5():
     @staticmethod
     def mid_latitude_water_vapour_summer(h):
         """Section 3.1 of Recommendation ITU-R P.835-5."""
-        return np.where(np.logical_and((0 <= h), (h <= 15)),
-                        14.3542 * np.exp(- 0.4174 * h - 0.02290 * h**2 +
-                                         0.001007 * h**3), 0)
+        h_s = np.clip(h, 0.0, 15.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 15)),
+            14.3542 * np.exp(- 0.4174 * h_s - 0.02290 * h_s**2 +
+                             0.001007 * h_s**3),
+            np.where(np.logical_and(15 < h, h <= 100), 0.0, np.nan))
 
     @staticmethod
     def mid_latitude_temperature_winter(h):
@@ -620,9 +640,12 @@ class _ITU835_5():
     @staticmethod
     def mid_latitude_water_vapour_winter(h):
         """Section 3.2 of Recommendation ITU-R P.835-5."""
-        return np.where(np.logical_and(0 <= h, h <= 10),
-                        3.4742 * np.exp(- 0.2697 * h - 0.03604 * h**2 +
-                                        0.0004489 * h**3), 0)
+        h_s = np.clip(h, 0.0, 10.0)
+        return np.where(
+            np.logical_and(0 <= h, h <= 10),
+            3.4742 * np.exp(- 0.2697 * h_s - 0.03604 * h_s**2 +
+                            0.0004489 * h_s**3),
+            np.where(np.logical_and(10 < h, h <= 100), 0.0, np.nan))
 
     #  High latitude standard atmosphere functions  (Section ITU-R P.835-5 4)  #
     @staticmethod
@@ -653,9 +676,12 @@ class _ITU835_5():
     @staticmethod
     def high_latitude_water_vapour_summer(h):
         """Section 4.1 of Recommendation ITU-R P.835-5."""
-        return np.where(np.logical_and((0 <= h), (h <= 15)),
-                        8.988 * np.exp(- 0.3614 * h - 0.005402 * h**2 -
-                                       0.001955 * h**3), 0)
+        h_s = np.clip(h, 0.0, 15.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 15)),
+            8.988 * np.exp(- 0.3614 * h_s - 0.005402 * h_s**2 -
+                           0.001955 * h_s**3),
+            np.where(np.logical_and(15 < h, h <= 100), 0.0, np.nan))
 
     @staticmethod
     def high_latitude_temperature_winter(h):
@@ -684,9 +710,12 @@ class _ITU835_5():
     @staticmethod
     def high_latitude_water_vapour_winter(h):
         """Section 4.2 of Recommendation ITU-R P.835-5."""
-        return np.where(np.logical_and((0 <= h), (h <= 10)),
-                        1.2319 * np.exp(0.07481 * h - 0.0981 * h**2 +
-                                        0.00281 * h**3), 0)
+        h_s = np.clip(h, 0.0, 10.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 10)),
+            1.2319 * np.exp(0.07481 * h_s - 0.0981 * h_s**2 +
+                            0.00281 * h_s**3),
+            np.where(np.logical_and(10 < h, h <= 100), 0.0, np.nan))
 
     def temperature(self, lat, h, season='summer'):
         """ Section 2 of Recommendation ITU-R P.835-5."""
