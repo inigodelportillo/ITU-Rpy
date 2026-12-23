@@ -178,7 +178,7 @@ class TestImportModules(test.TestCase):
 
     @staticmethod
     def test_import_itur_models_1623():
-        import itur.models.itu1853
+        import itur.models.itu1623
 
     @staticmethod
     def test_import_itur_models_1853():
@@ -2265,6 +2265,75 @@ class TestFunctionsRecommendation1623(test.TestCase):
         self.assertEqual(len(n1), 3)
         np.testing.assert_allclose(t1.value, t_ref.value, rtol=1e-10)
         self.assertEqual(t1.unit, itur.u.s)
+
+    def test_short_duration_fade_depth_brentq_and_zero_attenuation_slope(self):
+        models.itu1623.change_version(1)
+        # D < 1 s must warn and stay continuous at D = 1 s (no 0.987 cliff)
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            p, F, N, T = models.itu1623.fade_duration(
+                np.array([0.999999, 1.0]), 10.0, 30.0, 20.0, 1e4)
+            self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
+        self.assertAlmostEqual(p[0], p[1], places=5)
+        self.assertAlmostEqual(F[0], F[1], places=5)
+
+        # D <= 0 returns NaN
+        with warnings.catch_warnings(record=True):
+            warnings.simplefilter("always")
+            p0, F0, N0, T0 = models.itu1623.fade_duration(
+                np.array([0.0, -5.0]), 10.0, 30.0, 20.0, 1e4)
+        self.assertTrue(np.all(np.isnan(p0)))
+        self.assertTrue(np.all(np.isnan(F0)))
+
+        # fade_depth: Quantity D_target/A/PofA, descending A, tables starting > 1 dB,
+        # roots < 1 dB, and unreachable targets
+        PofA = np.array([50, 30, 20, 10, 5, 3, 2, 1, .5, .3, .2, .1, .05, .03,
+                         .02, .01, .005, .003, .002, .001])
+        A_arr = np.array([0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9,
+                          10.60, 14, 18.3, 22.3, 25.8, 32.6, 40.1, 46.1, 50.8,
+                          58.8])
+        ref = models.itu1623.fade_depth(25, 60, A_arr, PofA, 38.5, 28)
+        self.assertAlmostEqual(ref, 21.6922280, places=5)
+
+        # Quantity inputs
+        qty = models.itu1623.fade_depth(
+            25, 1.0 * itur.u.min, A_arr * itur.u.dB, PofA * itur.u.pct,
+            38.5 * itur.u.deg, 28.0 * itur.u.GHz)
+        self.assertAlmostEqual(qty, ref, places=8)
+
+        # Descending A order
+        desc = models.itu1623.fade_depth(
+            25, 60, A_arr[::-1], PofA[::-1], 38.5, 28)
+        self.assertAlmostEqual(desc, ref, places=8)
+
+        # Table starting > 1 dB
+        sliced = models.itu1623.fade_depth(
+            25, 60, A_arr[7:], PofA[7:], 38.5, 28)
+        self.assertAlmostEqual(sliced, ref, places=8)
+
+        # Root < 1 dB (previously failed silently returning 1.0)
+        p_06 = 10 ** np.interp(0.6, A_arr, np.log10(PofA))
+        T_06 = (p_06 / 100.0) * 365.25 * 86400.0
+        _, _, N_06, _ = models.itu1623.fade_duration(60.0, 0.6, 38.5, 28, T_06)
+        root_low = models.itu1623.fade_depth(
+            float(N_06), 60.0, A_arr, PofA, 38.5, 28)
+        self.assertAlmostEqual(root_low, 0.6, places=8)
+
+        # Unreachable target returns NaN with RuntimeWarning
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            unreach = models.itu1623.fade_depth(
+                1e9, 60.0, A_arr, PofA, 38.5, 28)
+            self.assertTrue(np.isnan(unreach))
+            self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
+
+        # fade_slope at A = 0.0 dB returns Dirac delta limit (no NaN)
+        p_z, P_z, P2_z, s_z = models.itu1623.fade_slope(
+            np.array([-0.1, 0.0, 0.1]), 0.0, 0.02, 2.0)
+        self.assertEqual(s_z, 0.0)
+        np.testing.assert_array_equal(p_z, np.array([0.0, np.inf, 0.0]))
+        np.testing.assert_array_equal(P_z, np.array([1.0, 0.5, 0.0]))
+        np.testing.assert_array_equal(P2_z, np.array([0.0, 1.0, 0.0]))
 
         # Qfunc must not underflow to 0 at z = 10
         self.assertGreater(models.itu1623.Qfunc(10.0), 0.0)
