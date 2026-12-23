@@ -1015,6 +1015,9 @@ class TestFunctionsRecommendation1511(test.TestCase):
     def setUp(self):
         self.versions = [0, 1, 2, 3]
 
+    def tearDown(self):
+        models.itu1511.change_version(3)
+
     @staticmethod
     def test_all_functions_1511():
         lat = 51
@@ -1032,6 +1035,93 @@ class TestFunctionsRecommendation1511(test.TestCase):
             models.itu1511.change_version(version)
             self.test_all_functions_1511()
             self.assertEqual(models.itu1511.get_version(), version)
+
+    def test_below_sea_level_and_ocean_not_clamped(self):
+        models.itu1511.change_version(3)
+        # Dead Sea (31.5, 35.5) is ~-0.451 km (previously clamped to 1e-9 km)
+        h_dead_sea = models.itu1511.topographic_altitude(31.5, 35.5)
+        self.assertEqual(h_dead_sea.unit, itur.u.km)
+        self.assertLess(h_dead_sea.value, -0.3)
+        self.assertAlmostEqual(h_dead_sea.value, -0.451047, places=4)
+
+        # Open ocean is exactly 0.0 km (not 1e-9 km)
+        h_ocean = models.itu1511.topographic_altitude(0.0, -30.0)
+        self.assertEqual(h_ocean.value, 0.0)
+
+    def test_poles_antimeridian_quantity_and_broadcasting(self):
+        models.itu1511.change_version(3)
+        # Poles and antimeridian wrap cleanly
+        for lat, lon in [(90.0, 0.0), (-90.0, 0.0), (0.0, 180.0), (0.0, -180.0)]:
+            h = models.itu1511.topographic_altitude(lat, lon)
+            g = models.itu1511.wgs84_geoid_undulation(lat, lon)
+            self.assertTrue(np.isfinite(h.value))
+            self.assertTrue(np.isfinite(g.value))
+        self.assertAlmostEqual(
+            models.itu1511.topographic_altitude(10.0, 180.0).value,
+            models.itu1511.topographic_altitude(10.0, -180.0).value,
+            places=10)
+
+        # Quantity angles and scalar+array broadcasting
+        h_ref = models.itu1511.topographic_altitude(51.5, -0.14)
+        h_q = models.itu1511.topographic_altitude(
+            51.5 * itur.u.deg, -0.14 * itur.u.deg)
+        self.assertAlmostEqual(h_q.value, h_ref.value, places=10)
+
+        h_bcast = models.itu1511.topographic_altitude(51.5, [-0.14, 12.49])
+        self.assertEqual(len(h_bcast), 2)
+        self.assertAlmostEqual(h_bcast.value[0], h_ref.value, places=10)
+
+        # Out-of-bounds latitude returns NaN rather than IndexError
+        self.assertTrue(
+            np.isnan(models.itu1511.topographic_altitude(91.0, 0.0).value))
+        self.assertTrue(
+            np.isnan(models.itu1511.topographic_altitude(-91.0, 0.0).value))
+
+
+class TestFunctionsRecommendation1144(test.TestCase):
+    def test_is_regular_grid_small_and_sheared(self):
+        # Small 4x4 regular grid must not crash with IndexError
+        lon_1d = np.linspace(0.0, 3.0, 4)
+        lat_1d = np.linspace(0.0, 3.0, 4)
+        lons, lats = np.meshgrid(lon_1d, lat_1d)
+        self.assertTrue(models.itu1144.is_regular_grid(lats, lons))
+
+        # Sheared (non-orthogonal) grid must return False
+        lats_sheared = lats + 0.5 * lons
+        self.assertFalse(models.itu1144.is_regular_grid(lats_sheared, lons))
+
+    def test_bicubic_boundaries_and_polynomial_exactness(self):
+        # 8x8 regular ascending grid representing f(lat, lon) = 2*lat - 3*lon + 5
+        lat_1d = np.linspace(-2.0, 5.0, 8)
+        lon_1d = np.linspace(0.0, 7.0, 8)
+        lons, lats = np.meshgrid(lon_1d, lat_1d)
+        vals = 2.0 * lats - 3.0 * lons + 5.0
+        interp = models.itu1144.bicubic_2D_interpolator(lats, lons, vals)
+
+        # Exact interior, lower edge (previously R=-1 wrap), and upper edge (previously IndexError)
+        pts = np.array([
+            [1.25, 3.75],
+            [-1.0, 1.0],
+            [4.0, 6.0],
+            [-2.0, 0.0],
+            [5.0, 7.0],
+        ])
+        expected = 2.0 * pts[:, 0] - 3.0 * pts[:, 1] + 5.0
+        np.testing.assert_allclose(interp(pts), expected, atol=1e-12)
+
+        # Out-of-bounds points return NaN
+        oob = np.array([[6.0, 3.0], [1.0, 8.0]])
+        self.assertTrue(np.all(np.isnan(interp(oob))))
+
+        # P.1510 v0 near prime meridian (London -0.14 deg) must not raise IndexError
+        models.itu1510.change_version(0)
+        try:
+            t_london = models.itu1510.surface_mean_temperature(51.5, -0.14)
+            self.assertTrue(np.isfinite(t_london.value))
+            t_north = models.itu1510.surface_mean_temperature(90.0, 0.0)
+            self.assertTrue(np.isfinite(t_north.value))
+        finally:
+            models.itu1510.change_version(1)
 
 
 class TestFunctionsRecommendation1623(test.TestCase):
