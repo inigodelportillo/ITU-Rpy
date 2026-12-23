@@ -16,8 +16,8 @@ class __ITU835__():
     """Class to model the ITU-R P.835 recommendation.
 
     The procedures to compute the reference standard atmosphere parameters
-    pressented in these versions are identical to those included in version
-    ITU_T P.835.
+    presented in these versions are identical to those included in version
+    ITU-R P.835.
 
     Available versions:
        * P.835-6 (12/17) (Current version)
@@ -104,7 +104,7 @@ class _ITU835_6():
                                     np.logical_and(51 < h_p, h_p <= 71),
                                     270.65 - 2.8 * (h_p - 51),
                                     np.where(
-                                        np.logical_and(71 < h_p, h_p <= 84.852),
+                                        np.logical_and(71 < h_p, h < 86),
                                         214.65 - 2.0 * (h_p - 71),
                                         np.where(
                                             np.logical_and(86 <= h, h <= 91),
@@ -154,7 +154,7 @@ class _ITU835_6():
                                         270.65 / (270.65 - 2.8 * (h_p - 51))
                                     )**(-34.1632 / 2.8),
                                     np.where(
-                                        np.logical_and(71 < h_p, h_p <= 84.852),
+                                        np.logical_and(71 < h_p, h < 86),
                                         0.03956649 * (
                                             214.65 / (214.65 - 2.0 * (h_p - 71))
                                         )**(-34.1632 / 2.0),
@@ -179,9 +179,14 @@ class _ITU835_6():
 
         return P
 
-    @staticmethod
-    def standard_water_vapour_density(h, h_0=2, rho_0=7.5):
-        return rho_0 * np.exp(-h / h_0)
+    def standard_water_vapour_density(self, h, h_0=2, rho_0=7.5):
+        rho = rho_0 * np.exp(-h / h_0)
+        # ITU-R P.835-6 §1.2: above the level where the mixing ratio
+        # e(h)/P(h) = 2e-6, the mixing ratio is assumed constant at 2e-6.
+        P = self.standard_pressure(h)
+        T = self.standard_temperature(h)
+        rho_min = 2e-6 * P * 216.7 / T
+        return np.maximum(rho, rho_min)
 
     def standard_water_vapour_pressure(self, h, h_0=2, rho_0=7.5):
         rho_h = self.standard_water_vapour_density(h, h_0, rho_0)
@@ -207,7 +212,7 @@ class _ITU835_6():
                         np.where(
                             np.logical_and((80 <= h), (h <= 100)),
                             184,
-                            184
+                            np.nan
                         )
                     )
                 )
@@ -464,7 +469,7 @@ class _ITU835_5():
         """
         """
         H = np.array([0, 11, 20, 32, 47, 51, 71, 85])
-        T = np.array([0, -65, -65, -53, -11, -11, -67, -95]) + T_0
+        T = np.array([0, -71.5, -71.5, -59.5, -17.5, -17.5, -73.5, -101.5]) + T_0
 
         return np.interp(h, H, T)
 
@@ -474,35 +479,43 @@ class _ITU835_5():
         """
         H = [0, 11, 20, 32, 47, 51, 71, 85]
         L = [-6.5, 0, 1, 2.8, 0, -2.8, -2]
-        T = np.array([0, -65, -65, -53, -11, -11, -67, -95]) + T_0
+        T = np.array([0, -71.5, -71.5, -59.5, -17.5, -17.5, -73.5, -101.5]) + T_0
 
-        num_splits = np.minimum(np.searchsorted(H, h), 7)
-        if not hasattr(num_splits, '__iter__'):
-            num_splits = list([num_splits])
+        h_arr = np.asarray(h, dtype=float)
+        orig_shape = h_arr.shape
+        h_flat = h_arr.ravel()
+        num_splits = np.minimum(np.searchsorted(H, h_flat), 7)
 
-        ret = np.ones_like(h, dtype=float) * P_0
+        ret = np.full(h_flat.shape, float(P_0), dtype=float)
         for ret_i, n in enumerate(num_splits):
-            n = n.squeeze()
+            n = int(n)
             P = np.zeros((n + 1))
             P[0] = P_0
             for i in range(n):
-                h_p = h[ret_i] if i == (n - 1) else H[i + 1]
+                h_p = h_flat[ret_i] if i == (n - 1) else H[i + 1]
                 if L[i] != 0:
                     P[i + 1] = P[i] * \
                         (T[i] / (T[i] + L[i] * (h_p - H[i])))**(34.163 / L[i])
                 else:
-                    P[i + 1] = P[i] * np.exp(-34.162 * (h_p - H[i]) / T[i])
+                    P[i + 1] = P[i] * np.exp(-34.163 * (h_p - H[i]) / T[i])
 
             ret[ret_i] = P[-1]
 
-        return ret
+        if orig_shape == ():
+            return float(ret[0])
+        return ret.reshape(orig_shape)
 
-    @staticmethod
-    def standard_water_vapour_density(h, h_0=2, rho_0=7.5):
+    def standard_water_vapour_density(self, h, h_0=2, rho_0=7.5):
         """
 
         """
-        return rho_0 * np.exp(-h / h_0)
+        rho = rho_0 * np.exp(-h / h_0)
+        # ITU-R P.835-5 §1.2: above the level where the mixing ratio
+        # e(h)/P(h) = 2e-6, the mixing ratio is assumed constant at 2e-6.
+        P = self.standard_pressure(h)
+        T = self.standard_temperature(h)
+        rho_min = 2e-6 * P * 216.7 / T
+        return np.maximum(rho, rho_min)
 
     def standard_water_vapour_pressure(self, h, h_0=2, rho_0=7.5):
         """
@@ -683,12 +696,15 @@ class _ITU835_5():
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_temperature_summer(h),
                     self.high_latitude_temperature_summer(h)))
-        else:
+        elif season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_temperature(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_temperature_winter(h),
                     self.high_latitude_temperature_winter(h)))
+        else:
+            raise ValueError("The value for argument 'season' is not correct."
+                             "Valid values are 'summer' and 'winter'")
 
     def pressure(self, lat, h, season='summer'):
         """ Section 2, 3, 4 of Recommendation ITU-R P.835-5."""
@@ -698,12 +714,15 @@ class _ITU835_5():
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_pressure_summer(h),
                     self.high_latitude_pressure_summer(h)))
-        else:
+        elif season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_pressure(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_pressure_winter(h),
                     self.high_latitude_pressure_winter(h)))
+        else:
+            raise ValueError("The value for argument 'season' is not correct."
+                             "Valid values are 'summer' and 'winter'")
 
     def water_vapour_density(self, lat, h, season='summer'):
         """ Section 2 of Recommendation ITU-R P.835-5."""
@@ -713,12 +732,15 @@ class _ITU835_5():
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_summer(h),
                     self.high_latitude_water_vapour_summer(h)))
-        else:
+        elif season == 'winter':
             return np.where(
                 np.abs(lat) < 22, self.low_latitude_water_vapour(h),
                 np.where(
                     np.abs(lat) < 45, self.mid_latitude_water_vapour_winter(h),
                     self.high_latitude_water_vapour_winter(h)))
+        else:
+            raise ValueError("The value for argument 'season' is not correct."
+                             "Valid values are 'summer' and 'winter'")
 
 
 __model = __ITU835__()
@@ -790,7 +812,7 @@ def temperature(lat, h, season='summer'):
     """
     global __model  # noqa: F824
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
     h = prepare_quantity(h, u.km, 'Height')
     val = __model.temperature(lat, h, season)
     return prepare_output_array(val, type_output) * u.Kelvin
@@ -827,7 +849,7 @@ def pressure(lat, h, season='summer'):
     """
     global __model  # noqa: F824
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
     h = prepare_quantity(h, u.km, 'Height')
     val = __model.pressure(lat, h, season)
     return prepare_output_array(val, type_output) * u.hPa
@@ -866,7 +888,7 @@ def water_vapour_density(lat, h, season='summer'):
     """
     global __model  # noqa: F824
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
     h = prepare_quantity(h, u.km, 'Height')
     val = __model.water_vapour_density(lat, h, season)
     return prepare_output_array(val, type_output) * u.g / u.m**3
@@ -902,9 +924,11 @@ def standard_temperature(h, T_0=288.15):
     """
     global __model  # noqa: F824
 
+    type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')
     T_0 = prepare_quantity(T_0, u.Kelvin, 'Surface temperature')
-    return __model.standard_temperature(h, T_0) * u.Kelvin
+    val = __model.standard_temperature(h, T_0)
+    return prepare_output_array(val, type_output) * u.Kelvin
 
 
 def standard_pressure(h, T_0=288.15, P_0=1013.25):
@@ -943,7 +967,6 @@ def standard_pressure(h, T_0=288.15, P_0=1013.25):
 
     type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')
-    h = np.atleast_1d(h)
     T_0 = prepare_quantity(T_0, u.Kelvin, 'Surface temperature')
     P_0 = prepare_quantity(P_0, u.hPa, 'Surface pressure')
     val = __model.standard_pressure(h, T_0, P_0)
@@ -981,13 +1004,15 @@ def standard_water_vapour_density(h, h_0=2, rho_0=7.5):
     """
     global __model  # noqa: F824
 
+    type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')
     h_0 = prepare_quantity(h_0, u.km, 'Scale height')
     rho_0 = prepare_quantity(
         rho_0,
         u.g / u.m**3,
         'Surface water vapour density')
-    return __model.standard_water_vapour_density(h, h_0, rho_0) * u.g / u.m**3
+    val = __model.standard_water_vapour_density(h, h_0, rho_0)
+    return prepare_output_array(val, type_output) * u.g / u.m**3
 
 
 def standard_water_vapour_pressure(h, h_0=2, rho_0=7.5):
@@ -1021,10 +1046,12 @@ def standard_water_vapour_pressure(h, h_0=2, rho_0=7.5):
     """
     global __model  # noqa: F824
 
+    type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')
     h_0 = prepare_quantity(h_0, u.km, 'Scale height')
     rho_0 = prepare_quantity(
         rho_0,
         u.g / u.m**3,
         'Surface water vapour density')
-    return __model.standard_water_vapour_pressure(h, h_0, rho_0) * u.hPa
+    val = __model.standard_water_vapour_pressure(h, h_0, rho_0)
+    return prepare_output_array(val, type_output) * u.hPa
