@@ -27,7 +27,7 @@ If you use ITU-Rpy in one of your research projects, please cite it as:
 Usage and examples
 ------------------
 
-The :ref:`Quick Start` guide provides different examples on how to use ITUR-py. 
+The :ref:`Quick Start` guide provides different examples on how to use ITUR-py, and the :ref:`Examples` page covers advanced Earth-space, terrestrial, and time-series workflows. 
 
 Additional examples can be found in the `examples folder <https://github.com/inigodelportillo/ITU-Rpy/tree/master/examples>`_, and the snippet of code below.
 
@@ -67,6 +67,7 @@ Table of Contents
 
    installation
    quickstart
+   examples
 
 .. toctree::
    :titlesonly:
