@@ -8,13 +8,24 @@ from itur.models.itu1510 import surface_month_mean_temperature
 from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
 
+def _validate_month(m):
+    """Validate that a month index is an integer in 1..12 (rejecting booleans)."""
+    if isinstance(m, (bool, np.bool_)) or not isinstance(m, (int, np.integer)):
+        raise TypeError(f"Month index must be an integer between 1 and 12, got {m!r}.")
+    m_int = int(m)
+    if not 1 <= m_int <= 12:
+        raise ValueError(f"Month index must be between 1 and 12, got {m_int}.")
+    return m_int
+
+
 class __ITU837:
     """Characteristics of precipitation for propagation modelling.
 
     Available versions include:
 
-       * P.837-6 (02/12) (Superseded)
+       * P.837-8 (09/25) (Current version)
        * P.837-7 (06/17) (Superseded)
+       * P.837-6 (02/12) (Superseded)
 
     Not available versions:
 
@@ -28,8 +39,10 @@ class __ITU837:
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.837 recommendation.
 
-    def __init__(self, version=7):
-        if version == 7:
+    def __init__(self, version=8):
+        if version == 8:
+            self.instance = _ITU837_8()
+        elif version == 7:
             self.instance = _ITU837_7()
         elif version == 6:
             self.instance = _ITU837_6()
@@ -67,6 +80,24 @@ class __ITU837:
     def unavailability_from_rainfall_rate(self, lat, lon, R):
         # Abstract method to compute unavailability from rainfall rate
         return self.instance.unavailability_from_rainfall_rate(lat, lon, R)
+
+    def monthly_rainfall_probability(self, lat, lon, m):
+        if np.ndim(m) == 0:
+            return self.instance.monthly_rainfall_probability(lat, lon, m)
+        fcn = np.vectorize(self.instance.monthly_rainfall_probability, excluded=[0, 1], otypes=[np.ndarray])
+        return np.array(fcn(lat, lon, m).tolist())
+
+    def monthly_rainfall_rate(self, lat, lon, p, m):
+        if np.ndim(p) == 0 and np.ndim(m) == 0:
+            return self.instance.monthly_rainfall_rate(lat, lon, p, m)
+        fcn = np.vectorize(self.instance.monthly_rainfall_rate, excluded=[0, 1], otypes=[np.ndarray])
+        return np.array(fcn(lat, lon, p, m).tolist())
+
+    def monthly_unavailability_from_rainfall_rate(self, lat, lon, R, m):
+        if np.ndim(m) == 0:
+            return self.instance.monthly_unavailability_from_rainfall_rate(lat, lon, R, m)
+        fcn = np.vectorize(self.instance.monthly_unavailability_from_rainfall_rate, excluded=[0, 1, 2], otypes=[np.ndarray])
+        return np.array(fcn(lat, lon, R, m).tolist())
 
 
 class _ITU837_7:
@@ -201,6 +232,98 @@ class _ITU837_7:
 
         p_exceed = np.where(R_b.ravel() <= 0, P0anual, p_exceed)
         p_exceed = np.where(np.isnan(P0anual) | np.isnan(R_b.ravel()), np.nan, p_exceed)
+        return p_exceed.reshape(lat_b.shape)
+
+    def monthly_rainfall_probability(self, lat_d, lon_d, m):
+        raise NotImplementedError(
+            f"Monthly rainfall statistics are not implemented in Recommendation ITU-R P.837-{self.__version__}."
+        )
+
+    def monthly_rainfall_rate(self, lat_d, lon_d, p, m):
+        raise NotImplementedError(
+            f"Monthly rainfall statistics are not implemented in Recommendation ITU-R P.837-{self.__version__}."
+        )
+
+    def monthly_unavailability_from_rainfall_rate(self, lat_d, lon_d, R, m):
+        raise NotImplementedError(
+            f"Monthly rainfall statistics are not implemented in Recommendation ITU-R P.837-{self.__version__}."
+        )
+
+
+class _ITU837_8(_ITU837_7):
+    """Implementation of Recommendation ITU-R P.837-8 (09/2025)."""
+
+    _DAYS_PER_MONTH = (31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 8
+        self.year = 2025
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.837-8-202509-I/en"
+
+    def _single_month_rain_params(self, lat_d, lon_d, m):
+        """Compute monthly rain probability P0ii (%) and mean rain rate rii (mm/h) for month m."""
+        m_int = _validate_month(m)
+        lat_f = lat_d.flatten()
+        lon_f = lon_d.flatten()
+        N_m = self._DAYS_PER_MONTH[m_int - 1]
+
+        # Steps 2-4: Monthly mean surface temperature (deg C) and monthly total rainfall (mm)
+        T_m = np.asarray(surface_month_mean_temperature(lat_f, lon_f, m_int).value, dtype=float)
+        MT_m = np.asarray(self.Mt(lat_f, lon_f, m_int), dtype=float)
+        t_m = T_m - 273.15
+
+        # Step 5: Eq. (1)
+        r_m = np.where(np.isnan(t_m), np.nan, np.where(t_m >= 0, 0.5874 * np.exp(0.0883 * t_m), 0.5874))
+
+        # Step 6a: Eq. (2)
+        P0_m = 100.0 * MT_m / (24.0 * N_m * r_m)
+
+        # Step 6b: Cap monthly rain probability at 70%
+        r_m = np.where(P0_m > 70.0, (100.0 / 70.0) * MT_m / (24.0 * N_m), r_m)
+        P0_m = np.where(P0_m > 70.0, 70.0, P0_m)
+
+        return P0_m, r_m
+
+    def monthly_rainfall_probability(self, lat_d, lon_d, m):
+        """Monthly probability of rain P0ii (%) per ITU-R P.837-8 Annex 1 Step 6."""
+        P0_m, _ = self._single_month_rain_params(lat_d, lon_d, m)
+        return P0_m.reshape(lat_d.shape)
+
+    def monthly_rainfall_rate(self, lat_d, lon_d, p, m):
+        """Monthly rainfall rate Rp_ii (mm/h) exceeded for p% of month m per ITU-R P.837-8 Annex 1 Step 8a.
+
+        Solves Eq. (4) analytically:
+            P_ii(R > R_ref) = P0_ii * Q((ln(R_ref) + 0.7938 - ln(r_ii)) / 1.26) = p
+            => R_p_ii = r_ii * exp(1.26 * Q^{-1}(p / P0_ii) - 0.7938)
+        """
+        P0_m, r_m = self._single_month_rain_params(lat_d, lon_d, m)
+        p_val = float(p)
+        if np.isnan(p_val) or p_val <= 0:
+            return np.full(lat_d.shape, np.nan, dtype=float)
+
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ratio = p_val / P0_m
+            valid = (P0_m > 0) & (p_val < P0_m)
+            # Use safe ratio inside isf to avoid RuntimeWarning on out-of-range entries
+            safe_ratio = np.where(valid, ratio, 0.5)
+            rp = r_m * np.exp(1.26 * stats.norm.isf(safe_ratio) - 0.7938)
+            out = np.where(np.isnan(P0_m), np.nan, np.where(valid, rp, 0.0))
+        return out.reshape(lat_d.shape)
+
+    def monthly_unavailability_from_rainfall_rate(self, lat_d, lon_d, R, m):
+        """Closed-form monthly exceedance probability P_ii(R) (%) from P.837-8 Annex 1 Eq. (4)."""
+        lat_b, lon_b, R_b = np.broadcast_arrays(lat_d, lon_d, np.asarray(R, dtype=float))
+        P0_m, r_m = self._single_month_rain_params(lat_b, lon_b, m)
+        R_f = R_b.ravel()
+
+        with np.errstate(divide="ignore", invalid="ignore"):
+            log_R = np.where(R_f > 0, np.log(R_f), -np.inf)
+            p_exceed = P0_m * stats.norm.sf((log_R + 0.7938 - np.log(r_m)) / 1.26)
+
+        p_exceed = np.where(R_f <= 0, P0_m, p_exceed)
+        p_exceed = np.where(np.isnan(P0_m) | np.isnan(R_f), np.nan, p_exceed)
         return p_exceed.reshape(lat_b.shape)
 
 
@@ -338,6 +461,21 @@ class _ITU837_6:
         p_exceed = np.where(np.isnan(P0) | np.isnan(R_b), np.nan, p_exceed)
         return p_exceed.reshape(lat_b.shape)
 
+    def monthly_rainfall_probability(self, lat_d, lon_d, m):
+        raise NotImplementedError(
+            f"Monthly rainfall statistics are not implemented in Recommendation ITU-R P.837-{self.__version__}."
+        )
+
+    def monthly_rainfall_rate(self, lat_d, lon_d, p, m):
+        raise NotImplementedError(
+            f"Monthly rainfall statistics are not implemented in Recommendation ITU-R P.837-{self.__version__}."
+        )
+
+    def monthly_unavailability_from_rainfall_rate(self, lat_d, lon_d, R, m):
+        raise NotImplementedError(
+            f"Monthly rainfall statistics are not implemented in Recommendation ITU-R P.837-{self.__version__}."
+        )
+
 
 __model = __ITU837()
 
@@ -355,6 +493,7 @@ def change_version(new_version):
         Number of the version to use.
         Valid values are:
 
+          * 8: Activates Recommendation ITU-R P.837-8 (09/25) (Current version)
           * 7: Activates Recommendation ITU-R P.837-7 (06/17) (Superseded)
           * 6: Activates Recommendation ITU-R P.837-6 (02/12) (Superseded)
     """
@@ -422,10 +561,10 @@ def rainfall_rate(lat, lon, p, mode="approx"):
         Percentage of time of the average year exceeded (%).
     mode : string, optional
         Mode for determining the rainfall rate when the percentage of time
-        exceeded ``p`` is 0.01 in ITU-R P.837-7. Valid values are ``'approx'``
-        (uses the precomputed R001 data table from ITU-R P.837 Annex 1 Note 1)
-        or ``'exact'`` (uses the iterative procedure described in ITU-R P.837
-        Annex 1). Default is ``'approx'``.
+        exceeded ``p`` is 0.01 in ITU-R P.837-7 and P.837-8. Valid values are
+        ``'approx'`` (uses the precomputed R001 data table from ITU-R P.837
+        Annex 1 Note 1) or ``'exact'`` (uses the iterative procedure described
+        in ITU-R P.837 Annex 1). Default is ``'approx'``.
 
     Returns
     -------
@@ -454,7 +593,8 @@ def unavailability_from_rainfall_rate(lat, lon, R):
     rate (R) is exceeded at a given location.
 
     Uses the exact closed-form exceedance probability expression from
-    ITU-R P.837-7 (Annex 1 Eqs. 4-5) or ITU-R P.837-6 (Eq. 2).
+    ITU-R P.837-8 (Annex 1 Eqs. 6-7), ITU-R P.837-7 (Annex 1 Eqs. 4-5),
+    or ITU-R P.837-6 (Eq. 2).
 
     Parameters
     ----------
@@ -488,4 +628,126 @@ def unavailability_from_rainfall_rate(lat, lon, R):
     lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
     lon_arr = np.mod(lon_arr, 360)
     val = __model.unavailability_from_rainfall_rate(lat_arr, lon_arr, R_val)
+    return prepare_output_array(val, type_output) * u.pct
+
+
+def monthly_rainfall_probability(lat, lon, m):
+    """Compute the monthly percentage probability of rain, P0ii, for month ``m``.
+
+    Implements Recommendation ITU-R P.837-8 Annex 1 Step 6.
+
+    Parameters
+    ----------
+    lat : number, sequence, or numpy.ndarray
+        Latitudes of the receiver points (deg).
+    lon : number, sequence, or numpy.ndarray
+        Longitudes of the receiver points (deg).
+    m : int or sequence of int
+        Index of the month (1=Jan, 2=Feb, ..., 12=Dec).
+
+    Returns
+    -------
+    P0ii : Quantity
+        Monthly probability of rain (%).
+
+    References
+    ----------
+    [1] Characteristics of precipitation for propagation modelling:
+    https://www.itu.int/rec/R-REC-P.837/en
+    """
+    type_output = get_input_type(lat)
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif np.ndim(lat_val) == 0 and np.ndim(m) > 0:
+        type_output = get_input_type(m)
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.monthly_rainfall_probability(lat_arr, lon_arr, m)
+    return prepare_output_array(val, type_output) * u.pct
+
+
+def monthly_rainfall_rate(lat, lon, p, m):
+    """Compute the rainfall rate exceeded for ``p``% of an average month ``m``.
+
+    Implements Recommendation ITU-R P.837-8 Annex 1 Step 8a.
+
+    Parameters
+    ----------
+    lat : number, sequence, or numpy.ndarray
+        Latitudes of the receiver points (deg).
+    lon : number, sequence, or numpy.ndarray
+        Longitudes of the receiver points (deg).
+    p : number, sequence, or Quantity
+        Percentage of time of the average month exceeded (%).
+    m : int or sequence of int
+        Index of the month (1=Jan, 2=Feb, ..., 12=Dec).
+
+    Returns
+    -------
+    Rp_ii : Quantity
+        Monthly rainfall rate exceeded for ``p``% of month ``m`` (mm/h).
+
+    References
+    ----------
+    [1] Characteristics of precipitation for propagation modelling:
+    https://www.itu.int/rec/R-REC-P.837/en
+    """
+    type_output = get_input_type(lat)
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    p_val = prepare_quantity(p, u.pct, "Percentage of time")
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif np.ndim(lat_val) == 0 and np.ndim(p_val) > 0:
+        type_output = get_input_type(p)
+    elif np.ndim(lat_val) == 0 and np.ndim(m) > 0:
+        type_output = get_input_type(m)
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.monthly_rainfall_rate(lat_arr, lon_arr, p_val, m)
+    return prepare_output_array(val, type_output) * u.mm / u.hr
+
+
+def monthly_unavailability_from_rainfall_rate(lat, lon, R, m):
+    """Compute the monthly percentage of time that rainfall rate ``R`` is exceeded.
+
+    Implements Recommendation ITU-R P.837-8 Annex 1 Eq. (4).
+
+    Parameters
+    ----------
+    lat : number, sequence, or numpy.ndarray
+        Latitudes of the receiver points (deg).
+    lon : number, sequence, or numpy.ndarray
+        Longitudes of the receiver points (deg).
+    R : number, sequence, or Quantity
+        Rainfall rate (mm/h).
+    m : int or sequence of int
+        Index of the month (1=Jan, 2=Feb, ..., 12=Dec).
+
+    Returns
+    -------
+    p_ii : Quantity
+        Percentage of time of month ``m`` that rainfall rate ``R`` is exceeded (%).
+
+    References
+    ----------
+    [1] Characteristics of precipitation for propagation modelling:
+    https://www.itu.int/rec/R-REC-P.837/en
+    """
+    R_val = prepare_quantity(R, u.mm / u.hr, "Rain rate")
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif np.ndim(lat_val) == 0 and np.ndim(R_val) > 0:
+        type_output = get_input_type(R)
+    elif np.ndim(lat_val) == 0 and np.ndim(m) > 0:
+        type_output = get_input_type(m)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.monthly_unavailability_from_rainfall_rate(lat_arr, lon_arr, R_val, m)
     return prepare_output_array(val, type_output) * u.pct
