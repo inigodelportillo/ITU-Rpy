@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 
 import numpy as np
@@ -13,7 +9,7 @@ from itur.utils import (prepare_input_array, prepare_output_array,
                         get_input_type)
 
 
-class __ITU839__():
+class __ITU839__:
     """Rain height model for prediction methods.
 
     Available versions include:
@@ -61,7 +57,7 @@ class __ITU839__():
         return self.instance.isoterm_0(lat, lon)
 
 
-class _ITU839_4_():
+class _ITU839_4_:
 
     def __init__(self):
         self.__version__ = 4
@@ -91,7 +87,7 @@ class _ITU839_4_():
         return self.isoterm_0(lat_d, lon_d) + 0.36
 
 
-class _ITU839_3_():
+class _ITU839_3_:
 
     def __init__(self):
         self.__version__ = 3
@@ -122,7 +118,7 @@ class _ITU839_3_():
         return self.isoterm_0(lat_d, lon_d) + 0.36
 
 
-class _ITU839_2_():
+class _ITU839_2_:
 
     def __init__(self):
         self.__version__ = 2

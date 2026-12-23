@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import os
 import warnings
@@ -107,7 +103,7 @@ def _slant_exact_layers(h):
     return h_n, delta_h
 
 
-class __ITU676__():
+class __ITU676__:
     """Attenuation by atmospheric gases.
 
     Available versions include:
@@ -256,28 +252,29 @@ class __ITU676__():
             return fcn(f, p, rho, t)
 
 
-class _ITU676_12_():
+class _ITU676_12_:
 
-    tmp = load_data(os.path.join(dataset_dir, '676/v12_lines_oxygen.txt'),
+    _ox = load_data(os.path.join(dataset_dir, '676/v12_lines_oxygen.txt'),
                     skip_header=1)
-    f_ox = tmp[:, 0]
-    a1 = tmp[:, 1]
-    a2 = tmp[:, 2]
-    a3 = tmp[:, 3]
-    a4 = tmp[:, 4]
-    a5 = tmp[:, 5]
-    a6 = tmp[:, 6]
+    f_ox = _ox[:, 0]
+    a1 = _ox[:, 1]
+    a2 = _ox[:, 2]
+    a3 = _ox[:, 3]
+    a4 = _ox[:, 4]
+    a5 = _ox[:, 5]
+    a6 = _ox[:, 6]
 
-    tmp = load_data(os.path.join(dataset_dir,
+    _wv = load_data(os.path.join(dataset_dir,
                                  '676//v12_lines_water_vapour.txt'),
                     skip_header=1)
-    f_wv = tmp[:, 0]
-    b1 = tmp[:, 1]
-    b2 = tmp[:, 2]
-    b3 = tmp[:, 3]
-    b4 = tmp[:, 4]
-    b5 = tmp[:, 5]
-    b6 = tmp[:, 6]
+    f_wv = _wv[:, 0]
+    b1 = _wv[:, 1]
+    b2 = _wv[:, 2]
+    b3 = _wv[:, 3]
+    b4 = _wv[:, 4]
+    b5 = _wv[:, 5]
+    b6 = _wv[:, 6]
+    del _ox, _wv
 
     # Coefficients in table 3
     t2_coeffs = [(0.1597, 118.750334),
@@ -312,18 +309,22 @@ class _ITU676_12_():
 
     def gammaw_approx(self, f, p, rho, T):
         warnings.warn(
-            RuntimeWarning(
-                'Recommendation ITU-R P.676-12 does not have an explicit '
-                'method to approximate gamma_w. The exact method shall be '
-                'used instead.'))
+            'Recommendation ITU-R P.676-12 does not have an explicit '
+            'method to approximate gamma_w. The exact method shall be '
+            'used instead.',
+            RuntimeWarning,
+            stacklevel=2,
+        )
         return self.gammaw_exact(f, p, rho, T)
 
     def gamma0_approx(self, f, p, rho, T):
         warnings.warn(
-            RuntimeWarning(
-                'Recommendation ITU-R P.676-12 does not have an explicit '
-                'method to approximate gamma_0. The exact method shall be '
-                'used instead.'))
+            'Recommendation ITU-R P.676-12 does not have an explicit '
+            'method to approximate gamma_0. The exact method shall be '
+            'used instead.',
+            RuntimeWarning,
+            stacklevel=2,
+        )
         return self.gamma0_exact(f, p, rho, T)
 
     @classmethod
@@ -343,18 +344,22 @@ class _ITU676_12_():
     def gaseous_attenuation_approximation(self, f, el, rho, P, T):
         if np.any(f > 350):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in recommendation ITU-R P.676-12 '
-                    'is only recommended for frequencies below 350 GHz'))
+                'The approximated method to compute '
+                'the gaseous attenuation in recommendation ITU-R P.676-12 '
+                'is only recommended for frequencies below 350 GHz',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         if el is not None and (np.any(el < 5) or np.any(el > 90)):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in recommendation ITU-R P.676-12 '
-                    'is only recommended for elevation angles between '
-                    '5 and 90 degrees'))
+                'The approximated method to compute '
+                'the gaseous attenuation in recommendation ITU-R P.676-12 '
+                'is only recommended for elevation angles between '
+                '5 and 90 degrees',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         # Water vapour attenuation (gammaw) computation as in Section 1 of
         # Annex 2 of [1]
@@ -452,7 +457,7 @@ class _ITU676_12_():
             b = np.pi / 2 - np.deg2rad(el)
             Agas = 0
             for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio):
+                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
                 a = - r * np.cos(b) + 0.5 * np.sqrt(
                     4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
                 a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
@@ -476,7 +481,7 @@ class _ITU676_12_():
             raise ValueError(
                 'Both the transmitter and the receiver must be at'
                 'altitude of less than 10 km above the sea level.'
-                'Current altitude Tx: %.2f km, Rx: %.2f km' % (h1, h2))
+                f'Current altitude Tx: {h1:.2f} km, Rx: {h2:.2f} km')
 
         h_low, h_high = (h1, h2) if h1 <= h2 else (h2, h1)
 
@@ -555,27 +560,28 @@ class _ITU676_12_():
         return np.where(V_t_arr <= 0, 0.0, res)
 
 
-class _ITU676_13_():
+class _ITU676_13_:
 
-    tmp = load_data(os.path.join(dataset_dir, '676/v13_lines_oxygen.txt'),
+    _ox = load_data(os.path.join(dataset_dir, '676/v13_lines_oxygen.txt'),
                     skip_header=1)
-    f_ox = tmp[:, 0]
-    a1 = tmp[:, 1]
-    a2 = tmp[:, 2]
-    a3 = tmp[:, 3]
-    a4 = tmp[:, 4]
-    a5 = tmp[:, 5]
-    a6 = tmp[:, 6]
+    f_ox = _ox[:, 0]
+    a1 = _ox[:, 1]
+    a2 = _ox[:, 2]
+    a3 = _ox[:, 3]
+    a4 = _ox[:, 4]
+    a5 = _ox[:, 5]
+    a6 = _ox[:, 6]
 
-    tmp = load_data(os.path.join(dataset_dir, '676/v13_lines_water_vapour.txt'),
+    _wv = load_data(os.path.join(dataset_dir, '676/v13_lines_water_vapour.txt'),
                     skip_header=1)
-    f_wv = tmp[:, 0]
-    b1 = tmp[:, 1]
-    b2 = tmp[:, 2]
-    b3 = tmp[:, 3]
-    b4 = tmp[:, 4]
-    b5 = tmp[:, 5]
-    b6 = tmp[:, 6]
+    f_wv = _wv[:, 0]
+    b1 = _wv[:, 1]
+    b2 = _wv[:, 2]
+    b3 = _wv[:, 3]
+    b4 = _wv[:, 4]
+    b5 = _wv[:, 5]
+    b6 = _wv[:, 6]
+    del _ox, _wv
 
     # Part 1 coefficient data for oxygen equivalent height (Annex 2, Eq. 31)
     tmp_h0 = load_data(os.path.join(dataset_dir,
@@ -615,18 +621,22 @@ class _ITU676_13_():
 
     def gammaw_approx(self, f, p, rho, T):
         warnings.warn(
-            RuntimeWarning(
-                'Recommendation ITU-R P.676-13 does not have an explicit '
-                'method to approximate gamma_w. The exact method shall be '
-                'used instead.'))
+            'Recommendation ITU-R P.676-13 does not have an explicit '
+            'method to approximate gamma_w. The exact method shall be '
+            'used instead.',
+            RuntimeWarning,
+            stacklevel=2,
+        )
         return self.gammaw_exact(f, p, rho, T)
 
     def gamma0_approx(self, f, p, rho, T):
         warnings.warn(
-            RuntimeWarning(
-                'Recommendation ITU-R P.676-13 does not have an explicit '
-                'method to approximate gamma_0. The exact method shall be '
-                'used instead.'))
+            'Recommendation ITU-R P.676-13 does not have an explicit '
+            'method to approximate gamma_0. The exact method shall be '
+            'used instead.',
+            RuntimeWarning,
+            stacklevel=2,
+        )
         return self.gamma0_exact(f, p, rho, T)
 
     @classmethod
@@ -646,18 +656,22 @@ class _ITU676_13_():
     def gaseous_attenuation_approximation(self, f, el, rho, P, T):
         if np.any(f > 350):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in recommendation ITU-R P.676-13 '
-                    'is only recommended for frequencies below 350 GHz'))
+                'The approximated method to compute '
+                'the gaseous attenuation in recommendation ITU-R P.676-13 '
+                'is only recommended for frequencies below 350 GHz',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         if el is not None and (np.any(el < 5) or np.any(el > 90)):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in recommendation ITU-R P.676-13 '
-                    'is only recommended for elevation angles between '
-                    '5 and 90 degrees'))
+                'The approximated method to compute '
+                'the gaseous attenuation in recommendation ITU-R P.676-13 '
+                'is only recommended for elevation angles between '
+                '5 and 90 degrees',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         gamma0 = self.gamma0_exact(f, P, rho, T)
         gammaw = self.gammaw_exact(f, P, rho, T)
@@ -747,7 +761,7 @@ class _ITU676_13_():
             b = np.pi / 2 - np.deg2rad(el)
             Agas = 0
             for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio):
+                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
                 a = - r * np.cos(b) + 0.5 * np.sqrt(
                     4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
                 # Eq. 18b (replaces deprecated Eq. 18a from P.676-12)
@@ -769,7 +783,7 @@ class _ITU676_13_():
             raise ValueError(
                 'Both the transmitter and the receiver must be at'
                 'altitude of less than 10 km above the sea level.'
-                'Current altitude Tx: %.2f km, Rx: %.2f km' % (h1, h2))
+                f'Current altitude Tx: {h1:.2f} km, Rx: {h2:.2f} km')
 
         h_low, h_high = (h1, h2) if h1 <= h2 else (h2, h1)
 
@@ -858,28 +872,29 @@ class _ITU676_13_():
         return kv * V_t
 
 
-class _ITU676_11_():
+class _ITU676_11_:
 
-    tmp = load_data(os.path.join(dataset_dir, '676/v11_lines_oxygen.txt'),
+    _ox = load_data(os.path.join(dataset_dir, '676/v11_lines_oxygen.txt'),
                     skip_header=1)
-    f_ox = tmp[:, 0]
-    a1 = tmp[:, 1]
-    a2 = tmp[:, 2]
-    a3 = tmp[:, 3]
-    a4 = tmp[:, 4]
-    a5 = tmp[:, 5]
-    a6 = tmp[:, 6]
+    f_ox = _ox[:, 0]
+    a1 = _ox[:, 1]
+    a2 = _ox[:, 2]
+    a3 = _ox[:, 3]
+    a4 = _ox[:, 4]
+    a5 = _ox[:, 5]
+    a6 = _ox[:, 6]
 
-    tmp = load_data(os.path.join(dataset_dir,
+    _wv = load_data(os.path.join(dataset_dir,
                                  '676//v11_lines_water_vapour.txt'),
                     skip_header=1)
-    f_wv = tmp[:, 0]
-    b1 = tmp[:, 1]
-    b2 = tmp[:, 2]
-    b3 = tmp[:, 3]
-    b4 = tmp[:, 4]
-    b5 = tmp[:, 5]
-    b6 = tmp[:, 6]
+    f_wv = _wv[:, 0]
+    b1 = _wv[:, 1]
+    b2 = _wv[:, 2]
+    b3 = _wv[:, 3]
+    b4 = _wv[:, 4]
+    b5 = _wv[:, 5]
+    b6 = _wv[:, 6]
+    del _ox, _wv
 
     idx_approx = np.zeros_like(b1, dtype=bool).squeeze()
     asterisk_rows = [0, 3, 4, 5, 7, 12, 20, 24, 34]
@@ -977,18 +992,22 @@ class _ITU676_11_():
         """
         if np.any(f > 350):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in recommendation ITU-R P.676-11 '
-                    'is only recommended for frequencies below 350 GHz'))
+                'The approximated method to compute '
+                'the gaseous attenuation in recommendation ITU-R P.676-11 '
+                'is only recommended for frequencies below 350 GHz',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         if el is not None and (np.any(el < 5) or np.any(el > 90)):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in recommendation ITU-R P.676-11 '
-                    'is only recommended for elevation angles between '
-                    '5 and 90 degrees'))
+                'The approximated method to compute '
+                'the gaseous attenuation in recommendation ITU-R P.676-11 '
+                'is only recommended for elevation angles between '
+                '5 and 90 degrees',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         # Water vapour attenuation (gammaw) computation as in Section 1 of
         # Annex 2 of [1]
@@ -1075,7 +1094,7 @@ class _ITU676_11_():
             b = np.pi / 2 - np.deg2rad(el)
             Agas = 0
             for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio):
+                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
                 a = - r * np.cos(b) + 0.5 * np.sqrt(
                     4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
                 a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
@@ -1099,7 +1118,7 @@ class _ITU676_11_():
             raise ValueError(
                 'Both the transmitter and the receiver must be at'
                 'altitude of less than 10 km above the sea level.'
-                'Current altitude Tx: %.2f km, Rx: %.2f km' % (h1, h2))
+                f'Current altitude Tx: {h1:.2f} km, Rx: {h2:.2f} km')
 
         h_low, h_high = (h1, h2) if h1 <= h2 else (h2, h1)
 
@@ -1179,28 +1198,29 @@ class _ITU676_11_():
         return np.where(V_t_arr <= 0, 0.0, res)
 
 
-class _ITU676_10_():
+class _ITU676_10_:
 
-    tmp = load_data(os.path.join(dataset_dir, '676/v10_lines_oxygen.txt'),
+    _ox = load_data(os.path.join(dataset_dir, '676/v10_lines_oxygen.txt'),
                     skip_header=1)
-    f_ox = tmp[:, 0]
-    a1 = tmp[:, 1]
-    a2 = tmp[:, 2]
-    a3 = tmp[:, 3]
-    a4 = tmp[:, 4]
-    a5 = tmp[:, 5]
-    a6 = tmp[:, 6]
+    f_ox = _ox[:, 0]
+    a1 = _ox[:, 1]
+    a2 = _ox[:, 2]
+    a3 = _ox[:, 3]
+    a4 = _ox[:, 4]
+    a5 = _ox[:, 5]
+    a6 = _ox[:, 6]
 
-    tmp = load_data(os.path.join(dataset_dir,
+    _wv = load_data(os.path.join(dataset_dir,
                                  '676//v10_lines_water_vapour.txt'),
                     skip_header=1)
-    f_wv = tmp[:, 0]
-    b1 = tmp[:, 1]
-    b2 = tmp[:, 2]
-    b3 = tmp[:, 3]
-    b4 = tmp[:, 4]
-    b5 = tmp[:, 5]
-    b6 = tmp[:, 6]
+    f_wv = _wv[:, 0]
+    b1 = _wv[:, 1]
+    b2 = _wv[:, 2]
+    b3 = _wv[:, 3]
+    b4 = _wv[:, 4]
+    b5 = _wv[:, 5]
+    b6 = _wv[:, 6]
+    del _ox, _wv
 
     def __init__(self):
         self.__version__ = 10
@@ -1330,18 +1350,22 @@ class _ITU676_10_():
         """
         if np.any(f > 350):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in Recommendation ITU-R P.676-10 '
-                    'is only recommended for frequencies below 350 GHz'))
+                'The approximated method to compute '
+                'the gaseous attenuation in Recommendation ITU-R P.676-10 '
+                'is only recommended for frequencies below 350 GHz',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         if el is not None and (np.any(el < 5) or np.any(el > 90)):
             warnings.warn(
-                RuntimeWarning(
-                    'The approximated method to compute '
-                    'the gaseous attenuation in Recommendation ITU-R P.676-10 '
-                    'is only recommended for elevation angles between '
-                    '5 and 90 degrees'))
+                'The approximated method to compute '
+                'the gaseous attenuation in Recommendation ITU-R P.676-10 '
+                'is only recommended for elevation angles between '
+                '5 and 90 degrees',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         # Water vapour attenuation (gammaw) computation as in Section 1 of
         # Annex 2 of [1]
@@ -1427,7 +1451,7 @@ class _ITU676_10_():
             b = np.pi / 2 - np.deg2rad(el)
             Agas = 0
             for t, press, rho, r, delta, n_r in zip(
-                    T_n, press_n, rho_n, r_n, delta_h, n_ratio):
+                    T_n, press_n, rho_n, r_n, delta_h, n_ratio, strict=True):
                 a = - r * np.cos(b) + 0.5 * np.sqrt(
                     4 * r**2 * np.cos(b)**2 + 8 * r * delta + 4 * delta**2)  # Eq. 17
                 a_cos_arg = np.clip((-a**2 - 2 * r * delta - delta**2) /
@@ -1451,7 +1475,7 @@ class _ITU676_10_():
             raise ValueError(
                 'Both the transmitter and the receiver must be at'
                 'altitude of less than 10 km above the sea level.'
-                'Current altitude Tx: %.2f km, Rx: %.2f km' % (h1, h2))
+                f'Current altitude Tx: {h1:.2f} km, Rx: {h2:.2f} km')
 
         h_low, h_high = (h1, h2) if h1 <= h2 else (h2, h1)
 
@@ -1518,26 +1542,27 @@ class _ITU676_10_():
 
 class _ITU676_9_(_ITU676_10_):
 
-    tmp = load_data(os.path.join(dataset_dir, '676//v9_lines_oxygen.txt'),
+    _ox = load_data(os.path.join(dataset_dir, '676//v9_lines_oxygen.txt'),
                     skip_header=1)
-    f_ox = tmp[:, 0]
-    a1 = tmp[:, 1]
-    a2 = tmp[:, 2]
-    a3 = tmp[:, 3]
-    a4 = tmp[:, 4]
-    a5 = tmp[:, 5]
-    a6 = tmp[:, 6]
+    f_ox = _ox[:, 0]
+    a1 = _ox[:, 1]
+    a2 = _ox[:, 2]
+    a3 = _ox[:, 3]
+    a4 = _ox[:, 4]
+    a5 = _ox[:, 5]
+    a6 = _ox[:, 6]
 
-    tmp = load_data(os.path.join(dataset_dir,
+    _wv = load_data(os.path.join(dataset_dir,
                                  '676//v9_lines_water_vapour.txt'),
                     skip_header=1)
-    f_wv = tmp[:, 0]
-    b1 = tmp[:, 1]
-    b2 = tmp[:, 2]
-    b3 = tmp[:, 3]
-    b4 = tmp[:, 4]
-    b5 = tmp[:, 5]
-    b6 = tmp[:, 6]
+    f_wv = _wv[:, 0]
+    b1 = _wv[:, 1]
+    b2 = _wv[:, 2]
+    b3 = _wv[:, 3]
+    b4 = _wv[:, 4]
+    b5 = _wv[:, 5]
+    b6 = _wv[:, 6]
+    del _ox, _wv
 
     def __init__(self):
         self.__version__ = 9
@@ -1559,7 +1584,6 @@ class _ITU676_9_(_ITU676_10_):
                 cls.gammaw_exact(f, p, rho, T))
 
 
-global __model  # noqa: F824
 __model = __ITU676__()
 
 

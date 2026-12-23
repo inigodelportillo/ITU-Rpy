@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Unit tests for itur.plotting."""
 import importlib
 import sys

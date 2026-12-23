@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #
 # ITU-Rpy documentation build configuration file, created by
 # sphinx-quickstart on Mon Sep 14 12:36:21 2015.
@@ -63,9 +62,8 @@ source_suffix = '.rst'
 master_doc = 'index'
 
 # General information about the project.
-project = u'ITU-Rpy'
-copyright = '2016-%s, %s' % (datetime.datetime.now().year,
-                             'Inigo del Portillo')
+project = 'ITU-Rpy'
+copyright = f'2016-{datetime.datetime.now().year}, Inigo del Portillo'
 author = 'Inigo del Portillo'
 
 # The version info for the project you're documenting, acts as replacement for
@@ -251,7 +249,7 @@ latex_elements = {
 latex_documents = [
     (master_doc,
      'ITU-Rpy.tex',
-     u'ITU-Rpy Documentation',
+     'ITU-Rpy Documentation',
      'Inigo del Portillo',
      'manual'),
 ]
@@ -282,7 +280,7 @@ latex_documents = [
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
 man_pages = [
-    (master_doc, 'itur', u'ITU-Rpy Documentation',
+    (master_doc, 'itur', 'ITU-Rpy Documentation',
      [author], 1)
 ]
 
@@ -296,7 +294,7 @@ man_pages = [
 # (source start file, target name, title, author,
 #  dir menu entry, description, category)
 texinfo_documents = [
-    (master_doc, 'ITU-Rpy', u'ITU-Rpy Documentation',
+    (master_doc, 'ITU-Rpy', 'ITU-Rpy Documentation',
      author, 'ITU-Rpy', 'A python implementation of ITU-R P. recommendations for atmospheric attenuation.',
      'Miscellaneous'),
 ]

@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import os
 import warnings
@@ -79,10 +75,10 @@ def _resolve_p_bounds(p):
 
     if p_val < _AVAILABLE_P[0] or p_val > _AVAILABLE_P[-1]:
         warnings.warn(
-            RuntimeWarning(
-                'Recommendation ITU-R P.2145 digital maps are only defined '
-                'for probabilities p between 0.01% and 99%'
-            )
+            'Recommendation ITU-R P.2145 digital maps are only defined '
+            'for probabilities p between 0.01% and 99%',
+            RuntimeWarning,
+            stacklevel=2,
         )
 
     if p_val in _P_FILE_SUFFIX:
@@ -201,7 +197,7 @@ def __interpolator_2145__(
     return res.reshape(out_shape)
 
 
-class __ITU2145():
+class __ITU2145:
     """Private class to model the ITU-R P.2145 recommendations.
 
     Digital maps related to the calculation of gaseous attenuation and related
@@ -257,7 +253,7 @@ class __ITU2145():
         return np.array(fcn(lat, lon, p, alt).tolist())
 
 
-class _ITU2145_0():
+class _ITU2145_0:
     """Implementation of Recommendation ITU-R P.2145-0 (08/2022)."""
 
     def __init__(self):
@@ -367,7 +363,6 @@ class _ITU2145_0():
         )
 
 
-global __model  # noqa: F824
 __model = __ITU2145()
 
 

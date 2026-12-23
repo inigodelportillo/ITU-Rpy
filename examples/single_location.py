@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 In this example we compute different atmospheric parameters for a single ground
 station.

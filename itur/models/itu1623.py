@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 
 import warnings
@@ -90,30 +86,30 @@ class _ITU1623_1_:
     def fade_duration(self, D_arr, A, el, f, T_tot):
         if np.any(f < 10) or np.any(f > 50):
             warnings.warn(
-                RuntimeWarning(
-                    'The method to compute fade duration parameters '
-                    'in Recommendation ITU-R P.1623-1 is only '
-                    'recommended for frequencies in the 10-50GHz range'
-                )
+                'The method to compute fade duration parameters '
+                'in Recommendation ITU-R P.1623-1 is only '
+                'recommended for frequencies in the 10-50GHz range',
+                RuntimeWarning,
+                stacklevel=2,
             )
 
         if np.any(el < 5) or np.any(el > 60):
             warnings.warn(
-                RuntimeWarning(
-                    'The method to compute fade duration parameters '
-                    'in Recommendation ITU-R P.1623-1 is only '
-                    'recommended for elevation angles in the 5-60deg range'
-                )
+                'The method to compute fade duration parameters '
+                'in Recommendation ITU-R P.1623-1 is only '
+                'recommended for elevation angles in the 5-60deg range',
+                RuntimeWarning,
+                stacklevel=2,
             )
 
         D_arr = np.asarray(D_arr, dtype=float)
         if np.any(D_arr < 1):
             warnings.warn(
-                RuntimeWarning(
-                    'The method to compute fade duration parameters '
-                    'in Recommendation ITU-R P.1623-1 is only '
-                    'recommended for durations D >= 1 s'
-                )
+                'The method to compute fade duration parameters '
+                'in Recommendation ITU-R P.1623-1 is only '
+                'recommended for durations D >= 1 s',
+                RuntimeWarning,
+                stacklevel=2,
             )
 
         # Step 1: Calculate the mean duration D0 of the log-normal
@@ -270,16 +266,16 @@ class _ITU1623_1_:
                 return a_hi
             if not (np.isfinite(f_lo) and np.isfinite(f_hi)) or f_lo * f_hi > 0:
                 warnings.warn(
-                    RuntimeWarning(
-                        f"Target N={n_t} at D={d_t} s is outside the "
-                        f"reachable fade depth range [{a_lo}, {a_hi}] dB."
-                    )
+                    f"Target N={n_t} at D={d_t} s is outside the "
+                    f"reachable fade depth range [{a_lo}, {a_hi}] dB.",
+                    RuntimeWarning,
+                    stacklevel=2,
                 )
                 return np.nan
             return float(brentq(delta_N_events, a_lo, a_hi, xtol=1e-12, rtol=1e-12))
 
         a_min = np.array([solve(n_t, d_t) for n_t, d_t
-                          in zip(n_target.ravel(), d_target.ravel())])
+                          in zip(n_target.ravel(), d_target.ravel(), strict=True)])
 
         if np.ndim(N_target) == 0 and np.ndim(D_target) == 0:
             return a_min.item()
@@ -306,7 +302,6 @@ class _ITU1623_0_:
         return _ITU1623_1_.fade_depth(*args, **kwargs)
 
 
-global __model  # noqa: F824
 __model = __ITU1623__()
 
 

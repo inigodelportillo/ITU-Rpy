@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Helpers for hermetic ITU-Rpy tests with explicit model version pinning."""
 import unittest
 

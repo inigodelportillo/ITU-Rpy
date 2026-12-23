@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+import importlib
 import os
 import sys
 import warnings
@@ -129,14 +129,6 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError,
                               models.itu835.change_version, i)
 
-        for i in range(1, 12):
-            self.assertRaises(ValueError,
-                              models.itu453.change_version, i)
-
-        for i in range(1, 5):
-            self.assertRaises(ValueError,
-                              models.itu835.change_version, i)
-
         for i in range(1, 4):
             self.assertRaises(ValueError,
                               models.itu836.change_version, i)
@@ -196,79 +188,98 @@ class TestImportModules(HermeticTestCase):
 
     @staticmethod
     def test_import_itur():
-        import itur
+        mod = importlib.import_module('itur')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_utils():
-        import itur.utils
+        mod = importlib.import_module('itur.utils')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_plotting():
-        import itur.plotting
+        mod = importlib.import_module('itur.plotting')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models():
-        import itur.models
+        mod = importlib.import_module('itur.models')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1510():
-        import itur.models.itu1510
+        mod = importlib.import_module('itur.models.itu1510')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1511():
-        import itur.models.itu1511
+        mod = importlib.import_module('itur.models.itu1511')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1623():
-        import itur.models.itu1623
+        mod = importlib.import_module('itur.models.itu1623')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_1853():
-        import itur.models.itu1853
+        mod = importlib.import_module('itur.models.itu1853')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_453():
-        import itur.models.itu453
+        mod = importlib.import_module('itur.models.itu453')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_530():
-        import itur.models.itu530
+        mod = importlib.import_module('itur.models.itu530')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_618():
-        import itur.models.itu618
+        mod = importlib.import_module('itur.models.itu618')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_676():
-        import itur.models.itu676
+        mod = importlib.import_module('itur.models.itu676')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_835():
-        import itur.models.itu835
+        mod = importlib.import_module('itur.models.itu835')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_836():
-        import itur.models.itu836
+        mod = importlib.import_module('itur.models.itu836')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_837():
-        import itur.models.itu837
+        mod = importlib.import_module('itur.models.itu837')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_838():
-        import itur.models.itu838
+        mod = importlib.import_module('itur.models.itu838')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_839():
-        import itur.models.itu839
+        mod = importlib.import_module('itur.models.itu839')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_840():
-        import itur.models.itu840
+        mod = importlib.import_module('itur.models.itu840')
+        assert mod is not None
 
     @staticmethod
     def test_import_itur_models_2145():
-        import itur.models.itu2145
+        mod = importlib.import_module('itur.models.itu2145')
+        assert mod is not None
 
 
 class TestIturMainFunctions(HermeticTestCase):
@@ -669,7 +680,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         models.itu453.saturation_vapour_pressure(T, [P, P],
                                                  type_hydrometeor='ice')
 
-        models.itu453.map_wet_term_radio_refractivity(lat, lon, p).value
+        models.itu453.map_wet_term_radio_refractivity(lat, lon, p)
         models.itu453.map_wet_term_radio_refractivity(
             [lat, lat], [lon, lon], [p, p])
         models.itu453.map_wet_term_radio_refractivity(lat, lon, [p, p])
@@ -1431,6 +1442,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
             f, el, rho, P, T, h1=h1, h2=h2, mode='exact')
 
         with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
             models.itu676.gaseous_attenuation_inclined_path(
                 f, el_low, rho, P, T, h1=h1, h2=h2, mode='approx')
             models.itu676.gaseous_attenuation_inclined_path(
@@ -1445,6 +1457,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
                 f, el_low, rho, P, T, h1=h1, h2=h2, mode='approx')
             models.itu676.gaseous_attenuation_inclined_path(
                 f, el_low, rho, P, T, h1=h1, h2=h2, mode='exact')
+        assert len(w) > 0
 
         models.itu676.gaseous_attenuation_slant_path(
             f, el, rho, P, T, V_t=None, h=None, mode='approx')
@@ -3479,11 +3492,11 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
             for Ts in (1.0, 1 * itur.u.s, np.int64(1)):
                 np.testing.assert_array_equal(
                     synthesize(fname, Ns=Ns, Ts=Ts, **kwargs), expected,
-                    err_msg='%s disagrees for Ts=%r' % (fname, Ts))
+                    err_msg=f'{fname} disagrees for Ts={Ts!r}')
             # `Ns` gets the same treatment
             np.testing.assert_array_equal(
                 synthesize(fname, Ns=float(Ns), Ts=1, **kwargs), expected,
-                err_msg='%s disagrees for a float Ns' % fname)
+                err_msg=f'{fname} disagrees for a float Ns')
 
         # A sampling interval that is not a whole number of samples is
         # rejected up front rather than deep inside numpy
@@ -3859,7 +3872,6 @@ if __name__ == '__main__':
     print('Test versioning of the code')
     print('------------------------')
     print(
-        'A total of %d test-cases are going to be tested' %
-        suite.countTestCases())
+        f'A total of {suite.countTestCases()} test-cases are going to be tested')
     sys.stdout.flush()
     test.TextTestRunner(verbosity=2).run(suite)

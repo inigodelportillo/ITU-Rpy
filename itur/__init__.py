@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 ITU-Rpy is a Python implementation of the ITU-R P. Recommendations.
 
@@ -18,7 +17,6 @@ frequency, geographic location, and elevation angle. ITU-Rpy allows for fast,
 vectorial computation of the different contributions to atmospheric
 attenuation.
 """
-from __future__ import absolute_import, division, print_function
 
 import warnings
 
@@ -38,7 +36,10 @@ from .models.itu618 import (
     rain_attenuation,
     scintillation_attenuation,
 )
-from .models.itu678 import inter_annual_variability, risk_of_exceedance
+from .models.itu678 import (
+    inter_annual_variability,
+    risk_of_exceedance,
+)
 from .models.itu676 import (
     gaseous_attenuation_inclined_path,
     gaseous_attenuation_slant_path,
@@ -298,12 +299,12 @@ def atmospheric_attenuation_slant_path(
     """
     if np.logical_or(p < 0.001, p > 50).any():
         warnings.warn(
-            RuntimeWarning(
-                "The method to compute the total "
-                "atmospheric attenuation in recommendation ITU-R P.618 "
-                "is only recommended for unavailabilities (p) between "
-                "0.001% and 50 %"
-            )
+            "The method to compute the total "
+            "atmospheric attenuation in recommendation ITU-R P.618 "
+            "is only recommended for unavailabilities (p) between "
+            "0.001% and 50 %",
+            RuntimeWarning,
+            stacklevel=2,
         )
 
     lat = utils.prepare_quantity(lat, u.deg, "Latitude")

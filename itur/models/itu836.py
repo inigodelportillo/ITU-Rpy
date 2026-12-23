@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import warnings
 import os
@@ -58,10 +54,10 @@ def __interpolator_836__(
 
     if p < available_p[0] or p > available_p[-1]:
         warnings.warn(
-            RuntimeWarning(
-                'Recommendation ITU-R P.836 digital maps are only defined '
-                'for probabilities p between 0.1% and 99%'
-            )
+            'Recommendation ITU-R P.836 digital maps are only defined '
+            'for probabilities p between 0.1% and 99%',
+            RuntimeWarning,
+            stacklevel=2,
         )
 
     if p in available_p:
@@ -156,7 +152,7 @@ def __interpolator_836__(
     return res.reshape(out_shape)
 
 
-class __ITU836():
+class __ITU836:
     """Private class to model the ITU-R P.836 recommendations.
 
     Water vapour: surface density and total columnar content.
@@ -216,7 +212,7 @@ class __ITU836():
         return np.array(fcn(lat, lon, p, alt).tolist())
 
 
-class _ITU836_6():
+class _ITU836_6:
 
     def __init__(self):
         self.__version__ = 6
@@ -236,10 +232,11 @@ class _ITU836_6():
                 50, 60, 70, 80, 90, 95, 99
             ]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._V[float(p_loads)] = _load_836_interpolator(
                     '836/v6_lat.npz',
                     '836/v6_lon.npz',
-                    '836/v6_v_%s.npz' % (str(p_loads).replace('.', '')),
+                    f'836/v6_v_{p_str}.npz',
                 )
 
         return self._V[float(p)](
@@ -253,10 +250,11 @@ class _ITU836_6():
                 50, 60, 70, 80, 90, 95, 99
             ]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._VSCH[float(p_loads)] = _load_836_interpolator(
                     '836/v6_lat.npz',
                     '836/v6_lon.npz',
-                    '836/v6_vsch_%s.npz' % (str(p_loads).replace('.', '')),
+                    f'836/v6_vsch_{p_str}.npz',
                 )
 
         return self._VSCH[float(p)](
@@ -270,10 +268,11 @@ class _ITU836_6():
                 50, 60, 70, 80, 90, 95, 99
             ]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._rho[float(p_loads)] = _load_836_interpolator(
                     '836/v6_lat.npz',
                     '836/v6_lon.npz',
-                    '836/v6_rho_%s.npz' % (str(p_loads).replace('.', '')),
+                    f'836/v6_rho_{p_str}.npz',
                 )
 
         return self._rho[float(p)](
@@ -300,7 +299,7 @@ class _ITU836_6():
             alt_res_fcn=self.topo_alt)
 
 
-class _ITU836_5():
+class _ITU836_5:
 
     def __init__(self):
         self.__version__ = 5
@@ -327,9 +326,10 @@ class _ITU836_5():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._V[float(p_loads)] = _load_836_interpolator(
                     '836/v5_lat.npz', '836/v5_lon.npz',
-                    '836/v5_v_%s.npz' % (str(p_loads).replace('.', '')))
+                    f'836/v5_v_{p_str}.npz')
 
         return self._V[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -339,9 +339,10 @@ class _ITU836_5():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._VSCH[float(p_loads)] = _load_836_interpolator(
                     '836/v5_lat.npz', '836/v5_lon.npz',
-                    '836/v5_vsch_%s.npz' % (str(p_loads).replace('.', '')))
+                    f'836/v5_vsch_{p_str}.npz')
 
         return self._VSCH[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -351,9 +352,10 @@ class _ITU836_5():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._rho[float(p_loads)] = _load_836_interpolator(
                     '836/v5_lat.npz', '836/v5_lon.npz',
-                    '836/v5_rho_%s.npz' % (str(p_loads).replace('.', '')))
+                    f'836/v5_rho_{p_str}.npz')
 
         return self._rho[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -369,7 +371,7 @@ class _ITU836_5():
             alt_res_fcn=self.topo_alt)
 
 
-class _ITU836_4():
+class _ITU836_4:
 
     def __init__(self):
         self.__version__ = 4
@@ -396,9 +398,10 @@ class _ITU836_4():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._V[float(p_loads)] = _load_836_interpolator(
                     '836/v4_lat.npz', '836/v4_lon.npz',
-                    '836/v4_v_%s.npz' % (str(p_loads).replace('.', '')))
+                    f'836/v4_v_{p_str}.npz')
 
         return self._V[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -408,9 +411,10 @@ class _ITU836_4():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._VSCH[float(p_loads)] = _load_836_interpolator(
                     '836/v4_lat.npz', '836/v4_lon.npz',
-                    '836/v4_vsch_%s.npz' % (str(p_loads).replace('.', '')))
+                    f'836/v4_vsch_{p_str}.npz')
 
         return self._VSCH[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -420,9 +424,10 @@ class _ITU836_4():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_loads in ps:
+                p_str = str(p_loads).replace('.', '')
                 self._rho[float(p_loads)] = _load_836_interpolator(
                     '836/v4_lat.npz', '836/v4_lon.npz',
-                    '836/v4_rho_%s.npz' % (str(p_loads).replace('.', '')))
+                    f'836/v4_rho_{p_str}.npz')
 
         return self._rho[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -441,7 +446,6 @@ class _ITU836_4():
             alt_res_fcn=self.topo_alt)
 
 
-global __model  # noqa: F824
 __model = __ITU836()
 
 

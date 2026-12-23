@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import unittest as test
 
 import itur
@@ -10117,7 +10116,6 @@ if __name__ == '__main__':
     print('Validation tests for the ITU-R models')
     print('------------------------')
     print(
-        'A total of %d test-cases are going to be tested' %
-        suite.countTestCases())
+        f'A total of {suite.countTestCases()} test-cases are going to be tested')
     sys.stdout.flush()
     test.TextTestRunner(verbosity=2).run(suite)

@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 
 import numpy as np
@@ -13,7 +9,7 @@ from itur.utils import (prepare_input_array, prepare_output_array,
                         get_input_type)
 
 
-class __ITU1510__():
+class __ITU1510__:
     """Annual mean surface temperature.
 
     Available versions include:
@@ -52,7 +48,7 @@ class __ITU1510__():
         return np.array(fcn(lat, lon, m).tolist())
 
 
-class _ITU1510_1_():
+class _ITU1510_1_:
 
     def __init__(self):
         self.__version__ = 1
@@ -109,7 +105,7 @@ class _ITU1510_1_():
         return self.month_temperature(lat, lon, m)
 
 
-class _ITU1510_0_():
+class _ITU1510_0_:
 
     def __init__(self):
         self.__version__ = 0

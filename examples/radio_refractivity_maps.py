@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates Recommendation ITU-R P.453 (`itur.models.itu453`)
 for computing and mapping tropospheric radio refractivity parameters:

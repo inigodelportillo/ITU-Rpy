@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import os
 import warnings
@@ -49,6 +45,7 @@ def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p,
             f"[{available_p[0]}%, {available_p[-1]}%] for ITU-R P.840; "
             "extrapolating.",
             RuntimeWarning,
+            stacklevel=2,
         )
 
     if p in available_p:
@@ -73,7 +70,7 @@ def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p,
         return Lred_a
 
 
-class __ITU840__():
+class __ITU840__:
     """Attenuation due to clouds and fog: This Recommendation provides methods
     to predict the attenuation due to clouds and fog on Earth-space paths.
 
@@ -137,6 +134,7 @@ class __ITU840__():
                 'Elevation angle el must be strictly positive (5 to 90 deg) '
                 'for ITU-R P.840 cloud attenuation.',
                 RuntimeWarning,
+                stacklevel=2,
             )
         if hasattr(self.instance, 'cloud_liquid_mass_absorption_coefficient'):
             KL = np.vectorize(
@@ -157,6 +155,7 @@ class __ITU840__():
                 'Elevation angle el must be strictly positive (5 to 90 deg) '
                 'for ITU-R P.840 cloud attenuation.',
                 RuntimeWarning,
+                stacklevel=2,
             )
         if hasattr(self.instance, 'cloud_liquid_mass_absorption_coefficient'):
             KL = np.vectorize(
@@ -197,7 +196,7 @@ class __ITU840__():
         return self.instance.lognormal_approximation_coefficient(lat, lon)
 
 
-class _ITU840_9_():
+class _ITU840_9_:
 
     def __init__(self):
         self.__version__ = 9
@@ -317,6 +316,7 @@ class _ITU840_9_():
                 'ITU-R P.840-9 Eq. (12) cloud liquid mass absorption '
                 'coefficient KL(f) is valid for frequencies up to 200 GHz.',
                 RuntimeWarning,
+                stacklevel=2,
             )
         T_ref = 273.75 - 273.15    # 0.60 °C → T=273.75 K
         Kl = _ITU840_6_.specific_attenuation_coefficients(f, T_ref)
@@ -335,7 +335,7 @@ class _ITU840_9_():
         return m, sigma, Pclw
 
 
-class _ITU840_8_():
+class _ITU840_8_:
 
     def __init__(self):
         self.__version__ = 8
@@ -357,9 +357,10 @@ class _ITU840_8_():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_load in ps:
+                p_str = str(p_load).replace('.', '')
                 self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v7_lat.npz', '840/v7_lon.npz',
-                    '840/v7_lred_%s.npz' % (str(p_load).replace('.', '')))
+                    f'840/v7_lred_{p_str}.npz')
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -405,7 +406,7 @@ class _ITU840_8_():
         return m, sigma, Pclw
 
 
-class _ITU840_7_():
+class _ITU840_7_:
 
     def __init__(self):
         self.__version__ = 7
@@ -423,9 +424,10 @@ class _ITU840_7_():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_load in ps:
+                p_str = str(p_load).replace('.', '')
                 self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v7_lat.npz', '840/v7_lon.npz',
-                    '840/v7_lred_%s.npz' % (str(p_load).replace('.', '')))
+                    f'840/v7_lred_{p_str}.npz')
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -472,7 +474,7 @@ class _ITU840_7_():
         return m, sigma, Pclw
 
 
-class _ITU840_6_():
+class _ITU840_6_:
 
     def __init__(self):
         self.__version__ = 6
@@ -490,9 +492,10 @@ class _ITU840_6_():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_load in ps:
+                p_str = str(p_load).replace('.', '')
                 self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v6_lat.npz', '840/v6_lon.npz',
-                    '840/v6_lred_%s.npz' % (str(p_load).replace('.', '')))
+                    f'840/v6_lred_{p_str}.npz')
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -566,7 +569,7 @@ class _ITU840_6_():
         return m, sigma, Pclw
 
 
-class _ITU840_5_():
+class _ITU840_5_:
 
     def __init__(self):
         self.__version__ = 5
@@ -584,9 +587,10 @@ class _ITU840_5_():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_load in ps:
+                p_str = str(p_load).replace('.', '')
                 self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v4_lat.npz', '840/v4_lon.npz',
-                    '840/v4_esawred_%s.npz' % (str(p_load).replace('.', '')))
+                    f'840/v4_esawred_{p_str}.npz')
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -635,7 +639,7 @@ class _ITU840_5_():
         return m, sigma, Pclw
 
 
-class _ITU840_4_():
+class _ITU840_4_:
 
     def __init__(self):
         self.__version__ = 4
@@ -653,9 +657,10 @@ class _ITU840_4_():
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30,
                   50, 60, 70, 80, 90, 95, 99]
             for p_load in ps:
+                p_str = str(p_load).replace('.', '')
                 self._Lred[float(p_load)] = _load_840_interpolator(
                     '840/v4_lat.npz', '840/v4_lon.npz',
-                    '840/v4_esawred_%s.npz' % (str(p_load).replace('.', '')))
+                    f'840/v4_esawred_{p_str}.npz')
 
         return self._Lred[float(p)](
             np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates advanced satellite link reliability calculations
 using ITU-R P.618 and ITU-R P.678:

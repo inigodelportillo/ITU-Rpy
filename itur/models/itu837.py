@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 
 import numpy as np
@@ -16,7 +12,7 @@ from itur.utils import (prepare_input_array, prepare_output_array,
                         get_input_type)
 
 
-class __ITU837():
+class __ITU837:
     """Characteristics of precipitation for propagation modelling.
 
     Available versions include:
@@ -82,7 +78,7 @@ class __ITU837():
         return self.instance.unavailability_from_rainfall_rate(lat, lon, R)
 
 
-class _ITU837_7():
+class _ITU837_7:
 
     def __init__(self):
         self.__version__ = 7
@@ -212,7 +208,7 @@ class _ITU837_7():
                 P0ii_i = P0ii[i]
                 log_rii_i = np.log(rii[i])
 
-                def f_Rp(Rref):
+                def f_Rp(Rref, P0ii_i=P0ii_i, log_rii_i=log_rii_i):
                     P_r_ge_Rii = P0ii_i * stats.norm.sf(
                         (np.log(Rref) + 0.7938 - log_rii_i) / 1.26
                     )
@@ -253,7 +249,7 @@ class _ITU837_7():
         return p_exceed.reshape(lat_b.shape)
 
 
-class _ITU837_6():
+class _ITU837_6:
 
     def __init__(self):
         self.__version__ = 6
@@ -396,7 +392,6 @@ class _ITU837_6():
         return p_exceed.reshape(lat_b.shape)
 
 
-global __model  # noqa: F824
 __model = __ITU837()
 
 

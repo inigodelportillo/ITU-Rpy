@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates Recommendations ITU-R P.839 (`itur.models.itu839`)
 and ITU-R P.840 (`itur.models.itu840`):

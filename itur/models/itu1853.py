@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import numpy as np
 import scipy.stats as stats
@@ -38,11 +34,9 @@ def _prepare_sample_count(value, name_val, units=None):
     value = getattr(value, 'value', value)
 
     if np.ndim(value) != 0:
-        raise ValueError('{} must be a scalar, got shape {}'.format(
-            name_val, np.shape(value)))
+        raise ValueError(f'{name_val} must be a scalar, got shape {np.shape(value)}')
     if value <= 0 or value != int(value):
-        raise ValueError('{} must be a positive whole number, got {}'.format(
-            name_val, value))
+        raise ValueError(f'{name_val} must be a positive whole number, got {value}')
     return int(value)
 
 
@@ -180,7 +174,7 @@ class _ITU1853_1:
 
         # Step A3: Transform the set of pairs [Pi, Ai] to [Q^{-1}(Pi/100),
         # ln(Ai)]. Q^{-1}(p) = -Phi^{-1}(p) = -stats.norm.ppf(p)
-        Q = -stats.norm.ppf((Pi / 100))
+        Q = -stats.norm.ppf(Pi / 100)
         lnA = np.log(Ai)
 
         # Step A4: Determine the variables sigma_lna, m_lna by performing a
@@ -566,7 +560,6 @@ def get_version():
     version : int
         Version currently being used.
     """
-    global __model  # noqa: F824
     return __model.__version__
 
 
@@ -622,7 +615,6 @@ def rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
     [1] Time series synthesis of tropospheric impairments:
     https://www.itu.int/rec/R-REC-P.1853/en
     """
-    global __model  # noqa: F824
 
     lat = prepare_quantity(lat, u.deg, "Latitude")
     lon = prepare_quantity(lon, u.deg, "Longitude")
@@ -665,7 +657,6 @@ def scintillation_attenuation_synthesis(Ns, f_c=0.1, Ts=1):
     [1] Time series synthesis of tropospheric impairments:
     https://www.itu.int/rec/R-REC-P.1853/en
     """
-    global __model  # noqa: F824
 
     f_c = prepare_quantity(f_c, u.Hz, "Cut-off frequency")
     Ns = _prepare_sample_count(Ns, "Number of samples")
@@ -704,7 +695,6 @@ def integrated_water_vapour_synthesis(lat, lon, Ns, Ts=1, n=None):
     [1] Time series synthesis of tropospheric impairments:
     https://www.itu.int/rec/R-REC-P.1853/en
     """
-    global __model  # noqa: F824
 
     lat = prepare_quantity(lat, u.deg, "Latitude")
     lon = prepare_quantity(lon, u.deg, "Longitude")
@@ -745,7 +735,6 @@ def cloud_liquid_water_synthesis(lat, lon, Ns, Ts=1, n=None):
     [1] Time series synthesis of tropospheric impairments:
     https://www.itu.int/rec/R-REC-P.1853/en
     """
-    global __model  # noqa: F824
 
     lat = prepare_quantity(lat, u.deg, "Latitude")
     lon = prepare_quantity(lon, u.deg, "Longitude")
@@ -843,7 +832,6 @@ def total_attenuation_synthesis(
     [1] Time series synthesis of tropospheric impairments:
     https://www.itu.int/rec/R-REC-P.1853/en
     """
-    global __model  # noqa: F824
 
     lat = prepare_quantity(lat, u.deg, "Latitude")
     lon = prepare_quantity(lon, u.deg, "Longitude")

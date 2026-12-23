@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example builds an end-to-end Earth-space satellite downlink budget
 (C/N0 vs. unavailability) across Ku-band (12 GHz), Ka-band (20 GHz), and

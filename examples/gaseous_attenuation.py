@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example reproduces the graphs plotted in Recommendation ITU-R P.676.
 """

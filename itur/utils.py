@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 ``itur.utils`` is a utilities library for ITU-Rpy.
 
@@ -8,9 +7,6 @@ This utility library for ITU-Rpy contains methods to:
 * Prepare the input and output arrays, and handle unit transformations.
 * Compute distances and elevation angles between points on Earth or in space.
 """
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import os
 import numbers
@@ -266,9 +262,8 @@ def prepare_quantity(value, units=None, name_val=None):
     elif isinstance(value, (list, tuple)) and units is not None:
         return np.array([prepare_quantity(v, units, name_val) for v in value])
     else:
-        raise ValueError('%s has not the correct format. It must be a value,'
-                         'sequence, array, or a Quantity with %s units' %
-                         (name_val, str(units)))
+        raise ValueError(f'{name_val} has not the correct format. It must be a value,'
+                         f'sequence, array, or a Quantity with {units} units')
 
 
 def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid,

@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import numpy as np
 from astropy import units as u
@@ -12,7 +8,7 @@ from itur.utils import (prepare_input_array,
                         prepare_quantity)
 
 
-class __ITU835__():
+class __ITU835__:
     """Class to model the ITU-R P.835 recommendation.
 
     Reference standard atmospheres for radio wave propagation calculations.
@@ -72,7 +68,7 @@ class __ITU835__():
         return self.instance.standard_water_vapour_pressure(h, h_0, rho_0)
 
 
-class _ITU835_6():
+class _ITU835_6:
 
     def __init__(self):
         self.__version__ = 6
@@ -113,7 +109,7 @@ class _ITU835_6():
                                             np.where(
                                                 np.logical_and(91 < h, h <= 100),
                                                 263.1905 - 76.3232 * np.sqrt(
-                                                    (1 - ((h - 91)/19.9429)**2)
+                                                    1 - ((h - 91)/19.9429)**2
                                                 ),
                                                 np.nan
                                             )
@@ -512,7 +508,7 @@ class _ITU835_6():
                              "Valid values are 'summer' and 'winter'.")
 
 
-class _ITU835_5():
+class _ITU835_5:
 
     def __init__(self):
         self.__version__ = 5
@@ -545,7 +541,7 @@ class _ITU835_5():
         ret = np.full(h_flat.shape, float(P_0), dtype=float)
         for ret_i, n in enumerate(num_splits):
             n = int(n)
-            P = np.zeros((n + 1))
+            P = np.zeros(n + 1)
             P[0] = P_0
             for i in range(n):
                 h_p = h_flat[ret_i] if i == (n - 1) else H[i + 1]
@@ -847,7 +843,6 @@ def get_version():
     version : int
         The version of the ITU-R P.835 recommendation being used.
     """
-    global __model  # noqa: F824
     return __model.__version__
 
 
@@ -878,7 +873,6 @@ def temperature(lat, h, season='summer'):
     [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
-    global __model  # noqa: F824
     type_output = get_input_type(lat)
     lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
     h = prepare_quantity(h, u.km, 'Height')
@@ -913,7 +907,6 @@ def pressure(lat, h, season='summer'):
     [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
-    global __model  # noqa: F824
     type_output = get_input_type(lat)
     lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
     h = prepare_quantity(h, u.km, 'Height')
@@ -949,7 +942,6 @@ def water_vapour_density(lat, h, season='summer'):
     [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
-    global __model  # noqa: F824
     type_output = get_input_type(lat)
     lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
     h = prepare_quantity(h, u.km, 'Height')
@@ -983,7 +975,6 @@ def standard_temperature(h, T_0=288.15):
     [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
-    global __model  # noqa: F824
 
     type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')
@@ -1021,7 +1012,6 @@ def standard_pressure(h, T_0=288.15, P_0=1013.25):
     [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
-    global __model  # noqa: F824
 
     type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')
@@ -1057,7 +1047,6 @@ def standard_water_vapour_density(h, h_0=2, rho_0=7.5):
     [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
-    global __model  # noqa: F824
 
     type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')
@@ -1096,7 +1085,6 @@ def standard_water_vapour_pressure(h, h_0=2, rho_0=7.5):
     [1] Reference Standard Atmospheres:
     https://www.itu.int/rec/R-REC-P.835/en
     """
-    global __model  # noqa: F824
 
     type_output = get_input_type(h)
     h = prepare_quantity(h, u.km, 'Height')

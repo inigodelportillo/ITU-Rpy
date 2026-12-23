@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Registry of external ITU-Rpy dataset archives hosted on GitHub Releases.
 
 Small datasets (< 1.2 MB combined: 530, 676, 678, 839) remain bundled inside

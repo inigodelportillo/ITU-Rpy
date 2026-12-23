@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 This example demonstrates Recommendation ITU-R P.1511 (`itur.models.itu1511`)
 for terrain and geoid modeling over South America and the Andes:

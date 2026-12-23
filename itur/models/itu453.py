@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import os
 import warnings
@@ -13,7 +9,7 @@ from itur.utils import (prepare_input_array, prepare_quantity, load_data,
                         prepare_output_array, dataset_dir, get_input_type)
 
 
-class __ITU453__():
+class __ITU453__:
     """Private class to model the ITU-R P.453 recommendations.
 
     Implementation of the methods in Recommendation ITU-R P.453:
@@ -98,11 +94,11 @@ def _interpolate_log_p(lat, lon, p, available_p, eval_fn, map_name,
 
     if p < available_p[0] or p > available_p[-1]:
         warnings.warn(
-            RuntimeWarning(
-                f'Recommendation ITU-R P.453 {map_name} digital maps are '
-                f'only defined for probabilities p between '
-                f'{available_p[0]:g}% and {available_p[-1]:g}%'
-            )
+            f'Recommendation ITU-R P.453 {map_name} digital maps are '
+            f'only defined for probabilities p between '
+            f'{available_p[0]:g}% and {available_p[-1]:g}%',
+            RuntimeWarning,
+            stacklevel=2,
         )
 
     if p in available_p:
@@ -126,7 +122,7 @@ def _interpolate_log_p(lat, lon, p, available_p, eval_fn, map_name,
     return res
 
 
-class _ITU453_13_():
+class _ITU453_13_:
 
     def __init__(self):
         self.__version__ = 13
@@ -294,7 +290,7 @@ class _ITU453_13_():
         )
 
 
-class _ITU453_12_():
+class _ITU453_12_:
 
     def __init__(self):
         self.__version__ = 12
@@ -382,7 +378,6 @@ class _ITU453_12_():
         return self.N_wet(lat, lon)
 
 
-global __model  # noqa: F824
 __model = __ITU453__()
 
 

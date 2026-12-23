@@ -1,11 +1,6 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import numpy as np
 import scipy.stats as stats
-import scipy.special
 from astropy import units as u
 
 from itur.models.itu453 import water_vapour_pressure,\
@@ -46,7 +41,7 @@ def __CDF_bivariate_normal__(alpha_x, alpha_y, rho):
 
 
 
-class _ITU618():
+class _ITU618:
     """
     Propagation data and prediction methods required for the design of
     Earth-space telecommunication systems.
@@ -173,7 +168,7 @@ class _ITU618():
                             f, tau, hs1, hs2).tolist())
 
 
-class _ITU618_14():
+class _ITU618_14:
 
     def __init__(self):
         self.__version__ = 14
@@ -210,7 +205,7 @@ class _ITU618_14():
         return _ITU618_13.scintillation_attenuation_sigma(*args, **kwargs)
 
 
-class _ITU618_13():
+class _ITU618_13:
 
     def __init__(self):
         self.__version__ = 13
@@ -220,9 +215,12 @@ class _ITU618_13():
                          tau=45, Ls=None, rain_rate_mode='approx'):
         if np.logical_or(p < 0.001, p > 5).any():
             warnings.warn(
-                RuntimeWarning('The method to compute the rain attenuation in '
-                               'Recommendation ITU-R P.618 is only valid for '
-                               'unavailability values between 0.001% and 5%'))
+                'The method to compute the rain attenuation in '
+                'Recommendation ITU-R P.618 is only valid for '
+                'unavailability values between 0.001% and 5%',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         Re = 8500   # Effective radius of the Earth (8500 km)
 
@@ -449,20 +447,24 @@ class _ITU618_13():
         # the same path is valid for 6 < f < 55 GHz and el < 60°.
         if f < 4 or f > 55:
             warnings.warn(
-                RuntimeWarning(
-                    'The method to compute the cross '
-                    'polarization discrimination in recommendation '
-                    'ITU-R P.618 is only valid for frequency values between'
-                    ' 4 and 55 GHz'))
+                'The method to compute the cross '
+                'polarization discrimination in recommendation '
+                'ITU-R P.618 is only valid for frequency values between'
+                ' 4 and 55 GHz',
+                RuntimeWarning,
+                stacklevel=2,
+            )
             return np.nan
 
         if el > 60:
             warnings.warn(
-                RuntimeWarning(
-                    'The method to compute the cross '
-                    'polarization discrimination in recommendation ITU-R '
-                    'P.618 is only valid for elevation angle values below '
-                    '60 degrees'))
+                'The method to compute the cross '
+                'polarization discrimination in recommendation ITU-R '
+                'P.618 is only valid for elevation angle values below '
+                '60 degrees',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         if Ap <= 0:
             return np.inf
@@ -586,7 +588,7 @@ class _ITU618_13():
         return A_s
 
 
-class _ITU618_12():
+class _ITU618_12:
 
     def __init__(self):
         self.__version__ = 12
@@ -597,9 +599,12 @@ class _ITU618_12():
 
         if p < 0.001 or p > 5:
             warnings.warn(
-                RuntimeWarning('The method to compute the rain attenuation in '
-                               'Recommendation ITU-R P.618-12 is only valid for '
-                               'unavailability values between 0.001% and 5%'))
+                'The method to compute the rain attenuation in '
+                'Recommendation ITU-R P.618-12 is only valid for '
+                'unavailability values between 0.001% and 5%',
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
         Re = 8500   # Effective radius of the Earth (8500 km)
 
@@ -646,7 +651,7 @@ class _ITU618_12():
         # Step 7: Calculate the vertical adjustment factor, v0.01,
         # for 0.01% of the time:
         eta = np.rad2deg(np.arctan2(hr - hs, Lg * r001))
-        
+
         Delta_h = np.where(hr - hs <= 0, EPSILON, (hr - hs))
         Lr = np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)),
                       Delta_h / np.sin(np.deg2rad(el)))
@@ -711,7 +716,6 @@ class _ITU618_12():
         return _ITU618_13.scintillation_attenuation(*args, **kwargs)
 
 
-global __model  # noqa: F824
 __model = _ITU618()
 
 

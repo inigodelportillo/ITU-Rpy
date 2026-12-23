@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Interpolation methods for the geophysical properties used to compute
 propagation effects. These methods are based on those in Recommendation
@@ -9,9 +8,6 @@ References
 [1] Guide to the application of the propagation methods of Radiocommunication
 Study Group 3: https://www.itu.int/rec/R-REC-P.1144/en
 """
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import numpy as np
 from scipy.interpolate import griddata, RegularGridInterpolator
@@ -261,8 +257,6 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
     lat_max = lats_o[-1, 0]
     lon_min = lons_o[0, 0]
     lon_max = lons_o[0, -1]
-    I = values
-
     diff_lats = (lat_row[-1] - lat_row[0]) / (len(lat_row) - 1)
     diff_lons = (lon_row[-1] - lon_row[0]) / (len(lon_row) - 1)
 
@@ -299,8 +293,8 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
             + (np.searchsorted(lon_row, lon, "left") - 1)
         ) // 2
 
-        R = np.clip(R, 0, I.shape[0] - 4)
-        C = np.clip(C, 0, I.shape[1] - 4)
+        R = np.clip(R, 0, values.shape[0] - 4)
+        C = np.clip(C, 0, values.shape[1] - 4)
 
         r = (lat - lat_row[0]) / diff_lats + 1
         c = (lon - lon_row[0]) / diff_lons + 1
@@ -318,28 +312,28 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
         wr_sum = wr0 + wr1 + wr2 + wr3
 
         RI_Rc = (
-            I[R, C] * wc0
-            + I[R, C + 1] * wc1
-            + I[R, C + 2] * wc2
-            + I[R, C + 3] * wc3
+            values[R, C] * wc0
+            + values[R, C + 1] * wc1
+            + values[R, C + 2] * wc2
+            + values[R, C + 3] * wc3
         )
         RI_R1c = (
-            I[R + 1, C] * wc0
-            + I[R + 1, C + 1] * wc1
-            + I[R + 1, C + 2] * wc2
-            + I[R + 1, C + 3] * wc3
+            values[R + 1, C] * wc0
+            + values[R + 1, C + 1] * wc1
+            + values[R + 1, C + 2] * wc2
+            + values[R + 1, C + 3] * wc3
         )
         RI_R2_c = (
-            I[R + 2, C] * wc0
-            + I[R + 2, C + 1] * wc1
-            + I[R + 2, C + 2] * wc2
-            + I[R + 2, C + 3] * wc3
+            values[R + 2, C] * wc0
+            + values[R + 2, C + 1] * wc1
+            + values[R + 2, C + 2] * wc2
+            + values[R + 2, C + 3] * wc3
         )
         RI_R3_c = (
-            I[R + 3, C] * wc0
-            + I[R + 3, C + 1] * wc1
-            + I[R + 3, C + 2] * wc2
-            + I[R + 3, C + 3] * wc3
+            values[R + 3, C] * wc0
+            + values[R + 3, C + 1] * wc1
+            + values[R + 3, C + 2] * wc2
+            + values[R + 3, C + 3] * wc3
         )
 
         # Normalize by weight sum (identically 1.0 in interior, >= 1.0 in outer ring)

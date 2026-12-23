@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ This example shows how to compute the atmospheric attenuation exceeded
 for 0.1 % of the time of the average year over a large region of the Earth.
 

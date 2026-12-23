@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
 
 import numpy as np
 
@@ -17,7 +13,7 @@ from itur.utils import (prepare_input_array, prepare_quantity,
                         prepare_output_array, load_data_interpolator)
 
 
-class __ITU530__():
+class __ITU530__:
     """Private class to model the ITU-R P.530 recommendations.
 
     Propagation data and prediction methods required for the design of
@@ -90,7 +86,7 @@ class __ITU530__():
                                                       tau, U0, XPIF, R001=R001)
 
 
-class _ITU530_17_():
+class _ITU530_17_:
 
     _s_a = {}
 
@@ -388,7 +384,7 @@ class _ITU530_17_():
         return np.clip(P_XPR, 0.0, 1.0)
 
 
-class _ITU530_16():
+class _ITU530_16:
 
     def __init__(self):
         self.__version__ = 16

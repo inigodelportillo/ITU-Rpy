@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ This example shows how to compute the attenuation vs. percentage of time
 of the average year that values are exceeded for a single location.
 
