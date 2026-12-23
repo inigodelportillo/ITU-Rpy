@@ -1,0 +1,373 @@
+import numpy as np
+from astropy import units as u
+
+from itur.utils import get_input_type, prepare_output_array, prepare_quantity
+
+# Table 1 of Recommendation ITU-R P.841-7:
+# Mapping of (region_key, effect_key) -> (Q_1, beta)
+_TABLE_1 = {
+    # Global
+    ("global", "rain_terrestrial"): (2.85, 0.13),
+    ("global", "rain_slant"): (2.85, 0.13),
+    ("global", "multipath"): (2.85, 0.13),
+    ("tropical_temperate_frequent_rain", "rain_rate"): (2.82, 0.15),
+    ("dry_temperate_polar_desert", "rain_rate"): (4.48, 0.11),
+    # Europe
+    ("europe_north_west", "rain_terrestrial"): (3.0, 0.13),
+    ("europe_north_west", "rain_slant"): (3.1, 0.16),
+    ("europe_north_west", "multipath"): (4.0, 0.13),
+    ("europe_north_west", "trans_horizon_land"): (3.3, 0.18),
+    ("europe_north_west_1.3ghz", "trans_horizon_sea"): (4.9, 0.11),
+    ("europe_north_west_11ghz", "trans_horizon_sea"): (3.7, 0.19),
+    ("europe_mediterranean", "rain_terrestrial"): (2.6, 0.14),
+    ("europe_mediterranean", "rain_slant"): (3.1, 0.16),
+    ("europe_nordic", "rain_terrestrial"): (3.0, 0.15),
+    ("europe_nordic", "rain_slant"): (3.8, 0.16),
+    ("europe_nordic", "multipath"): (5.0, 0.12),
+    ("europe_alpine", "rain_terrestrial"): (3.0, 0.15),
+    ("europe_alpine", "rain_slant"): (3.8, 0.16),
+    ("europe_poland", "rain_terrestrial"): (2.6, 0.18),
+    ("europe_russia", "rain_terrestrial"): (3.6, 0.14),
+    ("europe_uk_40_50ghz", "rain_slant"): (2.54, 0.13),
+    # Africa
+    ("congo", "rain_terrestrial"): (1.5, 0.25),
+    # North America
+    ("canada_prairie_north", "rain_terrestrial"): (4.3, 0.08),
+    ("canada_coast_great_lake", "rain_terrestrial"): (2.7, 0.10),
+    ("canada_central_mountains", "rain_terrestrial"): (3.0, 0.13),
+    ("usa_virginia", "rain_slant"): (2.7, 0.15),
+    # Russian Federation (slant path)
+    ("russia_north_european", "rain_slant"): (4.57, 0.10),
+    ("russia_central_west_european", "rain_slant"): (2.38, 0.16),
+    ("russia_middle_volga_south_ural", "rain_slant"): (4.27, 0.10),
+    ("russia_central_steppe_south_european", "rain_slant"): (2.69, 0.15),
+    ("russia_west_siberian", "rain_slant"): (3.72, 0.14),
+    ("russia_middle_siberian_jakutia", "rain_slant"): (5.04, 0.11),
+    ("russia_south_far_east", "rain_slant"): (3.53, 0.13),
+    # Australia (rain rate)
+    ("australia_temperate_coastal", "rain_rate"): (2.65, 0.17),
+    ("australia_subtropical_coastal", "rain_rate"): (3.15, 0.15),
+    ("australia_tropical_arid", "rain_rate"): (4.35, 0.12),
+    # Brazil (rain rate)
+    ("brazil_equatorial", "rain_rate"): (2.85, 0.13),
+    ("brazil_tropical_maritime", "rain_rate"): (2.25, 0.21),
+    ("brazil_tropical_inland", "rain_rate"): (3.00, 0.13),
+    ("brazil_subtropical", "rain_rate"): (2.85, 0.13),
+    # Asia
+    ("indonesia", "rain_terrestrial"): (1.7, 0.22),
+    ("japan_tokyo", "rain_terrestrial"): (3.0, 0.20),
+    ("japan_yamaguchi", "rain_slant"): (4.0, 0.15),
+    ("japan_kashima", "rain_slant"): (2.7, 0.15),
+    ("south_korea", "rain_rate"): (4.6, 0.12),
+    ("kyrgyzstan_flat", "rain_rate"): (5.95, 0.09),
+    ("kyrgyzstan_mountainous", "rain_rate"): (6.70, 0.10),
+    ("kyrgyzstan_ysyk_kol", "rain_rate"): (4.73, 0.14),
+    ("china_south", "rain_rate"): (3.12, 0.15),
+    ("china_north", "rain_rate"): (4.12, 0.13),
+    ("china_desert", "rain_rate"): (5.40, 0.10),
+}
+
+
+def _validate_params(Q_1, beta):
+    Q_1 = float(Q_1)
+    beta = float(beta)
+    if not (1.0 <= Q_1 <= 12.0):
+        raise ValueError(f"Parameter Q_1 must satisfy 1 <= Q_1 <= 12, got {Q_1}.")
+    if not (0.0 < beta < 1.0):
+        raise ValueError(f"Parameter beta must satisfy 0 < beta < 1, got {beta}.")
+    return Q_1, beta
+
+
+class __ITU841__:
+    """Class to model the ITU-R P.841 recommendation.
+
+    Conversion of annual statistics to worst-month statistics.
+
+    Available versions:
+
+       * P.841-7 (08/22) (Current version)
+
+    Not available versions:
+
+       * P.841-6 (08/19) (Superseded)
+       * P.841-5 (09/16) (Superseded)
+       * P.841-4 (03/05) (Superseded)
+       * P.841-3 (04/03) (Superseded)
+       * P.841-2 (02/01) (Superseded)
+       * P.841-1 (10/99) (Superseded)
+       * P.841-0 (03/92) (Superseded)
+    """
+
+    def __init__(self, version=7):
+        if version == 7:
+            self.instance = _ITU841_7()
+        else:
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
+
+    @property
+    def __version__(self):
+        return self.instance.__version__
+
+    def get_parameters(self, region, effect, N_s):
+        return self.instance.get_parameters(region, effect, N_s)
+
+    def conversion_factor(self, p, Q_1, beta):
+        return self.instance.conversion_factor(p, Q_1, beta)
+
+    def annual_to_worst_month(self, p, Q_1, beta, cumulative):
+        return self.instance.annual_to_worst_month(p, Q_1, beta, cumulative)
+
+    def worst_month_to_annual(self, p_w, Q_1, beta, cumulative):
+        return self.instance.worst_month_to_annual(p_w, Q_1, beta, cumulative)
+
+
+class _ITU841_7:
+    """Implementation of Recommendation ITU-R P.841-7 (08/2022)."""
+
+    def __init__(self):
+        self.__version__ = 7
+        self.year = 2022
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.841-7-202208-I/en"
+
+    @staticmethod
+    def get_parameters(region="global", effect="rain_slant", N_s=None):
+        """Look up (Q_1, beta) from Table 1 of ITU-R P.841-7."""
+        reg = region.strip().lower().replace(" ", "_").replace("-", "_")
+        eff = effect.strip().lower().replace(" ", "_").replace("-", "_")
+
+        if reg == "global" and eff in ("trans_horizon_land", "trans_horizon_sea"):
+            if N_s is None:
+                raise ValueError("Local surface refractivity N_s is required for global trans-horizon paths.")
+            Q_1 = 5.8 - 0.03 * np.exp(float(N_s) / 75.0)
+            return Q_1, 0.13
+
+        key = (reg, eff)
+        if key not in _TABLE_1:
+            raise ValueError(f"No Table 1 entry in ITU-R P.841-7 for region={region!r}, effect={effect!r}.")
+        return _TABLE_1[key]
+
+    @staticmethod
+    def conversion_factor(p, Q_1=2.85, beta=0.13):
+        """Compute conversion factor Q(p) per Annex 1 Equation (4)."""
+        Q_1, beta = _validate_params(Q_1, beta)
+        p = np.asarray(p, dtype=float)
+        if np.any((p < 0.0) | (p > 100.0)):
+            raise ValueError("Annual exceedance probability 'p' must be within [0, 100] (%).")
+
+        p_0 = (Q_1 / 12.0) ** (1.0 / beta)
+        Q_3 = Q_1 * (3.0 ** (-beta))
+        alpha = np.log(Q_3) / np.log(0.3)
+
+        with np.errstate(divide="ignore", invalid="ignore"):
+            p_pos = np.where(p > 0.0, p, 1.0)
+            q_mid = Q_1 * (p_pos ** (-beta))
+            q_hi = Q_3 * ((p_pos / 30.0) ** alpha)
+
+        Q = np.where(
+            p <= p_0,
+            12.0,
+            np.where(p <= 3.0, q_mid, np.where(p <= 30.0, Q_3, q_hi)),
+        )
+        return np.clip(Q, 1.0, 12.0)
+
+    def annual_to_worst_month(self, p, Q_1=2.85, beta=0.13, cumulative=False):
+        """Convert annual probability (%) to worst-month probability (%) (Eqs. 1-4)."""
+        p = np.asarray(p, dtype=float)
+        if np.any((p < 0.0) | (p > 100.0)):
+            raise ValueError("Probability must be within [0, 100] (%).")
+        p_exc = (100.0 - p) if cumulative else p
+        Q = self.conversion_factor(p_exc, Q_1=Q_1, beta=beta)
+        p_w = np.minimum(Q * p_exc, 100.0)
+        return (100.0 - p_w) if cumulative else p_w
+
+    @staticmethod
+    def worst_month_to_annual(p_w, Q_1=2.85, beta=0.13, cumulative=False):
+        """Convert worst-month probability (%) to annual probability (%) (Eqs. 2-6)."""
+        Q_1, beta = _validate_params(Q_1, beta)
+        p_w = np.asarray(p_w, dtype=float)
+        if np.any((p_w < 0.0) | (p_w > 100.0)):
+            raise ValueError("Probability must be within [0, 100] (%).")
+
+        pw_exc = (100.0 - p_w) if cumulative else p_w
+        p_0 = (Q_1 / 12.0) ** (1.0 / beta)
+        pw_0 = 12.0 * p_0
+        Q_3 = Q_1 * (3.0 ** (-beta))
+        pw_3 = 3.0 * Q_3
+        pw_30 = 30.0 * Q_3
+        alpha = np.log(Q_3) / np.log(0.3)
+
+        with np.errstate(divide="ignore", invalid="ignore"):
+            pw_pos = np.where(pw_exc > 0.0, pw_exc, 1.0)
+            p_branch1 = pw_exc / 12.0
+            p_branch2 = (pw_pos / Q_1) ** (1.0 / (1.0 - beta))
+            p_branch3 = pw_exc / Q_3
+            p_branch4 = 30.0 * ((pw_pos / pw_30) ** (1.0 / (1.0 + alpha))) if pw_30 < 100.0 else p_branch3
+
+        p_exc = np.where(
+            pw_exc <= pw_0,
+            p_branch1,
+            np.where(
+                pw_exc <= pw_3,
+                p_branch2,
+                np.where(pw_exc <= pw_30, p_branch3, p_branch4),
+            ),
+        )
+        p_exc = np.clip(p_exc, 0.0, 100.0)
+        return (100.0 - p_exc) if cumulative else p_exc
+
+
+__model = __ITU841__()
+
+
+def change_version(new_version):
+    """Change the version of the ITU-R P.841 recommendation currently being used.
+
+    Parameters
+    ----------
+    new_version : int
+        Number of the version to use.
+        Valid values are:
+
+          * 7: Activates Recommendation ITU-R P.841-7 (08/22) (Current version)
+    """
+    global __model
+    __model = __ITU841__(new_version)
+
+
+def get_version():
+    """Obtain the version of the ITU-R P.841 recommendation currently being used.
+
+    Returns
+    -------
+    version : int
+        The version of the ITU-R P.841 recommendation being used.
+    """
+    return __model.__version__
+
+
+def get_parameters(region="global", effect="rain_slant", N_s=None):
+    """Retrieve ``(Q_1, beta)`` parameters from Table 1 of ITU-R P.841-7.
+
+    Parameters
+    ----------
+    region : str, optional
+        Climatic region or location name from Table 1 (e.g. ``'global'``,
+        ``'europe_north_west'``, ``'tropical_temperate_frequent_rain'``,
+        ``'dry_temperate_polar_desert'``). Default is ``'global'``.
+    effect : str, optional
+        Propagation effect from Table 1: ``'rain_terrestrial'``,
+        ``'rain_slant'``, ``'rain_rate'``, ``'multipath'``,
+        ``'trans_horizon_land'``, or ``'trans_horizon_sea'``.
+        Default is ``'rain_slant'``.
+    N_s : float, optional
+        Local surface refractivity (N-units), required only when
+        ``region='global'`` and ``effect`` is a trans-horizon effect.
+
+    Returns
+    -------
+    Q_1 : float
+        Worst-month conversion scale parameter ``Q_1``.
+    beta : float
+        Worst-month conversion exponent parameter ``beta``.
+    """
+    return __model.get_parameters(region, effect, N_s)
+
+
+def conversion_factor(p, Q_1=2.85, beta=0.13):
+    """Compute the annual-to-worst-month conversion factor ``Q(p)`` (ITU-R P.841-7).
+
+    Implements Annex 1 Equation (4) of Recommendation ITU-R P.841-7.
+
+    Parameters
+    ----------
+    p : number, sequence, numpy.ndarray, or Quantity
+        Average annual exceedance probability (%, ``0 <= p <= 100``).
+    Q_1 : float, optional
+        Scale parameter ``Q_1`` (``1 <= Q_1 <= 12``). Default is 2.85 (global).
+    beta : float, optional
+        Exponent parameter ``beta`` (``0 < beta < 1``). Default is 0.13 (global).
+
+    Returns
+    -------
+    Q : Quantity
+        Dimensionless conversion factor ``Q`` in ``[1, 12]``.
+
+    References
+    ----------
+    [1] Conversion of annual statistics to worst-month statistics:
+    https://www.itu.int/rec/R-REC-P.841/en
+    """
+    type_output = get_input_type(p)
+    p = prepare_quantity(p, u.pct, "Annual exceedance probability")
+    val = __model.conversion_factor(p, Q_1=Q_1, beta=beta)
+    return prepare_output_array(val, type_output) * u.dimensionless_unscaled
+
+
+def annual_to_worst_month(p, Q_1=2.85, beta=0.13, cumulative=False):
+    """Convert average annual probability to worst-month probability (ITU-R P.841-7).
+
+    Parameters
+    ----------
+    p : number, sequence, numpy.ndarray, or Quantity
+        Average annual exceedance probability (when ``cumulative=False``) or
+        cumulative probability (when ``cumulative=True``), in percent
+        (``0 <= p <= 100``).
+    Q_1 : float, optional
+        Scale parameter ``Q_1``. Default is 2.85 (global planning).
+    beta : float, optional
+        Exponent parameter ``beta``. Default is 0.13 (global planning).
+    cumulative : bool, optional
+        If ``True``, convert cumulative probability ``q`` to worst-month
+        cumulative probability ``q_w`` via Equations (2)-(3). Default is ``False``.
+
+    Returns
+    -------
+    p_w : Quantity
+        Worst-month exceedance (or cumulative) probability (%).
+
+    References
+    ----------
+    [1] Conversion of annual statistics to worst-month statistics:
+    https://www.itu.int/rec/R-REC-P.841/en
+    """
+    type_output = get_input_type(p)
+    p = prepare_quantity(p, u.pct, "Annual probability")
+    val = __model.annual_to_worst_month(p, Q_1=Q_1, beta=beta, cumulative=cumulative)
+    return prepare_output_array(val, type_output) * u.pct
+
+
+def worst_month_to_annual(p_w, Q_1=2.85, beta=0.13, cumulative=False):
+    """Convert worst-month probability to average annual probability (ITU-R P.841-7).
+
+    Inverts Annex 1 Equations (1)-(6) across all four piecewise regimes of ``Q``.
+
+    Parameters
+    ----------
+    p_w : number, sequence, numpy.ndarray, or Quantity
+        Average annual worst-month exceedance probability (when
+        ``cumulative=False``) or cumulative probability (when
+        ``cumulative=True``), in percent (``0 <= p_w <= 100``).
+    Q_1 : float, optional
+        Scale parameter ``Q_1``. Default is 2.85 (global planning).
+    beta : float, optional
+        Exponent parameter ``beta``. Default is 0.13 (global planning).
+    cumulative : bool, optional
+        If ``True``, convert worst-month cumulative probability ``q_w`` to
+        annual cumulative probability ``q`` via Equations (2)-(3). Default is
+        ``False``.
+
+    Returns
+    -------
+    p : Quantity
+        Average annual exceedance (or cumulative) probability (%).
+
+    References
+    ----------
+    [1] Conversion of annual statistics to worst-month statistics:
+    https://www.itu.int/rec/R-REC-P.841/en
+    """
+    type_output = get_input_type(p_w)
+    p_w = prepare_quantity(p_w, u.pct, "Worst-month probability")
+    val = __model.worst_month_to_annual(p_w, Q_1=Q_1, beta=beta, cumulative=cumulative)
+    return prepare_output_array(val, type_output) * u.pct
