@@ -98,7 +98,7 @@ def create_ITU_suite():
     * ITU-R P.618-13 / P.618-14
     * ITU-R P.453-14
     * ITU-R P.836-6
-    * ITU-R P.837-7
+    * ITU-R P.837-7 / P.837-8
     * ITU-R P.838-3
     * ITU-R P.839-4
     * ITU-R P.840-8 / P.840-9
@@ -144,6 +144,9 @@ def create_ITU_suite():
     suite.add_test(ITUR837_7TestCase("test_rainfall_rate"))
     suite.add_test(ITUR837_7TestCase("test_rainfall_rate_probability"))
     suite.add_test(ITUR837_7TestCase("test_rainfall_rate_R001"))
+    suite.add_test(ITUR837_8TestCase("test_rainfall_rate"))
+    suite.add_test(ITUR837_8TestCase("test_rainfall_rate_probability"))
+    suite.add_test(ITUR837_8TestCase("test_rainfall_rate_R001"))
 
     # ITU-R P.838
     suite.add_test(ITUR838_3TestCase("test_rain_specific_attenuation"))
@@ -1055,6 +1058,49 @@ class ITUR837_7TestCase(ITU_TestCase):
         )
 
 
+class ITUR837_8TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.837-8"
+    itu_description = "Characteristics of precipitation for propagation modelling"
+    MODEL_VERSIONS = {"itu837": 8, "itu1510": 1}
+
+    def test_rainfall_rate(self):
+        models.itu837.change_version(8)
+        df = self.read_csv(test_data / "837/ITURP837-7_rainfall_rate.csv", columns=["lat", "lon", "p", "Rp"])
+        self.__run__(
+            "itur837_8_rainfall_rate",
+            test_fcn="models.itu837.rainfall_rate",
+            df=df,
+            attributes=["lat", "lon", "p"],
+            result_value="Rp",
+            n_places=3,
+            extra_kwargs={"mode": "exact"},
+        )
+
+    def test_rainfall_rate_R001(self):
+        models.itu837.change_version(8)
+        df = self.read_csv(test_data / "837/ITURP837-7_rainfall_rate_R001.csv", columns=["lat", "lon", "p", "Rp"])
+        self.__run__(
+            "itur837_8_rainfall_rate_R001",
+            test_fcn="models.itu837.rainfall_rate",
+            df=df,
+            attributes=["lat", "lon", "p"],
+            result_value="Rp",
+            n_places=5,
+        )
+
+    def test_rainfall_rate_probability(self):
+        models.itu837.change_version(8)
+        df = self.read_csv(test_data / "837/ITURP837-7_rainfall_rate_probability.csv", columns=["lat", "lon", "p"])
+        self.__run__(
+            "itur837_8_rainfall_rate_probability",
+            test_fcn="models.itu837.rainfall_probability",
+            df=df,
+            attributes=["lat", "lon"],
+            result_value="p",
+            n_places=5,
+        )
+
+
 class ITUR838_3TestCase(ITU_TestCase):
     itu_name = "ITU-R P.838-3"
     itu_description = "Specific attenuation model for rain for use in " + "prediction methods"
@@ -1676,6 +1722,16 @@ class TestValidationReports(HermeticTestCase):
     def test_validation_report_itu837_7(self):
         self._assert_recommendation_report(
             ITUR837_7TestCase,
+            [
+                "test_rainfall_rate",
+                "test_rainfall_rate_probability",
+                "test_rainfall_rate_R001",
+            ],
+        )
+
+    def test_validation_report_itu837_8(self):
+        self._assert_recommendation_report(
+            ITUR837_8TestCase,
             [
                 "test_rainfall_rate",
                 "test_rainfall_rate_probability",
