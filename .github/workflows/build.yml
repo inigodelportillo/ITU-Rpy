@@ -5,9 +5,33 @@ name: Python package
 
 on: [push, pull_request]
 
-jobs:
-  build:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+    - name: Install flake8
+      run: uv pip install --system flake8
+    - name: Lint with flake8
+      run: |
+        # stop the build if there are Python syntax errors or undefined names
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+  build:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -20,29 +44,29 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+        cache-dependency-glob: requirements.txt
     - name: Install dependencies
       run: |
-        python -m pip install --upgrade pip
-        pip install flake8 pytest pytest-xdist pytest-cov
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-    - name: Install cartopy
-      run: |
-        pip install matplotlib cartopy
-    - name: Lint with flake8
-      run: |
-        # stop the build if there are Python syntax errors or undefined names
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+        uv pip install --system pytest pytest-xdist pytest-cov matplotlib cartopy -r requirements.txt
     - name: Cache ITU-R datasets
       uses: actions/cache@v4
       with:
         path: ~/.cache/itur
         key: itur-data-${{ hashFiles('itur/data_registry.py') }}
-    - name: Test with coverage
+    - name: Run tests with coverage
+      if: matrix.python-version == '3.12'
       run: |
         pytest -n auto --dist=worksteal --cov=itur --cov-report=xml
+    - name: Run tests
+      if: matrix.python-version != '3.12'
+      run: |
+        pytest -n auto --dist=worksteal
     - name: Upload coverage to Codecov
+      if: matrix.python-version == '3.12'
       uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
