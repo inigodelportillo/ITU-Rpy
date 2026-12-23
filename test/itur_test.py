@@ -1330,6 +1330,48 @@ class TestFunctionsRecommendation835(test.TestCase):
                        models.itu835.standard_water_vapour_pressure):
                 self.assertEqual(fn(5.0).shape, ())
 
+    def test_v6_scalar_zerodiv_complex_overflow_and_bounds(self):
+        models.itu835.change_version(6)
+        # Previously raised ZeroDivisionError at h=44.64209394599363 and ComplexWarning for h>44.642
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            p_crit = models.itu835.standard_pressure(44.64209394599363)
+            p_50 = models.itu835.standard_pressure(50.0)
+            p_95 = models.itu835.standard_pressure(95.0)
+            self.assertEqual(len(w), 0)
+        self.assertTrue(np.isfinite(p_crit.value) and p_crit.value > 0)
+        self.assertTrue(np.isfinite(p_50.value) and p_50.value > 0)
+        self.assertTrue(np.isfinite(p_95.value) and p_95.value > 0)
+
+        # h > 100 returns NaN (not 1e-62 hPa cliff)
+        self.assertTrue(np.isnan(models.itu835.standard_pressure(105.0).value))
+        self.assertTrue(np.isnan(models.itu835.standard_temperature(105.0).value))
+
+        # Regional water_vapour_density emits no exp overflow warnings on valid [78, 100] km
+        # and returns 0.0 inside (15, 100] km, NaN outside [0, 100] km
+        for version in self.versions:
+            models.itu835.change_version(version)
+            with warnings.catch_warnings(record=True) as w:
+                warnings.simplefilter("always")
+                rho_hi_w = models.itu835.water_vapour_density(
+                    60.0, 80.0, season='winter')
+                rho_mid_s = models.itu835.water_vapour_density(
+                    35.0, 99.5, season='summer')
+                self.assertEqual(len(w), 0)
+            self.assertEqual(rho_hi_w.value, 0.0)
+            self.assertEqual(rho_mid_s.value, 0.0)
+            self.assertTrue(
+                np.isnan(models.itu835.water_vapour_density(35.0, -1.0).value))
+            self.assertTrue(
+                np.isnan(models.itu835.water_vapour_density(35.0, 105.0).value))
+
+        # Low-latitude P72 continuity in v6
+        models.itu835.change_version(6)
+        p_72_lo = models.itu835.pressure(10.0, 72.0).value
+        p_72_hi = models.itu835.pressure(10.0, 72.0 + 1e-9).value
+        self.assertAlmostEqual(p_72_lo, p_72_hi, places=8)
+
+
 
 class TestFunctionsRecommendation836(test.TestCase):
     def setUp(self):
