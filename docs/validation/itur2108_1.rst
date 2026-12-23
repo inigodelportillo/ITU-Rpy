@@ -1,0 +1,124 @@
+Validation results ITU-R P.2108-1
+=================================
+
+This page contains the validation examples for Recommendation ITU-R P.2108-1: Prediction of clutter loss.
+
+All test cases were extracted from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+
+.. contents:: Functions tested
+    :depth: 2
+
+
+Function clutter_loss_height_gain
+---------------------------------
+
+The table below contains the results of testing function ``clutter_loss_height_gain``.
+The test cases were extracted from spreadsheet ``ITURP2108-1_Sect3_1.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    f = 1.5  # (GHz)
+    h = 2.0  # (m)
+    clutter_type = 'open/rural'  # (category)
+    R = 10.0  # (m)
+    w_s = 27.0  # (m)
+
+    # Make call to test-function clutter_loss_height_gain
+    itur_val = itur.models.itu2108.clutter_loss_height_gain(f=f, h=h, clutter_type=clutter_type, R=R, w_s=w_s)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 16.000657644780453  # (dB)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur2108_1_clutter_loss_height_gain_table.html
+
+
+Function clutter_loss_terrestrial
+---------------------------------
+
+The table below contains the results of testing function ``clutter_loss_terrestrial``.
+The test cases were extracted from spreadsheet ``ITURP2108-1_Sect3_2.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    f = 2.0  # (GHz)
+    d = 0.65  # (km)
+    p = 5.0  # (%)
+
+    # Make call to test-function clutter_loss_terrestrial
+    itur_val = itur.models.itu2108.clutter_loss_terrestrial(f=f, d=d, p=p)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 19.22593874125599  # (dB)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur2108_1_clutter_loss_terrestrial_table.html
+
+
+Function clutter_loss_earth_space
+---------------------------------
+
+The table below contains the results of testing function ``clutter_loss_earth_space``.
+The test cases were extracted from spreadsheet ``ITURP2108-1_Sect3_3.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    f = 30.0  # (GHz)
+    el = 0.0  # (deg)
+    p = 0.1  # (%)
+
+    # Make call to test-function clutter_loss_earth_space
+    itur_val = itur.models.itu2108.clutter_loss_earth_space(f=f, el=el, p=p)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = -1.0178879870703785  # (dB)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur2108_1_clutter_loss_earth_space_table.html
+
