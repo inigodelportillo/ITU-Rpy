@@ -1432,6 +1432,7 @@ class TestValidationReports(test.TestCase):
                     n_places=5,
                 )
         finally:
+            tc.report[tc.__class__.__name__].pop("test_mismatch", None)
             tc.tearDown()
 
 
