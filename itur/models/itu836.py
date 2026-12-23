@@ -39,11 +39,17 @@ def _load_836_interpolator(path_lat, path_lon, path_values):
 def __interpolator_836__(
     self, data, lat, lon, p, alt=None, alt_res_fcn=topographic_altitude
 ):
-    lat_f = lat.flatten()
-    lon_f = lon.flatten()
+    if alt is None:
+        lat_b, lon_b = np.broadcast_arrays(lat, lon)
+        alt_b = None
+    else:
+        lat_b, lon_b, alt_b = np.broadcast_arrays(lat, lon, alt)
+    out_shape = lat_b.shape
+    lat_f = lat_b.flatten()
+    lon_f = lon_b.flatten()
 
-    if p <= 0:
-        return np.full(lat.shape, np.nan, dtype=float)
+    if not np.isfinite(p) or p <= 0:
+        return np.full(out_shape, np.nan, dtype=float)
 
     available_p = np.array([
         0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10,
@@ -106,13 +112,13 @@ def __interpolator_836__(
         altitude_res = alt_res_fcn(lats, lons)
 
     # Per P.836 Annex 1/2, if alt is None, estimate target altitude from P.1511
-    if alt is None:
-        alt = topographic_altitude(lat_clamped, lon_f).to(u.km).value.flatten()
+    if alt_b is None:
+        alt_f = topographic_altitude(lat_clamped, lon_f).to(u.km).value.flatten()
     else:
-        alt = alt.flatten()
+        alt_f = alt_b.flatten()
 
     data_a = data_a * np.exp(
-        -(alt - altitude_res) * 1.0 / VSCH_a
+        -(alt_f - altitude_res) * 1.0 / VSCH_a
     )
 
     data_a = (
@@ -126,7 +132,7 @@ def __interpolator_836__(
         data_b = data(lats, lons, p_below)
         VSCH_b = self.VSCH(lats, lons, p_below)
         data_b = data_b * np.exp(
-            -(alt - altitude_res) / VSCH_b
+            -(alt_f - altitude_res) / VSCH_b
         )
 
         data_b = (
@@ -146,8 +152,8 @@ def __interpolator_836__(
     else:
         res = data_a
 
-    res = np.where(out_of_bounds, np.nan, res)
-    return res.reshape(lat.shape)
+    res = np.where(out_of_bounds | np.isnan(res), np.nan, np.maximum(res, 0.0))
+    return res.reshape(out_shape)
 
 
 class __ITU836():
@@ -481,16 +487,28 @@ def surface_water_vapour_density(lat, lon, p, alt=None):
     [1] Water vapour: surface density and total columnar content
     https://www.itu.int/rec/R-REC-P.836/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_quantity(lat, u.deg, 'Latitude')
-    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
     p = prepare_quantity(p, u.pct, 'Percentage of time')
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    alt = prepare_quantity(alt, u.km, 'Altitude of the receivers')
-    alt = prepare_input_array(alt)
-    val = __model.surface_water_vapour_density(lat, lon, p, alt)
+    alt_val = prepare_quantity(alt, u.km, 'Altitude of the receivers')
+    if np.ndim(lat_val) > 0:
+        type_output = get_input_type(lat)
+    elif np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif alt_val is not None and np.ndim(alt_val) > 0:
+        type_output = get_input_type(alt)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr = prepare_input_array(lat_val)
+    lon_arr = np.mod(prepare_input_array(lon_val), 360)
+    alt_arr = prepare_input_array(alt_val)
+    if alt_arr is None:
+        lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
+    else:
+        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(
+            lat_arr, lon_arr, alt_arr
+        )
+    val = __model.surface_water_vapour_density(lat_arr, lon_arr, p, alt_arr)
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
 
@@ -525,14 +543,26 @@ def total_water_vapour_content(lat, lon, p, alt=None):
     [1] Water vapour: surface density and total columnar content
     https://www.itu.int/rec/R-REC-P.836/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_quantity(lat, u.deg, 'Latitude')
-    lon = prepare_quantity(lon, u.deg, 'Longitude')
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
     p = prepare_quantity(p, u.pct, 'Percentage of time')
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    alt = prepare_quantity(alt, u.km, 'Altitude of the receivers')
-    alt = prepare_input_array(alt)
-    val = __model.total_water_vapour_content(lat, lon, p, alt)
+    alt_val = prepare_quantity(alt, u.km, 'Altitude of the receivers')
+    if np.ndim(lat_val) > 0:
+        type_output = get_input_type(lat)
+    elif np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif alt_val is not None and np.ndim(alt_val) > 0:
+        type_output = get_input_type(alt)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr = prepare_input_array(lat_val)
+    lon_arr = np.mod(prepare_input_array(lon_val), 360)
+    alt_arr = prepare_input_array(alt_val)
+    if alt_arr is None:
+        lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
+    else:
+        lat_arr, lon_arr, alt_arr = np.broadcast_arrays(
+            lat_arr, lon_arr, alt_arr
+        )
+    val = __model.total_water_vapour_content(lat_arr, lon_arr, p, alt_arr)
     return prepare_output_array(val, type_output) * u.kg / u.m**2
