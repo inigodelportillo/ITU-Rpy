@@ -2155,6 +2155,59 @@ class TestFunctionsRecommendation838(test.TestCase):
         # P.838-0 approval month is March (3)
         self.assertEqual(models.itu838._ITU838_0_().month, 3)
 
+    def test_domain_validation_and_warnings_838(self):
+        for version in self.versions:
+            models.itu838.change_version(version)
+            # Non-positive or non-finite frequency returns NaN cleanly
+            for bad_f in (0.0, -5.0, np.nan, np.inf):
+                k, alpha = models.itu838.rain_specific_attenuation_coefficients(
+                    bad_f, 30.0, 45.0
+                )
+                self.assertTrue(np.isnan(k))
+                self.assertTrue(np.isnan(alpha))
+                g = models.itu838.rain_specific_attenuation(
+                    10.0, bad_f, 30.0, 45.0
+                )
+                self.assertTrue(np.isnan(g.value))
+                g0 = models.itu838.rain_specific_attenuation(
+                    0.0, bad_f, 30.0, 45.0
+                )
+                self.assertTrue(np.isnan(g0.value))
+
+            # R == 0 -> 0.0; R < 0 or non-finite R -> NaN
+            self.assertEqual(
+                models.itu838.rain_specific_attenuation(
+                    0.0, 20.0, 30.0, 45.0
+                ).value,
+                0.0,
+            )
+            for bad_r in (-1.0, np.nan, np.inf):
+                self.assertTrue(
+                    np.isnan(
+                        models.itu838.rain_specific_attenuation(
+                            bad_r, 20.0, 30.0, 45.0
+                        ).value
+                    )
+                )
+
+            # Out-of-range frequency warns (f < 1 GHz or f > f_max)
+            f_over = 1200.0 if version >= 2 else 500.0
+            for f_oor in (0.5, f_over):
+                with warnings.catch_warnings(record=True) as w:
+                    warnings.simplefilter("always")
+                    models.itu838.rain_specific_attenuation_coefficients(
+                        f_oor, 30.0, 45.0
+                    )
+                    self.assertGreaterEqual(len(w), 1)
+
+            # Mixed valid/invalid array preserves valid entries and NaNs invalid
+            g_arr = models.itu838.rain_specific_attenuation(
+                [0.0, 10.0, -5.0], [20.0, -1.0, 20.0], 30.0, 45.0
+            )
+            self.assertEqual(g_arr.value[0], 0.0)
+            self.assertTrue(np.isnan(g_arr.value[1]))
+            self.assertTrue(np.isnan(g_arr.value[2]))
+
 
 class TestFunctionsRecommendation839(test.TestCase):
     def setUp(self):
