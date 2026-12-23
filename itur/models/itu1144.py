@@ -1,12 +1,13 @@
 """
-Interpolation methods for the geophysical properties used to compute
-propagation effects. These methods are based on those in Recommendation
-ITU-R P.1144-7.
+Numerical methods (spatial interpolation and Gaussian quadrature integration)
+for the geophysical properties used to compute propagation effects. These
+methods are based on Recommendation ITU-R P.1144-13 (11/2025).
 
 References
 ----------
-[1] Guide to the application of the propagation methods of Radiocommunication
-Study Group 3: https://www.itu.int/rec/R-REC-P.1144/en
+[1] Guidelines for the application of numerical methods used in propagation
+methods of Radiocommunication Study Group 3:
+https://www.itu.int/rec/R-REC-P.1144/en
 """
 
 import numpy as np
@@ -60,6 +61,20 @@ def _check_regular_grid(lats_o, lons_o):
     return is_regular_grid(lats_o, lons_o)
 
 
+def _prepare_ascending_regular_grid(lats_o, lons_o, values):
+    """Ensure strictly ascending 1D latitude/longitude axes for RegularGridInterpolator."""
+    lat_axis = lats_o[:, 0]
+    lon_axis = lons_o[0, :]
+    vals = values
+    if lat_axis[-1] < lat_axis[0]:
+        lat_axis = lat_axis[::-1]
+        vals = vals[::-1, :]
+    if lon_axis[-1] < lon_axis[0]:
+        lon_axis = lon_axis[::-1]
+        vals = vals[:, ::-1]
+    return np.ascontiguousarray(lat_axis), np.ascontiguousarray(lon_axis), np.ascontiguousarray(vals)
+
+
 ###############################################################################
 #                       Nearest Neighbour Interpolation                       #
 ###############################################################################
@@ -101,12 +116,10 @@ def nearest_2D_interpolator(lats_o, lons_o, values):
 
 
 def _nearest_2D_interpolator_reg(lats_o, lons_o, values):
+    lat_axis, lon_axis, vals = _prepare_ascending_regular_grid(lats_o, lons_o, values)
     f = RegularGridInterpolator(
-        (
-            np.ascontiguousarray(np.flipud(lats_o[:, 0])),
-            np.ascontiguousarray(lons_o[0, :]),
-        ),
-        np.ascontiguousarray(np.flipud(values)),
+        (lat_axis, lon_axis),
+        vals,
         method="nearest",
         bounds_error=False,
     )
@@ -162,12 +175,10 @@ def bilinear_2D_interpolator(lats_o, lons_o, values):
 
 
 def _bilinear_2D_interpolator_reg(lats_o, lons_o, values):
+    lat_axis, lon_axis, vals = _prepare_ascending_regular_grid(lats_o, lons_o, values)
     f = RegularGridInterpolator(
-        (
-            np.ascontiguousarray(np.flipud(lats_o[:, 0])),
-            np.ascontiguousarray(lons_o[0, :]),
-        ),
-        np.ascontiguousarray(np.flipud(values)),
+        (lat_axis, lon_axis),
+        vals,
         method="linear",
         bounds_error=False,
     )
@@ -303,3 +314,177 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
         return res
 
     return interpolator
+
+
+###############################################################################
+#              Bilinear Interpolation on a Trapezoidal Grid (§1a)             #
+###############################################################################
+
+
+def bilinear_trapezoidal_interpolation(lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d):
+    """Bi-linear interpolation on a trapezoidal grid (ITU-R P.1144-13 Annex §1a).
+
+    Given values at four surrounding grid points ``(lat0, lon_a)``,
+    ``(lat0, lon_b)``, ``(lat1, lon_c)``, and ``(lat1, lon_d)``, computes
+    the interpolated value at ``(lat, lon)``.
+
+    Parameters
+    ----------
+    lat : number or numpy.ndarray
+        Target latitude(s).
+    lon : number or numpy.ndarray
+        Target longitude(s).
+    lat0, lat1 : number or numpy.ndarray
+        Lower and upper surrounding latitude rows.
+    lon_a, lon_b : number or numpy.ndarray
+        Left and right longitudes on row ``lat0``.
+    lon_c, lon_d : number or numpy.ndarray
+        Left and right longitudes on row ``lat1``.
+    x_a, x_b, x_c, x_d : number or numpy.ndarray
+        Values at ``(lat0, lon_a)``, ``(lat0, lon_b)``, ``(lat1, lon_c)``,
+        and ``(lat1, lon_d)``, respectively.
+
+    Returns
+    -------
+    val : float or numpy.ndarray
+        Bi-linearly interpolated value(s) at ``(lat, lon)``.
+    """
+    t = (lat - lat0) / (lat1 - lat0)
+    s = (lon - lon_a + t * (lon_a - lon_c)) / (lon_b - lon_a + t * (lon_a - lon_c + lon_d - lon_b))
+    return (1.0 - s) * (1.0 - t) * x_a + (1.0 - s) * t * x_c + s * (1.0 - t) * x_b + t * s * x_d
+
+
+###############################################################################
+#                   Gaussian Quadrature Integration (§3)                      #
+###############################################################################
+
+
+def gaussian_quadrature_nodes_weights(n):
+    """Compute Gauss-Legendre quadrature nodes and weights (ITU-R P.1144-13 §3.3).
+
+    Implements the 14-step algorithm in Annex §3.3 of Recommendation
+    ITU-R P.1144-13 to compute the ``n`` quadrature points ``X_i`` in
+    ``[-1, 1]`` and corresponding weights ``W_i``, sorted in ascending
+    order of ``X_i`` (matching the official ITU-R supplemental tables).
+
+    Parameters
+    ----------
+    n : int
+        Number of Gaussian quadrature points (nodes), must be >= 1.
+
+    Returns
+    -------
+    X : numpy.ndarray
+        1D array of ``n`` quadrature nodes in ``(-1, 1)``, sorted ascending.
+    W : numpy.ndarray
+        1D array of ``n`` corresponding quadrature weights.
+    """
+    if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or int(n) < 1:
+        raise ValueError("Number of Gaussian quadrature nodes 'n' must be an integer >= 1.")
+    n = int(n)
+    if n == 1:
+        return np.array([0.0], dtype=float), np.array([2.0], dtype=float)
+
+    eps = np.finfo(float).eps
+    m = (n + 1) // 2
+    X = np.empty(n, dtype=float)
+    W = np.empty(n, dtype=float)
+
+    for i in range(1, m + 1):
+        xi = np.cos((4 * i - 1) / (4 * n + 2) * np.pi)
+        while True:
+            pm1 = 1.0
+            p = xi
+            pm2 = 0.0
+            for j in range(2, n + 1):
+                pm2 = pm1
+                pm1 = p
+                p = (2.0 - 1.0 / j) * xi * pm1 - (1.0 - 1.0 / j) * pm2
+            dp = n * (xi * p - pm1) / (xi * xi - 1.0)
+            delta = p / dp
+            xi = xi - delta
+            if abs(delta) <= eps:
+                break
+        xlast = xi + delta
+        dpm1 = (n - 1) * (xlast * pm1 - pm2) / (xlast * xlast - 1.0)
+        pm1 = pm1 - delta * dpm1
+        wi = 2.0 * (1.0 - xi * xi) / ((n * pm1) ** 2)
+        X[i - 1] = xi
+        W[i - 1] = wi
+
+    for i in range(m + 1, n + 1):
+        idx = (n // 2) + m + 1 - i
+        X[i - 1] = -X[idx - 1]
+        W[i - 1] = W[idx - 1]
+
+    order = np.argsort(X)
+    return X[order], W[order]
+
+
+def gaussian_quadrature_1d(func, a, b, n=32):
+    """Approximate a definite single integral using Gaussian quadrature (§3.1).
+
+    Computes ``integral_a^b func(x) dx`` using ``n``-point Gauss-Legendre
+    quadrature per Recommendation ITU-R P.1144-13 Annex §3.1.
+
+    Parameters
+    ----------
+    func : callable
+        Integrand ``func(x)``. May accept either a 1D numpy array or a scalar.
+    a : float
+        Lower limit of integration.
+    b : float
+        Upper limit of integration.
+    n : int, optional
+        Number of quadrature nodes. Default is 32.
+
+    Returns
+    -------
+    integral : float or numpy.ndarray
+        Approximation of the definite integral.
+    """
+    X, W = gaussian_quadrature_nodes_weights(n)
+    half_len = 0.5 * (b - a)
+    mid = 0.5 * (a + b)
+    X_prime = mid + half_len * X
+    W_prime = half_len * W
+    values = np.asarray(func(X_prime))
+    if values.ndim == 0:
+        values = np.broadcast_to(values, X_prime.shape)
+    return np.tensordot(W_prime, values, axes=([0], [0]))
+
+
+def gaussian_quadrature_2d(func, a, b, c, d, n=32):
+    """Approximate a definite double integral using Gaussian quadrature (§3.2).
+
+    Computes ``integral_c^d integral_a^b func(x, y) dx dy`` using ``n``-point
+    Gauss-Legendre quadrature in each dimension per Recommendation
+    ITU-R P.1144-13 Annex §3.2.
+
+    Parameters
+    ----------
+    func : callable
+        Integrand ``func(x, y)`` accepting 2D arrays of matching shape.
+    a, b : float
+        Lower and upper limits of integration for ``x``.
+    c, d : float
+        Lower and upper limits of integration for ``y``.
+    n : int, optional
+        Number of quadrature nodes per dimension. Default is 32.
+
+    Returns
+    -------
+    integral : float or numpy.ndarray
+        Approximation of the definite double integral.
+    """
+    X, W = gaussian_quadrature_nodes_weights(n)
+    W_prime = 0.5 * (b - a) * W
+    X_prime = 0.5 * (a + b) + 0.5 * (b - a) * X
+    Y_prime = 0.5 * (d - c) * W
+    Z_prime = 0.5 * (c + d) + 0.5 * (d - c) * X
+    xx, zz = np.meshgrid(X_prime, Z_prime, indexing="ij")
+    values = np.asarray(func(xx, zz))
+    if values.ndim == 0:
+        values = np.broadcast_to(values, xx.shape)
+    weights_2d = np.outer(W_prime, Y_prime)
+    return np.tensordot(weights_2d, values, axes=([0, 1], [0, 1]))
