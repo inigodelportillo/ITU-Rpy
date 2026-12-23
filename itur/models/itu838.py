@@ -3,6 +3,7 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+import warnings
 import numpy as np
 from astropy import units as u
 from itur.utils import prepare_quantity
@@ -45,8 +46,23 @@ class __ITU838__():
         f_arr = np.asarray(f, dtype=float)
         el_arr = np.asarray(el, dtype=float)
         tau_arr = np.asarray(tau, dtype=float)
+
+        f_max = 1000.0 if self.__version__ >= 2 else 400.0
+        finite_pos = np.isfinite(f_arr) & (f_arr > 0)
+        if np.any(finite_pos & ((f_arr < 1.0) | (f_arr > f_max))):
+            warnings.warn(
+                RuntimeWarning(
+                    f'Recommendation ITU-R P.838-{self.__version__} is only '
+                    f'valid for frequencies between 1 GHz and {f_max:g} GHz.'
+                )
+            )
+
+        invalid_f = (~np.isfinite(f_arr)) | (f_arr <= 0)
+        f_safe = np.where(invalid_f, 1.0, f_arr)
         k, alpha = self.instance.rain_specific_attenuation_coefficients(
-            f_arr, el_arr, tau_arr)
+            f_safe, el_arr, tau_arr)
+        k = np.where(invalid_f, np.nan, k)
+        alpha = np.where(invalid_f, np.nan, alpha)
         if np.ndim(k) == 0:
             return float(k), float(alpha)
         return k, alpha
@@ -55,7 +71,17 @@ class __ITU838__():
         # Abstract method to compute rain specific attenuation
         k, alpha = self.rain_specific_attenuation_coefficients(f, el, tau)
         R_arr = np.asarray(R, dtype=float)
-        res = k * R_arr**alpha
+        invalid_R = (~np.isfinite(R_arr)) | (R_arr < 0)
+        R_safe = np.where(invalid_R | (R_arr == 0), 1.0, R_arr)
+        res = np.where(
+            invalid_R,
+            np.nan,
+            np.where(
+                R_arr == 0,
+                np.where(np.isnan(k) | np.isnan(alpha), np.nan, 0.0),
+                k * R_safe**alpha,
+            ),
+        )
         if np.ndim(res) == 0:
             return float(res)
         return res
