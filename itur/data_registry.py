@@ -5,14 +5,27 @@ the installed package. Larger digital map datasets listed here are downloaded
 on first use via ``pooch`` and cached locally.
 """
 
-DATA_RELEASE_TAG = "data-v1"
-DATA_BASE_URL = f"https://github.com/inigodelportillo/ITU-Rpy/releases/download/{DATA_RELEASE_TAG}"
+from typing import TypedDict
+
+
+class _DatasetEntryRequired(TypedDict):
+    filename: str
+    hash: str
+    size_mb: float
+
+
+class DatasetEntry(_DatasetEntryRequired, total=False):
+    url: str
+
+
+DATA_RELEASE_TAG: str = "data-v1"
+DATA_BASE_URL: str = f"https://github.com/inigodelportillo/ITU-Rpy/releases/download/{DATA_RELEASE_TAG}"
 
 # Maps dataset name (top-level subdirectory under itur/data/) to archive metadata.
 # An optional per-entry "url" key can override DATA_BASE_URL + filename so new
 # datasets (e.g. ITU-R P.2145-0 in a future data-v2 release) can be added without
 # modifying earlier release assets.
-DATA_REGISTRY = {
+DATA_REGISTRY: dict[str, DatasetEntry] = {
     "453": {
         "filename": "itur-data-453.tar.gz",
         "hash": "sha256:903cf91b375b701cf749d8c43b918971d4a7699503ff865c6e8fff6a28c9c6f6",

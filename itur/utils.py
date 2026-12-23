@@ -8,18 +8,24 @@ This utility library for ITU-Rpy contains methods to:
 * Compute distances and elevation angles between points on Earth or in space.
 """
 
+from __future__ import annotations
+
 import numbers
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, overload
 
 import numpy as np
+import numpy.typing as npt
 from astropy import units as u
 from pyproj import Geod
 
+from itur._typing import DistanceMethod, NumberLike, PathLike, ScalarLike
 from itur.data_manager import resolve_data_path
 
 # Set the basepath for the module and the basepath for the data
-dir_path = Path(__file__).resolve().parent
-dataset_dir = dir_path / "data"
+dir_path: Path = Path(__file__).resolve().parent
+dataset_dir: Path = dir_path / "data"
 
 
 # Define numeric types including numpy types
@@ -42,10 +48,16 @@ __NUMERIC_TYPES__ = (
 __wgs84_geod__ = Geod(ellps="WGS84")
 
 # A very small quantity used to avoid log(0) errors.
-EPSILON = 1e-9
+EPSILON: float = 1e-9
 
 
-def load_data_interpolator(path_lat, path_lon, path_data, interp_fcn, flip_ud=True):
+def load_data_interpolator(
+    path_lat: PathLike,
+    path_lon: PathLike,
+    path_data: PathLike,
+    interp_fcn: Callable[[np.ndarray[Any, Any], np.ndarray[Any, Any], np.ndarray[Any, Any]], Any],
+    flip_ud: bool = True,
+) -> Any:
     """Load a lat-lon tabulated dataset and build an interpolator.
 
     Parameters
@@ -79,7 +91,7 @@ def load_data_interpolator(path_lat, path_lon, path_data, interp_fcn, flip_ud=Tr
     return interp_fcn(lats, lons, vals)
 
 
-def load_data(path, is_text=False, **kwargs):
+def load_data(path: PathLike, is_text: bool = False, **kwargs: Any) -> np.ndarray[Any, Any]:
     """Load data files from ``./itur/data/`` or the local data cache.
 
     Loads data from a comma-separated values or numpy file. If the requested
@@ -112,7 +124,7 @@ def load_data(path, is_text=False, **kwargs):
 
     if file_extension == ".npz":
         with np.load(resolved_path) as npz_data:
-            data = npz_data["arr_0"]
+            data: np.ndarray[Any, Any] = npz_data["arr_0"]
     elif file_extension == ".npy":
         data = np.load(resolved_path)
     elif file_extension == ".txt":
@@ -126,7 +138,7 @@ def load_data(path, is_text=False, **kwargs):
     return data
 
 
-def get_input_type(inpt):
+def get_input_type(inpt: Any) -> type[Any]:
     """Return the type of the input.
 
     If the input is an object of type ``Quantity``, it returns the type of the
@@ -147,7 +159,15 @@ def get_input_type(inpt):
     return type(inpt)
 
 
-def prepare_input_array(input_array):
+@overload
+def prepare_input_array(input_array: None) -> None: ...
+
+
+@overload
+def prepare_input_array(input_array: npt.ArrayLike) -> np.ndarray[Any, Any]: ...
+
+
+def prepare_input_array(input_array: npt.ArrayLike | None) -> np.ndarray[Any, Any] | None:
     """Format an array to be a 2-D NumPy array.
 
     If the contents of ``input_array`` are 0-D or 1-D, it converts it to an
@@ -169,7 +189,7 @@ def prepare_input_array(input_array):
     return np.atleast_2d(input_array)
 
 
-def prepare_output_array(output_array, type_input=None):
+def prepare_output_array(output_array: Any, type_input: type[Any] | None = None) -> Any:
     """Format the output to have the same shape and type as the input.
 
     This function is a generic wrapper to format the output of a function
@@ -210,7 +230,15 @@ def prepare_output_array(output_array, type_input=None):
     return value
 
 
-def prepare_quantity(value, units=None, name_val=None):
+@overload
+def prepare_quantity(value: None, units: u.UnitBase | None = None, name_val: str | None = None) -> None: ...
+
+
+@overload
+def prepare_quantity(value: NumberLike, units: u.UnitBase | None = None, name_val: str | None = None) -> Any: ...
+
+
+def prepare_quantity(value: NumberLike | None, units: u.UnitBase | None = None, name_val: str | None = None) -> Any:
     """Convert the input to the required units.
 
     The function verifies that the input has the right units and converts
@@ -254,7 +282,13 @@ def prepare_quantity(value, units=None, name_val=None):
     )
 
 
-def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid, method=None):
+def compute_distance_earth_to_earth(
+    lat_p: float | int,
+    lon_p: float | int,
+    lat_grid: npt.ArrayLike,
+    lon_grid: npt.ArrayLike,
+    method: DistanceMethod | None = None,
+) -> np.ndarray[Any, Any]:
     """Compute the distance between a point and a grid of (lat, lon) points.
 
     If the number of elements in ``lat_grid`` is smaller than 100,000, this
@@ -296,7 +330,9 @@ def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid, method=Non
     raise ValueError(f"Unknown distance calculation method '{method}'. Valid methods are 'WGS84', 'Haversine', or None.")
 
 
-def compute_distance_earth_to_earth_wgs84(lat_p, lon_p, lat_grid, lon_grid):
+def compute_distance_earth_to_earth_wgs84(
+    lat_p: float | int, lon_p: float | int, lat_grid: npt.ArrayLike, lon_grid: npt.ArrayLike
+) -> np.ndarray[Any, Any]:
     """Compute the distance between points using the WGS84 inverse method.
 
     Computes the distance between a point P at ``(lat_p, lon_p)`` and a matrix
@@ -320,13 +356,15 @@ def compute_distance_earth_to_earth_wgs84(lat_p, lon_p, lat_grid, lon_grid):
         Distance between the point P and each point in ``(lat_grid, lon_grid)``
         (km).
     """
-    lat_p = lat_p * np.ones_like(lat_grid)
-    lon_p = lon_p * np.ones_like(lon_grid)
-    _a, _b, d = __wgs84_geod__.inv(lon_p, lat_p, lon_grid, lat_grid)
+    lat_p_arr = lat_p * np.ones_like(lat_grid)
+    lon_p_arr = lon_p * np.ones_like(lon_grid)
+    _a, _b, d = __wgs84_geod__.inv(lon_p_arr, lat_p_arr, lon_grid, lat_grid)
     return d / 1e3
 
 
-def compute_distance_earth_to_earth_haversine(lat_p, lon_p, lat_grid, lon_grid):
+def compute_distance_earth_to_earth_haversine(
+    lat_p: float | int, lon_p: float | int, lat_grid: npt.ArrayLike, lon_grid: npt.ArrayLike
+) -> np.ndarray[Any, Any]:
     """Compute the distance between points using the Haversine formula.
 
     Computes the distance between a point P at ``(lat_p, lon_p)`` and a matrix
@@ -367,13 +405,19 @@ def compute_distance_earth_to_earth_haversine(lat_p, lon_p, lat_grid, lon_grid):
     # Compute the distance
     a = np.clip((np.sin(dlat / 2.0)) ** 2 + np.cos(lat1) * np.cos(lat2) * (np.sin(dlon / 2)) ** 2, 0, 1)
     c = 2 * np.arcsin(np.sqrt(a))
-    d = RE * c
+    d: np.ndarray[Any, Any] = RE * c
     return d
 
 
 def regular_lat_lon_grid(
-    resolution_lat=1, resolution_lon=1, lon_start_0=False, lat_min=-90, lat_max=90, lon_min=-180, lon_max=180
-):
+    resolution_lat: float = 1,
+    resolution_lon: float = 1,
+    lon_start_0: bool = False,
+    lat_min: float = -90,
+    lat_max: float = 90,
+    lon_min: float = -180,
+    lon_max: float = 180,
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
     """Build regular latitude and longitude matrices.
 
     Builds latitude and longitude coordinate matrices with resolution
@@ -414,7 +458,13 @@ def regular_lat_lon_grid(
     return lat, lon
 
 
-def elevation_angle(h, lat_s, lon_s, lat_grid, lon_grid):
+def elevation_angle(
+    h: ScalarLike,
+    lat_s: float | int,
+    lon_s: float | int,
+    lat_grid: npt.ArrayLike,
+    lon_grid: npt.ArrayLike,
+) -> np.ndarray[Any, Any]:
     """Compute the elevation angle between a satellite and a point on Earth.
 
     Computes the elevation angle between a satellite located in an orbit
@@ -447,10 +497,10 @@ def elevation_angle(h, lat_s, lon_s, lat_grid, lon_grid):
     [1] G. Maral and M. Bousquet, "Satellite Communications Systems: Systems,
     Techniques and Technology," Wiley, 5th ed., 2009.
     """
-    h = prepare_quantity(h, u.km, name_val="Orbital altitude of the satellite")
+    h_km = prepare_quantity(h, u.km, name_val="Orbital altitude of the satellite")
 
     RE = 6371.0  # Radius of the Earth (km)
-    rs = RE + h
+    rs = RE + h_km
 
     # Transform latitude_longitude values to radians
     lat1 = np.deg2rad(lat_grid)

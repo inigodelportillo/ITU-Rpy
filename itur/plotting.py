@@ -30,14 +30,24 @@ temperature on the Earth.
 
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
+
+from itur._typing import NumberLike
+
+if TYPE_CHECKING:
+    from cartopy.mpl.geoaxes import GeoAxes
+    from matplotlib.axes import Axes
 
 try:
     import cartopy.crs as ccrs
     import cartopy.feature as cpf
     import matplotlib
 
-    plotting_installed = True
+    plotting_installed: bool = True
 except ImportError:
     plotting_installed = False
 
@@ -49,18 +59,18 @@ _PLOT_IN_MAP_INSTALL_MSG = (
 
 
 def plot_in_map(
-    data,
-    lat=None,
-    lon=None,
-    lat_min=None,
-    lat_max=None,
-    lon_min=None,
-    lon_max=None,
-    cbar_text="",
-    ax=None,
-    figsize=(6, 4),
-    **kwargs,
-):
+    data: NumberLike,
+    lat: NumberLike | None = None,
+    lon: NumberLike | None = None,
+    lat_min: float | None = None,
+    lat_max: float | None = None,
+    lon_min: float | None = None,
+    lon_max: float | None = None,
+    cbar_text: str = "",
+    ax: GeoAxes | None = None,
+    figsize: tuple[float, float] = (6, 4),
+    **kwargs: Any,
+) -> GeoAxes:
     """Plot the values in ``data`` on a map using ``cartopy``.
 
     The map uses a PlateCarree projection. Either
@@ -112,17 +122,20 @@ def plot_in_map(
     if lat is not None and lon is not None:
         if not (np.shape(lat) == np.shape(lon) and np.shape(lat) == np.shape(data)):
             raise RuntimeError("Shape of latitude grid must equal the shape of the longitude grid and the shape of data")
-        lat_max = np.max(lat)
-        lat_min = np.min(lat)
-        lon_max = np.max(lon)
-        lon_min = np.min(lon)
-    elif any(el is None for el in [lat_min, lon_min, lat_max, lon_max]):
+        lat_arr = np.asarray(lat)
+        lon_arr = np.asarray(lon)
+        lat_max = float(np.max(lat_arr))
+        lat_min = float(np.min(lat_arr))
+        lon_max = float(np.max(lon_arr))
+        lon_min = float(np.min(lon_arr))
+    elif lat_min is None or lon_min is None or lat_max is None or lon_max is None:
         raise ValueError("Either {{lat, lon}} or {{lat_min, lon_min, lat_max,lon_max}} need to be provided")
     else:
         lon, lat = np.meshgrid(
             np.linspace(lon_min, lon_max, np.shape(data)[1]), np.linspace(lat_max, lat_min, np.shape(data)[0])
         )
 
+    fig: Any
     if ax is None:
         fig = plt.figure(figsize=figsize)
         proj = ccrs.PlateCarree(central_longitude=0.0)
@@ -149,18 +162,18 @@ def plot_in_map(
 
 
 def plot_in_map_basemap(
-    data,
-    lat=None,
-    lon=None,
-    lat_min=None,
-    lat_max=None,
-    lon_min=None,
-    lon_max=None,
-    cbar_text="",
-    ax=None,
-    figsize=(6, 4),
-    **kwargs,
-):
+    data: NumberLike,
+    lat: NumberLike | None = None,
+    lon: NumberLike | None = None,
+    lat_min: float | None = None,
+    lat_max: float | None = None,
+    lon_min: float | None = None,
+    lon_max: float | None = None,
+    cbar_text: str = "",
+    ax: Axes | None = None,
+    figsize: tuple[float, float] = (6, 4),
+    **kwargs: Any,
+) -> Any:
     """Plot the values in ``data`` on a map using ``basemap``.
 
     The map uses an equidistant cylindrical projection. Either
@@ -214,11 +227,13 @@ def plot_in_map_basemap(
     if lat is not None and lon is not None:
         if not (np.shape(lat) == np.shape(lon) and np.shape(lat) == np.shape(data)):
             raise RuntimeError("Shape of latitude grid must equal the shape of the longitude grid and the shape of data")
-        lat_max = np.max(lat)
-        lat_min = np.min(lat)
-        lon_max = np.max(lon)
-        lon_min = np.min(lon)
-    elif any(el is None for el in [lat_min, lon_min, lat_max, lon_max]):
+        lat_arr = np.asarray(lat)
+        lon_arr = np.asarray(lon)
+        lat_max = float(np.max(lat_arr))
+        lat_min = float(np.min(lat_arr))
+        lon_max = float(np.max(lon_arr))
+        lon_min = float(np.min(lon_arr))
+    elif lat_min is None or lon_min is None or lat_max is None or lon_max is None:
         raise ValueError("Either {{lat, lon}} or {{lat_min, lon_min, lat_max,lon_max}} need to be provided")
 
     if ax is None:
