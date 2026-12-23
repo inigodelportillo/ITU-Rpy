@@ -3,13 +3,16 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+import os
+import warnings
 import numpy as np
 from astropy import units as u
+from scipy.interpolate import RegularGridInterpolator
 from scipy.special import erfc
 
-from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import (prepare_input_array, prepare_output_array,
-                        load_data_interpolator, get_input_type)
+                        prepare_quantity, load_data, dataset_dir,
+                        get_input_type)
 
 
 class __ITU678__():
@@ -59,39 +62,71 @@ class _ITU678_3_():
     def climatic_ratio(self, lat, lon):
         """Return the climatic ratio r_c(lat, lon) from the gridded map."""
         if self._climatic_ratio_data is None:
-            self._climatic_ratio_data = load_data_interpolator(
-                '678/v3_lat.npz', '678/v3_lon.npz',
-                '678/v3_climatic_ratio.npz', bilinear_2D_interpolator,
-                flip_ud=False)
+            lats = load_data(os.path.join(dataset_dir, '678/v3_lat.npz'))
+            lons = load_data(os.path.join(dataset_dir, '678/v3_lon.npz'))
+            vals = load_data(
+                os.path.join(dataset_dir, '678/v3_climatic_ratio.npz')
+            )
+            if lats[0, 0] > lats[-1, 0]:
+                lats_1d = np.flipud(lats[:, 0])
+                vals_asc = np.flipud(vals)
+            else:
+                lats_1d = lats[:, 0]
+                vals_asc = vals
+
+            # Pad polar guard rows at -90 and +90 deg using the zonal mean of
+            # unique longitude cells (excluding the wrapped guard columns) so
+            # polar lookups |lat| in (89.75, 90] are finite and continuous.
+            south_pole = np.full(
+                (1, vals_asc.shape[1]), np.mean(vals_asc[0, 1:-1])
+            )
+            north_pole = np.full(
+                (1, vals_asc.shape[1]), np.mean(vals_asc[-1, 1:-1])
+            )
+            lats_pad = np.ascontiguousarray(
+                np.concatenate(([-90.0], lats_1d, [90.0]))
+            )
+            lons_1d = np.ascontiguousarray(lons[0, :])
+            vals_pad = np.ascontiguousarray(
+                np.vstack((south_pole, vals_asc, north_pole))
+            )
+            self._climatic_ratio_data = RegularGridInterpolator(
+                (lats_pad, lons_1d),
+                vals_pad,
+                method='linear',
+                bounds_error=False,
+            )
+
+        lat_arr = np.asarray(lat, dtype=float)
+        lon_arr = np.mod(np.asarray(lon, dtype=float), 360.0)
+        lat_b, lon_b = np.broadcast_arrays(lat_arr, lon_arr)
         return self._climatic_ratio_data(
-            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+            np.array([lat_b.ravel(), lon_b.ravel()]).T
+        ).reshape(lat_b.shape)
 
-    def variance_of_estimation(self, p):
-        """Compute the estimation variance σ²_E(p) via Eqs. (2)–(5).
+    def _variance_of_estimation_scalar(self, p_val):
+        if np.isnan(p_val):
+            return np.nan
+        if not np.isfinite(p_val) or p_val <= 0.0 or p_val >= 1.0:
+            raise ValueError(
+                f"Probability p={p_val} is outside the valid domain (0, 1). "
+                "ITU-R P.678 expects a fraction in (0, 1), not a percentage."
+            )
+        if p_val < 1e-4 or p_val > 0.02:
+            warnings.warn(
+                RuntimeWarning(
+                    'Recommendation ITU-R P.678-3 estimation variance is '
+                    'validated for probabilities 0.0001 <= p <= 0.02.'
+                )
+            )
 
-        The autocorrelation sum C is truncated once contributions drop below
-        machine precision, rather than summing all N = 525 960 terms, giving
-        a ~200× speed-up for typical probability values.
-
-        Parameters
-        ----------
-        p : float
-            Probability of exceedance as a fraction [0, 1].
-            Valid range: 0.0001 ≤ p ≤ 0.02.
-
-        Returns
-        -------
-        float
-            Estimation variance σ²_E(p) (dimensionless fraction²).
-        """
-        p_key = float(p)
-        if p_key in self._variance_of_estimation_cache:
-            return self._variance_of_estimation_cache[p_key]
+        if p_val in self._variance_of_estimation_cache:
+            return self._variance_of_estimation_cache[p_val]
 
         # Eq. (4): shape parameter of the autocorrelation function
         b1 = -0.0396
         b2 = 0.286
-        b = b1 * np.log(p) + b2
+        b = b1 * np.log(p_val) + b2
 
         a = 0.0265   # amplitude parameter [s^{-1}]
         N = 525960   # total minutes per year (= 365.25 × 24 × 60)
@@ -106,9 +141,35 @@ class _ITU678_3_():
         C = 2.0 * np.sum(cu) - cu[0]               # Eq. (2): subtract i=0 counted twice
 
         # Eq. (5): σ²_E(p) = p(1-p)·C / N
-        result = float(p * (1 - p) * C / N)
-        self._variance_of_estimation_cache[p_key] = result
+        result = float(p_val * (1.0 - p_val) * C / N)
+        self._variance_of_estimation_cache[p_val] = result
         return result
+
+    def variance_of_estimation(self, p):
+        """Compute the estimation variance σ²_E(p) via Eqs. (2)–(5).
+
+        The autocorrelation sum C is truncated once contributions drop below
+        machine precision, rather than summing all N = 525 960 terms, giving
+        a ~200× speed-up for typical probability values.
+
+        Parameters
+        ----------
+        p : float or ndarray
+            Probability of exceedance as a fraction (0, 1).
+            Valid range: 0.0001 ≤ p ≤ 0.02.
+
+        Returns
+        -------
+        float or ndarray
+            Estimation variance σ²_E(p) (dimensionless fraction²).
+        """
+        p_arr = np.asarray(p, dtype=float)
+        if p_arr.ndim == 0:
+            return self._variance_of_estimation_scalar(float(p_arr))
+        out = np.empty(p_arr.shape, dtype=float)
+        for idx, val in np.ndenumerate(p_arr):
+            out[idx] = self._variance_of_estimation_scalar(float(val))
+        return out
 
     def inter_annual_climatic_variance(self, p, lat, lon):
         """Compute the climatic variance σ²_C(p) via Eq. (6).
@@ -123,9 +184,10 @@ class _ITU678_3_():
         ndarray
             Climatic variance σ²_C(p) = (r_c · p)² (dimensionless fraction²).
         """
+        p_arr = np.asarray(p, dtype=float)
         rc = self.climatic_ratio(lat, lon)
         # Eq. (6): σ²_C(p) = (r_c(Lat, Lon) · p)²
-        return (rc * p) ** 2
+        return (rc * p_arr) ** 2
 
     def inter_annual_variability(self, p, lat, lon):
         """Compute the total inter-annual variance σ²(p) via Eq. (1).
@@ -140,18 +202,20 @@ class _ITU678_3_():
         ndarray
             Total variance σ²(p) = σ²_C(p) + σ²_E(p) (dimensionless fraction²).
         """
+        p_arr = np.asarray(p, dtype=float)
+        sigma2_e = self.variance_of_estimation(p_arr)
+        sigma2_c = self.inter_annual_climatic_variance(p_arr, lat, lon)
         # Eq. (1): σ²(p) = σ²_C(p) + σ²_E(p)
-        return (self.inter_annual_climatic_variance(p, lat, lon)
-                + self.variance_of_estimation(p)).squeeze()
+        return sigma2_c + sigma2_e
 
     def risk_of_exceedance(self, p, pr, lat, lon):
         """Compute the exceedance risk ℜ via Eq. (8).
 
         Parameters
         ----------
-        p : float
+        p : float or ndarray
             Long-term probability of exceedance as a fraction [0, 1].
-        pr : float
+        pr : float or ndarray
             Annual probability of exceedance as a fraction [0, 1].
 
         Returns
@@ -160,11 +224,13 @@ class _ITU678_3_():
             Risk ℜ ∈ [0, 1] (dimensionless).
             ℜ = 0.5 when pr = p (identity stated in the recommendation).
         """
+        p_arr = np.asarray(p, dtype=float)
+        pr_arr = np.asarray(pr, dtype=float)
         # Eq. (8): ℜ = Q((p_ℜ − p) / σ(p)) = 0.5 · erfc((p_ℜ − p) / (√2 · σ(p)))
         # NOTE: σ(p) is the *standard deviation* — the square root of the variance
         #       returned by inter_annual_variability().
-        sigma = np.sqrt(self.inter_annual_variability(p, lat, lon))
-        return (0.5 * erfc((pr - p) / (sigma * np.sqrt(2)))).squeeze()
+        sigma = np.sqrt(self.inter_annual_variability(p_arr, lat, lon))
+        return 0.5 * erfc((pr_arr - p_arr) / (sigma * np.sqrt(2)))
 
 
 __model = __ITU678__()
@@ -216,8 +282,8 @@ def inter_annual_variability(p, lat, lon):
 
     Parameters
     ----------
-    p : number
-        Probability of exceedance as a fraction [0, 1].
+    p : number, sequence, or numpy.ndarray
+        Probability of exceedance as a fraction (0, 1).
         Valid range: 0.0001 ≤ p ≤ 0.02  (i.e. 0.01 % to 2 % of time).
     lat : number, sequence, or numpy.ndarray
         Latitudes of the receiver points (degrees N).
@@ -235,11 +301,24 @@ def inter_annual_variability(p, lat, lon):
     estimation of the risk associated with propagation margin:
     https://www.itu.int/rec/R-REC-P.678/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.inter_annual_variability(p, lat, lon)
+    p_val = prepare_quantity(
+        p, u.dimensionless_unscaled, 'Probability of exceedance'
+    )
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) > 0:
+        type_output = get_input_type(lat)
+    elif np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif np.ndim(p_val) > 0:
+        type_output = get_input_type(p)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.inter_annual_variability(p_val, lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
@@ -260,10 +339,10 @@ def risk_of_exceedance(p, pr, lat, lon):
 
     Parameters
     ----------
-    p : number
-        Long-term probability of exceedance as a fraction [0, 1].
+    p : number, sequence, or numpy.ndarray
+        Long-term probability of exceedance as a fraction (0, 1).
         Valid range: 0.0001 ≤ p ≤ 0.02.
-    pr : number
+    pr : number, sequence, or numpy.ndarray
         Annual probability of exceedance threshold as a fraction [0, 1].
     lat : number, sequence, or numpy.ndarray
         Latitudes of the receiver points (degrees N).
@@ -282,9 +361,27 @@ def risk_of_exceedance(p, pr, lat, lon):
     estimation of the risk associated with propagation margin:
     https://www.itu.int/rec/R-REC-P.678/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.risk_of_exceedance(p, pr, lat, lon)
+    p_val = prepare_quantity(
+        p, u.dimensionless_unscaled, 'Probability of exceedance'
+    )
+    pr_val = prepare_quantity(
+        pr, u.dimensionless_unscaled, 'Annual probability of exceedance'
+    )
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) > 0:
+        type_output = get_input_type(lat)
+    elif np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    elif np.ndim(p_val) > 0:
+        type_output = get_input_type(p)
+    elif np.ndim(pr_val) > 0:
+        type_output = get_input_type(pr)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.risk_of_exceedance(p_val, pr_val, lat_arr, lon_arr)
     return prepare_output_array(val * 100, type_output) * u.pct
