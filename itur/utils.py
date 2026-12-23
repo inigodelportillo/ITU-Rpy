@@ -19,6 +19,8 @@ import numpy as np
 from pyproj import Geod
 from astropy import units as u
 
+from itur.data_manager import resolve_data_path
+
 
 # Set the basepath for the module and the basepath for the data
 dir_path = os.path.dirname(os.path.realpath(__file__))
@@ -74,10 +76,11 @@ def load_data_interpolator(path_lat, path_lon, path_data, interp_fcn,
 
 
 def load_data(path, is_text=False, **kwargs):
-    """Load data files from `./itur/data/`.
+    """Load data files from `./itur/data/` or the local data cache.
 
-    Loads data from a comma-separated values file. The contents of the file
-    can be numeric or text-based.
+    Loads data from a comma-separated values or numpy file. If the requested
+    dataset is not bundled locally and is registered in ``itur.data_registry``,
+    it is downloaded on demand via ``itur.data_manager``.
 
     Parameters
     ----------
@@ -93,20 +96,25 @@ def load_data(path, is_text=False, **kwargs):
         Numpy-array with the data. Numerical data is returned as a float
     """
     # TODO: Change method to allow for h5df data too
-    if not os.path.isfile(path):
-        raise RuntimeError(f"The path provided is not a file - {path}")
+    resolved_path = resolve_data_path(path)
+    if not os.path.isfile(resolved_path):
+        raise RuntimeError(f"The path provided is not a file - {resolved_path}")
 
-    _, file_extension = os.path.splitext(path)
+    _, file_extension = os.path.splitext(resolved_path)
 
     if file_extension == '.npz':
-        data = np.load(path)['arr_0']
+        data = np.load(resolved_path)['arr_0']
     elif file_extension == '.npy':
-        data = np.load(path)
+        data = np.load(resolved_path)
     elif file_extension == '.txt':
         if is_text:
-            data = np.loadtxt(path, dtype=np.bytes_, delimiter=',', **kwargs)
+            data = np.loadtxt(
+                resolved_path, dtype=np.bytes_, delimiter=',', **kwargs
+            )
         else:
-            data = np.genfromtxt(path, dtype=float, delimiter=',', **kwargs)
+            data = np.genfromtxt(
+                resolved_path, dtype=float, delimiter=',', **kwargs
+            )
 
     return data
 
