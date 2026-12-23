@@ -2391,6 +2391,66 @@ class TestFunctionsRecommendation840(test.TestCase):
             self.assertTrue(
                 any(issubclass(x.category, RuntimeWarning) for x in w))
 
+    def test_broadcasting_and_prepare_output_array(self):
+        models.itu840.change_version(9)
+        lons = np.array([-0.14, 12.49])
+        lats = np.array([51.5, 41.9])
+        # Scalar + 1D, 1D + scalar, and 2D outer-grid broadcasting across P.840
+        for fn, args in (
+            (models.itu840.columnar_content_reduced_liquid, (1.0,)),
+            (models.itu840.cloud_attenuation, (30.0, 20.0, 1.0)),
+            (models.itu840.cloud_attenuation_lognormal, (30.0, 20.0, 1.0)),
+        ):
+            r_s1 = fn(51.5, lons, *args)
+            r_1s = fn(lats, -0.14, *args)
+            r_2d = fn(lats[:, None], lons[None, :], *args)
+            self.assertEqual(r_s1.shape, (2,))
+            self.assertEqual(r_1s.shape, (2,))
+            self.assertEqual(r_2d.shape, (2, 2))
+            self.assertAlmostEqual(
+                r_2d.value[0, 1], fn(51.5, 12.49, *args).value, places=10
+            )
+            self.assertAlmostEqual(
+                r_2d.value[1, 0], fn(41.9, -0.14, *args).value, places=10
+            )
+
+        m, s, p_clw = models.itu840.lognormal_approximation_coefficient(
+            51.5, lons
+        )
+        self.assertEqual(m.shape, (2,))
+        self.assertEqual(s.shape, (2,))
+        self.assertEqual(p_clw.shape, (2,))
+
+        # atmospheric_attenuation_slant_path broadcasts mixed scalar/array coords
+        a_tot = itur.atmospheric_attenuation_slant_path(
+            51.5, lons, 20.0, 30.0, 1.0, 1.0
+        )
+        self.assertEqual(a_tot.shape, (2,))
+        self.assertAlmostEqual(
+            a_tot.value[0],
+            itur.atmospheric_attenuation_slant_path(
+                51.5, -0.14, 20.0, 30.0, 1.0, 1.0
+            ).value,
+            places=10,
+        )
+
+        # prepare_output_array handles numpy scalars, 1-element arrays/lists,
+        # and (1, N) arrays without TypeError or ValueError
+        self.assertEqual(
+            itur.utils.prepare_output_array(np.float64(3.5), np.ndarray), 3.5
+        )
+        self.assertEqual(
+            itur.utils.prepare_output_array(np.float64(3.5), list), [3.5]
+        )
+        arr_1x2 = itur.utils.prepare_output_array(
+            np.array([[1.0, 2.0]]), float
+        )
+        self.assertEqual(arr_1x2.shape, (2,))
+        # 1-element ndarray through P.530 no longer raises TypeError
+        r_530 = models.itu530.rain_attenuation(
+            np.array([51.5]), np.array([-0.14]), 5.0, 20.0, 0.0, 0.01
+        )
+        self.assertTrue(np.isfinite(r_530.value))
 
 
 class TestFunctionsRecommendation1510(test.TestCase):
