@@ -835,12 +835,18 @@ def columnar_content_reduced_liquid(lat, lon, p):
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
-    lon = np.mod(lon, 360)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
     p = prepare_quantity(p, u.percent, 'Exceedance probability')
-    val = __model.columnar_content_reduced_liquid(lat, lon, p)
+    val = __model.columnar_content_reduced_liquid(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * u.kg / u.m**2
 
 
@@ -900,17 +906,23 @@ def cloud_attenuation(lat, lon, el, f, p, Lred=None):
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
-    lon = np.mod(lon, 360)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
     el = prepare_quantity(el, u.deg, 'Elevation angle')
     f = prepare_quantity(f, u.GHz, 'Frequency')
     p = prepare_quantity(p, u.percent, 'Exceedance probability')
     Lred = prepare_quantity(
         Lred, u.kg / u.m**2,
         'Total columnar contents of reduced cloud liquid water.')
-    val = __model.cloud_attenuation(lat, lon, el, f, p, Lred)
+    val = __model.cloud_attenuation(lat_arr, lon_arr, el, f, p, Lred)
 
     # The values of attenuation cannot be negative. The ITU models end up
     # giving out negative values for certain inputs
@@ -958,14 +970,20 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
-    lon = np.mod(lon, 360)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
     el = prepare_quantity(el, u.deg, 'Elevation angle')
     f = prepare_quantity(f, u.GHz, 'Frequency')
     p = prepare_quantity(p, u.percent, 'Exceedance probability')
-    val = __model.cloud_attenuation_lognormal(lat, lon, el, f, p)
+    val = __model.cloud_attenuation_lognormal(lat_arr, lon_arr, el, f, p)
     val = np.where(val < 0, 0.0, val)
     return prepare_output_array(val, type_output) * u.dB
 
@@ -1006,11 +1024,17 @@ def lognormal_approximation_coefficient(lat, lon):
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, 'Latitude'))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, 'Longitude'))
-    lon = np.mod(lon, 360)
-    val = __model.lognormal_approximation_coefficient(lat, lon)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    else:
+        type_output = get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.lognormal_approximation_coefficient(lat_arr, lon_arr)
     u_adim = u.dimensionless_unscaled
     return (prepare_output_array(val[0], type_output) * u_adim,
             prepare_output_array(val[1], type_output) * u_adim,
