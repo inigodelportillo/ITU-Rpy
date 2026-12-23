@@ -500,11 +500,11 @@ class ITU_TestCase(HermeticTestCase):
 class ITUR453_14TestCase(ITU_TestCase):
     itu_name = "ITU-R P.453-14"
     itu_description = "The radio refractive index: its formula and refractivity data"
-    MODEL_VERSIONS = {"itu453": 13}
+    MODEL_VERSIONS = {"itu453": 14}
 
     def test_wet_term_radio_refractivity(self):
-        # Set the version to the
-        models.itu453.change_version(13)
+        # Set the version to P.453-14
+        models.itu453.change_version(14)
 
         # Read the test data
         df = self.read_csv(
