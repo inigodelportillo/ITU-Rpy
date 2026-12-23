@@ -11,6 +11,7 @@ class __ITU835__:
 
     Available versions:
 
+       * P.835-7 (08/24) (Current version, Annexes 1-2)
        * P.835-6 (12/17) (Superseded)
        * P.835-5 (02/12) (Superseded)
 
@@ -25,8 +26,10 @@ class __ITU835__:
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.835 recommendation.
 
-    def __init__(self, version=6):
-        if version == 6:
+    def __init__(self, version=7):
+        if version == 7:
+            self.instance = _ITU835_7()
+        elif version == 6:
             self.instance = _ITU835_6()
         elif version == 5:
             self.instance = _ITU835_5()
@@ -498,6 +501,121 @@ class _ITU835_6:
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
 
+class _ITU835_7(_ITU835_6):
+    """Implementation of Recommendation ITU-R P.835-7 (08/2024), Annexes 1 and 2.
+
+    Note: Annex 3 global 0.25-deg ERA5 vertical profile datasets (~30 GB raw)
+    are not included.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 7
+        self.year = 2024
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.835-7-202408-I/en"
+
+    @staticmethod
+    def mid_latitude_temperature_summer(h):
+        """Annex 2 §1.2.1 of Recommendation ITU-R P.835-7 (Eqs. 12a-12f)."""
+        return np.where(
+            np.logical_and((0 <= h), (h < 13)),
+            294.9838 - 5.2159 * h - 0.07109 * h**2,
+            np.where(
+                np.logical_and((13 <= h), (h < 17)),
+                215.15,
+                np.where(
+                    np.logical_and((17 <= h), (h < 47)),
+                    215.15 * np.exp((h - 17) * 0.008128),
+                    np.where(
+                        np.logical_and((47 <= h), (h < 53)),
+                        275,
+                        np.where(
+                            np.logical_and((53 <= h), (h < 80)),
+                            275 + 111.57755 * (1 - np.exp(0.0237 * (h - 53))),
+                            np.where(np.logical_and((80 <= h), (h <= 100)), 175, np.nan),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+    @staticmethod
+    def _interpolate_latitude(lat, low_val, mid_val, high_val):
+        """Linearly interpolate seasonal reference profiles by latitude per P.835-7 Annex 2 §1."""
+        abs_lat = np.abs(np.asarray(lat, dtype=float))
+        w_low_mid = np.clip((abs_lat - 15.0) / 30.0, 0.0, 1.0)
+        w_mid_high = np.clip((abs_lat - 45.0) / 15.0, 0.0, 1.0)
+        out = np.where(
+            abs_lat <= 15.0,
+            low_val,
+            np.where(
+                abs_lat < 45.0,
+                (1.0 - w_low_mid) * low_val + w_low_mid * mid_val,
+                np.where(
+                    abs_lat < 60.0,
+                    (1.0 - w_mid_high) * mid_val + w_mid_high * high_val,
+                    high_val,
+                ),
+            ),
+        )
+        return np.where(np.isnan(abs_lat) | (abs_lat > 90.0), np.nan, out)
+
+    def temperature(self, lat, h, season="summer"):
+        """Annex 2 of Recommendation ITU-R P.835-7."""
+        if season == "summer":
+            return self._interpolate_latitude(
+                lat,
+                self.low_latitude_temperature(h),
+                self.mid_latitude_temperature_summer(h),
+                self.high_latitude_temperature_summer(h),
+            )
+        if season == "winter":
+            return self._interpolate_latitude(
+                lat,
+                self.low_latitude_temperature(h),
+                self.mid_latitude_temperature_winter(h),
+                self.high_latitude_temperature_winter(h),
+            )
+        raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
+
+    def pressure(self, lat, h, season="summer"):
+        """Annex 2 of Recommendation ITU-R P.835-7."""
+        if season == "summer":
+            return self._interpolate_latitude(
+                lat,
+                self.low_latitude_pressure(h),
+                self.mid_latitude_pressure_summer(h),
+                self.high_latitude_pressure_summer(h),
+            )
+        if season == "winter":
+            return self._interpolate_latitude(
+                lat,
+                self.low_latitude_pressure(h),
+                self.mid_latitude_pressure_winter(h),
+                self.high_latitude_pressure_winter(h),
+            )
+        raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
+
+    def water_vapour_density(self, lat, h, season="summer"):
+        """Annex 2 of Recommendation ITU-R P.835-7."""
+        if season == "summer":
+            return self._interpolate_latitude(
+                lat,
+                self.low_latitude_water_vapour(h),
+                self.mid_latitude_water_vapour_summer(h),
+                self.high_latitude_water_vapour_summer(h),
+            )
+        if season == "winter":
+            return self._interpolate_latitude(
+                lat,
+                self.low_latitude_water_vapour(h),
+                self.mid_latitude_water_vapour_winter(h),
+                self.high_latitude_water_vapour_winter(h),
+            )
+        raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
+
+
 class _ITU835_5:
     def __init__(self):
         self.__version__ = 5
@@ -868,6 +986,7 @@ def change_version(new_version):
         Number of the version to use.
         Valid values are:
 
+          * 7: Activates Recommendation ITU-R P.835-7 (08/24) (Current version, Annexes 1-2)
           * 6: Activates Recommendation ITU-R P.835-6 (12/17) (Superseded)
           * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
     """
@@ -1131,3 +1250,57 @@ def standard_water_vapour_pressure(h, h_0=2, rho_0=7.5):
     rho_0 = prepare_quantity(rho_0, u.g / u.m**3, "Surface water vapour density")
     val = __model.standard_water_vapour_pressure(h, h_0, rho_0)
     return prepare_output_array(val, type_output) * u.hPa
+
+
+def geometric_to_geopotential_height(h):
+    """Convert geometric height above mean sea level to geopotential height.
+
+    Implements Equation (1a) of Recommendation ITU-R P.835-7 Annex 1:
+    ``H = 6356.766 * Z / (6356.766 + Z)``.
+
+    Parameters
+    ----------
+    h : number, sequence, numpy.ndarray, or Quantity
+        Geometric height above mean sea level (km).
+
+    Returns
+    -------
+    h_p : Quantity
+        Geopotential height above mean sea level (km).
+
+    References
+    ----------
+    [1] Reference Atmospheres:
+    https://www.itu.int/rec/R-REC-P.835/en
+    """
+    type_output = get_input_type(h)
+    z = np.asarray(prepare_quantity(h, u.km, "Geometric height"), dtype=float)
+    val = 6356.766 * z / (6356.766 + z)
+    return prepare_output_array(val, type_output) * u.km
+
+
+def geopotential_to_geometric_height(h_p):
+    """Convert geopotential height above mean sea level to geometric height.
+
+    Implements Equation (1b) of Recommendation ITU-R P.835-7 Annex 1:
+    ``Z = 6356.766 * H / (6356.766 - H)``.
+
+    Parameters
+    ----------
+    h_p : number, sequence, numpy.ndarray, or Quantity
+        Geopotential height above mean sea level (km).
+
+    Returns
+    -------
+    h : Quantity
+        Geometric height above mean sea level (km).
+
+    References
+    ----------
+    [1] Reference Atmospheres:
+    https://www.itu.int/rec/R-REC-P.835/en
+    """
+    type_output = get_input_type(h_p)
+    h_arr = np.asarray(prepare_quantity(h_p, u.km, "Geopotential height"), dtype=float)
+    val = 6356.766 * h_arr / (6356.766 - h_arr)
+    return prepare_output_array(val, type_output) * u.km
