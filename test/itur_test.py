@@ -2505,9 +2505,14 @@ class TestFunctionsRecommendation1510(HermeticTestCase):
         t_mix = models.itu1510.surface_mean_temperature(51.5, np.array([-0.14, 12.49]))
         self.assertEqual(t_mix.shape, (2,))
 
-        # Invalid month index m raises ValueError (including bool/float/0/13)
-        for bad_m in (0, 13, -1, 1.5, True, "1", None):
+        # Out-of-range integer month index m raises ValueError
+        for bad_m in (0, 13, -1, np.int64(0), np.int64(13)):
             with self.assertRaises(ValueError):
+                models.itu1510.surface_month_mean_temperature(51.5, -0.14, bad_m)
+
+        # Invalid-type month index m raises TypeError (including bool/float/str/None)
+        for bad_m in (1.5, True, False, np.bool_(True), "1", None):
+            with self.assertRaises(TypeError):
                 models.itu1510.surface_month_mean_temperature(51.5, -0.14, bad_m)
 
     def test_v0_month_not_implemented_and_scalar_lat_array_lon(self):
@@ -3315,6 +3320,10 @@ class TestFunctionsRecommendation2145(HermeticTestCase):
         self.assertTrue(np.isnan(models.itu2145.surface_temperature(51.5, -0.14, np.nan).value))
         with self.assertRaises(ValueError):
             models.itu2145.surface_temperature(51.5, -0.14, "invalid")
+        with self.assertRaises(ValueError):
+            models.itu2145._resolve_p_bounds("invalid")
+        with self.assertRaises(TypeError):
+            models.itu2145._resolve_p_bounds(object())
 
         # Quantity inputs (radians, meters, percent) and scalar-array broadcasting
         val_deg = models.itu2145.barometric_surface_pressure(51.5, -0.14, 5.0, alt=0.5)

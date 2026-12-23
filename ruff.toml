@@ -29,6 +29,7 @@ select = [
     "RUF059",  # unused-unpacked-variable
     "RUF100",  # unused-noqa
     "RUF102",  # invalid-rule-code
+    "TRY004",  # prefer-type-error-exception-for-invalid-type
     "EXE",     # flake8-executable
 ]
 ignore = [
