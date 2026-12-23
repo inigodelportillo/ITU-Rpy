@@ -160,10 +160,14 @@ class _ITU1853_1:
             return np.zeros(Ns if n is None else len(n), dtype=float)
 
         # Step A2: Construct the set of pairs [Pi, Ai] where Pi (% of time) is
-        # the probability the attenuation Ai (dB) is exceeded where Pi < P_K
-        p_i = np.array([0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10])
-        Pi = np.array([p for p in p_i if p < P_rain * 100], dtype=float)
-        Ai = np.array([0 for p in p_i if p < P_rain * 100], dtype=float)
+        # the probability the attenuation Ai (dB) is exceeded where Pi < P_rain
+        # (capped at 5%, the valid upper bound of ITU-R P.618).
+        p_i = np.array([0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5])
+        Pi = p_i[p_i < P_rain * 100]
+        if len(Pi) < 2:
+            p_low = np.array([0.001, 0.002, 0.003, 0.005, 0.01])
+            Pi = p_low[p_low < P_rain * 100]
+        Ai = np.zeros(len(Pi), dtype=float)
 
         for i, p in enumerate(Pi):
             Ai[i] = rain_attenuation(lat, lon, f, el, hs, p, tau=tau).value
@@ -174,13 +178,13 @@ class _ITU1853_1:
         if len(Pi) < 2:
             return np.zeros(Ns if n is None else len(n), dtype=float)
 
-        # Step A3: Transform the set of pairs [Pi, Ai] to [Q^{-1}(Pi/P_k),
+        # Step A3: Transform the set of pairs [Pi, Ai] to [Q^{-1}(Pi/100),
         # ln(Ai)]. Q^{-1}(p) = -Phi^{-1}(p) = -stats.norm.ppf(p)
         Q = -stats.norm.ppf((Pi / 100))
         lnA = np.log(Ai)
 
         # Step A4: Determine the variables sigma_lna, m_lna by performing a
-        # least-squares fit to lnAi = sigma_lna Q^{-1}(Pi/P_k) + m_lna
+        # least-squares fit to lnAi = sigma_lna Q^{-1}(Pi/100) + m_lna
         m, sigma = np.linalg.lstsq(np.vstack([np.ones(len(Q)), Q]).T, lnA, rcond=None)[
             0
         ]
@@ -192,7 +196,8 @@ class _ITU1853_1:
         # Step D: Time series synthesis
         # D1: Synthesize a white Gaussian noise time series
         if n is None:
-            n = np.random.normal(0, 1, int(Ns * Ts + 2e5))[::Ts]
+            n_disc = int(np.ceil(200000 / Ts))
+            n = np.random.normal(0, 1, int(Ns) + n_disc)
             discard_samples = True
         else:
             discard_samples = False
@@ -206,9 +211,9 @@ class _ITU1853_1:
         # D5: Compute Arain
         A_rain = np.maximum(Y_rain - A_offset, 0)
 
-        # D6: Discard the first 200 000 samples from the synthesized
+        # D6: Discard the first 200 000 s of samples from the synthesized series
         if discard_samples:
-            A_rain = A_rain[np.ceil(200000 / Ts).astype(int) :]
+            A_rain = A_rain[n_disc:]
 
         return A_rain.flatten()
 
@@ -272,7 +277,8 @@ class _ITU1853_1:
         # Step D: Time series synthesis
         # Step D1: Synthesize a white Gaussian noise time series
         if n is None:
-            n = np.random.normal(0, 1, int(Ns * Ts + 5e5))[::Ts]
+            n_disc = int(np.ceil(500000 / Ts))
+            n = np.random.normal(0, 1, int(Ns) + n_disc)
             discard_samples = True
         else:
             discard_samples = False
@@ -285,14 +291,14 @@ class _ITU1853_1:
         X_2 = lfilter([np.sqrt(1 - rho_2**2)], [1, -rho_2], n, 0)
         # Step D4: Compute Gc(kTs),
         G_c = gamma_1 * X_1 + gamma_2 * X_2
-        # Step D5: Compute L(kTs) (kg/m^2)
+        # Step D5: Compute L(kTs) (kg/m^2) using tail-safe isf(Q(Gc)/Pcwl)
         above = G_c > alpha
-        prob = np.where(above, 1 - stats.norm.sf(G_c) / Pcwl, 0.5)
-        L = np.where(above, np.exp(m + sigma * stats.norm.ppf(prob)), 0.0)
+        tail_prob = np.where(above, stats.norm.sf(G_c) / Pcwl, 0.5)
+        L = np.where(above, np.exp(m + sigma * stats.norm.isf(tail_prob)), 0.0)
 
-        # D6: Discard the first 500 000 samples from the synthesized
+        # D6: Discard the first 500 000 s of samples from the synthesized series
         if discard_samples:
-            L = L[np.ceil(500000 / Ts).astype(int) :]
+            L = L[n_disc:]
 
         return L.flatten()
 
@@ -329,7 +335,8 @@ class _ITU1853_1:
         # Step C: Time series synthesis
         # Step C1: Synthesize a white Gaussian noise time series
         if n is None:
-            n = np.random.normal(0, 1, (Ns * Ts + 5000000))[::Ts]
+            n_disc = int(np.ceil(5000000 / Ts))
+            n = np.random.normal(0, 1, int(Ns) + n_disc)
             discard_samples = True
         else:
             discard_samples = False
@@ -339,9 +346,9 @@ class _ITU1853_1:
         G_v = lfilter([np.sqrt(1 - rho**2)], [1, -rho], n, 0)
         # Step C4: Compute V(kTs) = lambda * (-ln(Q(G_v)))^(1 / kappa)
         V = lambd * (-stats.norm.logsf(G_v)) ** (1.0 / kappa)
-        # Step C5: Discard the first 5 000 000 samples from the synthesized
+        # Step C5: Discard the first 5 000 000 s of samples from the series
         if discard_samples:
-            V = V[np.ceil(5000000 / Ts).astype(int) :]
+            V = V[n_disc:]
 
         return V.flatten()
 
