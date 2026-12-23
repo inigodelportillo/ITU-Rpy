@@ -190,6 +190,10 @@ def create_ITU_suite():
     suite.add_test(ITUR2108_2TestCase("test_clutter_loss_terrestrial"))
     suite.add_test(ITUR2108_2TestCase("test_clutter_loss_earth_space"))
 
+    # ITU-R P.2109-2
+    suite.add_test(ITUR2109_2TestCase("test_building_entry_loss_traditional"))
+    suite.add_test(ITUR2109_2TestCase("test_building_entry_loss_thermally_efficient"))
+
     # ITU-R P.2145-0
     suite.add_test(ITUR2145_0TestCase("test_barometric_surface_pressure"))
     suite.add_test(ITUR2145_0TestCase("test_surface_temperature"))
@@ -1849,6 +1853,94 @@ class ITUR2108_2TestCase(ITU_TestCase):
         )
 
 
+class ITUR2109_2TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.2109-2"
+    itu_description = "Prediction of building entry loss"
+    MODEL_VERSIONS = {"itu2109": 2}
+
+    def _run_bel(self, test_name, building_type, col_name):
+        models.itu2109.change_version(2)
+        path = test_data / "2109/ITURP2109-2_BEL.csv"
+        self.path_name = path
+        self.units = {
+            "f": "(GHz)",
+            "el": "(deg)",
+            "p": "(%)",
+            "building_type": "(type)",
+            "L_BEL": "(dB)",
+        }
+        raw = pd.read_csv(path)
+        df = pd.DataFrame(
+            {
+                "f": raw["f_GHz"],
+                "el": raw["el_deg"],
+                "p": raw["p_pct"],
+                "building_type": building_type,
+                "L_BEL": raw[col_name],
+            }
+        )
+        self.__run__(
+            test_name,
+            test_fcn="models.itu2109.building_entry_loss",
+            df=df,
+            attributes=["f", "el", "p", "building_type"],
+            result_value="L_BEL",
+            n_places=9,
+        )
+        self.report[self.__class__.__name__][test_name]["section_title"] = f"Function building_entry_loss ({building_type})"
+
+    def produce_rst_report(self, path_report=None):
+        out_dir = path_report or html_path
+        ret = []
+        title = f"Validation results {self.itu_name}"
+        ret.append(title)
+        ret.append("=" * len(title))
+        ret.append("")
+        ret.append(desc_validation.format(self.itu_name, self.itu_description))
+
+        for test_name, report in self.report[self.__class__.__name__].items():
+            table = self.create_html_table(report, include_header=True)
+            html_file = Path(out_dir) / (test_name + "_table.html")
+            with html_file.open("w", encoding="utf-8") as fd:
+                fd.write(table)
+
+            test_case_name = report.get("section_title", f"Function {report['test_fcn'].split('.')[-1]}")
+            ret.append(test_case_name)
+            ret.append("-" * len(test_case_name))
+            ret.append("")
+            ret.append(
+                desc_test_case.format(
+                    report["test_fcn"].split(".")[-1],
+                    Path(report["path_csv"]).name,
+                    self.generate_code_example(report),
+                )
+            )
+            ret.extend(
+                [
+                    ".. raw:: html",
+                    f"    :file: {test_name + '_table.html'}",
+                    "",
+                    "",
+                ]
+            )
+
+        return "\n".join(ret)
+
+    def test_building_entry_loss_traditional(self):
+        self._run_bel(
+            "itur2109_2_building_entry_loss_traditional",
+            building_type="traditional",
+            col_name="L_BEL_traditional_dB",
+        )
+
+    def test_building_entry_loss_thermally_efficient(self):
+        self._run_bel(
+            "itur2109_2_building_entry_loss_thermally_efficient",
+            building_type="thermally-efficient",
+            col_name="L_BEL_thermally_efficient_dB",
+        )
+
+
 class End2EndTestCase(ITU_TestCase):
     itu_name = "End-to-End Attenuation Components (ITU-R P.618-14)"
     itu_description = (
@@ -2117,6 +2209,15 @@ class TestValidationReports(HermeticTestCase):
                 "test_clutter_loss_height_gain",
                 "test_clutter_loss_terrestrial",
                 "test_clutter_loss_earth_space",
+            ],
+        )
+
+    def test_validation_report_itu2109_2(self):
+        self._assert_recommendation_report(
+            ITUR2109_2TestCase,
+            [
+                "test_building_entry_loss_traditional",
+                "test_building_entry_loss_thermally_efficient",
             ],
         )
 
