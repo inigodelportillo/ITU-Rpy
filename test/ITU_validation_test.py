@@ -7609,6 +7609,57 @@ class ITUR2145_0TestCase(HermeticTestCase):
         )
 
 
+class TestITU2108Validation(HermeticTestCase):
+    MODEL_VERSIONS = {"itu2108": 2}
+
+    @staticmethod
+    def _data_path(filename):
+        from pathlib import Path
+
+        return Path(__file__).resolve().parent / "test_data" / "2108" / filename
+
+    def test_p2108_sect3_1_height_gain_official(self):
+        # Reference values from official ITU-R P.2108-2 MATLAB validate_p2108.m
+        cases = [
+            (1.5, 2.0, 1, None, 27.0, 16.0),
+            (1.5, 2.0, 1, 4.0, 27.0, 6.9),
+            (1.5, 2.0, 2, None, 27.0, 16.0),
+            (1.5, 2.0, 2, 4.0, 27.0, 6.9),
+            (1.5, 2.0, 3, None, 27.0, 20.45),
+            (1.5, 2.0, 3, 4.0, 27.0, 9.24),
+            (1.5, 2.0, 4, None, 27.0, 24.5),
+            (1.5, 2.0, 4, 4.0, 27.0, 9.24),
+            (1.5, 2.0, 5, None, 27.0, 27.1),
+            (1.5, 2.0, 5, 4.0, 27.0, 9.24),
+        ]
+        for f_ghz, h_m, ctype, R_m, ws_m, expected in cases:
+            got = models.itu2108.clutter_loss_height_gain(f_ghz, h_m, ctype, R=R_m, w_s=ws_m).value
+            self.assertAlmostEqual(got, expected, delta=0.01)
+
+    def test_p2108_sect3_2_terrestrial_official(self):
+        # Official reference values from ITU-R Clutter_and_BEL_V2.xlsx (Clutter Sect 3-2)
+        data = np.loadtxt(self._data_path("ITURP2108-1_Sect3_2.csv"), delimiter=",", skiprows=1)
+        f, d, p, expected = data.T
+        got = models.itu2108.clutter_loss_terrestrial(f, d, p).value
+        np.testing.assert_allclose(got, expected, atol=1e-10, rtol=1e-10)
+
+    def test_p2108_2_sect3_3_earth_space_official(self):
+        # Stratified subset of official ITU-R SG3 validation_example_p2108_3.csv
+        models.itu2108.change_version(2)
+        data = np.loadtxt(self._data_path("ITURP2108-2_Sect3_3.csv"), delimiter=",", skiprows=1)
+        f, el, p, h, h_m, expected = data.T
+        got = models.itu2108.clutter_loss_earth_space(f, el, p, h=h, h_m=h_m).value
+        np.testing.assert_allclose(got, expected, atol=1e-6)
+
+    def test_p2108_1_sect3_3_earth_space_official(self):
+        # Official reference values from ITU-R Clutter_and_BEL_V2.xlsx (Clutter Sect 3-3)
+        models.itu2108.change_version(1)
+        data = np.loadtxt(self._data_path("ITURP2108-1_Sect3_3.csv"), delimiter=",", skiprows=1)
+        f, el, p, expected = data.T
+        got = models.itu2108.clutter_loss_earth_space(f, el, p).value
+        np.testing.assert_allclose(got, expected, atol=1e-10, rtol=1e-10)
+
+
 if __name__ == "__main__":
     suite = suite()
     print("Validation tests for the ITU-R models")
