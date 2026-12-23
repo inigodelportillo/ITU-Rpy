@@ -19,15 +19,12 @@ attenuation.
 """
 from __future__ import absolute_import, division, print_function
 
-__all__ = ["utils", "plotting"]
 import warnings
 
 import astropy.units as u
 import numpy as np
 
-import itur.plotting
-import itur.utils
-
+from . import models, plotting, utils
 from .__version__ import __version__
 from .data_manager import (
     DataUnavailableError,
@@ -52,17 +49,31 @@ from .models.itu840 import cloud_attenuation
 from .models.itu1510 import surface_mean_temperature
 from .models.itu1511 import topographic_altitude
 
-# Ignore divide by zero errors
-np.seterr(divide="ignore")
-
 AUTHORS = "Inigo del Portillo"
 
 __all__ = [
+    "__version__",
+    "utils",
+    "plotting",
+    "models",
     "atmospheric_attenuation_slant_path",
     "download_data",
     "get_data_dir",
     "clear_data_cache",
     "DataUnavailableError",
+    "rain_attenuation",
+    "scintillation_attenuation",
+    "inter_annual_variability",
+    "risk_of_exceedance",
+    "gaseous_attenuation_inclined_path",
+    "gaseous_attenuation_slant_path",
+    "gaseous_attenuation_terrestrial_path",
+    "standard_pressure",
+    "surface_water_vapour_density",
+    "total_water_vapour_content",
+    "cloud_attenuation",
+    "surface_mean_temperature",
+    "topographic_altitude",
 ]
 
 def atmospheric_attenuation_slant_path(
@@ -218,8 +229,8 @@ def atmospheric_attenuation_slant_path(
             )
         )
 
-    lat = itur.utils.prepare_quantity(lat, u.deg, "Latitude")
-    lon = itur.utils.prepare_quantity(lon, u.deg, "Longitude")
+    lat = utils.prepare_quantity(lat, u.deg, "Latitude")
+    lon = utils.prepare_quantity(lon, u.deg, "Longitude")
 
     # This takes account of the fact that a large part of the cloud attenuation
     # and gaseous attenuation is already included in the rain attenuation
@@ -240,7 +251,7 @@ def atmospheric_attenuation_slant_path(
     if T is None:
         T = surface_mean_temperature(lat, lon)
     else:
-        T = itur.utils.prepare_quantity(
+        T = utils.prepare_quantity(
             T, u.deg_C, "Average surface temperature"
         ) * u.deg_C
 
