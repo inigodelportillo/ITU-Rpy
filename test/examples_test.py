@@ -22,7 +22,13 @@ def suite():
 
     # Test valid versions
     suite.addTest(TestMapAfrica('test_map_africa'))
-    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation'))
+    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation_sea_level'))
+    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation_altitude_0km'))
+    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation_altitude_5km'))
+    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation_altitude_10km'))
+    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation_altitude_15km'))
+    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation_altitude_20km'))
+    suite.addTest(TestGaseousAttenuation('test_gaseous_attenuation_approx_vs_exact'))
     suite.addTest(TestMultipleLocations('test_multiple_locations'))
     suite.addTest(TestSingleLocation('test_single_location'))
     suite.addTest(TestSingleLocationVsFrequency('test_single_location_vs_f'))
@@ -316,7 +322,7 @@ class TestGaseousAttenuation(HermeticTestCase):
     }
 
     @staticmethod
-    def test_gaseous_attenuation():
+    def test_gaseous_attenuation_sea_level():
         # Define atmospheric parameters
         rho_wet = 7.5 * itur.u.g / itur.u.m**3
         rho_dry = 0 * itur.u.g / itur.u.m**3
@@ -348,28 +354,19 @@ class TestGaseousAttenuation(HermeticTestCase):
         plt.title('FIGURE 1. - Specific attenuation due to atmospheric gases,'
                   '\ncalculated at 1 GHz intervals, including line centres')
         plt.tight_layout()
+        plt.close()
 
-        #######################################################################
-        #               Specific attenuation at different altitudes           #
-        #######################################################################
+    @staticmethod
+    def _run_altitude_attenuation(altitude_km):
+        h = altitude_km * itur.u.km
+        fs = np.linspace(50, 70, 2001)
 
-        # Define atmospheric parameters
-        hs = np.array([0, 5, 10, 15, 20]) * itur.u.km
-
-        # Define frequency logspace parameters
-        N_freq = 2001
-        fs = np.linspace(50, 70, N_freq)
-
-        # Plot the results
         plt.figure()
-
-        # Loop over heights and compute values
-        for h in hs:
-            rho = itu835.standard_water_vapour_density(h)
-            P = itu835.standard_pressure(h)
-            T = itu835.standard_temperature(h)
-            atts = itu676.gamma_exact(fs * itur.u.GHz, P, rho, T)
-            plt.plot(fs, atts.value, label=f"Altitude {h.value} km")
+        rho = itu835.standard_water_vapour_density(h)
+        P = itu835.standard_pressure(h)
+        T = itu835.standard_temperature(h)
+        atts = itu676.gamma_exact(fs * itur.u.GHz, P, rho, T)
+        plt.plot(fs, atts.value, label=f"Altitude {h.value} km")
 
         plt.xlabel('Frequency [GHz]')
         plt.ylabel('Specific attenuation [dB/km]')
@@ -385,10 +382,25 @@ class TestGaseousAttenuation(HermeticTestCase):
                   ' at the\n altitudes indicated, calculated at intervals of'
                   ' 10 MHz\nincluding line centers (0, 5, 10 15, 20) km')
         plt.tight_layout()
+        plt.close()
 
-        #######################################################################
-        #           Comparison of line-by-line and approximate method         #
-        #######################################################################
+    def test_gaseous_attenuation_altitude_0km(self):
+        self._run_altitude_attenuation(0)
+
+    def test_gaseous_attenuation_altitude_5km(self):
+        self._run_altitude_attenuation(5)
+
+    def test_gaseous_attenuation_altitude_10km(self):
+        self._run_altitude_attenuation(10)
+
+    def test_gaseous_attenuation_altitude_15km(self):
+        self._run_altitude_attenuation(15)
+
+    def test_gaseous_attenuation_altitude_20km(self):
+        self._run_altitude_attenuation(20)
+
+    @staticmethod
+    def test_gaseous_attenuation_approx_vs_exact():
         # Define atmospheric parameters
         el = 90
         rho = 7.5 * itur.u.g / itur.u.m**3
@@ -398,10 +410,6 @@ class TestGaseousAttenuation(HermeticTestCase):
         # Define frequency logspace parameters
         N_freq = 350
         fs = np.linspace(0, 350, N_freq)
-
-        # Initialize result vectors
-        atts_approx = []
-        atts_exact = []
 
         # Loop over frequencies and compute values
         atts_approx = itu676.gaseous_attenuation_slant_path(
@@ -425,6 +433,7 @@ class TestGaseousAttenuation(HermeticTestCase):
         plt.grid(which='major', linestyle=':', color='black')
         plt.title('Comparison of line-by-line method to approximate method')
         plt.tight_layout()
+        plt.close()
 
 
 if __name__ == '__main__':
