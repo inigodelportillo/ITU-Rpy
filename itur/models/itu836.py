@@ -309,6 +309,16 @@ class _ITU836_5():
         self._V = {}
         self._VSCH = {}
         self._rho = {}
+        self._topo_alt = None
+
+    def topo_alt(self, lat, lon):
+        if self._topo_alt is None:
+            self._topo_alt = load_data_interpolator(
+                '836/v6_topolat.npz', '836/v6_topolon.npz',
+                '836/v6_topo_0dot5.npz', bicubic_2D_interpolator)
+
+        return self._topo_alt(
+            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def V(self, lat, lon, p):
         if not self._V:
@@ -349,12 +359,12 @@ class _ITU836_5():
     def surface_water_vapour_density(self, lat, lon, p, alt=None):
         return __interpolator_836__(
             self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=topographic_altitude)
+            alt_res_fcn=self.topo_alt)
 
     def total_water_vapour_content(self, lat, lon, p, alt=None):
         return __interpolator_836__(
             self, data=self.V, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=topographic_altitude)
+            alt_res_fcn=self.topo_alt)
 
 
 class _ITU836_4():
@@ -368,6 +378,16 @@ class _ITU836_4():
         self._V = {}
         self._VSCH = {}
         self._rho = {}
+        self._topo_alt = None
+
+    def topo_alt(self, lat, lon):
+        if self._topo_alt is None:
+            self._topo_alt = load_data_interpolator(
+                '836/v6_topolat.npz', '836/v6_topolon.npz',
+                '836/v6_topo_0dot5.npz', bicubic_2D_interpolator)
+
+        return self._topo_alt(
+            np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def V(self, lat, lon, p):
         if not self._V:
@@ -411,12 +431,12 @@ class _ITU836_4():
     def surface_water_vapour_density(self, lat, lon, p, alt=None):
         return __interpolator_836__(
             self, data=self.rho, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=topographic_altitude)
+            alt_res_fcn=self.topo_alt)
 
     def total_water_vapour_content(self, lat, lon, p, alt=None):
         return __interpolator_836__(
             self, data=self.V, lat=lat, lon=lon, p=p, alt=alt,
-            alt_res_fcn=topographic_altitude)
+            alt_res_fcn=self.topo_alt)
 
 
 global __model  # noqa: F824
