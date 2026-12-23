@@ -2945,6 +2945,39 @@ class ITUR837_7TestCase(HermeticTestCase):
         self.assertAlmostEqual(ar_slant.value, ar_exact, places=5)
 
 
+class ITUR837_8TestCase(HermeticTestCase):
+    MODEL_VERSIONS = {"itu837": 8, "itu1510": 1}
+
+    def test_annual_rainfall_rate_and_probability(self):
+        # Annual Annex 1 outputs match ITU-R SG3 ValEx Rev 8.3.1
+        self.assertAlmostEqual(models.itu837.rainfall_probability(3.133, 101.7).value, 4.53654368, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_probability(25.78, -80.22).value, 2.90785192, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_probability(51.5, -0.14).value, 5.3615096, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(3.133, 101.7, 0.1).value, 34.64798123, places=3)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(25.78, -80.22, 0.1).value, 25.33888119, places=3)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(51.5, -0.14, 0.1).value, 8.9924712, places=3)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(51.5, -0.14, 0.01).value, 26.48052, places=5)
+
+    def test_monthly_rainfall_rate_itu_reference(self):
+        # Cross-checked against ITU-R SG3 supplemental software P_837_8_Annex_1.zip (itur_p0837_8_annex1.m)
+        cases = [
+            # (lat, lon, p, month, expected_Rp_mm_hr)
+            (3.133, 101.7, 0.01, 1, 85.82904),
+            (3.133, 101.7, 0.01, 7, 85.22780),
+            (51.5, -0.14, 0.01, 1, 18.61401),
+            (51.5, -0.14, 0.01, 7, 34.00438),
+            (-22.9, -43.23, 0.01, 1, 87.83072),
+            (-22.9, -43.23, 0.01, 7, 38.35756),
+            (25.78, -80.22, 0.01, 1, 38.99865),
+            (25.78, -80.22, 0.01, 7, 96.35026),
+            (28.717, 77.3, 0.01, 1, 19.71580),
+            (28.717, 77.3, 0.01, 7, 121.63212),
+        ]
+        for lat, lon, p, month, expected in cases:
+            got = models.itu837.monthly_rainfall_rate(lat, lon, p, month).value
+            self.assertAlmostEqual(got, expected, places=4)
+
+
 class ITUR839_4TestCase(HermeticTestCase):
     MODEL_VERSIONS = {"itu839": 4}
 
