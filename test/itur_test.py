@@ -415,6 +415,9 @@ class TestFunctionsRecommendation453(test.TestCase):
     def setUp(self):
         self.versions = [12, 13]
 
+    def tearDown(self):
+        models.itu453.change_version(13)
+
     @staticmethod
     def test_all_functions_453():
 
@@ -439,7 +442,6 @@ class TestFunctionsRecommendation453(test.TestCase):
         models.itu453.radio_refractive_index(P, [e, e], [T, T])
 
         models.itu453.dry_term_radio_refractivity(Pd, T)
-        models.itu453.dry_term_radio_refractivity([Pd, Pd], [T, T])
         models.itu453.dry_term_radio_refractivity([Pd, Pd], [T, T])
 
         models.itu453.water_vapour_pressure(T, P, H, type_hydrometeor='water')
@@ -493,6 +495,42 @@ class TestFunctionsRecommendation453(test.TestCase):
             models.itu453.change_version(version)
             self.test_all_functions_453()
             self.assertEqual(models.itu453.get_version(), version)
+
+    def test_map_units_and_bounds(self):
+        models.itu453.change_version(13)
+        n_wet = models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 50)
+        dn65 = models.itu453.DN65(51.5, -0.14, 1)
+        dn1 = models.itu453.DN1(51.5, -0.14, 1)
+        self.assertEqual(n_wet.unit, itur.u.dimensionless_unscaled)
+        self.assertEqual(dn65.unit, 1 / itur.u.km)
+        self.assertEqual(dn1.unit, 1 / itur.u.km)
+
+        # South Pole and North Pole must return finite values (no NaN)
+        sp = models.itu453.map_wet_term_radio_refractivity(-90.0, 0.0, 50)
+        np_val = models.itu453.map_wet_term_radio_refractivity(90.0, 0.0, 50)
+        self.assertTrue(np.isfinite(sp.value))
+        self.assertTrue(np.isfinite(np_val.value))
+
+        # p > 99 warns and returns finite value (no 0/0 NaN); p <= 0 returns NaN
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            n_995 = models.itu453.map_wet_term_radio_refractivity(
+                51.5, -0.14, 99.5)
+            self.assertGreaterEqual(len(w), 1)
+        self.assertTrue(np.isfinite(n_995.value))
+        self.assertTrue(
+            np.isnan(models.itu453.map_wet_term_radio_refractivity(
+                51.5, -0.14, 0.0).value))
+
+        # Quantity inputs for lat, lon, p
+        n_q = models.itu453.map_wet_term_radio_refractivity(
+            51.5 * itur.u.deg, -0.14 * itur.u.deg, 50.0 * itur.u.pct)
+        self.assertAlmostEqual(n_q.value, n_wet.value, places=10)
+
+        # Invalid type_hydrometeor raises ValueError (not UnboundLocalError)
+        with self.assertRaises(ValueError):
+            models.itu453.saturation_vapour_pressure(
+                15.0, 1013.25, type_hydrometeor='snow')
 
 
 class TestFunctionsRecommendation530(test.TestCase):
