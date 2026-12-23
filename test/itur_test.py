@@ -1495,12 +1495,58 @@ class TestFunctionsRecommendation839(test.TestCase):
         models.itu839.rain_height(lat, lon)
         models.itu839.rain_height([lat, lat], [lon, lon])
 
+    def tearDown(self):
+        models.itu839.change_version(4)
+
     def test_839(self):
 
         for version in self.versions:
             models.itu839.change_version(version)
             self.test_all_functions_839()
             self.assertEqual(models.itu839.get_version(), version)
+
+    def test_v2_endpoints_western_hemisphere_and_quantity_broadcast(self):
+        models.itu839.change_version(2)
+        # Inclusive endpoints lat in {-21, 0, 23} must return 5.0 km (not 0.0 km)
+        for lat_ep in (-21.0, 0.0, 23.0):
+            self.assertEqual(
+                models.itu839.isoterm_0(lat_ep, 10.0).value, 5.0)
+
+        # Western Hemisphere (Boston, London) & lat in {35, 70} use NA/Europe formula
+        self.assertAlmostEqual(
+            models.itu839.rain_height(42.36, -71.05).value,
+            3.2 - 0.075 * (42.36 - 35.0), places=10)
+        self.assertAlmostEqual(
+            models.itu839.rain_height(51.5, -0.14).value,
+            3.2 - 0.075 * (51.5 - 35.0), places=10)
+        self.assertAlmostEqual(
+            models.itu839.rain_height(35.0, 10.0).value, 3.2, places=10)
+        self.assertAlmostEqual(
+            models.itu839.rain_height(70.0, 10.0).value,
+            3.2 - 0.075 * 35.0, places=10)
+        # Prime meridian continuity (lon=-1e-6 vs lon=+1e-6)
+        self.assertAlmostEqual(
+            models.itu839.rain_height(45.0, -1e-6).value,
+            models.itu839.rain_height(45.0, 1e-6).value, places=10)
+        # Out-of-bounds |lat| > 90 -> NaN
+        self.assertTrue(np.isnan(models.itu839.isoterm_0(95.0, 0.0).value))
+
+        # Quantity lat/lon (u.deg and u.rad) & mixed scalar+array broadcasting (v4)
+        models.itu839.change_version(4)
+        h0_ref = models.itu839.isoterm_0(41.9, 12.49)
+        h0_deg = models.itu839.isoterm_0(41.9 * itur.u.deg, 12.49 * itur.u.deg)
+        h0_rad = models.itu839.isoterm_0(
+            np.deg2rad(41.9) * itur.u.rad, np.deg2rad(12.49) * itur.u.rad)
+        self.assertAlmostEqual(h0_deg.value, h0_ref.value, places=10)
+        self.assertAlmostEqual(h0_rad.value, h0_ref.value, places=10)
+
+        h0_mix = models.itu839.isoterm_0(41.9, np.array([12.49, 20.0]))
+        hr_mix = models.itu839.rain_height(41.9, np.array([12.49, 20.0]))
+        self.assertEqual(h0_mix.shape, (2,))
+        self.assertEqual(hr_mix.shape, (2,))
+        self.assertAlmostEqual(h0_mix.value[0], h0_ref.value, places=10)
+        np.testing.assert_allclose(hr_mix.value, h0_mix.value + 0.36, rtol=1e-12)
+
 
 
 class TestFunctionsRecommendation840(test.TestCase):
