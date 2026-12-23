@@ -316,6 +316,56 @@ class TestIturMainFunctions(HermeticTestCase):
             lat=self.lat, lon=self.lon, f=self.f, el=self.el, p=self.p,
             D=self.D, include_scintillation=False)
 
+    def test_import_does_not_mutate_numpy_errstate(self):
+        import subprocess
+
+        repo_root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+        env = os.environ.copy()
+        existing_pp = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = (
+            f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root
+        )
+        code = (
+            "import numpy as np; "
+            "default_divide = np.geterr()['divide']; "
+            "assert default_divide != 'ignore', f'unexpected default: {default_divide}'; "
+            "import itur; "
+            "after_divide = np.geterr()['divide']; "
+            "assert after_divide == default_divide, "
+            "f'import itur mutated np.geterr()[\"divide\"]: {default_divide} -> {after_divide}'"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=f"Subprocess failed: stdout={result.stdout!r}, stderr={result.stderr!r}",
+        )
+
+    def test_public_exports_in_all(self):
+        expected = {
+            "__version__",
+            "utils",
+            "plotting",
+            "models",
+            "atmospheric_attenuation_slant_path",
+            "download_data",
+            "get_data_dir",
+            "clear_data_cache",
+            "DataUnavailableError",
+        }
+        self.assertTrue(expected.issubset(set(itur.__all__)))
+        for name in itur.__all__:
+            self.assertTrue(
+                hasattr(itur, name),
+                f"itur.__all__ lists {name!r}, which is missing from itur",
+            )
+
 
 class TestIturUtils(HermeticTestCase):
 
@@ -334,6 +384,16 @@ class TestIturUtils(HermeticTestCase):
     def test_read_file_txt_as_txt(self):
         path = os.path.join(test_data, 'v12_lines_oxygen.txt')
         itur.utils.load_data(path, is_text=True)
+
+    def test_load_data_unsupported_extension(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_path = os.path.join(tmpdir, 'unsupported.csv')
+            with open(bad_path, 'w') as fh:
+                fh.write('1,2,3\n')
+            with self.assertRaisesRegex(ValueError, "Unsupported file extension"):
+                itur.utils.load_data(bad_path)
 
     def test_distance_haversine(self):
         val = itur.utils.compute_distance_earth_to_earth_haversine(
@@ -371,6 +431,71 @@ class TestIturUtils(HermeticTestCase):
             method='WGS84')
         np.testing.assert_allclose(val, np.array([[1565.10909922],
                                                   [3106.12677679]]))
+
+    def test_distance_method_dispatch(self):
+        from unittest import mock
+
+        haversine_expected = 1568.5205567985759
+        wgs84_expected = 1565.10909921789
+
+        # Explicit Haversine on scalar and array inputs (case-insensitive)
+        val_hav = itur.utils.compute_distance_earth_to_earth(
+            lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method='Haversine'
+        )
+        np.testing.assert_allclose(val_hav, haversine_expected)
+
+        val_hav_lower = itur.utils.compute_distance_earth_to_earth(
+            lat_p=0, lon_p=0, lat_grid=np.array([10, 20]),
+            lon_grid=np.array([10, 20]), method='haversine'
+        )
+        np.testing.assert_allclose(
+            val_hav_lower, np.array([1568.5205567985759, 3112.445040079722])
+        )
+
+        # Explicit WGS84 (case-insensitive)
+        val_wgs = itur.utils.compute_distance_earth_to_earth(
+            lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method='wgs84'
+        )
+        np.testing.assert_allclose(val_wgs, wgs84_expected)
+
+        # Invalid method raises ValueError
+        with self.assertRaises(ValueError):
+            itur.utils.compute_distance_earth_to_earth(
+                lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method='invalid'
+            )
+        with self.assertRaises(ValueError):
+            itur.utils.compute_distance_earth_to_earth(
+                lat_p=0, lon_p=0, lat_grid=10, lon_grid=10, method=123
+            )
+
+        # Automatic dispatch: small grid (< 100_000 points) uses WGS84
+        val_auto_small = itur.utils.compute_distance_earth_to_earth(
+            lat_p=0, lon_p=0, lat_grid=np.full((2, 2), 10.0),
+            lon_grid=np.full((2, 2), 10.0), method=None
+        )
+        np.testing.assert_allclose(val_auto_small, wgs84_expected)
+
+        # Automatic dispatch: large grid (np.size(lat_grid) >= 100_000) uses Haversine
+        large_lat = np.full((500, 200), 10.0)
+        large_lon = np.full((500, 200), 10.0)
+        with mock.patch.object(
+            itur.utils,
+            'compute_distance_earth_to_earth_wgs84',
+            side_effect=AssertionError("WGS84 should not be called for >= 100,000 points"),
+        ):
+            val_auto_large = itur.utils.compute_distance_earth_to_earth(
+                lat_p=0, lon_p=0, lat_grid=large_lat, lon_grid=large_lon, method=None
+            )
+        self.assertEqual(val_auto_large.shape, (500, 200))
+        np.testing.assert_allclose(val_auto_large[0, 0], haversine_expected)
+
+        # __NUMERIC_TYPES__ is a tuple and supports numpy numeric types
+        self.assertIsInstance(itur.utils.__NUMERIC_TYPES__, tuple)
+        self.assertIsInstance(np.float32(1.0), itur.utils.__NUMERIC_TYPES__)
+        self.assertEqual(
+            itur.utils.prepare_quantity(np.float32(2.5), units=itur.u.m),
+            np.float32(2.5),
+        )
 
     def test_prepare_quantity(self):
         # Test temperature conversion

@@ -28,9 +28,20 @@ dataset_dir = os.path.join(dir_path, 'data/')
 
 
 # Define numeric types including numpy types
-__NUMERIC_TYPES__ = [numbers.Number, int, float, complex,
-                     np.float16, np.float32, np.float64,
-                     np.int8, np.int16, np.int32, np.int64]
+__NUMERIC_TYPES__ = (
+    numbers.Number,
+    np.number,
+    int,
+    float,
+    complex,
+    np.float16,
+    np.float32,
+    np.float64,
+    np.int8,
+    np.int16,
+    np.int32,
+    np.int64,
+)
 
 # Define the geodetic system using the WSG-84 ellipsoid
 __wgs84_geod__ = Geod(ellps='WGS84')
@@ -103,7 +114,8 @@ def load_data(path, is_text=False, **kwargs):
     _, file_extension = os.path.splitext(resolved_path)
 
     if file_extension == '.npz':
-        data = np.load(resolved_path)['arr_0']
+        with np.load(resolved_path) as npz_data:
+            data = npz_data['arr_0']
     elif file_extension == '.npy':
         data = np.load(resolved_path)
     elif file_extension == '.txt':
@@ -115,6 +127,11 @@ def load_data(path, is_text=False, **kwargs):
             data = np.genfromtxt(
                 resolved_path, dtype=float, delimiter=',', **kwargs
             )
+    else:
+        raise ValueError(
+            f"Unsupported file extension '{file_extension}' for file: "
+            f"{resolved_path}"
+        )
 
     return data
 
@@ -189,23 +206,15 @@ def prepare_output_array(output_array, type_input=None):
     # First, cast the output_array to the same type of the input
     # Check if the output array is a 0-D / size-1 number and cast it to a float
     is_size_one = np.asarray(value).size == 1
-    if (type_input in __NUMERIC_TYPES__ and is_size_one) or (
-        type_input not in (list, np.ndarray) and is_size_one
-    ):
+    if type_input not in (list, np.ndarray) and is_size_one:
         value = float(np.asarray(value).item())
 
     # Check if the input array was a list and convert appropriately
     elif type_input is list:
         if isinstance(value, np.ndarray):
             value = value.tolist()
-        elif isinstance(value, list):
-            value = value
-        else:
+        elif not isinstance(value, list):
             value = [value]
-
-    # Otherwise, we assume that the value already has the required type
-    else:
-        value = value
 
     # Add the units of the
     if unit is not None:
@@ -247,15 +256,14 @@ def prepare_quantity(value, units=None, name_val=None):
             return value.to(units, equivalencies=u.temperature()).value
         else:
             return value.to(units).value
-    # Process numbers
-    elif isinstance(value, numbers.Number) and units is not None:
+    # Process numbers and numpy arrays
+    elif (
+        isinstance(value, (numbers.Number, np.number, np.ndarray))
+        and units is not None
+    ):
         return value
-    # Process arrays and tuples
-    elif isinstance(value, np.ndarray) and units is not None:
-        return value
-    elif isinstance(value, list) and units is not None:
-        return np.array([prepare_quantity(v, units, name_val) for v in value])
-    elif isinstance(value, tuple) and units is not None:
+    # Process lists and tuples
+    elif isinstance(value, (list, tuple)) and units is not None:
         return np.array([prepare_quantity(v, units, name_val) for v in value])
     else:
         raise ValueError('%s has not the correct format. It must be a value,'
@@ -281,6 +289,9 @@ def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid,
         Grid of latitude points to which compute the distance (degrees)
     lon_grid : number, sequence of np.ndarray
         Grid of longitude points to which compute the distance (degrees)
+    method : str, optional
+        Distance calculation method: ``'WGS84'``, ``'Haversine'``, or
+        ``None`` (automatic selection based on ``np.size(lat_grid) < 100_000``).
 
     Returns
     -------
@@ -289,16 +300,30 @@ def compute_distance_earth_to_earth(lat_p, lon_p, lat_grid, lon_grid,
         (km)
 
     """
-    if ((method == 'WGS84' and not(method is not None)) or
-        (type(lat_p) in __NUMERIC_TYPES__) or
-        (type(lat_grid) in __NUMERIC_TYPES__) or
-        (len(lat_grid) < 10000) or
-            (isinstance(lat_grid, np.ndarray) and lat_grid.size < 1e5)):
-        return compute_distance_earth_to_earth_wgs84(
-            lat_p, lon_p, lat_grid, lon_grid)
-    else:
+    if method is None:
+        if np.size(lat_grid) < 100_000:
+            return compute_distance_earth_to_earth_wgs84(
+                lat_p, lon_p, lat_grid, lon_grid
+            )
         return compute_distance_earth_to_earth_haversine(
-            lat_p, lon_p, lat_grid, lon_grid)
+            lat_p, lon_p, lat_grid, lon_grid
+        )
+
+    if isinstance(method, str):
+        method_norm = method.lower()
+        if method_norm == 'wgs84':
+            return compute_distance_earth_to_earth_wgs84(
+                lat_p, lon_p, lat_grid, lon_grid
+            )
+        if method_norm == 'haversine':
+            return compute_distance_earth_to_earth_haversine(
+                lat_p, lon_p, lat_grid, lon_grid
+            )
+
+    raise ValueError(
+        f"Unknown distance calculation method '{method}'. "
+        "Valid methods are 'WGS84', 'Haversine', or None."
+    )
 
 
 def compute_distance_earth_to_earth_wgs84(lat_p, lon_p, lat_grid, lon_grid):
@@ -373,7 +398,7 @@ def compute_distance_earth_to_earth_haversine(lat_p, lon_p,
 
     # Compute the distance
     a = np.clip((np.sin(dlat / 2.0))**2 + np.cos(lat1) * np.cos(lat2) *
-                (np.sin(dlon / 2))**2, -1, 1)
+                (np.sin(dlon / 2))**2, 0, 1)
     c = 2 * np.arcsin(np.sqrt(a))
     d = RE * c
     return d
