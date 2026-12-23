@@ -9,7 +9,8 @@ from astropy import units as u
 
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import (prepare_input_array, prepare_output_array,
-                        load_data_interpolator, get_input_type)
+                        prepare_quantity, load_data_interpolator,
+                        get_input_type)
 
 
 class __ITU839__():
@@ -130,36 +131,43 @@ class _ITU839_2_():
     def isoterm_0(lat_d, lon_d):
         """
         The 0C mean isotherm height can be approximated as
-
+        per ITU-R P.839-2 Recommends 1.
         """
-        # TODO: Complete this with the equation in ITU-R P.839-2
         h0 = np.where(
-            lat_d > 23, 5 - 0.075 * (lat_d - 23),
+            lat_d > 23, 5.0 - 0.075 * (lat_d - 23.0),
             np.where(
-                np.logical_and(0 < lat_d, lat_d < 23),
-                5, np.where(
-                    np.logical_and(-21 < lat_d, lat_d < 0),
-                    5, np.where(
-                        np.logical_and(-71 < lat_d, lat_d < -21),
-                        5 + 0.1 * (lat_d + 21),
-                        0))))
-        return h0
+                np.logical_and(-21 <= lat_d, lat_d <= 23),
+                5.0,
+                np.where(
+                    np.logical_and(-71 <= lat_d, lat_d < -21),
+                    5.0 + 0.1 * (lat_d + 21.0),
+                    0.0,
+                ),
+            ),
+        )
+        return np.where(np.abs(lat_d) > 90, np.nan, h0)
 
     def rain_height(self, lat_d, lon_d):
         """
         For areas of the world where no specific information is available,
-        the mean rain height, may be approximated by the mean 0C isotherm
-        height, and for for North America and for Europe west of 60° E
+        the mean rain height may be approximated by the mean 0C isotherm
+        height, and for North America and for Europe west of 60° E
         longitude the mean rain height is approximated by
 
         ..math:
-            h_r = 3.2 - 0.075 (\\lambda - 35) \\qquad for \\qquad
-            35 \\le \\lambda \\le 70  (km)
+            h_r = 3.2 - 0.075 (\\phi - 35) \\qquad for \\qquad
+            35 \\le \\phi \\le 70  (km)
         """
         h0 = self.isoterm_0(lat_d, lon_d)
-        return np.where(np.logical_and(np.logical_and(35 < lat_d, lat_d < 70),
-                                       lon_d < 60),
-                        3.2 - 0.075 * (lat_d - 35), h0)
+        lon_signed = ((lon_d + 180.0) % 360.0) - 180.0
+        return np.where(
+            np.logical_and(
+                np.logical_and(35 <= lat_d, lat_d <= 70),
+                lon_signed < 60.0,
+            ),
+            3.2 - 0.075 * (lat_d - 35.0),
+            h0,
+        )
 
 
 __model = __ITU839__()
@@ -225,10 +233,15 @@ def isoterm_0(lat, lon):
 
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.isoterm_0(lat, lon)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.isoterm_0(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.km
 
 
@@ -264,8 +277,13 @@ def rain_height(lat, lon):
     https://www.itu.int/rec/R-REC-P.839/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
-    lon = np.mod(lon, 360)
-    val = __model.rain_height(lat, lon)
+    lat_val = prepare_quantity(lat, u.deg, 'Latitude')
+    lon_val = prepare_quantity(lon, u.deg, 'Longitude')
+    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
+        type_output = get_input_type(lon)
+    lat_arr, lon_arr = np.broadcast_arrays(
+        prepare_input_array(lat_val), prepare_input_array(lon_val)
+    )
+    lon_arr = np.mod(lon_arr, 360)
+    val = __model.rain_height(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.km
