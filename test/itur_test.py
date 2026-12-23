@@ -748,6 +748,9 @@ class TestFunctionsRecommendation835(test.TestCase):
     def setUp(self):
         self.versions = [5, 6]
 
+    def tearDown(self):
+        models.itu835.change_version(6)
+
     @staticmethod
     def test_all_functions_835():
 
@@ -811,6 +814,89 @@ class TestFunctionsRecommendation835(test.TestCase):
         np.testing.assert_allclose(p_int, expected)
         np.testing.assert_allclose(p_float, expected)
         np.testing.assert_array_equal(p_int, p_float)
+
+    def test_water_vapour_mixing_ratio_floor(self):
+        # P.835 §1.2: e(h) / P(h) must not drop below 2e-6 at high altitudes
+        for version in self.versions:
+            models.itu835.change_version(version)
+            # Low altitude: exponential profile dominates
+            rho_low = models.itu835.standard_water_vapour_density(
+                np.array([0.0, 5.0, 10.0]))
+            np.testing.assert_allclose(
+                rho_low.value, 7.5 * np.exp(-np.array([0.0, 5.0, 10.0]) / 2.0),
+                rtol=1e-12)
+
+            # High altitude: constant mixing ratio e(h)/P(h) = 2e-6
+            h_high = np.array([30.0, 50.0, 80.0])
+            e_high = models.itu835.standard_water_vapour_pressure(h_high)
+            P_high = models.itu835.standard_pressure(h_high)
+            np.testing.assert_allclose(
+                (e_high / P_high).to(itur.u.dimensionless_unscaled).value,
+                2e-6, rtol=1e-12)
+
+    def test_v6_altitude_gap_near_86km_and_upper_layer(self):
+        models.itu835.change_version(6)
+        # Previously (85.999953, 86.0) km fell through to T=195.08, P=1e-62
+        T_gap = models.itu835.standard_temperature(85.99998).value
+        P_gap = models.itu835.standard_pressure(85.99998).value
+        self.assertAlmostEqual(T_gap, 186.946, delta=0.05)
+        self.assertGreater(P_gap, 1e-3)
+        self.assertLess(P_gap, 1e-2)
+
+        # 91 < h <= 100 km must evaluate the upper elliptical temperature layer
+        T_95 = models.itu835.standard_temperature(95.0).value
+        self.assertGreater(T_95, 188.0)
+
+    def test_v5_layers_and_multidimensional_pressure(self):
+        models.itu835.change_version(5)
+        H = np.array([0.0, 11.0, 20.0, 32.0, 47.0, 51.0, 71.0, 85.0])
+        expected_T = np.array(
+            [288.15, 216.65, 216.65, 228.65, 270.65, 270.65, 214.65, 186.65])
+        T_v5 = models.itu835.standard_temperature(H).value
+        np.testing.assert_allclose(T_v5, expected_T, rtol=1e-12)
+
+        # Verify isothermal 11->20 km ratio uses -34.163 and T=216.65 K
+        P11 = models.itu835.standard_pressure(11.0).value
+        P20 = models.itu835.standard_pressure(20.0).value
+        self.assertAlmostEqual(
+            P20 / P11, np.exp(-34.163 * 9.0 / 216.65), places=12)
+
+        # Scalar and 2D array inputs must preserve shape without crashing
+        h_2d = np.array([[1.0, 15.0], [35.0, 60.0]])
+        P_2d = models.itu835.standard_pressure(h_2d)
+        self.assertEqual(P_2d.shape, (2, 2))
+        self.assertAlmostEqual(
+            P_2d[0, 1].value,
+            models.itu835.standard_pressure(15.0).value, places=12)
+
+    def test_bounds_quantity_lat_and_season_validation(self):
+        for version in self.versions:
+            models.itu835.change_version(version)
+            # Low-latitude temperature must return NaN outside [0, 100] km
+            self.assertTrue(
+                np.isnan(models.itu835.temperature(10.0, -1.0).value))
+            self.assertTrue(
+                np.isnan(models.itu835.temperature(10.0, 105.0).value))
+
+            # Invalid season raises ValueError in both v5 and v6
+            for fn in (models.itu835.temperature,
+                       models.itu835.pressure,
+                       models.itu835.water_vapour_density):
+                with self.assertRaises(ValueError):
+                    fn(40.0, 1.0, season='autumn')
+
+            # Quantity latitude in radians matches degrees
+            T_deg = models.itu835.temperature(51.0, 2.0, season='summer')
+            T_rad = models.itu835.temperature(
+                np.deg2rad(51.0) * itur.u.rad, 2.0, season='summer')
+            self.assertAlmostEqual(T_deg.value, T_rad.value, places=12)
+
+            # Scalar h returns scalar Quantity on all standard_* wrappers
+            for fn in (models.itu835.standard_temperature,
+                       models.itu835.standard_pressure,
+                       models.itu835.standard_water_vapour_density,
+                       models.itu835.standard_water_vapour_pressure):
+                self.assertEqual(fn(5.0).shape, ())
 
 
 class TestFunctionsRecommendation836(test.TestCase):
