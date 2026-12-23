@@ -48,3 +48,47 @@ jobs:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: ./coverage.xml
         fail_ci_if_error: false
+
+  verify-dist:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Build wheel and sdist and verify package size
+      run: |
+        python -m pip install --upgrade pip
+        pip install build twine
+        python -m build
+        twine check dist/*
+        python - <<'EOF'
+        from pathlib import Path
+        max_bytes = 5 * 1024 * 1024
+        artifacts = list(Path("dist").glob("*"))
+        assert len(artifacts) == 2, f"Expected wheel and sdist, got {artifacts}"
+        for artifact in artifacts:
+            size = artifact.stat().st_size
+            print(f"{artifact.name}: {size / (1024 * 1024):.2f} MB")
+            assert size < max_bytes, f"{artifact.name} exceeds 5 MB limit ({size} bytes)"
+        EOF
+    - name: Cache ITU-R datasets
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/itur
+        key: itur-data-${{ hashFiles('itur/data_registry.py') }}
+    - name: Test installed wheel with live data-v1 download
+      run: |
+        python -m venv /tmp/itur-wheel-test
+        /tmp/itur-wheel-test/bin/pip install --upgrade pip
+        /tmp/itur-wheel-test/bin/pip install dist/*.whl
+        cd /tmp
+        ITUR_OFFLINE=1 /tmp/itur-wheel-test/bin/python -c "import itur; print('offline import ok:', itur.__version__)"
+        /tmp/itur-wheel-test/bin/python -m itur download all
+        ITUR_OFFLINE=1 /tmp/itur-wheel-test/bin/python - <<'EOF'
+        import itur
+        att = itur.atmospheric_attenuation_slant_path(42.36, -71.06, 20.0, 30.0, 1.0, 1.0)
+        assert att.value > 0
+        print("Installed wheel slant-path attenuation:", att)
+        EOF
