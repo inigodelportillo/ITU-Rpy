@@ -47,7 +47,7 @@ The following ITU-R Recommendations are implemented in ITU-Rpy (default version 
 *   **ITU-R P.839-4:** Rain height model for prediction methods
 *   **ITU-R P.840-9:** Attenuation due to clouds and fog
 *   **ITU-R P.841-7:** Conversion of annual statistics to worst-month statistics
-*   **ITU-R P.1144-10:** Guide to the application of the propagation methods of Radiocommunication Study Group 3
+*   **ITU-R P.1144-13:** Guidelines for the application of numerical methods used in propagation methods of Radiocommunication Study Group 3
 *   **ITU-R P.1510-1:** Mean surface temperature
 *   **ITU-R P.1511-3:** Topography for Earth-space propagation modelling
 *   **ITU-R P.1623-1:** Prediction method of fade dynamics on Earth-space paths
