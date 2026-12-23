@@ -165,7 +165,7 @@ def _install_extracted_dataset(tmp_extract_dir, name, expected_hash, dataset_dir
         shutil.rmtree(dataset_dir, ignore_errors=True)
 
     try:
-        os.replace(extracted_dir, dataset_dir)
+        extracted_dir.replace(dataset_dir)
     except OSError:
         # Another concurrent process may have finished populating dataset_dir.
         if not _marker_matches(dataset_dir, expected_hash):

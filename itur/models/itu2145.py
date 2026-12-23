@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import numpy as np
@@ -281,7 +280,7 @@ class _ITU2145_0:
         key = "mean" if p == "mean" else float(p)
         if key not in cache:
             suffix = _P_FILE_SUFFIX[key]
-            path = os.path.join(dataset_dir, f"2145/v0_{prefix}_{suffix}.npz")
+            path = dataset_dir / f"2145/v0_{prefix}_{suffix}.npz"
             cache[key] = load_data(path)
         return cache[key]
 
@@ -299,22 +298,22 @@ class _ITU2145_0:
 
     def _get_PSCH(self):
         if self._PSCH is None:
-            self._PSCH = load_data(os.path.join(dataset_dir, "2145/v0_PSCH.npz"))
+            self._PSCH = load_data(dataset_dir / "2145/v0_PSCH.npz")
         return self._PSCH
 
     def _get_TSCH(self):
         if self._TSCH is None:
-            self._TSCH = load_data(os.path.join(dataset_dir, "2145/v0_TSCH.npz"))
+            self._TSCH = load_data(dataset_dir / "2145/v0_TSCH.npz")
         return self._TSCH
 
     def _get_VSCH(self):
         if self._VSCH is None:
-            self._VSCH = load_data(os.path.join(dataset_dir, "2145/v0_VSCH.npz"))
+            self._VSCH = load_data(dataset_dir / "2145/v0_VSCH.npz")
         return self._VSCH
 
     def _get_z_ground(self):
         if self._Z_ground is None:
-            self._Z_ground = load_data(os.path.join(dataset_dir, "2145/v0_Z_ground.npz"))
+            self._Z_ground = load_data(dataset_dir / "2145/v0_Z_ground.npz")
         return self._Z_ground
 
     def barometric_surface_pressure(self, lat, lon, p="mean", alt=None):

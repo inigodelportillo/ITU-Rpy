@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import numpy as np
@@ -18,9 +17,9 @@ from itur.utils import (
 
 def _load_840_interpolator(path_lat, path_lon, path_values):
     """Load an ITU-R P.840 Lred grid and repair corrupted NaN cells in row 1."""
-    lats = load_data(os.path.join(dataset_dir, path_lat))
-    lons = load_data(os.path.join(dataset_dir, path_lon))
-    vals = np.array(load_data(os.path.join(dataset_dir, path_values)), dtype=float, copy=True)
+    lats = load_data(dataset_dir / path_lat)
+    lons = load_data(dataset_dir / path_lon)
+    vals = np.array(load_data(dataset_dir / path_values), dtype=float, copy=True)
     nan_rows = np.where(np.isnan(vals).any(axis=1))[0]
     for row in nan_rows:
         if 0 < row < vals.shape[0] - 1:
@@ -261,10 +260,9 @@ class _ITU840_9_:
 
     def Lred(self, lat, lon, p):
         if not self._Lred:
-            d_dir = os.path.join(dataset_dir, "840/v9_l_%s.npz")
             for p_load, stem in self._p_to_stem.items():
                 self._Lred[float(p_load)] = load_data_interpolator(
-                    "840/v9_lat.npz", "840/v9_lon.npz", d_dir % stem, bilinear_2D_interpolator, flip_ud=False
+                    "840/v9_lat.npz", "840/v9_lon.npz", f"840/v9_l_{stem}.npz", bilinear_2D_interpolator, flip_ud=False
                 )
 
         return self._Lred[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -296,7 +294,7 @@ class _ITU840_9_:
     def pclw_valid(self, lat, lon):
         """Exact 4-corner PL > 0.02 check on the 0.25 deg P.840-9 grid."""
         if self._Pclw_valid is None:
-            pl = load_data(os.path.join(dataset_dir, "840/v9_pl.npz"))
+            pl = load_data(dataset_dir / "840/v9_pl.npz")
             self._Pclw_valid = pl > 0.02
 
         lat_a = np.asarray(lat, dtype=float)

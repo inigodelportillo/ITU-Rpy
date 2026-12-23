@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import numpy as np
@@ -19,9 +18,9 @@ from itur.utils import (
 
 def _load_836_interpolator(path_lat, path_lon, path_values):
     """Load an ITU-R P.836 grid and repair corrupted NaN cells in row 1."""
-    lats = load_data(os.path.join(dataset_dir, path_lat))
-    lons = load_data(os.path.join(dataset_dir, path_lon))
-    vals = np.array(load_data(os.path.join(dataset_dir, path_values)), dtype=float, copy=True)
+    lats = load_data(dataset_dir / path_lat)
+    lons = load_data(dataset_dir / path_lon)
+    vals = np.array(load_data(dataset_dir / path_values), dtype=float, copy=True)
     nan_rows = np.where(np.isnan(vals).any(axis=1))[0]
     for row in nan_rows:
         if 0 < row < vals.shape[0] - 1:

@@ -9,7 +9,7 @@ This utility library for ITU-Rpy contains methods to:
 """
 
 import numbers
-import os
+from pathlib import Path
 
 import numpy as np
 from astropy import units as u
@@ -18,8 +18,8 @@ from pyproj import Geod
 from itur.data_manager import resolve_data_path
 
 # Set the basepath for the module and the basepath for the data
-dir_path = os.path.dirname(os.path.realpath(__file__))
-dataset_dir = os.path.join(dir_path, "data/")
+dir_path = Path(__file__).resolve().parent
+dataset_dir = dir_path / "data"
 
 
 # Define numeric types including numpy types
@@ -71,9 +71,9 @@ def load_data_interpolator(path_lat, path_lon, path_data, interp_fcn, flip_ud=Tr
         An interpolator that, given a latitude-longitude pair, returns the
         data value.
     """
-    vals = load_data(os.path.join(dataset_dir, path_data))
-    lats = load_data(os.path.join(dataset_dir, path_lat))
-    lons = load_data(os.path.join(dataset_dir, path_lon))
+    vals = load_data(dataset_dir / path_data)
+    lats = load_data(dataset_dir / path_lat)
+    lons = load_data(dataset_dir / path_lon)
     if flip_ud:
         return interp_fcn(np.flipud(lats), lons, np.flipud(vals))
     return interp_fcn(lats, lons, vals)
@@ -100,11 +100,11 @@ def load_data(path, is_text=False, **kwargs):
         NumPy array with the data. Numerical data is returned as float.
     """
     # TODO: Change method to allow for HDF5 data too
-    resolved_path = resolve_data_path(path)
-    if not os.path.isfile(resolved_path):
+    resolved_path = Path(resolve_data_path(path))
+    if not resolved_path.is_file():
         raise RuntimeError(f"The path provided is not a file - {resolved_path}")
 
-    _, file_extension = os.path.splitext(resolved_path)
+    file_extension = resolved_path.suffix
 
     if file_extension == ".npz":
         with np.load(resolved_path) as npz_data:

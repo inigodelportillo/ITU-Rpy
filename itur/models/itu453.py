@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import numpy as np
@@ -119,13 +118,12 @@ class _ITU453_13_:
 
     def _eval_DN65(self, lat, lon, p):
         if not self._DN65:
-            d_dir = os.path.join(dataset_dir, "453/v12_dn65m_%02dd%02d_v1.npz")
-            lats = load_data(os.path.join(dataset_dir, "453/v12_lat0d75.npz"))
-            lons = load_data(os.path.join(dataset_dir, "453/v12_lon0d75.npz"))
+            lats = load_data(dataset_dir / "453/v12_lat0d75.npz")
+            lons = load_data(dataset_dir / "453/v12_lon0d75.npz")
             for p_loads in _DN_AVAILABLE_P:
-                int_p = p_loads // 1
+                int_p = int(p_loads // 1)
                 frac_p = round((p_loads % 1.0) * 100)
-                vals = load_data(d_dir % (int_p, frac_p))
+                vals = load_data(dataset_dir / f"453/v12_dn65m_{int_p:02d}d{frac_p:02d}_v1.npz")
                 self._DN65[float(p_loads)] = bilinear_2D_interpolator(lats, lons, vals)
 
         return self._DN65[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -135,13 +133,12 @@ class _ITU453_13_:
 
     def _eval_DN1(self, lat, lon, p):
         if not self._DN1:
-            d_dir = os.path.join(dataset_dir, "453/v12_dn_%02dd%02d_v1.npz")
-            lats = load_data(os.path.join(dataset_dir, "453/v12_lat0d75.npz"))
-            lons = load_data(os.path.join(dataset_dir, "453/v12_lon0d75.npz"))
+            lats = load_data(dataset_dir / "453/v12_lat0d75.npz")
+            lons = load_data(dataset_dir / "453/v12_lon0d75.npz")
             for p_loads in _DN_AVAILABLE_P:
-                int_p = p_loads // 1
+                int_p = int(p_loads // 1)
                 frac_p = round((p_loads % 1.0) * 100)
-                vals = load_data(d_dir % (int_p, frac_p))
+                vals = load_data(dataset_dir / f"453/v12_dn_{int_p:02d}d{frac_p:02d}_v1.npz")
                 self._DN1[float(p_loads)] = bilinear_2D_interpolator(lats, lons, vals)
 
         return self._DN1[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -152,11 +149,11 @@ class _ITU453_13_:
     def N_wet(self, lat, lon, p):
         if not self._N_wet:
             ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
-            d_dir = os.path.join(dataset_dir, "453/v13_nwet_annual_%s.npz")
-            lats = load_data(os.path.join(dataset_dir, "453/v13_lat_n.npz"))
-            lons = load_data(os.path.join(dataset_dir, "453/v13_lon_n.npz"))
+            lats = load_data(dataset_dir / "453/v13_lat_n.npz")
+            lons = load_data(dataset_dir / "453/v13_lon_n.npz")
             for p_loads in ps:
-                vals = load_data(d_dir % (str(p_loads).replace(".", "")))
+                p_str = str(p_loads).replace(".", "")
+                vals = load_data(dataset_dir / f"453/v13_nwet_annual_{p_str}.npz")
                 self._N_wet[float(p_loads)] = bilinear_2D_interpolator(np.flipud(lats), lons, np.flipud(vals))
 
         lon_wrapped = np.where(lon > 180, lon - 360, lon)
@@ -221,13 +218,12 @@ class _ITU453_12_:
 
     def _eval_DN65(self, lat, lon, p):
         if not self._DN65:
-            d_dir = os.path.join(dataset_dir, "453/v12_dn65m_%02dd%02d_v1.npz")
-            lats = load_data(os.path.join(dataset_dir, "453/v12_lat0d75.npz"))
-            lons = load_data(os.path.join(dataset_dir, "453/v12_lon0d75.npz"))
+            lats = load_data(dataset_dir / "453/v12_lat0d75.npz")
+            lons = load_data(dataset_dir / "453/v12_lon0d75.npz")
             for p_loads in _DN_AVAILABLE_P:
-                int_p = p_loads // 1
+                int_p = int(p_loads // 1)
                 frac_p = round((p_loads % 1.0) * 100)
-                vals = load_data(d_dir % (int_p, frac_p))
+                vals = load_data(dataset_dir / f"453/v12_dn65m_{int_p:02d}d{frac_p:02d}_v1.npz")
                 self._DN65[float(p_loads)] = bilinear_2D_interpolator(lats, lons, vals)
 
         return self._DN65[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -237,13 +233,12 @@ class _ITU453_12_:
 
     def _eval_DN1(self, lat, lon, p):
         if not self._DN1:
-            d_dir = os.path.join(dataset_dir, "453/v12_dn_%02dd%02d_v1.npz")
-            lats = load_data(os.path.join(dataset_dir, "453/v12_lat0d75.npz"))
-            lons = load_data(os.path.join(dataset_dir, "453/v12_lon0d75.npz"))
+            lats = load_data(dataset_dir / "453/v12_lat0d75.npz")
+            lons = load_data(dataset_dir / "453/v12_lon0d75.npz")
             for p_loads in _DN_AVAILABLE_P:
-                int_p = p_loads // 1
+                int_p = int(p_loads // 1)
                 frac_p = round((p_loads % 1.0) * 100)
-                vals = load_data(d_dir % (int_p, frac_p))
+                vals = load_data(dataset_dir / f"453/v12_dn_{int_p:02d}d{frac_p:02d}_v1.npz")
                 self._DN1[float(p_loads)] = bilinear_2D_interpolator(lats, lons, vals)
 
         return self._DN1[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
@@ -253,9 +248,9 @@ class _ITU453_12_:
 
     def N_wet(self, lat, lon):
         if not self._N_wet:
-            vals = load_data(os.path.join(dataset_dir, "453/v12_esanwet.npz"))
-            lats = load_data(os.path.join(dataset_dir, "453/v12_esalat.npz"))
-            lons = load_data(os.path.join(dataset_dir, "453/v12_esalon.npz"))
+            vals = load_data(dataset_dir / "453/v12_esanwet.npz")
+            lats = load_data(dataset_dir / "453/v12_esalat.npz")
+            lons = load_data(dataset_dir / "453/v12_esalon.npz")
             self._N_wet = bilinear_2D_interpolator(lats, lons, vals)
 
         return self._N_wet(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)

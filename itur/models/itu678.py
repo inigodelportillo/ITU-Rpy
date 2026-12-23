@@ -1,4 +1,3 @@
-import os
 import warnings
 
 import numpy as np
@@ -56,9 +55,9 @@ class _ITU678_3_:
     def climatic_ratio(self, lat, lon):
         """Return the climatic ratio r_c(lat, lon) from the gridded map."""
         if self._climatic_ratio_data is None:
-            lats = load_data(os.path.join(dataset_dir, "678/v3_lat.npz"))
-            lons = load_data(os.path.join(dataset_dir, "678/v3_lon.npz"))
-            vals = load_data(os.path.join(dataset_dir, "678/v3_climatic_ratio.npz"))
+            lats = load_data(dataset_dir / "678/v3_lat.npz")
+            lons = load_data(dataset_dir / "678/v3_lon.npz")
+            vals = load_data(dataset_dir / "678/v3_climatic_ratio.npz")
             if lats[0, 0] > lats[-1, 0]:
                 lats_1d = np.flipud(lats[:, 0])
                 vals_asc = np.flipud(vals)
