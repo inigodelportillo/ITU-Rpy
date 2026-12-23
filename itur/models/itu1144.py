@@ -19,11 +19,12 @@ from scipy.interpolate import griddata, RegularGridInterpolator
 
 def is_regular_grid(lats_o, lons_o):
     """
-    Determinere whether the grids in lats_o and lons_o are both regular grids
+    Determine whether the grids in lats_o and lons_o are both regular grids
     or not.
 
     A grid is regular if the difference (column-wise or row-wise)
-    between consecutive values is constant across the grid.
+    between consecutive values is constant across the grid and the axes are
+    orthogonal.
 
 
     Parameters
@@ -38,6 +39,16 @@ def is_regular_grid(lats_o, lons_o):
     --------
         is_regular: boolean
     """
+    if lats_o.ndim != 2 or lons_o.ndim != 2:
+        return False
+    if lats_o.shape[0] < 2 or lats_o.shape[1] < 2:
+        return False
+
+    # Orthogonality check: latitudes constant along rows, longitudes along cols
+    if not (np.allclose(np.diff(lats_o, axis=1), 0, atol=1e-7) and
+            np.allclose(np.diff(lons_o, axis=0), 0, atol=1e-7)):
+        return False
+
     Delta_lons = np.unique(np.diff(lons_o, axis=1))
     Delta_lats = np.unique(np.diff(lats_o, axis=0))
 
@@ -47,6 +58,12 @@ def is_regular_grid(lats_o, lons_o):
         and (Delta_lons != 0).all()
         and (Delta_lats != 0).all()
     )
+
+
+def _check_regular_grid(lats_o, lons_o):
+    if lats_o.shape[0] > 5 and lats_o.shape[1] > 5:
+        return is_regular_grid(lats_o[2:-2, 2:-2], lons_o[2:-2, 2:-2])
+    return is_regular_grid(lats_o, lons_o)
 
 
 ###############################################################################
@@ -59,24 +76,24 @@ def nearest_2D_interpolator(lats_o, lons_o, values):
     Produces a 2D interpolator function using the nearest value interpolation
     method. If the grids are regular grids, uses the
     scipy.interpolate.RegularGridInterpolator,
-    otherwise, scipy.intepolate.griddata
+    otherwise, scipy.interpolate.griddata
 
     Values can be interpolated from the returned function as follows:
 
     .. code-block:: python
 
       f = nearest_2D_interpolator(lat_origin, lon_origin, values_origin)
-      interp_values = f(lat_interp, lon_interp)
+      interp_values = f(points)
 
 
     Parameters
     -----------
     lats_o: numpy.ndarray
-        Latitude coordinates of the values usde by the interpolator
+        Latitude coordinates of the values used by the interpolator
     lons_o: numpy.ndarray
-        Longitude coordinates of the values usde by the interpolator
+        Longitude coordinates of the values used by the interpolator
     values: numpy.ndarray
-        Values usde by the interpolator
+        Values used by the interpolator
 
 
     Returns
@@ -85,7 +102,7 @@ def nearest_2D_interpolator(lats_o, lons_o, values):
         Nearest neighbour interpolator function
     """
     # Determine if we are dealing with a regular grid
-    if is_regular_grid(lats_o[2:-2, 2:-2], lons_o[2:-2, 2:-2]):
+    if _check_regular_grid(lats_o, lons_o):
         return _nearest_2D_interpolator_reg(lats_o, lons_o, values)
     else:
         return _nearest_2D_interpolator_arb(lats_o, lons_o, values)
@@ -126,24 +143,24 @@ def bilinear_2D_interpolator(lats_o, lons_o, values):
     Produces a 2D interpolator function using the bilinear interpolation
     method. If the grids are regular grids, uses the
     scipy.interpolate.RegularGridInterpolator,
-    otherwise, scipy.intepolate.griddata
+    otherwise, scipy.interpolate.griddata
 
     Values can be interpolated from the returned function as follows:
 
     .. code-block:: python
 
-      f = nearest_2D_interpolator(lat_origin, lon_origin, values_origin)
-      interp_values = f(lat_interp, lon_interp)
+      f = bilinear_2D_interpolator(lat_origin, lon_origin, values_origin)
+      interp_values = f(points)
 
 
     Parameters
     -----------
     lats_o: numpy.ndarray
-        Latitude coordinates of the values usde by the interpolator
+        Latitude coordinates of the values used by the interpolator
     lons_o: numpy.ndarray
-        Longitude coordinates of the values usde by the interpolator
+        Longitude coordinates of the values used by the interpolator
     values: numpy.ndarray
-        Values usde by the interpolator
+        Values used by the interpolator
 
 
     Returns
@@ -151,7 +168,7 @@ def bilinear_2D_interpolator(lats_o, lons_o, values):
     interpolator: function
         Bilinear interpolator function
     """
-    if is_regular_grid(lats_o[2:-2, 2:-2], lons_o[2:-2, 2:-2]):
+    if _check_regular_grid(lats_o, lons_o):
         return _bilinear_2D_interpolator_reg(lats_o, lons_o, values)
     else:
         return _bilinear_2D_interpolator_arb(lats_o, lons_o, values)
@@ -190,24 +207,24 @@ def _bilinear_2D_interpolator_arb(lats_o, lons_o, values):
 def bicubic_2D_interpolator(lats_o, lons_o, values):
     """
     Produces a 2D interpolator function using the bicubic interpolation
-    method. Uses the scipy.intepolate.griddata method.
+    method.
 
     Values can be interpolated from the returned function as follows:
 
     .. code-block:: python
 
-      f = nearest_2D_interpolator(lat_origin, lon_origin, values_origin)
-      interp_values = f(lat_interp, lon_interp)
+      f = bicubic_2D_interpolator(lat_origin, lon_origin, values_origin)
+      interp_values = f(points)
 
 
     Parameters
     -----------
     lats_o: numpy.ndarray
-        Latitude coordinates of the values usde by the interpolator
+        Latitude coordinates of the values used by the interpolator
     lons_o: numpy.ndarray
-        Longitude coordinates of the values usde by the interpolator
+        Longitude coordinates of the values used by the interpolator
     values: numpy.ndarray
-        Values usde by the interpolator
+        Values used by the interpolator
 
 
     Returns
@@ -215,7 +232,7 @@ def bicubic_2D_interpolator(lats_o, lons_o, values):
     interpolator: function
         Bicubic interpolator function
     """
-    if is_regular_grid(lats_o[2:-2, 2:-2], lons_o[2:-2, 2:-2]):
+    if _check_regular_grid(lats_o, lons_o) and lats_o.shape[0] >= 4 and lats_o.shape[1] >= 4:
         return _bicubic_2D_interpolator_reg(lats_o, lons_o, values)
     else:
         return _bicubic_2D_interpolator_arb(lats_o, lons_o, values)
@@ -236,7 +253,14 @@ def _bicubic_2D_interpolator_arb(lats_o, lons_o, values):
 def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
     lat_row = lats_o[1:-1, 1]
     lon_row = lons_o[1, 1:-1]
+    lat_min = lats_o[0, 0]
+    lat_max = lats_o[-1, 0]
+    lon_min = lons_o[0, 0]
+    lon_max = lons_o[0, -1]
     I = values
+
+    diff_lats = (lat_row[-1] - lat_row[0]) / (len(lat_row) - 1)
+    diff_lons = (lon_row[-1] - lon_row[0]) / (len(lon_row) - 1)
 
     def K(d):
         d = np.abs(d)
@@ -251,21 +275,27 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
         )
 
     def interpolator(vect):
-        lat = vect[:, 0]
-        lon = vect[:, 1]
+        vect_arr = np.atleast_2d(vect)
+        lat = vect_arr[:, 0]
+        lon = vect_arr[:, 1]
 
-        # Make sure that we do not hit the limit cases
+        out_of_bounds = (
+            (lat < lat_min) | (lat > lat_max) |
+            (lon < lon_min) | (lon > lon_max)
+        )
+
+        # Make sure that we do not hit out-of-bounds or negative wrap indices
         R = (
             (np.searchsorted(lat_row, lat, "right") - 1)
             + (np.searchsorted(lat_row, lat, "left") - 1)
         ) // 2
         C = (
             (np.searchsorted(lon_row, lon, "right") - 1)
-            + (np.searchsorted(lon_row, lon, "right") - 1)
+            + (np.searchsorted(lon_row, lon, "left") - 1)
         ) // 2
 
-        diff_lats = np.diff(lat_row)[0]
-        diff_lons = np.diff(lon_row)[0]
+        R = np.clip(R, 0, I.shape[0] - 4)
+        C = np.clip(C, 0, I.shape[1] - 4)
 
         r = (lat - lat_row[0]) / diff_lats + 1
         c = (lon - lon_row[0]) / diff_lons + 1
@@ -295,11 +325,13 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
             + I[R + 3, C + 3] * K(c - (C + 3))
         )
 
-        return (
+        res = (
             RI_Rc * K(r - R)
             + RI_R1c * K(r - (R + 1))
             + RI_R2_c * K(r - (R + 2))
             + RI_R3_c * K(r - (R + 3))
         )
+        res = np.where(out_of_bounds, np.nan, res)
+        return res
 
     return interpolator
