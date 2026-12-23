@@ -219,8 +219,10 @@ class _ITU1853_1:
         frequencies between 4 GHz and 55 GHz and elevation angles between
         5 deg and 90 deg.
         """
-        if f_c <= 0:
-            raise ValueError(f"Cut-off frequency must be positive, got {f_c}")
+        if not np.isfinite(f_c) or f_c <= 0:
+            raise ValueError(
+                f"Cut-off frequency must be finite and positive, got {f_c}"
+            )
         n_discard = 200000
         n_total = int(Ns) + n_discard
         noise = np.random.normal(0, 1, n_total)
@@ -426,21 +428,10 @@ class _ITU1853_1:
         )
         V = V[t_disc:]
 
-        # Step C12: Convert the integrated water vapour content time series
-        # V into slant-path water vapour attenuation time series AV(kTs)
-        sin_el = np.sin(np.deg2rad(el))
-        Av = (
-            zenit_water_vapour_attenuation(lat, lon, p, f, V_t=V, h=hs).value
-            / sin_el
-        )
-
         # Step C13: Compute the mean annual temperature Tm for the location of
         # interest using experimental values if available.
         Tm = surface_mean_temperature(lat, lon).value
 
-        # Step C14: Convert the mean annual temperature Tm into mean annual
-        # oxygen attenuation AO following the method recommended in
-        # Recommendation ITU-R P.676.
         if P is None:
             P = standard_pressure(hs).value
 
@@ -449,6 +440,20 @@ class _ITU1853_1:
 
         e = Tm * rho / 216.7
         Pd = P - e
+
+        # Step C12: Convert the integrated water vapour content time series
+        # V into slant-path water vapour attenuation time series AV(kTs)
+        sin_el = np.sin(np.deg2rad(el))
+        Av = (
+            zenit_water_vapour_attenuation(
+                lat, lon, p, f, V_t=V, h=hs, P=Pd, rho=rho, T=Tm
+            ).value
+            / sin_el
+        )
+
+        # Step C14: Convert the mean annual temperature Tm into mean annual
+        # oxygen attenuation AO following the method recommended in
+        # Recommendation ITU-R P.676.
         go = gamma0_exact(f, Pd, rho, Tm).value
         ho, _ = slant_inclined_path_equivalent_height(f, Pd, rho, Tm).value
         Ao = (ho * go / sin_el) * np.ones_like(Ar, dtype=float)
@@ -464,8 +469,8 @@ class _ITU1853_1:
 
         # Step C17: Transform the integrated water vapour content time series
         # V(kTs) into the Gamma distributed time series Z(kTs) (alpha=10, beta=0.1)
-        Z = stats.gamma.ppf(
-            1 - np.exp(-((V / lambd) ** kappa)), 10, scale=0.1
+        Z = stats.gamma.isf(
+            np.exp(-((V / lambd) ** kappa)), 10, scale=0.1
         )
 
         # Step C18: Compute the scintillation standard deviation σ following
@@ -733,7 +738,7 @@ def cloud_liquid_water_synthesis(lat, lon, Ns, Ts=1, n=None):
     Returns
     -------
     L: Quantity
-        Synthesized cloud liquid water time series (mm)
+        Synthesized cloud liquid water time series (kg/m2)
 
 
     References
@@ -749,7 +754,7 @@ def cloud_liquid_water_synthesis(lat, lon, Ns, Ts=1, n=None):
     Ns = _prepare_sample_count(Ns, "Number of samples")
     Ts = _prepare_sample_count(Ts, "Time step between samples", u.second)
     val = __model.cloud_liquid_water_synthesis(lat, lon, Ns, Ts, n)
-    return val * u.mm
+    return val * u.kg / u.m**2
 
 
 def total_attenuation_synthesis(
