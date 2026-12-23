@@ -1248,6 +1248,133 @@ class TestFunctionsRecommendation676(test.TestCase):
             self.assertEqual(models.itu676.get_version(), version)
 
 
+class TestFunctionsRecommendation678(test.TestCase):
+    def setUp(self):
+        models.itu678.change_version(3)
+
+    def tearDown(self):
+        models.itu678.change_version(3)
+
+    def test_poles_and_oob_latitude_678(self):
+        # Poles and |lat| in (89.75, 90] must be finite, positive, and
+        # azimuthally continuous at +-90 deg
+        for lat_p in (90.0, -90.0, 89.9, -89.9):
+            v = models.itu678.inter_annual_variability(0.01, lat_p, 0.0)
+            r = models.itu678.risk_of_exceedance(0.01, 0.01, lat_p, 0.0)
+            self.assertTrue(np.isfinite(v.value) and v.value > 0)
+            self.assertAlmostEqual(r.value, 50.0, places=8)
+
+        # Azimuthal constancy at North and South Poles
+        v_np = models.itu678.inter_annual_variability(
+            0.01, 90.0, np.array([0.0, 90.0, 180.0, 270.0])
+        ).value
+        v_sp = models.itu678.inter_annual_variability(
+            0.01, -90.0, np.array([-120.0, 0.0, 45.0, 180.0])
+        ).value
+        self.assertAlmostEqual(np.ptp(v_np), 0.0, places=12)
+        self.assertAlmostEqual(np.ptp(v_sp), 0.0, places=12)
+
+        # Out-of-bounds |lat| > 90 returns NaN
+        for lat_oob in (90.5, -90.5):
+            self.assertTrue(
+                np.isnan(
+                    models.itu678.inter_annual_variability(
+                        0.01, lat_oob, 0.0
+                    ).value
+                )
+            )
+
+    def test_probability_bounds_and_cache_integrity_678(self):
+        inst = models.itu678._ITU678_3_()
+        # Direct variance_of_estimation matches reference and caches valid p
+        ve = inst.variance_of_estimation(0.01)
+        self.assertAlmostEqual(ve, 3.318670e-6, delta=1e-9)
+        self.assertIn(0.01, inst._variance_of_estimation_cache)
+
+        # Direct climatic_ratio wraps negative longitude cleanly
+        rc_ny = inst.climatic_ratio(40.7, -74.0)
+        rc_ny_360 = inst.climatic_ratio(40.7, 286.0)
+        self.assertTrue(np.isfinite(rc_ny))
+        self.assertAlmostEqual(float(rc_ny), float(rc_ny_360), places=12)
+
+        # Out-of-domain p raises ValueError without polluting cache
+        for bad_p in (0.0, -0.01, 1.0, 2.0, 1369.0, np.inf):
+            with self.assertRaises(ValueError):
+                inst.variance_of_estimation(bad_p)
+            with self.assertRaises(ValueError):
+                models.itu678.inter_annual_variability(bad_p, 51.5, -0.14)
+            with self.assertRaises(ValueError):
+                models.itu678.risk_of_exceedance(bad_p, 0.01, 51.5, -0.14)
+            self.assertNotIn(bad_p, inst._variance_of_estimation_cache)
+
+        # NaN p returns NaN without crashing or polluting cache
+        self.assertTrue(np.isnan(inst.variance_of_estimation(np.nan)))
+        self.assertTrue(
+            np.isnan(
+                models.itu678.inter_annual_variability(
+                    np.nan, 51.5, -0.14
+                ).value
+            )
+        )
+        self.assertTrue(
+            all(np.isfinite(k) for k in inst._variance_of_estimation_cache)
+        )
+
+        # Valid p in (0, 1) outside [1e-4, 0.02] warns and stays positive
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            v_hi = models.itu678.inter_annual_variability(0.05, 51.5, -0.14)
+            self.assertGreaterEqual(len(w), 1)
+        self.assertTrue(np.isfinite(v_hi.value) and v_hi.value > 0)
+
+    def test_arrays_quantities_and_broadcasting_678(self):
+        # Array and list p / pr support
+        p_list = [0.001, 0.01]
+        v_arr = models.itu678.inter_annual_variability(p_list, 51.5, -0.14)
+        self.assertEqual(v_arr.shape, (2,))
+        for i, p_i in enumerate(p_list):
+            self.assertAlmostEqual(
+                v_arr.value[i],
+                models.itu678.inter_annual_variability(p_i, 51.5, -0.14).value,
+                places=12,
+            )
+
+        r_list = models.itu678.risk_of_exceedance(
+            0.01, [0.005, 0.01, 0.02], 51.5, -0.14
+        )
+        self.assertEqual(r_list.shape, (3,))
+        self.assertGreater(r_list.value[0], 50.0)
+        self.assertAlmostEqual(r_list.value[1], 50.0, places=8)
+        self.assertLess(r_list.value[2], 50.0)
+
+        # Astropy Quantity inputs for lat, lon (deg & rad), and p (pct)
+        v_ref = models.itu678.inter_annual_variability(0.01, 51.5, -0.14)
+        v_q_deg = models.itu678.inter_annual_variability(
+            1.0 * itur.u.pct, 51.5 * itur.u.deg, -0.14 * itur.u.deg
+        )
+        v_q_rad = models.itu678.inter_annual_variability(
+            0.01, np.deg2rad(51.5) * itur.u.rad, np.deg2rad(-0.14) * itur.u.rad
+        )
+        self.assertAlmostEqual(v_q_deg.value, v_ref.value, places=12)
+        self.assertAlmostEqual(v_q_rad.value, v_ref.value, places=12)
+
+        # Mixed scalar + array (lat, lon) broadcasting
+        lons = np.array([-0.14, 10.0, 20.0])
+        v_b = models.itu678.inter_annual_variability(0.01, 51.5, lons)
+        r_b = models.itu678.risk_of_exceedance(0.01, 0.01, 51.5, lons)
+        self.assertEqual(v_b.shape, (3,))
+        self.assertEqual(r_b.shape, (3,))
+        for i, lon_i in enumerate(lons):
+            self.assertAlmostEqual(
+                v_b.value[i],
+                models.itu678.inter_annual_variability(
+                    0.01, 51.5, lon_i
+                ).value,
+                places=12,
+            )
+            self.assertAlmostEqual(r_b.value[i], 50.0, places=8)
+
+
 class TestFunctionsRecommendation835(test.TestCase):
     def setUp(self):
         self.versions = [5, 6]
