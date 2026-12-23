@@ -37,19 +37,20 @@ The following ITU-R Recommendations are implemented in ITU-Rpy
 *   **ITU-R P.453-13:** The radio refractive index: its formula and refractivity data
 *   **ITU-R P.530-17:** Propagation data and prediction methods required for the design of terrestrial line-of-sight systems
 *   **ITU-R P.618-14:** Propagation data and prediction methods required for the design of Earth-space telecommunication systems
-*   **ITU-R P.676-13:** Attenuation by atmospheric gases
+*   **ITU-R P.676-13:** Attenuation by atmospheric gases and related effects
 *   **ITU-R P.678-3:** Characterization of the variability of propagation phenomena and estimation of the risk associated with propagation margin
 *   **ITU-R P.835-6:** Reference Standard Atmospheres
 *   **ITU-R P.836-6:** Water vapour: surface density and total columnar content
 *   **ITU-R P.837-7:** Characteristics of precipitation for propagation modelling
 *   **ITU-R P.838-3:** Specific attenuation model for rain for use in prediction methods
 *   **ITU-R P.839-4:** Rain height model for prediction methods.
-*   **ITU-R P.840-9:** Attenuation due to clouds and fog 
-*   **ITU-R P.1144-10:** Interpolation methods for the geophysical properties used to compute propagation effects 
+*   **ITU-R P.840-9:** Attenuation due to clouds and fog
+*   **ITU-R P.1144-10:** Interpolation methods for the geophysical properties used to compute propagation effects
 *   **ITU-R P.1510-1:** Mean surface temperature
 *   **ITU-R P.1511-3:** Topography for Earth-to-space propagation modelling
 *   **ITU-R P.1623-1:** Prediction method of fade dynamics on Earth-space paths
 *   **ITU-R P.1853-1:** Tropospheric attenuation time series synthesis
+*   **ITU-R P.2145-0:** Digital maps related to the calculation of gaseous attenuation and related effects
 
 The individual models can be accessed using the `itur.models` package.
 
@@ -76,7 +77,7 @@ which produces:
 
 ##  Validation
 
-ITU-Rpy has been validated using the [ITU Validation examples (rev 5.1)](https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx) and updated ITU-R SG3 validation datasets, which provide test cases for parts of Recommendations ITU-R P.453-14, P.618-13/14, P.676-12/13, P.836-6, P.837-7, P.838-3, P.839-4, P.840-8/9, P.1510-1, P.1511-1/2, and P.1623-1.
+ITU-Rpy has been validated using the [ITU Validation examples (rev 5.1)](https://www.itu.int/en/ITU-R/study-groups/rsg3/ionotropospheric/CG-3M3J-13-ValEx-Rev5_1.xlsx) and updated ITU-R SG3 validation datasets (rev 8.3.0), which provide test cases for parts of Recommendations ITU-R P.453-14, P.618-13/14, P.676-12/13, P.836-6, P.837-7, P.838-3, P.839-4, P.840-8/9, P.1510-1, P.1511-1/2/3, P.1623-1, and P.2145-0.
 
 The results of this validation exercise are available at the [validation page](https://itu-rpy.readthedocs.io/en/latest/validation.html) in the documentation.
 

@@ -119,6 +119,16 @@ def suite():
     suite.addTest(ITUR1511_3TestCase('test_topographic_altitude'))
     suite.addTest(ITUR1511_3TestCase('test_wgs84_geoid_undulation'))
 
+    # ITU-R P.2145 tests (Digital maps for gaseous attenuation)
+    suite.addTest(ITUR2145_0TestCase('test_barometric_surface_pressure'))
+    suite.addTest(ITUR2145_0TestCase('test_surface_temperature'))
+    suite.addTest(ITUR2145_0TestCase('test_surface_water_vapour_density'))
+    suite.addTest(ITUR2145_0TestCase('test_total_water_vapour_content'))
+    suite.addTest(ITUR2145_0TestCase('test_barometric_surface_pressure_mean'))
+    suite.addTest(ITUR2145_0TestCase('test_surface_temperature_mean'))
+    suite.addTest(ITUR2145_0TestCase('test_surface_water_vapour_density_mean'))
+    suite.addTest(ITUR2145_0TestCase('test_total_water_vapour_content_mean'))
+
     return suite
 
 
@@ -3932,6 +3942,7 @@ class ITUR676_13TestCase(HermeticTestCase):
         'itu836': 6,
         'itu1510': 1,
         'itu1511': 3,
+        'itu2145': 0,
     }
 
     def test_gamma0_exact(self):
@@ -4040,17 +4051,18 @@ class ITUR676_13TestCase(HermeticTestCase):
             51.5, -0.14, 1.0, 20.0, V_t=V_t, h=0.03,
             P=P_dry, rho=rho, T=T).value
         self.assertAlmostEqual(aw, kv * V_t, places=10)
-        # Default P=rho=T=None must compute P_dry = standard_pressure(h) - e
-        # (no double-counting of e)
+        # Default P=rho=T=V_t=None must use ITU-R P.2145-0 maps and compute
+        # P_dry = Ps_mean - e_mean (no double-counting of e)
         h_val = models.itu1511.topographic_altitude(51.5, -0.14).value
-        vt_val = models.itu836.total_water_vapour_content(
+        vt_val = models.itu2145.total_water_vapour_content(
             51.5, -0.14, 1.0, h_val).value
-        rho_val = models.itu836.surface_water_vapour_density(
-            51.5, -0.14, 1.0, h_val).value
-        t_val = models.itu1510.surface_mean_temperature(
-            51.5, -0.14).to(u.K).value
+        rho_val = models.itu2145.surface_water_vapour_density(
+            51.5, -0.14, 'mean', h_val).value
+        t_val = models.itu2145.surface_temperature(
+            51.5, -0.14, 'mean', h_val).value
         p_dry_val = (
-            models.itu835.standard_pressure(h_val).value
+            models.itu2145.barometric_surface_pressure(
+                51.5, -0.14, 'mean', h_val).value
             - rho_val * t_val / 216.7
         )
         aw_default = models.itu676.zenit_water_vapour_attenuation(
@@ -7241,6 +7253,7 @@ class ITUR618_14TestCase(HermeticTestCase):
         'itu840': 7,
         'itu1510': 1,
         'itu1511': 1,
+        'itu2145': 0,
     }
 
     def test_rain_attenuation(self):
@@ -8259,16 +8272,27 @@ class ITUR618_14TestCase(HermeticTestCase):
             return_contributions=True)
 
         # Under ITU-R P.618-14 Section 2.5 (Eqs. 67-68), cloud and gaseous
-        # attenuation for p < 5% are capped at p = 5% (rather than 1% as in
-        # P.618-13, from which val_g/val_c/val_t were carried over).
+        # attenuation for p < 5% are capped at p = 5% and gaseous parameters
+        # are sourced from ITU-R P.2145-0.
         p_c_g = max(5, p)
         hs = models.itu1511.topographic_altitude(lat, lon)
-        T = models.itu1510.surface_mean_temperature(lat, lon)
-        P = models.itu835.standard_pressure(hs)
-        V_t = models.itu836.total_water_vapour_content(lat, lon, p_c_g, hs)
-        rho = models.itu836.surface_water_vapour_density(lat, lon, p_c_g, hs)
+        T_p = models.itu2145.surface_temperature(lat, lon, p_c_g, hs)
+        T_mean = models.itu2145.surface_temperature(lat, lon, 'mean', hs)
+        rho_p = models.itu2145.surface_water_vapour_density(lat, lon, p_c_g, hs)
+        rho_mean = models.itu2145.surface_water_vapour_density(
+            lat, lon, 'mean', hs)
+        P_p = (
+            models.itu2145.barometric_surface_pressure(lat, lon, p_c_g, hs).value
+            - rho_p.value * T_p.value / 216.7
+        ) * u.hPa
+        P_mean = (
+            models.itu2145.barometric_surface_pressure(lat, lon, 'mean', hs).value
+            - rho_mean.value * T_mean.value / 216.7
+        ) * u.hPa
+        V_t = models.itu2145.total_water_vapour_content(lat, lon, p_c_g, hs)
         expected_g = models.itu676.gaseous_attenuation_slant_path(
-            f, el, rho, P, T, V_t, hs, mode='approx').value
+            f, el, rho_p, P_p, T_p, V_t, hs, mode='approx',
+            rho_mean=rho_mean, P_mean=P_mean, T_mean=T_mean).value
         expected_c = models.itu840.cloud_attenuation(
             lat, lon, el, f, p_c_g).value
         expected_t = expected_g + np.sqrt(
@@ -9994,6 +10018,98 @@ class ITURP678_3TestCase(HermeticTestCase):
         self.assertIsNotNone(v)
         r = models.itu678.risk_of_exceedance(0.01, 0.01, 51.5, -0.14)
         self.assertAlmostEqual(r.value, 50.0, places=8)
+
+
+class ITUR2145_0TestCase(HermeticTestCase):
+    """Validation tests for Recommendation ITU-R P.2145-0 (08/2022).
+
+    Validates annual CCDF and annual mean surface total barometric pressure,
+    surface temperature, surface water vapour density, and integrated water
+    vapour content against the official ITU-R SG3 validation datasets (v8.3.0).
+    """
+
+    MODEL_VERSIONS = {'itu2145': 0, 'itu1511': 3}
+
+    @staticmethod
+    def _load_validation_csv(filename):
+        import os
+        import pandas as pd
+
+        csv_path = os.path.join(
+            os.path.dirname(os.path.realpath(__file__)),
+            'test_data', '2145', filename,
+        )
+        return pd.read_csv(csv_path, skiprows=[1])
+
+    def _assert_csv_matches(self, filename, fn, has_p=True, places=5):
+        df = self._load_validation_csv(filename)
+        for idx, row in df.iterrows():
+            if has_p:
+                val = fn(row['lat'], row['lon'], row['p'], row['alt']).value
+                expected = row.iloc[4]
+            else:
+                val = fn(row['lat'], row['lon'], alt=row['alt']).value
+                expected = row.iloc[3]
+            self.assertAlmostEqual(
+                val, expected, places=places,
+                msg=f"{filename} row {idx}: got {val}, expected {expected}"
+            )
+
+    def test_barometric_surface_pressure(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_barometric_surface_pressure.csv',
+            models.itu2145.barometric_surface_pressure,
+            has_p=True,
+        )
+
+    def test_barometric_surface_pressure_mean(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_barometric_surface_pressure_mean.csv',
+            models.itu2145.barometric_surface_pressure,
+            has_p=False,
+        )
+
+    def test_surface_temperature(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_surface_temperature.csv',
+            models.itu2145.surface_temperature,
+            has_p=True,
+        )
+
+    def test_surface_temperature_mean(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_surface_temperature_mean.csv',
+            models.itu2145.surface_temperature,
+            has_p=False,
+        )
+
+    def test_surface_water_vapour_density(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_surface_water_vapour_density_annual.csv',
+            models.itu2145.surface_water_vapour_density,
+            has_p=True,
+        )
+
+    def test_surface_water_vapour_density_mean(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_surface_water_vapour_density_annual_mean.csv',
+            models.itu2145.surface_water_vapour_density,
+            has_p=False,
+        )
+
+    def test_total_water_vapour_content(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_total_water_vapour_content_annual.csv',
+            models.itu2145.total_water_vapour_content,
+            has_p=True,
+        )
+
+    def test_total_water_vapour_content_mean(self):
+        self._assert_csv_matches(
+            'ITURP2145-0_total_water_vapour_content_annual_mean.csv',
+            models.itu2145.total_water_vapour_content,
+            has_p=False,
+        )
 
 
 if __name__ == '__main__':

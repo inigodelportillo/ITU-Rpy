@@ -1,0 +1,37 @@
+
+Recommendation ITU-R P.2145
+---------------------------
+
+This Recommendation provides digital maps and interpolation methods to predict
+the surface total (barometric) pressure, surface temperature, surface water
+vapour density, and integrated water vapour content required for the
+calculation of gaseous attenuation and related effects on terrestrial and
+Earth-space paths.
+
+.. include:: itu2145_table.rst
+
+Introduction
+************
+
+This model is used to obtain the annual statistical (CCDF and mean) surface
+total (barometric) pressure, surface temperature, surface water vapour density,
+and integrated water vapour content for gaseous attenuation calculations when
+local meteorological data are not available.
+
+The integral digital maps are defined on a regular 0.25° grid covering
+latitudes from -90° to +90° (721 rows) and longitudes from -180° to +180°
+(1 441 columns), together with pressure (``PSCH``), temperature (``TSCH``), and
+water vapour (``VSCH``) scale heights and reference surface heights
+(``Z_ground``). For an arbitrary location and altitude, the four surrounding
+grid points are scaled to the target altitude (from local data or
+Recommendation ITU-R P.1511) and combined using bilinear interpolation
+(Recommendation ITU-R P.1144 Annex 1). Exceedance probabilities between 0.01%
+and 99% are interpolated linearly versus ``log10(p)``.
+
+Module description
+******************
+
+.. automodule:: itur.models.itu2145
+    :members:
+    :undoc-members:
+    :show-inheritance:
