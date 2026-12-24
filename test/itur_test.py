@@ -2136,6 +2136,150 @@ class TestFunctionsRecommendation835(HermeticTestCase):
             places=12,
         )
 
+    def test_p835_7_annex3_byte_offset_table1_eqs_24_to_27(self):
+        self.assertEqual(models.itu835.ERA5_FILE_BYTES, 573_506_472)
+        # Eq. (24) range: ipos = 1 to 573,506,469
+        self.assertEqual(models.itu835.era5_byte_offset(1, -90.0, -180.0), 1)
+        self.assertEqual(models.itu835.era5_byte_offset(138, 90.0, 180.0), 573_506_469)
+
+        # Spot-check intermediate point: ilevel=138, lat=40.5, lon=-3.75
+        ilat = int((40.5 + 90.0) / 0.25) + 1
+        ilon = int((-3.75 + 180.0) / 0.25) + 1
+        expected = ((138 - 1) + (ilat - 1) * 138 + (ilon - 1) * 138 * 721) * 4 + 1
+        self.assertEqual(models.itu835.era5_byte_offset(138, 40.5 * itur.u.deg, -3.75 * itur.u.deg), expected)
+
+        with self.assertRaises(ValueError):
+            models.itu835.era5_byte_offset(0, 0.0, 0.0)
+        with self.assertRaises(ValueError):
+            models.itu835.era5_byte_offset(139, 0.0, 0.0)
+        with self.assertRaises(ValueError):
+            models.itu835.era5_byte_offset(1, 0.1, 0.0)
+        with self.assertRaises(ValueError):
+            models.itu835.era5_byte_offset(1, 91.0, 0.0)
+
+    def test_p835_7_annex3_binary_reader_and_interpolation(self):
+        import struct
+        import tempfile
+        from pathlib import Path
+
+        models.itu835.change_version(7)
+        # Build synthetic 138-level profiles (top-down: ilevel=1 at 80 km -> ilevel=138 at surface)
+        z_base = np.linspace(80.0, 0.5, 138, dtype=np.float32)
+
+        def write_sparse_part(part_dir, corner_offsets):
+            from contextlib import ExitStack
+
+            part_dir.mkdir(parents=True, exist_ok=True)
+            with ExitStack() as stack:
+                files = {}
+                for fname in ("P.bin", "T.bin", "WV.bin", "Z.bin"):
+                    fh = stack.enter_context((part_dir / fname).open("wb"))
+                    fh.truncate(models.itu835.ERA5_FILE_BYTES)
+                    files[fname] = fh
+
+                for (c_lat, c_lon), (z_shift, t0, p0, wv0) in corner_offsets.items():
+                    z_col = (z_base + z_shift).astype(np.float32)
+                    t_col = (t0 - 6.0 * (z_col - z_col[-1])).astype(np.float32)
+                    p_col = (p0 * np.exp(-(z_col - z_col[-1]) / 8.0)).astype(np.float32)
+                    wv_col = (wv0 * np.exp(-(z_col - z_col[-1]) / 2.0)).astype(np.float32)
+
+                    # Write using exact Eq. (24) byte offsets independent of numpy Fortran layout
+                    start_byte = models.itu835.era5_byte_offset(1, c_lat, c_lon) - 1
+                    for fname, arr in (("Z.bin", z_col), ("T.bin", t_col), ("P.bin", p_col), ("WV.bin", wv_col)):
+                        files[fname].seek(start_byte)
+                        files[fname].write(struct.pack("<138f", *arr.tolist()))
+
+        corners = {
+            (40.00, -3.75): (0.0, 290.0, 1000.0, 10.0),
+            (40.25, -3.75): (0.0, 292.0, 1004.0, 12.0),
+            (40.00, -3.50): (0.0, 294.0, 1008.0, 14.0),
+            (40.25, -3.50): (0.0, 296.0, 1012.0, 16.0),
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            write_sparse_part(root / "annual", corners)
+            write_sparse_part(root / "month_07", {(40.00, -3.75): (0.0, 305.0, 1010.0, 15.0)})
+
+            # Exact grid point query
+            Z, P, T, rho = models.itu835.era5_vertical_profile(40.0, -3.75, period="annual", data_dir=root)
+            self.assertEqual(Z.shape, (138,))
+            self.assertEqual(Z.unit, itur.u.km)
+            self.assertEqual(P.unit, itur.u.hPa)
+            self.assertEqual(T.unit, itur.u.Kelvin)
+            self.assertEqual(rho.unit, itur.u.g / itur.u.m**3)
+            self.assertAlmostEqual(Z[-1].value, 0.5, places=5)
+            self.assertAlmostEqual(Z[0].value, 80.0, places=5)
+            self.assertAlmostEqual(T[-1].value, 290.0, places=4)
+            self.assertAlmostEqual(P[-1].value, 1000.0, places=3)
+            self.assertAlmostEqual(rho[-1].value, 10.0, places=4)
+
+            # Longitude wraparound [0, 360) agrees with [-180, 180]
+            _, P_wrap, T_wrap, _ = models.itu835.era5_vertical_profile(40.0, 356.25, period=13, data_dir=root)
+            np.testing.assert_allclose(T_wrap.value, T.value, rtol=1e-6)
+            np.testing.assert_allclose(P_wrap.value, P.value, rtol=1e-6)
+
+            # Bilinear midpoint equals exact mean of the 4 corners
+            _, P_mid, T_mid, rho_mid = models.itu835.era5_vertical_profile(40.125, -3.625, data_dir=root)
+            self.assertAlmostEqual(T_mid[-1].value, 293.0, places=4)
+            self.assertAlmostEqual(P_mid[-1].value, 1006.0, places=3)
+            self.assertAlmostEqual(rho_mid[-1].value, 13.0, places=4)
+
+            # Nearest interpolation snaps to closest corner
+            _, _, T_near, _ = models.itu835.era5_vertical_profile(40.05, -3.70, data_dir=root, interpolation="nearest")
+            self.assertAlmostEqual(T_near[-1].value, 290.0, places=4)
+
+            # Vertical interpolation via era5_atmosphere (linear T, exponential P and WV)
+            T_h, P_h, rho_h = models.itu835.era5_atmosphere(40.0, -3.75, 4500.0 * itur.u.m, data_dir=root)
+            self.assertEqual(T_h.shape, ())
+            self.assertAlmostEqual(T_h.value, 290.0 - 6.0 * (4.5 - 0.5), places=3)
+            self.assertAlmostEqual(P_h.value, 1000.0 * np.exp(-(4.5 - 0.5) / 8.0), places=2)
+            self.assertAlmostEqual(rho_h.value, 10.0 * np.exp(-(4.5 - 0.5) / 2.0), places=3)
+
+            # Array height query including out-of-bounds (< surface and > top) -> NaN
+            T_arr, P_arr, rho_arr = models.itu835.era5_atmosphere(40.125, -3.625, np.array([0.1, 4.5, 90.0]), data_dir=root)
+            self.assertEqual(T_arr.shape, (3,))
+            self.assertTrue(np.isnan(T_arr[0].value))
+            self.assertTrue(np.isnan(T_arr[2].value))
+            self.assertAlmostEqual(T_arr[1].value, 293.0 - 6.0 * (4.5 - 0.5), places=3)
+            self.assertAlmostEqual(P_arr[1].value, 1006.0 * np.exp(-(4.5 - 0.5) / 8.0), places=2)
+            self.assertAlmostEqual(rho_arr[1].value, 13.0 * np.exp(-(4.5 - 0.5) / 2.0), places=3)
+
+            # Monthly period lookup via integer, full name, and abbreviation
+            for period_spec in (7, "july", "jul", "part07"):
+                _, _, T_jul, _ = models.itu835.era5_vertical_profile(40.0, -3.75, period=period_spec, data_dir=root)
+                self.assertAlmostEqual(T_jul[-1].value, 305.0, places=4)
+
+    def test_p835_7_annex3_errors_and_older_versions(self):
+        import tempfile
+        from pathlib import Path
+
+        from itur.data_manager import DataUnavailableError
+
+        models.itu835.change_version(7)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            with self.assertRaises(DataUnavailableError):
+                models.itu835.era5_vertical_profile(40.0, -3.75, period="annual", data_dir=root)
+
+            # Wrong file size raises ValueError
+            for fname in ("P.bin", "T.bin", "WV.bin", "Z.bin"):
+                (root / fname).write_bytes(b"\x00" * 16)
+            with self.assertRaises(ValueError):
+                models.itu835.era5_vertical_profile(40.0, -3.75, period="annual", data_dir=root)
+
+            with self.assertRaises(ValueError):
+                models.itu835.era5_vertical_profile(40.0, -3.75, period="invalid", data_dir=root)
+            with self.assertRaises(ValueError):
+                models.itu835.era5_vertical_profile(40.0, -3.75, interpolation="cubic", data_dir=root)
+
+        for old_ver in (6, 5):
+            models.itu835.change_version(old_ver)
+            with self.assertRaises(NotImplementedError):
+                models.itu835.era5_vertical_profile(40.0, -3.75)
+            with self.assertRaises(NotImplementedError):
+                models.itu835.era5_atmosphere(40.0, -3.75, 1.0)
+
 
 class TestFunctionsRecommendation836(HermeticTestCase):
     MODEL_VERSIONS = {"itu836": 6, "itu1511": 3}
