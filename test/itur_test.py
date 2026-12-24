@@ -109,7 +109,7 @@ def suite():
 class TestVersions(HermeticTestCase):
     def test_change_to_not_implemented_versions(self):
 
-        for i in range(9):
+        for i in range(8):
             self.assertRaises(ValueError, models.itu453.change_version, i)
         self.assertRaises(ValueError, models.itu453.change_version, 15)
 
@@ -641,7 +641,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [9, 10, 11, 12, 13, 14]
+        self.versions = [8, 9, 10, 11, 12, 13, 14]
 
     @staticmethod
     def test_all_functions_453():
@@ -920,6 +920,38 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         models.itu453.change_version(10)
         es_w_10 = models.itu453.saturation_vapour_pressure(t_w, 1013.25, "water").value
         self.assertNotAlmostEqual(es_w_1.value, es_w_10, places=2)
+
+    def test_version_8_parity_with_version_9(self):
+        models.itu453.change_version(8)
+        vals_8 = (
+            models.itu453.radio_refractive_index(1003.25, 10.0, 293.15).value,
+            models.itu453.dry_term_radio_refractivity(1013.25, 293.15).value,
+            models.itu453.wet_term_radio_refractivity(10.0, 293.15).value,
+            models.itu453.saturation_vapour_pressure(20.0, 1013.25, "water").value,
+            models.itu453.saturation_vapour_pressure(-10.0, 1013.25, "ice").value,
+            models.itu453.water_vapour_pressure(20.0, 1013.25, 60.0, "water").value,
+            models.itu453.map_wet_term_radio_refractivity(51.5, 359.86).value,
+            models.itu453.surface_refractivity(0.5).value,
+            models.itu453.modified_refractivity(300.0, 0.5).value,
+        )
+        with self.assertRaises(NotImplementedError):
+            models.itu453.DN65(51.5, -0.14, 1.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu453.DN1(51.5, -0.14, 1.0)
+
+        models.itu453.change_version(9)
+        vals_9 = (
+            models.itu453.radio_refractive_index(1003.25, 10.0, 293.15).value,
+            models.itu453.dry_term_radio_refractivity(1013.25, 293.15).value,
+            models.itu453.wet_term_radio_refractivity(10.0, 293.15).value,
+            models.itu453.saturation_vapour_pressure(20.0, 1013.25, "water").value,
+            models.itu453.saturation_vapour_pressure(-10.0, 1013.25, "ice").value,
+            models.itu453.water_vapour_pressure(20.0, 1013.25, 60.0, "water").value,
+            models.itu453.map_wet_term_radio_refractivity(51.5, 359.86).value,
+            models.itu453.surface_refractivity(0.5).value,
+            models.itu453.modified_refractivity(300.0, 0.5).value,
+        )
+        np.testing.assert_allclose(vals_8, vals_9, rtol=0, atol=1e-12)
 
 
 class TestFunctionsRecommendation530(HermeticTestCase):
