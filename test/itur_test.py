@@ -142,7 +142,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu837.change_version, i)
         self.assertRaises(ValueError, models.itu837.change_version, 9)
 
-        for i in range(1, 4):
+        for i in (0, 1, 2, 10):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
         self.assertRaises(ValueError, models.itu841.change_version, 6)
@@ -3494,7 +3494,7 @@ class TestFunctionsRecommendation840(HermeticTestCase):
 
         freqs = [5.0, 10.0, 20.0, 30.0, 50.0, 100.0, 200.0]
         temps = [-8.0, 0.0, 10.0, 20.0]
-        for ver in (4, 5):
+        for ver in (3, 4, 5):
             models.itu840.change_version(ver)
             for f_ghz in freqs:
                 for t_c in temps:
@@ -3513,6 +3513,59 @@ class TestFunctionsRecommendation840(HermeticTestCase):
         models.itu840.change_version(6)
         kl_6 = float(models.itu840.specific_attenuation_coefficients(20.0, 0.0))
         self.assertNotAlmostEqual(kl_4, kl_6, places=4)
+
+    def test_version_3(self):
+        import warnings
+
+        models.itu840.change_version(3)
+        self.assertEqual(models.itu840.get_version(), 3)
+
+        # Specific attenuation coefficient matches P.840-3 Eqs. (2)-(11) (eps0 = 77.6)
+        kl_20 = float(models.itu840.specific_attenuation_coefficients(20.0 * itur.u.GHz, 0.0 * itur.u.deg_C))
+        self.assertAlmostEqual(kl_20, 0.3601311779092996, places=12)
+        kl_arr = models.itu840.specific_attenuation_coefficients([10.0, 20.0], [0.0, 10.0])
+        self.assertEqual(kl_arr.shape, (2,))
+        with self.assertRaises(ValueError):
+            models.itu840.specific_attenuation_coefficients(0.0, 0.0)
+        with self.assertRaises(ValueError):
+            models.itu840.specific_attenuation_coefficients(1001.0, 0.0)
+
+        # Cloud attenuation works with user-supplied Lred (scalar, Quantity, array, negative clamp)
+        A_scalar = models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5)
+        A_qty = models.itu840.cloud_attenuation(
+            40.4 * itur.u.deg, -3.7 * itur.u.deg, 30.0 * itur.u.deg, 20.0 * itur.u.GHz, 1.0, Lred=0.5 * itur.u.kg / itur.u.m**2
+        )
+        expected = 0.5 * kl_20 / np.sin(np.deg2rad(30.0))
+        self.assertAlmostEqual(A_scalar.value, expected, places=10)
+        self.assertAlmostEqual(A_qty.value, expected, places=10)
+        self.assertEqual(models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=-0.2).value, 0.0)
+
+        A_vec = models.itu840.cloud_attenuation(
+            [40.4, 51.5], [-3.7, -0.14], [30.0, 60.0], [20.0, 30.0], 1.0, Lred=np.array([0.5, 1.0])
+        )
+        self.assertEqual(A_vec.shape, (2,))
+        self.assertAlmostEqual(A_vec.value[0], expected, places=10)
+
+        # Elevation <= 0 returns NaN with RuntimeWarning; f <= 0 raises ValueError
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            A_el0 = models.itu840.cloud_attenuation(40.4, -3.7, 0.0, 20.0, 1.0, Lred=0.5)
+            self.assertTrue(np.isnan(A_el0.value))
+            self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
+        with self.assertRaises(ValueError):
+            models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 0.0, 1.0, Lred=0.5)
+
+        # Digital maps (WREDPxx.TXT) are unavailable and log-normal approximation did not exist in P.840-3
+        with self.assertRaisesRegex(NotImplementedError, "P.840-3"):
+            models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 1.0)
+        with self.assertRaisesRegex(NotImplementedError, "P.840-3"):
+            models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 0.0)
+        with self.assertRaisesRegex(NotImplementedError, "P.840-3"):
+            models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu840.lognormal_approximation_coefficient(40.4, -3.7)
+        with self.assertRaises(NotImplementedError):
+            models.itu840.cloud_attenuation_lognormal(40.4, -3.7, 30.0, 20.0, 1.0)
 
 
 class TestFunctionsRecommendation1510(HermeticTestCase):
