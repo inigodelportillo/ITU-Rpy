@@ -120,6 +120,9 @@ def suite():
     suite.addTest(ITURP678_2TestCase("test_risk_monotonicity_and_bounds"))
     suite.addTest(ITURP678_2TestCase("test_western_hemisphere_land_lookup"))
 
+    # ITU-R P.1144 tests (Gaussian quadrature nodes and weights)
+    suite.addTest(ITUR1144_12TestCase("test_gaussian_quadrature_nodes_weights"))
+
     # ITU-R P.1511 tests (Topographic altitude)
     suite.addTest(ITUR1511_1TestCase("test_topographic_altitude"))
     suite.addTest(ITUR1511_2TestCase("test_topographic_altitude"))
@@ -7822,6 +7825,26 @@ class TestITU2109Validation(HermeticTestCase):
 
         np.testing.assert_allclose(got_trad, expected_trad, atol=1e-9, rtol=1e-9)
         np.testing.assert_allclose(got_te, expected_te, atol=1e-9, rtol=1e-9)
+
+
+class _ITUR1144QuadratureValidationMixin:
+    """Mixin comparing P.1144 Gaussian quadrature against official ITU tables."""
+
+    _NODE_COUNTS = (16, 32, 64, 128, 256)
+
+    def test_gaussian_quadrature_nodes_weights(self):
+        from pathlib import Path
+
+        data_dir = Path(__file__).resolve().parent / "test_data" / "1144"
+        for n in self._NODE_COUNTS:
+            ref = np.loadtxt(data_dir / f"GaussQuadrature_{n}.txt", skiprows=1)
+            X, W = models.itu1144.gaussian_quadrature_nodes_weights(n)
+            np.testing.assert_allclose(X, ref[:, 1], atol=1e-14, rtol=1e-14)
+            np.testing.assert_allclose(W, ref[:, 2], atol=1e-14, rtol=1e-14)
+
+
+class ITUR1144_12TestCase(_ITUR1144QuadratureValidationMixin, HermeticTestCase):
+    MODEL_VERSIONS = {"itu1144": 12}
 
 
 if __name__ == "__main__":
