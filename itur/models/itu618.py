@@ -55,10 +55,10 @@ class _ITU618:
     * P.618-13 (12/17) (Superseded)
     * P.618-12 (07/15) (Superseded)
     * P.618-11 (09/13) (Superseded)
+    * P.618-10 (10/09) (Superseded)
 
     Versions that need to be implemented:
 
-    * P.618-10
     * P.618-09
     * P.618-08
     * P.618-07
@@ -99,8 +99,8 @@ class _ITU618:
             self.instance = _ITU618_12()
         elif version == 11:
             self.instance = _ITU618_11()
-        #        elif version == 10:
-        #            self.instance = _ITU618_10()
+        elif version == 10:
+            self.instance = _ITU618_10()
         #        elif version == 9:
         #            self.instance = _ITU618_9()
         #        elif version == 8:
@@ -686,6 +686,14 @@ class _ITU618_11(_ITU618_13):
         )
 
 
+class _ITU618_10(_ITU618_11):
+    def __init__(self):
+        self.__version__ = 10
+        self.year = 2009
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.618-10-200910-S/en"
+
+
 __model = _ITU618()
 
 
@@ -705,6 +713,7 @@ def change_version(new_version):
         * 13: Activates recommendation ITU-R P.618-13 (12/17) (Superseded)
         * 12: Activates recommendation ITU-R P.618-12 (07/15) (Superseded)
         * 11: Activates recommendation ITU-R P.618-11 (09/13) (Superseded)
+        * 10: Activates recommendation ITU-R P.618-10 (10/09) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
