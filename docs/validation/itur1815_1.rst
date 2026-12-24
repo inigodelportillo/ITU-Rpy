@@ -1,0 +1,194 @@
+Validation results ITU-R P.1815-1
+=================================
+
+This page contains the validation examples for Recommendation ITU-R P.1815-1: Differential rain attenuation.
+
+All test cases were extracted from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+
+.. contents:: Functions tested
+    :depth: 2
+
+
+Function rain_correlation
+-------------------------
+
+The table below contains the results of testing function ``rain_correlation``.
+The test cases were extracted from spreadsheet ``ITURP1815-1_rain_correlation.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    d = 30.24  # (km)
+
+    # Make call to test-function rain_correlation
+    itur_val = itur.models.itu1815.rain_correlation(d=d)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 0.722317218102026  # (-)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur1815_1_rain_correlation_table.html
+
+
+Function attenuation_correlation
+--------------------------------
+
+The table below contains the results of testing function ``attenuation_correlation``.
+The test cases were extracted from spreadsheet ``ITURP1815-1_attenuation_correlation.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    d = 30.24  # (km)
+
+    # Make call to test-function attenuation_correlation
+    itur_val = itur.models.itu1815.attenuation_correlation(d=d)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 0.402832188745961  # (-)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur1815_1_attenuation_correlation_table.html
+
+
+Function joint_rain_attenuation_probability
+-------------------------------------------
+
+The table below contains the results of testing function ``joint_rain_attenuation_probability``.
+The test cases were extracted from spreadsheet ``ITURP1815-1_joint_rain_attenuation_probability.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    a1 = 3.0  # (dB)
+    a2 = 5.0  # (dB)
+    d = 30.24  # (km)
+
+    # Make call to test-function joint_rain_attenuation_probability
+    itur_val = itur.models.itu1815.joint_rain_attenuation_probability(a1=a1, a2=a2, d=d)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 0.426474160068143  # (%)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur1815_1_joint_rain_attenuation_probability_table.html
+
+
+Function differential_rain_attenuation_probability (fixed threshold)
+--------------------------------------------------------------------
+
+The table below contains the results of testing function ``differential_rain_attenuation_probability``.
+The test cases were extracted from spreadsheet ``ITURP1815-1_differential_rain_attenuation_fixed.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    a = 3.0  # (dB)
+    b = 7.0  # (dB)
+    d_threshold = 5.0  # (dB)
+    d = 30.24  # (km)
+
+    # Make call to test-function differential_rain_attenuation_probability
+    itur_val = itur.models.itu1815.differential_rain_attenuation_probability(a=a, b=b, d_threshold=d_threshold, d=d)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 1.42809269975779  # (%)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur1815_1_differential_rain_attenuation_fixed_table.html
+
+
+Function differential_rain_attenuation_probability (differential margin)
+------------------------------------------------------------------------
+
+The table below contains the results of testing function ``differential_rain_attenuation_probability``.
+The test cases were extracted from spreadsheet ``ITURP1815-1_differential_rain_attenuation_margin.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    a = 3.0  # (dB)
+    b = 7.0  # (dB)
+    c = 2.0  # (dB)
+    d = 30.24  # (km)
+
+    # Make call to test-function differential_rain_attenuation_probability
+    itur_val = itur.models.itu1815.differential_rain_attenuation_probability(a=a, b=b, c=c, d=d)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 1.25030623726039  # (%)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur1815_1_differential_rain_attenuation_margin_table.html
+
