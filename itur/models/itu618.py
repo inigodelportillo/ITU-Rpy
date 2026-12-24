@@ -58,10 +58,10 @@ class _ITU618:
     * P.618-14 (08/23) (Current version)
     * P.618-13 (12/17) (Superseded)
     * P.618-12 (07/15) (Superseded)
+    * P.618-11 (09/13) (Superseded)
 
     Versions that need to be implemented:
 
-    * P.618-11
     * P.618-10
     * P.618-09
     * P.618-08
@@ -101,8 +101,8 @@ class _ITU618:
             self.instance = _ITU618_13()
         elif version == 12:
             self.instance = _ITU618_12()
-        #        elif version == 11:
-        #            self.instance = _ITU618_11()
+        elif version == 11:
+            self.instance = _ITU618_11()
         #        elif version == 10:
         #            self.instance = _ITU618_10()
         #        elif version == 9:
@@ -676,6 +676,20 @@ class _ITU618_12:
         return _ITU618_13.scintillation_attenuation(*args, **kwargs)
 
 
+class _ITU618_11(_ITU618_13):
+    def __init__(self):
+        self.__version__ = 11
+        self.year = 2013
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.618-11-201309-S/en"
+
+    @classmethod
+    def rain_attenuation_probability(cls, lat, lon, el, hs=None, Ls=None, P0=None):
+        raise NotImplementedError(
+            "The probability of rain attenuation on a slant path (§2.2.1.2) is only available in ITU-R P.618-12 and later."
+        )
+
+
 __model = _ITU618()
 
 
@@ -694,6 +708,7 @@ def change_version(new_version: int) -> None:
         * 14: Activates recommendation ITU-R P.618-14 (08/23) (Current version)
         * 13: Activates recommendation ITU-R P.618-13 (12/17) (Superseded)
         * 12: Activates recommendation ITU-R P.618-12 (07/15) (Superseded)
+        * 11: Activates recommendation ITU-R P.618-11 (09/13) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
@@ -814,7 +829,7 @@ def rain_attenuation_probability(
     """Compute the probability of non-zero rain attenuation on a slant path.
 
     Computes ``Pr(Ar > 0)``, the probability of non-zero rain attenuation on
-    a given slant path.
+    a given slant path. Available in Recommendation ITU-R P.618-12 and later.
 
     Parameters
     ----------

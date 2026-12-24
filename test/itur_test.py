@@ -120,8 +120,9 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
-        for i in range(1, 12):
+        for i in range(1, 11):
             self.assertRaises(ValueError, models.itu618.change_version, i)
+        self.assertRaises(ValueError, models.itu618.change_version, 15)
 
         self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
@@ -1261,10 +1262,9 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [12, 13, 14]
+        self.versions = [11, 12, 13, 14]
 
-    @staticmethod
-    def test_all_functions_618():
+    def test_all_functions_618(self, version=14):
 
         f = 29 * itur.u.GHz
         el = 31
@@ -1302,13 +1302,16 @@ class TestFunctionsRecommendation618(HermeticTestCase):
             [lat, lat], [lon, lon], [f, f], [el, el], hs=[hs, hs], p=[p, p], R001=[R001, R001], Ls=[Ls, Ls], tau=[tau, tau]
         )
 
-        models.itu618.rain_attenuation_probability(lat, lon, el)
-        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], el)
-        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], [el, el])
+        if version >= 12:
+            models.itu618.rain_attenuation_probability(lat, lon, el)
+            models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], el)
+            models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], [el, el])
 
-        models.itu618.rain_attenuation_probability(lat, lon, el, hs=hs, Ls=Ls, P0=P0)
-        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], el, hs=hs, Ls=Ls, P0=P0)
-        models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], [el, el], hs=[hs, hs], Ls=[Ls, Ls], P0=[P0, P0])
+            models.itu618.rain_attenuation_probability(lat, lon, el, hs=hs, Ls=Ls, P0=P0)
+            models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], el, hs=hs, Ls=Ls, P0=P0)
+            models.itu618.rain_attenuation_probability([lat, lat], [lon, lon], [el, el], hs=[hs, hs], Ls=[Ls, Ls], P0=[P0, P0])
+        else:
+            self.assertRaises(NotImplementedError, models.itu618.rain_attenuation_probability, lat, lon, el)
 
         models.itu618.site_diversity_rain_outage_probability(
             lat1, lon1, a1, el1, lat2, lon2, a2, el2, f, tau=45, hs1=None, hs2=None
@@ -1334,7 +1337,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
         for version in self.versions:
             models.itu618.change_version(version)
-            self.test_all_functions_618()
+            self.test_all_functions_618(version)
             self.assertEqual(models.itu618.get_version(), version)
 
     def test_p618_14_eq66_and_plain_float_temperature(self):
@@ -1547,6 +1550,57 @@ class TestFunctionsRecommendation618(HermeticTestCase):
             a_low = models.itu618.rain_attenuation(51.5, -0.14, 20.0, 30.0, p=0.0005)
             self.assertTrue(any("P.618-12" in str(x.message) or "618-12" in str(x.message) for x in w))
         self.assertTrue(np.isfinite(a_low.value))
+
+    def test_p618_11(self):
+        # P.618-11 (09/2013): §2.2.1.2 rain_attenuation_probability did not exist yet;
+        # rain attenuation, scintillation, XPD, and site diversity match P.618-13.
+        models.itu618.change_version(13)
+        r13 = models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value
+        s13 = models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value
+        x13 = models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value
+        d13 = models.itu618.site_diversity_rain_outage_probability(
+            25.768, -80.205, 9.0, 52.4, 25.463, -80.486, 3.0, 52.5, 14.5, tau=0
+        ).value
+
+        models.itu618.change_version(11)
+        self.assertEqual(models.itu618.get_version(), 11)
+        self.assertRaises(NotImplementedError, models.itu618.rain_attenuation_probability, 40.4, -3.7, 35.0)
+        self.assertAlmostEqual(models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value, r13, places=12)
+        self.assertAlmostEqual(
+            models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value, s13, places=12
+        )
+        self.assertAlmostEqual(
+            models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value, x13, places=12
+        )
+        d11 = models.itu618.site_diversity_rain_outage_probability(
+            25.768, -80.205, 9.0, 52.4, 25.463, -80.486, 3.0, 52.5, 14.5, tau=0
+        ).value
+        self.assertAlmostEqual(d11, d13, places=12)
+
+        # Cross-validate __CDF_bivariate_normal__ and site_diversity_rain_outage_probability
+        # against official ITU-R SampleCode_P618-11_s2241.m equations (Eqs. 19-26).
+        from scipy.special import erfcinv
+
+        bvn = models.itu618.__CDF_bivariate_normal__
+        # Symmetry and independent (rho=0) exact identities for bivnor(a, b, rho)
+        self.assertAlmostEqual(bvn(1.2, 0.7, 0.45), bvn(0.7, 1.2, 0.45), places=12)
+        self.assertAlmostEqual(bvn(0.0, 0.0, 0.0), 0.25, places=12)
+        self.assertAlmostEqual(bvn(0.0, 0.0, 0.5), 1.0 / 3.0, places=12)  # 0.25 + arcsin(0.5)/(2*pi)
+
+        lat1, lon1, el1, a1 = 25.768, -80.205, 52.4, 9.0
+        lat2, lon2, el2, a2 = 25.463, -80.486, 52.5, 3.0
+        dist = itur.utils.compute_distance_earth_to_earth(lat1, lon1, lat2, lon2)
+        rho_r = 0.7 * np.exp(-dist / 60.0) + 0.3 * np.exp(-((dist / 700.0) ** 2))
+        rho_a = 0.94 * np.exp(-dist / 30.0) + 0.06 * np.exp(-((dist / 500.0) ** 2))
+        pr1 = models.itu837.rainfall_probability(lat1, lon1).value
+        pr2 = models.itu837.rainfall_probability(lat2, lon2).value
+        r1 = np.sqrt(2.0) * erfcinv(2.0 * pr1 / 100.0)
+        r2 = np.sqrt(2.0) * erfcinv(2.0 * pr2 / 100.0)
+        p_r = bvn(r1, r2, rho_r)
+        sig1, m1 = models.itu618.fit_rain_attenuation_to_lognormal(lat1, lon1, 14.5, el1, None, pr1, 0)
+        sig2, m2 = models.itu618.fit_rain_attenuation_to_lognormal(lat2, lon2, 14.5, el2, None, pr2, 0)
+        p_a = bvn((np.log(a1) - m1) / sig1, (np.log(a2) - m2) / sig2, rho_a)
+        self.assertAlmostEqual(d11, 100.0 * p_r * p_a, places=12)
 
 
 class TestFunctionsRecommendation676(HermeticTestCase):
