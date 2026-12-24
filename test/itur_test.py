@@ -113,7 +113,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu453.change_version, i)
         self.assertRaises(ValueError, models.itu453.change_version, 15)
 
-        self.assertRaises(ValueError, models.itu525.change_version, 2)
+        self.assertRaises(ValueError, models.itu525.change_version, 1)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
         for i in range(1, 16):
@@ -4712,7 +4712,7 @@ class TestFunctionsRecommendation525(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [5, 4, 3]
+        self.versions = [5, 4, 3, 2]
 
     @staticmethod
     def test_all_functions_525():
@@ -4801,8 +4801,8 @@ class TestFunctionsRecommendation525(HermeticTestCase):
         ref_s = models.itu525.free_space_power_flux_density(eirp, d).value
         ref_pr = models.itu525.free_space_received_power(eirp, f, d).value
 
-        # P.525-4 (08/2019) and P.525-3 (11/2016): exact mathematical parity with P.525-5
-        for ver in (4, 3):
+        # P.525-4 (08/2019), P.525-3 (11/2016), and P.525-2 (08/1994): exact mathematical parity with P.525-5
+        for ver in (4, 3, 2):
             models.itu525.change_version(ver)
             self.assertEqual(models.itu525.get_version(), ver)
             np.testing.assert_allclose(
