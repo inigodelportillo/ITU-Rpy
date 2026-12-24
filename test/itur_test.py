@@ -116,7 +116,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, 4)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 10):
+        for i in range(1, 9):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1000,7 +1000,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        self.versions = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1434,8 +1434,8 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         with self.assertRaises(NotImplementedError):
             models.itu530.rain_event_count(lat, lon, 15.0, 18.0, 0.0, 15.0, R001=40.0)
 
-        # P.530-10 and P.530-11 match P.530-12 identically across all implemented methods
-        for ver in [10, 11]:
+        # P.530-9, P.530-10, and P.530-11 match P.530-12 identically across all implemented methods
+        for ver in [9, 10, 11]:
             models.itu530.change_version(ver)
             self.assertEqual(models.itu530.get_version(), ver)
             self.assertAlmostEqual(models.itu530.geoclimatic_factor(lat, lon).value, got_k, places=12)
