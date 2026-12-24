@@ -107,7 +107,7 @@ def suite():
 class TestVersions(HermeticTestCase):
     def test_change_to_not_implemented_versions(self):
 
-        for i in range(11):
+        for i in range(10):
             self.assertRaises(ValueError, models.itu453.change_version, i)
         self.assertRaises(ValueError, models.itu453.change_version, 15)
 
@@ -630,10 +630,11 @@ class TestFunctionsRecommendation453(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [11, 12, 13, 14]
+        self.versions = [10, 11, 12, 13, 14]
 
     @staticmethod
     def test_all_functions_453():
+        version = models.itu453.get_version()
 
         T = 15 * itur.u.deg_C
         e = (T.value * 7.5 / 216.7) * u.hPa
@@ -680,13 +681,14 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         models.itu453.map_wet_term_radio_refractivity([lat, lat], [lon, lon], [p, p])
         models.itu453.map_wet_term_radio_refractivity(lat, lon, [p, p])
 
-        models.itu453.DN65(lat, lon, p_exact)
-        models.itu453.DN65([lat, lat], [lon, lon], [p_exact, p_exact])
-        models.itu453.DN65(lat, lon, [p_exact, p_exact])
+        if version >= 11:
+            models.itu453.DN65(lat, lon, p_exact)
+            models.itu453.DN65([lat, lat], [lon, lon], [p_exact, p_exact])
+            models.itu453.DN65(lat, lon, [p_exact, p_exact])
 
-        models.itu453.DN1(lat, lon, p_exact)
-        models.itu453.DN1([lat, lat], [lon, lon], [p_exact, p_exact])
-        models.itu453.DN1(lat, lon, [p_exact, p_exact])
+            models.itu453.DN1(lat, lon, p_exact)
+            models.itu453.DN1([lat, lat], [lon, lon], [p_exact, p_exact])
+            models.itu453.DN1(lat, lon, [p_exact, p_exact])
 
         models.itu453.surface_refractivity(0.5)
         models.itu453.modified_refractivity(315.0, 0.5)
@@ -835,6 +837,45 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         self.assertAlmostEqual(map_nw_11, models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 50).value, places=12)
         self.assertAlmostEqual(dn65_11, models.itu453.DN65(51.5, -0.14, 1.0).value, places=12)
         self.assertAlmostEqual(dn1_11, models.itu453.DN1(51.5, -0.14, 1.0).value, places=12)
+
+    def test_version_10_refractivity_and_maps(self):
+        # P.453-10 Eq. (2): N = (77.6/T) * (P + 4810 * e/T), Eq. (4): N_wet = 3.732e5 * e / T**2
+        models.itu453.change_version(10)
+        nw_expected = 3.732e5 * 10.0 / 293.15**2
+        self.assertAlmostEqual(models.itu453.wet_term_radio_refractivity(10, 293.15).value, nw_expected, places=10)
+        self.assertAlmostEqual(
+            models.itu453.wet_term_radio_refractivity(10 * u.hPa, 20 * u.deg_C).value, nw_expected, places=10
+        )
+
+        # Verify Eq. (2) with P = Pd + e matches P.453-11 within 0.02% over -50..+40 deg C
+        for t_c in (-50.0, -10.0, 15.0, 40.0):
+            t_k = t_c + 273.15
+            e_val = 10.0 if t_c >= 0 else 0.5
+            pd_val = 1013.25 - e_val
+            models.itu453.change_version(10)
+            n_10 = models.itu453.radio_refractive_index(pd_val, e_val, t_k).value
+            expected_n_10 = 1.0 + 1e-6 * (77.6 / t_k) * ((pd_val + e_val) + 4810.0 * e_val / t_k)
+            self.assertAlmostEqual(n_10, expected_n_10, places=12)
+            models.itu453.change_version(11)
+            n_11 = models.itu453.radio_refractive_index(pd_val, e_val, t_k).value
+            rel_diff_N = abs((n_10 - 1.0) - (n_11 - 1.0)) / (n_11 - 1.0)
+            self.assertLess(rel_diff_N, 2e-4)
+
+        # EF & ESANWET parity with P.453-11
+        models.itu453.change_version(10)
+        es_w_10 = models.itu453.saturation_vapour_pressure(20.0, 1013.25, "water").value
+        es_i_10 = models.itu453.saturation_vapour_pressure(-10.0, 1013.25, "ice").value
+        map_nw_10 = models.itu453.map_wet_term_radio_refractivity(51.5, 359.86).value
+        self.assertAlmostEqual(map_nw_10, 45.130667, places=5)
+        self.assertTrue(np.isnan(models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 0.0).value))
+        with self.assertRaises(NotImplementedError):
+            models.itu453.DN65(51.5, -0.14, 1.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu453.DN1(51.5, -0.14, 1.0)
+
+        models.itu453.change_version(11)
+        self.assertAlmostEqual(es_w_10, models.itu453.saturation_vapour_pressure(20.0, 1013.25, "water").value, places=12)
+        self.assertAlmostEqual(es_i_10, models.itu453.saturation_vapour_pressure(-10.0, 1013.25, "ice").value, places=12)
 
 
 class TestFunctionsRecommendation530(HermeticTestCase):
