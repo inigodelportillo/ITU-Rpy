@@ -189,6 +189,13 @@ def create_ITU_suite():
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_probability"))
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_total_exceedance_time"))
 
+    # ITU-R P.1815-1
+    suite.add_test(ITUR1815_1TestCase("test_rain_correlation"))
+    suite.add_test(ITUR1815_1TestCase("test_attenuation_correlation"))
+    suite.add_test(ITUR1815_1TestCase("test_joint_rain_attenuation_probability"))
+    suite.add_test(ITUR1815_1TestCase("test_differential_rain_attenuation_fixed"))
+    suite.add_test(ITUR1815_1TestCase("test_differential_rain_attenuation_margin"))
+
     # ITU-R P.1853-2
     suite.add_test(ITUR1853_2TestCase("test_annual_mean_surface_pressure"))
     suite.add_test(ITUR1853_2TestCase("test_annual_mean_water_vapour_density"))
@@ -1822,6 +1829,174 @@ class ITUR1144_13TestCase(ITU_TestCase):
         )
 
 
+class ITUR1815_1TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.1815-1"
+    itu_description = "Differential rain attenuation"
+    MODEL_VERSIONS = {"itu1815": 1}
+
+    # Official SG3 ValEx P.1815-1 DIFF-ATT site distributions
+    _P_GRID = np.array([5.0, 3.0, 2.0, 1.0, 0.5, 0.3, 0.2, 0.1, 0.05, 0.03, 0.02, 0.01, 0.005, 0.003, 0.002, 0.001])
+    _A1_GRID = np.array(
+        [
+            1.74713409666971,
+            2.52634649999471,
+            3.3442580637972,
+            5.26764372987366,
+            8.92924627793825,
+            12.2231298071711,
+            15.2263617453059,
+            21.2127436404787,
+            28.2951690569083,
+            34.1693172781348,
+            39.1655222024612,
+            48.1804262969282,
+            57.3882855495233,
+            63.9627630222241,
+            68.8619439744163,
+            76.1821692561692,
+        ]
+    )
+    _A2_GRID = np.array(
+        [
+            1.79314007006043,
+            2.59166056276219,
+            3.42944654787248,
+            5.39840552587587,
+            9.16098855989742,
+            12.5392297577638,
+            15.6145580843497,
+            21.7335329208538,
+            28.9575156543922,
+            34.9384827185333,
+            40.0185970355149,
+            49.1690402173951,
+            58.4929456432785,
+            65.1340287875149,
+            70.0717065803952,
+            77.4237517111765,
+        ]
+    )
+    _P0_1 = 3.75447856475501
+    _P0_2 = 4.00992699332644
+
+    @classmethod
+    def _valex_params(cls):
+        p1 = models.itu1815.lognormal_rain_parameters(
+            P_rain=cls._P0_1,
+            P_dist=cls._P_GRID,
+            A_dist=cls._A1_GRID,
+        )
+        p2 = models.itu1815.lognormal_rain_parameters(
+            P_rain=cls._P0_2,
+            P_dist=cls._P_GRID,
+            A_dist=cls._A2_GRID,
+        )
+        return p1, p2
+
+    def test_rain_correlation(self):
+        models.itu1815.change_version(1)
+        df = self.read_csv(
+            test_data / "1815/ITURP1815-1_rain_correlation.csv",
+            columns=["d", "rho_r"],
+        )
+        self.__run__(
+            "itur1815_1_rain_correlation",
+            test_fcn="models.itu1815.rain_correlation",
+            df=df,
+            attributes=["d"],
+            result_value="rho_r",
+            n_places=12,
+        )
+
+    def test_attenuation_correlation(self):
+        models.itu1815.change_version(1)
+        df = self.read_csv(
+            test_data / "1815/ITURP1815-1_attenuation_correlation.csv",
+            columns=["d", "rho_a"],
+        )
+        self.__run__(
+            "itur1815_1_attenuation_correlation",
+            test_fcn="models.itu1815.attenuation_correlation",
+            df=df,
+            attributes=["d"],
+            result_value="rho_a",
+            n_places=12,
+        )
+
+    def test_joint_rain_attenuation_probability(self):
+        models.itu1815.change_version(1)
+        p1, p2 = self._valex_params()
+        df = self.read_csv(
+            test_data / "1815/ITURP1815-1_joint_rain_attenuation_probability.csv",
+            columns=["a1", "a2", "d", "Pr"],
+        )
+        self.__run__(
+            "itur1815_1_joint_rain_attenuation_probability",
+            test_fcn="models.itu1815.joint_rain_attenuation_probability",
+            df=df,
+            attributes=["a1", "a2", "d"],
+            result_value="Pr",
+            n_places=10,
+            extra_kwargs={"params1": p1, "params2": p2},
+        )
+
+    def test_differential_rain_attenuation_fixed(self):
+        models.itu1815.change_version(1)
+        p1, p2 = self._valex_params()
+        df = self.read_csv(
+            test_data / "1815/ITURP1815-1_differential_rain_attenuation_fixed.csv",
+            columns=["a", "b", "d_threshold", "d", "Pr"],
+        )
+        test_name = "itur1815_1_differential_rain_attenuation_fixed"
+        self.__run__(
+            test_name,
+            test_fcn="models.itu1815.differential_rain_attenuation_probability",
+            df=df,
+            attributes=["a", "b", "d_threshold", "d"],
+            result_value="Pr",
+            n_places=6,
+            extra_kwargs={
+                "params1": p1,
+                "params2": p2,
+                "lat1": -22.9,
+                "el1": 55.1341018794314,
+                "P_dist1": self._P_GRID,
+                "A_dist1": self._A1_GRID,
+            },
+        )
+        self.report[self.__class__.__name__][test_name]["section_title"] = (
+            "Function differential_rain_attenuation_probability (fixed threshold)"
+        )
+
+    def test_differential_rain_attenuation_margin(self):
+        models.itu1815.change_version(1)
+        p1, p2 = self._valex_params()
+        df = self.read_csv(
+            test_data / "1815/ITURP1815-1_differential_rain_attenuation_margin.csv",
+            columns=["a", "b", "c", "d", "Pr"],
+        )
+        test_name = "itur1815_1_differential_rain_attenuation_margin"
+        self.__run__(
+            test_name,
+            test_fcn="models.itu1815.differential_rain_attenuation_probability",
+            df=df,
+            attributes=["a", "b", "c", "d"],
+            result_value="Pr",
+            n_places=6,
+            extra_kwargs={
+                "params1": p1,
+                "params2": p2,
+                "lat1": -22.9,
+                "el1": 55.1341018794314,
+                "P_dist1": self._P_GRID,
+                "A_dist1": self._A1_GRID,
+            },
+        )
+        self.report[self.__class__.__name__][test_name]["section_title"] = (
+            "Function differential_rain_attenuation_probability (differential margin)"
+        )
+
+
 class ITUR1853_2TestCase(ITU_TestCase):
     itu_name = "ITU-R P.1853-2"
     itu_description = "Time series synthesis of tropospheric impairments (integral annual surface digital maps)"
@@ -2316,6 +2491,18 @@ class TestValidationReports(HermeticTestCase):
                 "test_fade_duration_number_fades",
                 "test_fade_duration_probability",
                 "test_fade_duration_total_exceedance_time",
+            ],
+        )
+
+    def test_validation_report_itu1815_1(self):
+        self._assert_recommendation_report(
+            ITUR1815_1TestCase,
+            [
+                "test_rain_correlation",
+                "test_attenuation_correlation",
+                "test_joint_rain_attenuation_probability",
+                "test_differential_rain_attenuation_fixed",
+                "test_differential_rain_attenuation_margin",
             ],
         )
 
