@@ -50,6 +50,17 @@ _RET_METADATA = {
     "dawn_redwood": (None, None, (0.035, 0.078)),
 }
 
+# Five European species present in ITU-R P.833-5 Tables 1-4 (7 Korean species added in P.833-6)
+_RET_SPECIES_V5 = frozenset(
+    {
+        "horse_chestnut",
+        "silver_maple",
+        "london_plane",
+        "common_lime",
+        "sycamore_maple",
+    }
+)
+
 # Tables 5 to 8 RET fitted parameters: (species, in_leaf) -> {freq_GHz: (alpha, beta_deg, albedo, sigma_tau)}
 _RET_TABLES = {
     ("horse_chestnut", True): {
@@ -255,6 +266,7 @@ class __ITU833__:
        * P.833-8 (09/13) (Superseded)
        * P.833-7 (02/12) (Superseded)
        * P.833-6 (02/07) (Superseded)
+       * P.833-5 (08/05) (Superseded)
 
     Not available versions:
 
@@ -272,6 +284,8 @@ class __ITU833__:
             self.instance = _ITU833_7()
         elif version == 6:
             self.instance = _ITU833_6()
+        elif version == 5:
+            self.instance = _ITU833_5()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
 
@@ -742,6 +756,40 @@ class _ITU833_6(_ITU833_7):
         )
 
 
+class _ITU833_5(_ITU833_6):
+    """Implementation of Recommendation ITU-R P.833-5 (08/2005).
+
+    Note: The published PDF of ITU-R P.833-5 contains a typographical erratum in
+    Equation (8) (missing hat on ``tau`` in ``-exp(-tau)/P_N`` and an extra
+    summation over ``n=0..N`` instead of evaluating at ``mu_N``), which produces
+    unphysical negative attenuation at ``d = 0``. This implementation inherits
+    the corrected RET formulation from ITU-R P.833-6 while enforcing the
+    5-species RET tables (Tables 1-4) and feature set of P.833-5.
+    """
+
+    def __init__(self):
+        self.__version__ = 5
+        self.year = 2005
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.833-5-200508-S/en"
+
+    @staticmethod
+    def ret_vegetation_parameters(species, f_ghz, in_leaf=True):
+        key = _normalize_key(species)
+        if key not in _RET_SPECIES_V5:
+            raise ValueError(
+                f"Species {species!r} is not available in ITU-R P.833-5 Tables 1-4. "
+                f"Available species: {sorted(_RET_SPECIES_V5)}."
+            )
+        return _ITU833_6.ret_vegetation_parameters(species, f_ghz, in_leaf=in_leaf)
+
+    @staticmethod
+    def vegetation_delay_spread(species):
+        raise NotImplementedError(
+            "Vegetation delay-spread characteristics (Section 6) are only available in ITU-R P.833-6 and later."
+        )
+
+
 __model = __ITU833__()
 
 
@@ -760,6 +808,7 @@ def change_version(new_version: int) -> None:
           * 8: Activates Recommendation ITU-R P.833-8 (09/13) (Superseded)
           * 7: Activates Recommendation ITU-R P.833-7 (02/12) (Superseded)
           * 6: Activates Recommendation ITU-R P.833-6 (02/07) (Superseded)
+          * 5: Activates Recommendation ITU-R P.833-5 (08/05) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)
