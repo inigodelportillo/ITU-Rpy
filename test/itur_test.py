@@ -4078,6 +4078,26 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
             with self.assertRaises(NotImplementedError):
                 models.itu1853.multi_site_correlation_matrix(np.zeros((2, 2)))
 
+    def test_set_seed_uses_local_generator(self):
+        """set_seed should be reproducible without mutating NumPy's global legacy RNG."""
+        before_state = np.random.get_state()  # noqa: NPY002
+
+        models.itu1853.set_seed(12345)
+        s1 = models.itu1853.scintillation_attenuation_synthesis(Ns=200, f_c=0.1, Ts=1)
+
+        models.itu1853.set_seed(12345)
+        s2 = models.itu1853.scintillation_attenuation_synthesis(Ns=200, f_c=0.1, Ts=1)
+        np.testing.assert_array_equal(s1, s2)
+
+        models.itu1853.set_seed(np.random.default_rng(12345))
+        s3 = models.itu1853.scintillation_attenuation_synthesis(Ns=200, f_c=0.1, Ts=1)
+        np.testing.assert_array_equal(s1, s3)
+
+        after_state = np.random.get_state()  # noqa: NPY002
+        self.assertEqual(before_state[0], after_state[0])
+        np.testing.assert_array_equal(before_state[1], after_state[1])
+        self.assertEqual(before_state[2:], after_state[2:])
+
 
 class TestFunctionsRecommendation2145(HermeticTestCase):
     MODEL_VERSIONS = {"itu2145": 0, "itu1511": 3}
