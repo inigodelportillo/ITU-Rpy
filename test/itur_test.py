@@ -145,7 +145,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
-        self.assertRaises(ValueError, models.itu841.change_version, 4)
+        self.assertRaises(ValueError, models.itu841.change_version, 3)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
         self.assertRaises(ValueError, models.itu678.change_version, 1)
@@ -4623,7 +4623,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [5, 6, 7]
+        self.versions = [4, 5, 6, 7]
 
     @staticmethod
     def test_all_functions_841():
@@ -4760,6 +4760,36 @@ class TestFunctionsRecommendation841(HermeticTestCase):
             self.assertEqual(beta, 0.13)
             with self.assertRaises(ValueError):
                 models.itu841.get_parameters("global", eff)
+
+    def test_version_4_constant_trans_horizon_and_table_1(self):
+        # P.841-4 (03/2005): constant global trans-horizon (2.85, 0.13); adds global rain-rate subregions, Kyrgyzstan, China
+        models.itu841.change_version(4)
+        self.assertEqual(models.itu841.get_version(), 4)
+        self.assertEqual(len(models.itu841._ITU841_4._table_1), 53)
+
+        # Global trans-horizon land/sea are constant (2.85, 0.13) without requiring N_s
+        for eff in ("trans_horizon_land", "trans_horizon_sea"):
+            self.assertEqual(models.itu841.get_parameters("global", eff), (2.85, 0.13))
+            self.assertEqual(models.itu841.get_parameters("global", eff, N_s=300.0), (2.85, 0.13))
+
+        # Global rain_rate was replaced by two climatic subregions in P.841-4
+        with self.assertRaises(ValueError):
+            models.itu841.get_parameters("global", "rain_rate")
+        self.assertEqual(models.itu841.get_parameters("tropical_temperate_frequent_rain", "rain_rate"), (2.82, 0.15))
+        self.assertEqual(models.itu841.get_parameters("dry_temperate_polar_desert", "rain_rate"), (4.48, 0.11))
+
+        # Kyrgyzstan & China entries introduced in P.841-4
+        self.assertEqual(models.itu841.get_parameters("kyrgyzstan_flat", "rain_rate"), (5.95, 0.09))
+        self.assertEqual(models.itu841.get_parameters("kyrgyzstan_mountainous", "rain_rate"), (6.70, 0.10))
+        self.assertEqual(models.itu841.get_parameters("kyrgyzstan_ysyk_kol", "rain_rate"), (4.73, 0.14))
+        self.assertEqual(models.itu841.get_parameters("china_south", "rain_rate"), (3.12, 0.15))
+        self.assertEqual(models.itu841.get_parameters("china_north", "rain_rate"), (4.12, 0.13))
+        self.assertEqual(models.itu841.get_parameters("china_desert", "rain_rate"), (5.40, 0.10))
+
+        # Verify P.841-4 Equations (5), (6), (7)
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0, Q_1=2.85, beta=0.13).value, 0.30, places=2)
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0, Q_1=2.82, beta=0.15).value, 0.30, places=2)
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0, Q_1=4.48, beta=0.11).value, 0.19, places=2)
 
 
 class TestFunctionsRecommendation525(HermeticTestCase):

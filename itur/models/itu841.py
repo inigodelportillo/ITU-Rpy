@@ -70,6 +70,14 @@ _TABLE_1 = {
     ("china_desert", "rain_rate"): (5.40, 0.10),
 }
 
+# Table 1 of Recommendation ITU-R P.841-4 (03/2005):
+# Global trans-horizon land and sea use constant (Q_1=2.85, beta=0.13) rather than N_s.
+_TABLE_1_V4 = {
+    **_TABLE_1,
+    ("global", "trans_horizon_land"): (2.85, 0.13),
+    ("global", "trans_horizon_sea"): (2.85, 0.13),
+}
+
 
 def _validate_params(Q_1, beta):
     Q_1 = float(Q_1)
@@ -88,13 +96,13 @@ class __ITU841__:
 
     Available versions:
 
+       * P.841-4 (03/05) (Superseded)
        * P.841-5 (09/16) (Superseded)
        * P.841-6 (08/19) (Superseded)
        * P.841-7 (08/22) (Current version)
 
     Not available versions:
 
-       * P.841-4 (03/05) (Superseded)
        * P.841-3 (04/03) (Superseded)
        * P.841-2 (02/01) (Superseded)
        * P.841-1 (10/99) (Superseded)
@@ -108,6 +116,8 @@ class __ITU841__:
             self.instance = _ITU841_6()
         elif version == 5:
             self.instance = _ITU841_5()
+        elif version == 4:
+            self.instance = _ITU841_4()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
 
@@ -257,6 +267,25 @@ class _ITU841_5(_ITU841_6):
         self.link = "https://www.itu.int/rec/R-REC-P.841-5-201609-S/en"
 
 
+class _ITU841_4(_ITU841_5):
+    """Implementation of Recommendation ITU-R P.841-4 (03/2005).
+
+    Uses constant global trans-horizon parameters ``(Q_1=2.85, beta=0.13)``
+    instead of ``N_s``-dependent ``Q_1``. Introduces global rain-rate subregions,
+    Kyrgyzstan, and China entries in Table 1.
+    """
+
+    _table_1 = _TABLE_1_V4
+    _global_trans_horizon_ns = False
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 4
+        self.year = 2005
+        self.month = 3
+        self.link = "https://www.itu.int/rec/R-REC-P.841-4-200503-S/en"
+
+
 __model = __ITU841__()
 
 
@@ -272,6 +301,7 @@ def change_version(new_version: int) -> None:
           * 7: Activates Recommendation ITU-R P.841-7 (08/22) (Current version)
           * 6: Activates Recommendation ITU-R P.841-6 (08/19) (Superseded)
           * 5: Activates Recommendation ITU-R P.841-5 (09/16) (Superseded)
+          * 4: Activates Recommendation ITU-R P.841-4 (03/05) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)
@@ -304,7 +334,9 @@ def get_parameters(region: str = "global", effect: str = "rain_slant", N_s: Scal
         Default is ``'rain_slant'``.
     N_s : float, optional
         Local surface refractivity (N-units), required only when
-        ``region='global'`` and ``effect`` is a trans-horizon effect.
+        ``region='global'`` and ``effect`` is a trans-horizon effect in
+        P.841-5 and later (P.841-0 through P.841-4 use constant
+        ``Q_1=2.85, beta=0.13``).
 
     Returns
     -------
