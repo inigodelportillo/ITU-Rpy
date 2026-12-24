@@ -32,6 +32,24 @@ jobs:
     - name: Type-check with mypy
       run: mypy
 
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+        cache-dependency-glob: pyproject.toml
+    - name: Install package and docs dependencies
+      run: uv pip install --system -e ".[docs]"
+    - name: Build Sphinx documentation
+      run: sphinx-build -W --keep-going -b html docs docs/_build/html
+
   build:
     runs-on: ubuntu-latest
     strategy:
