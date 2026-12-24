@@ -190,13 +190,13 @@ class __ITU835__:
        * P.835-7 (08/24) (Current version, Annexes 1-3)
        * P.835-6 (12/17) (Superseded)
        * P.835-5 (02/12) (Superseded)
+       * P.835-4 (03/05) (Superseded)
 
     Not available versions:
 
        * P.835-1 (08/94) (Superseded)
        * P.835-2 (08/97) (Superseded)
        * P.835-3 (10/99) (Superseded)
-       * P.835-4 (03/05) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -209,6 +209,8 @@ class __ITU835__:
             self.instance = _ITU835_6()
         elif version == 5:
             self.instance = _ITU835_5()
+        elif version == 4:
+            self.instance = _ITU835_4()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.835 model.")
 
@@ -1230,6 +1232,52 @@ class _ITU835_5:
         raise NotImplementedError("Recommendation ITU-R P.835-5 does not include Annex 3 ERA5 global vertical profiles.")
 
 
+class _ITU835_4(_ITU835_5):
+    """Implementation of Recommendation ITU-R P.835-4 (03/2005), Annex 1."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 4
+        self.year = 2005
+        self.month = 3
+        self.link = "https://www.itu.int/rec/R-REC-P.835-4-200503-S/en"
+
+    @staticmethod
+    def mid_latitude_temperature_summer(h):
+        """Section 3.1 of Recommendation ITU-R P.835-4."""
+        return np.where(
+            np.logical_and((0 <= h), (h < 13)),
+            294.9838 - 5.2159 * h - 0.07109 * h**2,
+            np.where(
+                np.logical_and((13 <= h), (h < 17)),
+                215.5,
+                np.where(
+                    np.logical_and((17 <= h), (h < 47)),
+                    215.5 * np.exp((h - 17) * 0.008128),
+                    np.where(
+                        np.logical_and((47 <= h), (h < 53)),
+                        275,
+                        np.where(
+                            np.logical_and((53 <= h), (h < 80)),
+                            275 + 20 * (1 - np.exp((h - 53) * 0.06)),
+                            np.where(np.logical_and((80 <= h), (h <= 100)), 175, np.nan),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+    @staticmethod
+    def mid_latitude_water_vapour_summer(h):
+        """Section 3.1 of Recommendation ITU-R P.835-4."""
+        h_s = np.clip(h, 0.0, 10.0)
+        return np.where(
+            np.logical_and((0 <= h), (h <= 10)),
+            14.3542 * np.exp(-0.4174 * h_s - 0.02290 * h_s**2 + 0.001007 * h_s**3),
+            np.where(np.logical_and(10 < h, h <= 100), 0.0, np.nan),
+        )
+
+
 __model = __ITU835__()
 
 
@@ -1249,6 +1297,7 @@ def change_version(new_version: int) -> None:
           * 7: Activates Recommendation ITU-R P.835-7 (08/24) (Current version, Annexes 1-3)
           * 6: Activates Recommendation ITU-R P.835-6 (12/17) (Superseded)
           * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
+          * 4: Activates Recommendation ITU-R P.835-4 (03/05) (Superseded)
     """
     global __model
     __model = __ITU835__(new_version)
