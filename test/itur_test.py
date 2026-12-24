@@ -165,7 +165,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu1853.change_version, 3)
         self.assertRaises(ValueError, models.itu2108.change_version, 0)
         self.assertRaises(ValueError, models.itu2108.change_version, 3)
-        self.assertRaises(ValueError, models.itu2109.change_version, 1)
+        self.assertRaises(ValueError, models.itu2109.change_version, 0)
         self.assertRaises(ValueError, models.itu2109.change_version, 3)
         self.assertRaises(ValueError, models.itu2145.change_version, 1)
 
@@ -6454,7 +6454,7 @@ class TestFunctionsRecommendation2109(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [2]
+        self.versions = [2, 1]
 
     @staticmethod
     def test_all_functions_2109():
@@ -6500,6 +6500,49 @@ class TestFunctionsRecommendation2109(HermeticTestCase):
         for bad_p in (0.0, 100.0, -5.0, 105.0):
             with self.assertRaises(ValueError):
                 models.itu2109.building_entry_loss(5.0, p=bad_p)
+
+    def test_p2109_1_metadata_analytical_and_parity(self):
+        models.itu2109.change_version(1)
+        self.assertEqual(models.itu2109.get_version(), 1)
+        inst = getattr(models.itu2109, "__model").instance
+        self.assertEqual(inst.year, 2019)
+        self.assertEqual(inst.month, 8)
+        self.assertEqual(inst.link, "https://www.itu.int/rec/R-REC-P.2109-1-201908-S/en")
+
+        # Analytical closed-form checks at f=1 GHz (log10(f)=0), el=0, p=50% (F^-1=0)
+        expected_trad_1ghz = 10.0 * np.log10(10.0 ** (0.1 * 12.64) + 10.0 ** (0.1 * 9.1) + 10.0 ** (0.1 * -3.0))
+        expected_te_1ghz = 10.0 * np.log10(10.0 ** (0.1 * 28.19) + 10.0 ** (0.1 * 27.8) + 10.0 ** (0.1 * -3.0))
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(1.0, el=0.0, p=50.0, building_type="traditional").value,
+            expected_trad_1ghz,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(1.0, el=0.0, p=50.0, building_type="thermally-efficient").value,
+            expected_te_1ghz,
+            places=12,
+        )
+
+        # Non-zero elevation (el=30 deg -> L_e = 6.36 dB) at f=10 GHz (log10(f)=1), p=50%
+        expected_trad_10ghz_el30 = 10.0 * np.log10(
+            10.0 ** (0.1 * (12.64 + 3.72 + 0.96 + 0.212 * 30.0)) + 10.0 ** (0.1 * (9.1 - 3.0)) + 10.0 ** (0.1 * -3.0)
+        )
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(10.0, el=-30.0, p=50.0, building_type="traditional").value,
+            expected_trad_10ghz_el30,
+            places=12,
+        )
+
+        # Exact parity with P.2109-2 across frequencies, elevations, probabilities, and building types
+        f_grid = np.array([0.1, 1.0, 10.0, 28.0, 100.0])[:, None, None]
+        el_grid = np.array([0.0, 30.0, 60.0])[None, :, None]
+        p_grid = np.array([1.0, 50.0, 99.0])[None, None, :]
+        for btype in ("traditional", "thermally-efficient"):
+            models.itu2109.change_version(1)
+            v1 = models.itu2109.building_entry_loss(f_grid, el=el_grid, p=p_grid, building_type=btype).value
+            models.itu2109.change_version(2)
+            v2 = models.itu2109.building_entry_loss(f_grid, el=el_grid, p=p_grid, building_type=btype).value
+            np.testing.assert_array_equal(v1, v2)
 
 
 class TestFunctionsRecommendation1815(HermeticTestCase):
