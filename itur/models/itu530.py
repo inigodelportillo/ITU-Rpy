@@ -241,7 +241,9 @@ class _ITU530_18:
         """Long-term rain attenuation Ap (dB) per ITU-R P.530-18/19 §2.4.1 Eqs. (32)-(36)."""
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
         C1, C2, C3 = cls._rain_C_params(f)
-        return A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        # Step 4 gives A_0.01 directly; Step 5 Eq. (34) applies for p other than 0.01%
+        return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
 
     @classmethod
     def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
@@ -253,6 +255,7 @@ class _ITU530_18:
             disc = C2**2 - 4.0 * C3 * log_ratio
             x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
             p_val = np.clip(10.0**x, 0.0, 100.0)
+            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
             p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
             p_val = np.where(Ap <= 0, 100.0, p_val)
         return p_val
