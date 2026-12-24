@@ -3,7 +3,8 @@ from astropy import units as u
 from scipy import stats
 from scipy.signal import lfilter
 
-from itur.models.itu618 import rain_attenuation, scintillation_attenuation_sigma
+from itur.models.itu530 import rain_attenuation as terrestrial_rain_attenuation
+from itur.models.itu618 import rain_attenuation, rain_attenuation_probability, scintillation_attenuation_sigma
 from itur.models.itu676 import gamma0_exact, slant_inclined_path_equivalent_height, zenit_water_vapour_attenuation
 from itur.models.itu835 import standard_pressure, standard_water_vapour_density
 from itur.models.itu836 import total_water_vapour_content
@@ -11,10 +12,12 @@ from itur.models.itu837 import rainfall_probability
 from itur.models.itu840 import (
     cloud_attenuation,
     lognormal_approximation_coefficient,
+    specific_attenuation_coefficients,
 )
+from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.models.itu1510 import surface_mean_temperature
 from itur.models.itu1511 import topographic_altitude
-from itur.utils import prepare_quantity
+from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
 
 def _prepare_sample_count(value, name_val, units=None):
@@ -42,15 +45,18 @@ class __ITU1853:
 
     Available versions include:
 
-       * P.1853-0 (10/09) (Superseded)
+       * P.1853-2 (08/19) (Current version)
        * P.1853-1 (02/12) (Superseded)
+       * P.1853-0 (10/09) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
     # ITU-R P.1853 recommendation.
 
-    def __init__(self, version=1):
-        if version == 1:
+    def __init__(self, version=2):
+        if version == 2:
+            self.instance = _ITU1853_2()
+        elif version == 1:
             self.instance = _ITU1853_1()
         elif version == 0:
             self.instance = _ITU1853_0()
@@ -65,8 +71,29 @@ class __ITU1853:
     def __version__(self):
         return self.instance.__version__
 
+    def annual_mean_surface_pressure(self, lat, lon):
+        return self.instance.annual_mean_surface_pressure(lat, lon)
+
+    def annual_mean_water_vapour_density(self, lat, lon):
+        return self.instance.annual_mean_water_vapour_density(lat, lon)
+
+    def oxygen_attenuation(self, lat, lon, f, el, hs=None, T=None, P=None, rho=None):
+        return self.instance.oxygen_attenuation(lat, lon, f, el, hs=hs, T=T, P=P, rho=rho)
+
+    def water_vapour_attenuation_synthesis(self, lat, lon, f, el, Ns, Ts=1, hs=None, n=None):
+        return self.instance.water_vapour_attenuation_synthesis(lat, lon, f, el, Ns, Ts=Ts, hs=hs, n=n)
+
+    def cloud_attenuation_synthesis(self, lat, lon, f, el, Ns, Ts=1, n=None):
+        return self.instance.cloud_attenuation_synthesis(lat, lon, f, el, Ns, Ts=Ts, n=n)
+
     def rain_attenuation_synthesis(self, lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
         return self.instance.rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=Ts, tau=tau, n=n)
+
+    def terrestrial_rain_attenuation_synthesis(self, lat, lon, d, f, el, Ns, Ts=1, tau=45, R001=None, n=None):
+        return self.instance.terrestrial_rain_attenuation_synthesis(lat, lon, d, f, el, Ns, Ts=Ts, tau=tau, R001=R001, n=n)
+
+    def multi_site_correlation_matrix(self, D_km, component="rain", Ts=1):
+        return self.instance.multi_site_correlation_matrix(D_km, component=component, Ts=Ts)
 
     def total_attenuation_synthesis(
         self,
@@ -114,6 +141,400 @@ class __ITU1853:
 
     def integrated_water_vapour_synthesis(self, lat, lon, Ns, Ts=1, n=None):
         return self.instance.integrated_water_vapour_synthesis(lat, lon, Ns, Ts=Ts, n=n)
+
+
+class _ITU1853_2:
+    """Implementation of Recommendation ITU-R P.1853-2 (08/2019)."""
+
+    _p_annual_interp = None
+    _wv_annual_interp = None
+
+    # Filter parameters (Annex 1 §§3.1.2, 4.1.2, 5.1.2)
+    _BETA_WV = 3.65e-6
+    _BETA_C1 = 5.7643e-4
+    _BETA_C2 = 1.7663e-5
+    _GAMMA_C1 = 0.4394
+    _GAMMA_C2 = 0.7613
+    _BETA_R1 = 9.0186e-4
+    _BETA_R2 = 5.0990e-5
+    _GAMMA_R1 = 0.3746
+    _GAMMA_R2 = 0.7738
+
+    def __init__(self):
+        self.__version__ = 2
+        self.year = 2019
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.1853-2-201908-I/en"
+
+    @classmethod
+    def annual_mean_surface_pressure(cls, lat, lon):
+        """Annual mean surface pressure P_annual (hPa) from P.1853-2 Annex 1 §2.1."""
+        if _ITU1853_2._p_annual_interp is None:
+            _ITU1853_2._p_annual_interp = load_data_interpolator(
+                "1853/v2_lat.npz", "1853/v2_lon.npz", "1853/v2_p_annual.npz", bilinear_2D_interpolator, flip_ud=False
+            )
+        lon_180 = np.where(lon > 180.0, lon - 360.0, lon)
+        return _ITU1853_2._p_annual_interp(np.array([lat.ravel(), lon_180.ravel()]).T).reshape(lat.shape)
+
+    @classmethod
+    def annual_mean_water_vapour_density(cls, lat, lon):
+        """Annual mean surface water vapour density WV_annual (g/m^3) from P.1853-2 Annex 1 §2.1."""
+        if _ITU1853_2._wv_annual_interp is None:
+            _ITU1853_2._wv_annual_interp = load_data_interpolator(
+                "1853/v2_lat.npz", "1853/v2_lon.npz", "1853/v2_wv_annual.npz", bilinear_2D_interpolator, flip_ud=False
+            )
+        lon_180 = np.where(lon > 180.0, lon - 360.0, lon)
+        return _ITU1853_2._wv_annual_interp(np.array([lat.ravel(), lon_180.ravel()]).T).reshape(lat.shape)
+
+    @classmethod
+    def oxygen_attenuation(cls, lat, lon, f, el, hs=None, T=None, P=None, rho=None):
+        """Annual mean oxygen slant-path attenuation A_O (dB) per Annex 1 §2.2."""
+        lat_arr = prepare_input_array(lat)
+        lon_arr = prepare_input_array(lon)
+        Tm = surface_mean_temperature(lat, lon).value if T is None else float(T)
+        P_val = float(np.ravel(cls.annual_mean_surface_pressure(lat_arr, lon_arr))[0]) if P is None else float(P)
+        rho_val = float(np.ravel(cls.annual_mean_water_vapour_density(lat_arr, lon_arr))[0]) if rho is None else float(rho)
+        e = Tm * rho_val / 216.7
+        Pd = P_val - e
+        go = gamma0_exact(f, Pd, rho_val, Tm).value
+        ho, _ = slant_inclined_path_equivalent_height(f, Pd, rho_val, Tm).value
+        return float(ho * go / np.sin(np.deg2rad(el)))
+
+    @classmethod
+    def _water_vapour_attenuation_coefficients(cls, lat, lon, f, el, hs=None):
+        """Weibull parameters (k_WV, lambda_WV) per Annex 1 §3.1.2 Steps SS_WV_1..4."""
+        ps = np.array([0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50], dtype=float)
+        lat_arr = prepare_input_array(lat)
+        lon_arr = prepare_input_array(lon)
+        Tm = surface_mean_temperature(lat, lon).value
+        P_val = float(np.ravel(cls.annual_mean_surface_pressure(lat_arr, lon_arr))[0])
+        rho_val = float(np.ravel(cls.annual_mean_water_vapour_density(lat_arr, lon_arr))[0])
+        Pd = P_val - Tm * rho_val / 216.7
+        sin_el = np.sin(np.deg2rad(el))
+        awv = np.array(
+            [zenit_water_vapour_attenuation(lat, lon, p_i, f, h=hs, P=Pd, rho=rho_val, T=Tm).value / sin_el for p_i in ps],
+            dtype=float,
+        )
+        valid = awv > 0
+        x = np.log(-np.log(ps[valid] / 100.0))
+        y = np.log(awv[valid])
+        a, b = np.linalg.lstsq(np.vstack([x, np.ones(len(x))]).T, y, rcond=None)[0]
+        k_wv = 1.0 / a
+        lam_wv = np.exp(b)
+        return float(k_wv), float(lam_wv)
+
+    @classmethod
+    def _dual_pole_filter(cls, n, beta1, beta2, gamma1, gamma2, Ts):
+        rho1 = np.exp(-beta1 * Ts)
+        rho2 = np.exp(-beta2 * Ts)
+        x1 = lfilter([np.sqrt(1.0 - rho1**2)], [1.0, -rho1], n, 0)
+        x2 = lfilter([np.sqrt(1.0 - rho2**2)], [1.0, -rho2], n, 0)
+        return gamma1 * x1 + gamma2 * x2
+
+    @classmethod
+    def _conditioned_lognormal_synthesis(
+        cls, m, sigma, prob_frac, beta1, beta2, gamma1, gamma2, Ns, Ts=1, n=None, discard_count=0
+    ):
+        """Synthesize a conditioned log-normal time series (Annex 1 §§4.1.2 & 5.1.2)."""
+        if prob_frac <= 0 or np.isnan(m) or np.isnan(sigma):
+            n_out = Ns if n is None else max(len(n) - discard_count, 0)
+            return np.zeros(n_out, dtype=float)
+
+        prob_frac = min(float(prob_frac), 1.0)
+        alpha = stats.norm.isf(prob_frac)
+        if n is None:
+            n_disc = int(np.ceil(5_000_000 / Ts))
+            n_in = np.random.normal(0.0, 1.0, int(Ns) + n_disc)
+        else:
+            n_disc = int(discard_count)
+            n_in = np.asarray(n, dtype=float)
+
+        G = cls._dual_pole_filter(n_in, beta1, beta2, gamma1, gamma2, Ts)
+        if n_disc > 0:
+            G = G[n_disc:]
+        above = G > alpha
+        tail_prob = np.where(above, np.clip(stats.norm.sf(G) / prob_frac, 1e-15, 1.0 - 1e-15), 0.5)
+        out = np.where(above, np.exp(m + sigma * stats.norm.isf(tail_prob)), 0.0)
+        return out.flatten()
+
+    @classmethod
+    def water_vapour_attenuation_synthesis(
+        cls, lat, lon, f, el, Ns, Ts=1, hs=None, n=None, return_gaussian=False, discard_count=0
+    ):
+        """Synthesize slant-path water vapour attenuation A_WV(kTs) (dB) per Annex 1 §3.1."""
+        k_wv, lam_wv = cls._water_vapour_attenuation_coefficients(lat, lon, f, el, hs=hs)
+        if n is None:
+            n_disc = int(np.ceil(5_000_000 / Ts))
+            n_in = np.random.normal(0.0, 1.0, int(Ns) + n_disc)
+        else:
+            n_disc = int(discard_count)
+            n_in = np.asarray(n, dtype=float)
+
+        rho = np.exp(-cls._BETA_WV * Ts)
+        G_wv = lfilter([np.sqrt(1.0 - rho**2)], [1.0, -rho], n_in, 0)
+        if n_disc > 0:
+            G_wv = G_wv[n_disc:]
+        A_wv = lam_wv * (-stats.norm.logsf(G_wv)) ** (1.0 / k_wv)
+        if return_gaussian:
+            return A_wv.flatten(), G_wv.flatten()
+        return A_wv.flatten()
+
+    @classmethod
+    def integrated_water_vapour_synthesis(cls, lat, lon, Ns, Ts=1, n=None, hs=None, coeffs=None):
+        """Synthesize integrated water vapour content V(kTs) (kg/m^2) using P.1853-2 beta_WV."""
+        if coeffs is None:
+            kappa, lambd = _ITU1853_1.integrated_water_vapour_coefficients(lat, lon, hs=hs)
+        else:
+            kappa, lambd = coeffs
+        if n is None:
+            n_disc = int(np.ceil(5_000_000 / Ts))
+            n_in = np.random.normal(0.0, 1.0, int(Ns) + n_disc)
+        else:
+            n_disc = 0
+            n_in = np.asarray(n, dtype=float)
+        rho = np.exp(-cls._BETA_WV * Ts)
+        G_v = lfilter([np.sqrt(1.0 - rho**2)], [1.0, -rho], n_in, 0)
+        if n_disc > 0:
+            G_v = G_v[n_disc:]
+        V = lambd * (-stats.norm.logsf(G_v)) ** (1.0 / kappa)
+        return V.flatten()
+
+    @classmethod
+    def cloud_liquid_water_synthesis(cls, lat, lon, Ns, Ts=1, n=None):
+        """Synthesize cloud liquid water content L(kTs) (kg/m^2) with P.1853-2 filter parameters."""
+        m, sigma, Pcwl = lognormal_approximation_coefficient(lat, lon)
+        return cls._conditioned_lognormal_synthesis(
+            m.value,
+            sigma.value,
+            Pcwl.value / 100.0,
+            cls._BETA_C1,
+            cls._BETA_C2,
+            cls._GAMMA_C1,
+            cls._GAMMA_C2,
+            Ns,
+            Ts=Ts,
+            n=n,
+        )
+
+    @classmethod
+    def cloud_attenuation_synthesis(cls, lat, lon, f, el, Ns, Ts=1, n=None, filter_params=None, discard_count=0):
+        """Synthesize slant-path cloud attenuation A_C(kTs) (dB) per Annex 1 §4.1."""
+        m_ilwc, sigma_ilwc, P_ilwc = lognormal_approximation_coefficient(lat, lon)
+        Kl = float(specific_attenuation_coefficients(f, 273.15))
+        sin_el = np.sin(np.deg2rad(el))
+        m_c = m_ilwc.value + np.log(Kl / sin_el)
+        if filter_params is None:
+            b1, b2, g1, g2 = cls._BETA_C1, cls._BETA_C2, cls._GAMMA_C1, cls._GAMMA_C2
+        else:
+            b1, b2, g1, g2 = filter_params
+        return cls._conditioned_lognormal_synthesis(
+            m_c, sigma_ilwc.value, P_ilwc.value / 100.0, b1, b2, g1, g2, Ns, Ts=Ts, n=n, discard_count=discard_count
+        )
+
+    @classmethod
+    def _fit_conditioned_lognormal_rain(cls, P_R_pct, Pi_candidates, eval_rain_fn):
+        """Fit conditioned log-normal (m_R, sigma_R) to [Q^{-1}(Pi / P_R), ln(A_Ri)]."""
+        Pi = Pi_candidates[Pi_candidates <= P_R_pct]
+        if len(Pi) < 2:
+            p_low = np.array([0.001, 0.002, 0.003, 0.005, 0.01])
+            Pi = p_low[p_low <= P_R_pct]
+        if len(Pi) < 2:
+            return None, None
+        Ai = np.array([eval_rain_fn(p_i) for p_i in Pi], dtype=float)
+        valid = (Ai > 0) & (Pi < P_R_pct)
+        Pi = Pi[valid]
+        Ai = Ai[valid]
+        if len(Pi) < 2:
+            return None, None
+        Q_inv = stats.norm.isf(Pi / P_R_pct)
+        lnA = np.log(Ai)
+        m_R, sigma_R = np.linalg.lstsq(np.vstack([np.ones(len(Q_inv)), Q_inv]).T, lnA, rcond=None)[0]
+        return float(m_R), float(sigma_R)
+
+    @classmethod
+    def rain_attenuation_synthesis(cls, lat, lon, f, el, hs, Ns, tau=45, Ts=1, n=None, discard_count=0):
+        """Synthesize slant-path rain attenuation A_R(kTs) (dB) per Annex 1 §5.1."""
+        if hs is None:
+            hs = topographic_altitude(lat, lon).to(u.km).value
+        P_R_pct = float(rain_attenuation_probability(lat, lon, el, hs=hs).value)
+        if P_R_pct <= 0:
+            n_out = Ns if n is None else max(len(n) - discard_count, 0)
+            return np.zeros(n_out, dtype=float)
+
+        # P.618 rain_attenuation is valid up to p = 5%
+        p_grid = np.array([0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0])
+        m_R, sigma_R = cls._fit_conditioned_lognormal_rain(
+            P_R_pct,
+            p_grid,
+            lambda p_i: rain_attenuation(lat, lon, f, el, hs, p_i, tau=tau).value,
+        )
+        if m_R is None:
+            n_out = Ns if n is None else max(len(n) - discard_count, 0)
+            return np.zeros(n_out, dtype=float)
+
+        return cls._conditioned_lognormal_synthesis(
+            m_R,
+            sigma_R,
+            P_R_pct / 100.0,
+            cls._BETA_R1,
+            cls._BETA_R2,
+            cls._GAMMA_R1,
+            cls._GAMMA_R2,
+            Ns,
+            Ts=Ts,
+            n=n,
+            discard_count=discard_count,
+        )
+
+    @classmethod
+    def terrestrial_rain_attenuation_synthesis(cls, lat, lon, d, f, el, Ns, Ts=1, tau=45, R001=None, n=None):
+        """Synthesize terrestrial single-link rain attenuation A_R(kTs) (dB) per Annex 3."""
+        P_R_pct = float(rainfall_probability(lat, lon).value)
+        if P_R_pct <= 0:
+            return np.zeros(Ns if n is None else len(n), dtype=float)
+
+        # P.530 §2.4.1 rain attenuation is valid for 0.001% <= p <= 1%
+        p_grid = np.array([0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0])
+        m_R, sigma_R = cls._fit_conditioned_lognormal_rain(
+            P_R_pct,
+            p_grid,
+            lambda p_i: terrestrial_rain_attenuation(lat, lon, d, f, el, p_i, tau=tau, R001=R001).value,
+        )
+        if m_R is None:
+            return np.zeros(Ns if n is None else len(n), dtype=float)
+
+        return cls._conditioned_lognormal_synthesis(
+            m_R,
+            sigma_R,
+            P_R_pct / 100.0,
+            cls._BETA_R1,
+            cls._BETA_R2,
+            cls._GAMMA_R1,
+            cls._GAMMA_R2,
+            Ns,
+            Ts=Ts,
+            n=n,
+        )
+
+    @classmethod
+    def multi_site_correlation_matrix(cls, D_km, component="rain", Ts=1):
+        """Compute multi-site noise correlation matrix R_n and Cholesky factor C (Annex 1 §§3.2, 4.2, 5.2)."""
+        D = np.asarray(D_km, dtype=float)
+        if D.ndim != 2 or D.shape[0] != D.shape[1]:
+            raise ValueError(f"Distance matrix D_km must be square (M x M), got shape {D.shape}")
+        comp = component.strip().lower().replace("-", "_").replace(" ", "_")
+        if comp in ("water_vapour", "water_vapor", "wv"):
+            r_g = 0.29 * np.exp(-D / 38.0) + 0.71 * np.exp(-D / 900.0)
+            rho = np.exp(-cls._BETA_WV * Ts)
+            scale = (1.0 - rho**2) / (1.0 - rho**2)  # Eq. (8) for identical beta_WV
+            rn = scale * r_g
+        elif comp in ("cloud", "cl"):
+            r_g = 0.55 * np.exp(-D / 24.0) + 0.45 * np.exp(-D / 700.0)
+            rho1 = np.exp(-cls._BETA_C1 * Ts)
+            rho2 = np.exp(-cls._BETA_C2 * Ts)
+            g1, g2 = cls._GAMMA_C1, cls._GAMMA_C2
+            denom = (
+                g1**2 * (1.0 - rho1**2) / (1.0 - rho1**2)
+                + g2**2 * (1.0 - rho2**2) / (1.0 - rho2**2)
+                + 2.0 * g1 * g2 * np.sqrt((1.0 - rho1**2) * (1.0 - rho2**2)) / (1.0 - rho1 * rho2)
+            )
+            rn = r_g / denom
+        elif comp in ("rain", "ra", "total"):
+            r_g = 0.59 * np.exp(-D / 31.0) + 0.41 * np.exp(-D / 800.0)
+            rho1 = np.exp(-cls._BETA_R1 * Ts)
+            rho2 = np.exp(-cls._BETA_R2 * Ts)
+            g1, g2 = cls._GAMMA_R1, cls._GAMMA_R2
+            denom = g1**2 + g2**2 + 2.0 * g1 * g2 * np.sqrt((1.0 - rho1**2) * (1.0 - rho2**2)) / (1.0 - rho1 * rho2)
+            rn = r_g / denom
+        else:
+            raise ValueError(f"Unknown component {component!r}; expected 'water_vapour', 'cloud', or 'rain'.")
+        np.fill_diagonal(rn, 1.0)
+        C = np.linalg.cholesky(rn)
+        return rn, C
+
+    @staticmethod
+    def scintillation_attenuation_synthesis(Ns, f_c=0.1, Ts=1):
+        return _ITU1853_1.scintillation_attenuation_synthesis(Ns, f_c=f_c, Ts=Ts)
+
+    def total_attenuation_synthesis(
+        self,
+        lat,
+        lon,
+        f,
+        el,
+        p,
+        D,
+        Ns,
+        Ts=1,
+        hs=None,
+        tau=45,
+        eta=0.65,
+        rho=None,
+        H=None,
+        P=None,
+        hL=1000,
+        return_contributions=False,
+    ):
+        """Synthesize single-site total tropospheric impairments per ITU-R P.1853-2 Annex 2 §2."""
+        t_disc = 5_000_000
+
+        def a_Fade(P_pct):
+            lp = np.log10(P_pct)
+            return -0.061 * lp**3 + 0.072 * lp**2 - 1.71 * lp + 3.0
+
+        def a_Enhanc(P_pct):
+            lp = np.log10(P_pct)
+            return -0.0597 * lp**3 - 0.0835 * lp**2 - 1.258 * lp + 2.672
+
+        # Step SS_TOT_1: Single white Gaussian noise process at Ts = 1 s
+        n_total = int(Ns * Ts + t_disc)
+        n = np.random.normal(0.0, 1.0, n_total)
+
+        if hs is None:
+            hs = topographic_altitude(lat, lon).to(u.km).value
+
+        # Step SS_TOT_2: Constant annual mean oxygen attenuation A_O
+        Ao_scalar = self.oxygen_attenuation(lat, lon, f, el, hs=hs, P=P, rho=rho)
+
+        # Step SS_TOT_3: Water vapour attenuation time series A_WV and Gaussian process G_WV
+        Av, G_wv = self.water_vapour_attenuation_synthesis(
+            lat, lon, f, el, Ns, Ts=1, hs=hs, n=n, return_gaussian=True, discard_count=t_disc
+        )
+        Ao = np.full_like(Av, Ao_scalar, dtype=float)
+
+        # Step SS_TOT_4: Cloud attenuation using shared rain/cloud filter parameters
+        rc_params = (self._BETA_R1, self._BETA_R2, self._GAMMA_R1, self._GAMMA_R2)
+        Ac = self.cloud_attenuation_synthesis(lat, lon, f, el, Ns, Ts=1, n=n, filter_params=rc_params, discard_count=t_disc)
+
+        # Step SS_TOT_5: Rain attenuation
+        Ar = self.rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=tau, n=n, discard_count=t_disc)
+
+        # Step SS_TOT_6: Cap A_C at Kl / sin(el) during rain events
+        Kl = float(specific_attenuation_coefficients(f, 273.15))
+        Ac_thresh = Kl / np.sin(np.deg2rad(el))
+        Ac = np.where((Ar > 0.0) & (Ac > Ac_thresh), Ac_thresh, Ac)
+
+        # Step SS_TOT_8..10: Unit-variance scintillation & fade/enhancement correction C_x
+        sci_0 = self.scintillation_attenuation_synthesis(Ns * Ts, Ts=1)
+        Q_sci_pct = 100.0 * stats.norm.sf(sci_0)
+        Q_pos = np.where(sci_0 > 0.0, np.maximum(Q_sci_pct, 1e-12), 1.0)
+        C_x = np.where(sci_0 > 0.0, a_Fade(Q_pos) / a_Enhanc(Q_pos), 1.0)
+        C_x = np.where((C_x < 1.0) | (Q_sci_pct > 45.0), 1.0, C_x)
+
+        # Step SS_TOT_11..13: Scintillation sigma_S, Gamma transform Z (Eq. 36), and Sci (Eq. 38)
+        Tm = surface_mean_temperature(lat, lon).value
+        lat_arr = prepare_input_array(lat)
+        lon_arr = prepare_input_array(lon)
+        P_val = float(np.ravel(self.annual_mean_surface_pressure(lat_arr, lon_arr))[0]) if P is None else float(P)
+        sigma_S = float(scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta, Tm - 273.15, H, P_val, hL).value)
+        Z = stats.gamma.isf(stats.norm.sf(G_wv), 10.0, scale=sigma_S / 10.0)
+        As = np.where(Ar > 1.0, sci_0 * C_x * Z * (Ar ** (5.0 / 12.0)), sci_0 * C_x * Z)
+
+        # Step SS_TOT_14: Total tropospheric impairments
+        A = Ar + Ac + Av + Ao + As
+        if return_contributions:
+            return (Ao + Av)[::Ts], Ac[::Ts], Ar[::Ts], As[::Ts], A[::Ts]
+        return A[::Ts]
 
 
 class _ITU1853_1:
@@ -441,6 +862,44 @@ class _ITU1853_1:
             return (Ao + Av)[::Ts], Ac[::Ts], Ar[::Ts], As[::Ts], A[::Ts]
         return A[::Ts]
 
+    @staticmethod
+    def annual_mean_surface_pressure(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-1 does not provide integral digital maps of annual mean surface pressure."
+        )
+
+    @staticmethod
+    def annual_mean_water_vapour_density(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-1 does not provide integral digital maps of annual mean water vapour density."
+        )
+
+    @staticmethod
+    def oxygen_attenuation(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.1853-1 does not specify a standalone oxygen attenuation method.")
+
+    @staticmethod
+    def water_vapour_attenuation_synthesis(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-1 does not specify direct water vapour attenuation time series synthesis."
+        )
+
+    @staticmethod
+    def cloud_attenuation_synthesis(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-1 does not specify direct cloud attenuation time series synthesis."
+        )
+
+    @staticmethod
+    def terrestrial_rain_attenuation_synthesis(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-1 does not specify terrestrial rain attenuation time series synthesis."
+        )
+
+    @staticmethod
+    def multi_site_correlation_matrix(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.1853-1 does not specify multi-site correlation matrices.")
+
 
 class _ITU1853_0:
     def __init__(self):
@@ -477,6 +936,44 @@ class _ITU1853_0:
             "compute time series for the total atmospheric attenuation."
         )
 
+    @staticmethod
+    def annual_mean_surface_pressure(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-0 does not provide integral digital maps of annual mean surface pressure."
+        )
+
+    @staticmethod
+    def annual_mean_water_vapour_density(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-0 does not provide integral digital maps of annual mean water vapour density."
+        )
+
+    @staticmethod
+    def oxygen_attenuation(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.1853-0 does not specify a standalone oxygen attenuation method.")
+
+    @staticmethod
+    def water_vapour_attenuation_synthesis(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-0 does not specify direct water vapour attenuation time series synthesis."
+        )
+
+    @staticmethod
+    def cloud_attenuation_synthesis(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-0 does not specify direct cloud attenuation time series synthesis."
+        )
+
+    @staticmethod
+    def terrestrial_rain_attenuation_synthesis(*args, **kwargs):
+        raise NotImplementedError(
+            "Recommendation ITU-R P.1853-0 does not specify terrestrial rain attenuation time series synthesis."
+        )
+
+    @staticmethod
+    def multi_site_correlation_matrix(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.1853-0 does not specify multi-site correlation matrices.")
+
 
 __model = __ITU1853()
 
@@ -491,6 +988,7 @@ def change_version(new_version):
         Number of the version to use.
         Valid values are:
 
+          * 2: Activates Recommendation ITU-R P.1853-2 (08/19) (Current version)
           * 1: Activates Recommendation ITU-R P.1853-1 (02/12) (Superseded)
           * 0: Activates Recommendation ITU-R P.1853-0 (10/09) (Superseded)
     """
@@ -816,3 +1314,293 @@ def total_attenuation_synthesis(
     if return_contributions:
         return tuple([v * u.dB for v in val])
     return val * u.dB
+
+
+def annual_mean_surface_pressure(lat, lon):
+    """
+    Annual mean surface pressure from the integral digital map in
+    Recommendation ITU-R P.1853-2 (Annex 1, Section 2.1).
+
+    Parameters
+    ----------
+    lat : number, sequence, or numpy.ndarray
+        Latitudes of the receiver points (deg).
+    lon : number, sequence, or numpy.ndarray
+        Longitudes of the receiver points (deg).
+
+    Returns
+    -------
+    P : Quantity
+        Annual mean surface pressure (hPa).
+
+    References
+    ----------
+    [1] Time series synthesis of tropospheric impairments:
+    https://www.itu.int/rec/R-REC-P.1853/en
+    """
+    type_output = get_input_type(lat)
+    lat = prepare_input_array(lat)
+    lon = prepare_input_array(lon)
+    lon = np.mod(lon, 360)
+    val = __model.annual_mean_surface_pressure(lat, lon)
+    return prepare_output_array(val, type_output) * u.hPa
+
+
+def annual_mean_water_vapour_density(lat, lon):
+    """
+    Annual mean surface water vapour density from the integral digital map in
+    Recommendation ITU-R P.1853-2 (Annex 1, Section 2.1).
+
+    Parameters
+    ----------
+    lat : number, sequence, or numpy.ndarray
+        Latitudes of the receiver points (deg).
+    lon : number, sequence, or numpy.ndarray
+        Longitudes of the receiver points (deg).
+
+    Returns
+    -------
+    rho : Quantity
+        Annual mean surface water vapour density (g/m^3).
+
+    References
+    ----------
+    [1] Time series synthesis of tropospheric impairments:
+    https://www.itu.int/rec/R-REC-P.1853/en
+    """
+    type_output = get_input_type(lat)
+    lat = prepare_input_array(lat)
+    lon = prepare_input_array(lon)
+    lon = np.mod(lon, 360)
+    val = __model.annual_mean_water_vapour_density(lat, lon)
+    return prepare_output_array(val, type_output) * u.g / u.m**3
+
+
+def oxygen_attenuation(lat, lon, f, el, hs=None, T=None, P=None, rho=None):
+    """
+    Annual mean slant-path oxygen attenuation computed from the annual mean
+    surface temperature, pressure, and water vapour density maps per
+    Recommendation ITU-R P.1853-2 (Annex 1, Section 2.2).
+
+    Parameters
+    ----------
+    lat : number
+        Latitude of the receiver point (deg).
+    lon : number
+        Longitude of the receiver point (deg).
+    f : number or Quantity
+        Frequency (GHz).
+    el : number or Quantity
+        Elevation angle (deg).
+    hs : number or Quantity, optional
+        Height above mean sea level of the earth station (km).
+    T : number or Quantity, optional
+        Annual mean surface temperature (K). If None, obtained from ITU-R P.1510.
+    P : number or Quantity, optional
+        Annual mean surface pressure (hPa). If None, obtained from the P.1853-2
+        ``P_Annual`` digital map.
+    rho : number or Quantity, optional
+        Annual mean surface water vapour density (g/m^3). If None, obtained from
+        the P.1853-2 ``WV_Annual`` digital map.
+
+    Returns
+    -------
+    A_O : Quantity
+        Annual mean slant-path oxygen attenuation (dB).
+
+    References
+    ----------
+    [1] Time series synthesis of tropospheric impairments:
+    https://www.itu.int/rec/R-REC-P.1853/en
+    """
+    lat = prepare_quantity(lat, u.deg, "Latitude")
+    lon = prepare_quantity(lon, u.deg, "Longitude")
+    lon = np.mod(lon, 360)
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    hs = prepare_quantity(hs, u.km, "Height above mean sea level of the earth station")
+    T = prepare_quantity(T, u.K, "Surface temperature")
+    P = prepare_quantity(P, u.hPa, "Surface pressure")
+    rho = prepare_quantity(rho, u.g / u.m**3, "Water vapour density")
+    val = __model.oxygen_attenuation(lat, lon, f, el, hs=hs, T=T, P=P, rho=rho)
+    return val * u.dB
+
+
+def water_vapour_attenuation_synthesis(lat, lon, f, el, Ns, Ts=1, hs=None, n=None):
+    """
+    Synthesize a single-site slant-path water vapour attenuation time series
+    using the Weibull-transformed AR(1) method in Recommendation ITU-R P.1853-2
+    (Annex 1, Section 3.1).
+
+    Parameters
+    ----------
+    lat : number
+        Latitude of the receiver point (deg).
+    lon : number
+        Longitude of the receiver point (deg).
+    f : number or Quantity
+        Frequency (GHz).
+    el : number or Quantity
+        Elevation angle (deg).
+    Ns : int
+        Number of samples. Must be a whole number.
+    Ts : int or Quantity, optional
+        Time step between consecutive samples (s). Default is 1 s.
+    hs : number or Quantity, optional
+        Height above mean sea level of the earth station (km).
+    n : list or numpy.ndarray, optional
+        Additive white Gaussian noise sequence used as input. If None, generated
+        internally with a 5,000,000 s warm-up transient discarded.
+
+    Returns
+    -------
+    A_WV : Quantity
+        Synthesized slant-path water vapour attenuation time series (dB).
+
+    References
+    ----------
+    [1] Time series synthesis of tropospheric impairments:
+    https://www.itu.int/rec/R-REC-P.1853/en
+    """
+    lat = prepare_quantity(lat, u.deg, "Latitude")
+    lon = prepare_quantity(lon, u.deg, "Longitude")
+    lon = np.mod(lon, 360)
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    hs = prepare_quantity(hs, u.km, "Height above mean sea level of the earth station")
+    Ns = _prepare_sample_count(Ns, "Number of samples")
+    Ts = _prepare_sample_count(Ts, "Time step between samples", u.second)
+    val = __model.water_vapour_attenuation_synthesis(lat, lon, f, el, Ns, Ts=Ts, hs=hs, n=n)
+    return val * u.dB
+
+
+def cloud_attenuation_synthesis(lat, lon, f, el, Ns, Ts=1, n=None):
+    """
+    Synthesize a single-site slant-path cloud attenuation time series using the
+    conditioned log-normal dual-pole filter method in Recommendation ITU-R
+    P.1853-2 (Annex 1, Section 4.1).
+
+    Parameters
+    ----------
+    lat : number
+        Latitude of the receiver point (deg).
+    lon : number
+        Longitude of the receiver point (deg).
+    f : number or Quantity
+        Frequency (GHz).
+    el : number or Quantity
+        Elevation angle (deg).
+    Ns : int
+        Number of samples. Must be a whole number.
+    Ts : int or Quantity, optional
+        Time step between consecutive samples (s). Default is 1 s.
+    n : list or numpy.ndarray, optional
+        Additive white Gaussian noise sequence used as input. If None, generated
+        internally with a 5,000,000 s warm-up transient discarded.
+
+    Returns
+    -------
+    A_C : Quantity
+        Synthesized slant-path cloud attenuation time series (dB).
+
+    References
+    ----------
+    [1] Time series synthesis of tropospheric impairments:
+    https://www.itu.int/rec/R-REC-P.1853/en
+    """
+    lat = prepare_quantity(lat, u.deg, "Latitude")
+    lon = prepare_quantity(lon, u.deg, "Longitude")
+    lon = np.mod(lon, 360)
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    Ns = _prepare_sample_count(Ns, "Number of samples")
+    Ts = _prepare_sample_count(Ts, "Time step between samples", u.second)
+    val = __model.cloud_attenuation_synthesis(lat, lon, f, el, Ns, Ts=Ts, n=n)
+    return val * u.dB
+
+
+def terrestrial_rain_attenuation_synthesis(lat, lon, d, f, el, Ns, Ts=1, tau=45, R001=None, n=None):
+    """
+    Synthesize a terrestrial single-link rain attenuation time series per
+    Recommendation ITU-R P.1853-2 (Annex 3).
+
+    Parameters
+    ----------
+    lat : number
+        Latitude of the receiver point (deg).
+    lon : number
+        Longitude of the receiver point (deg).
+    d : number or Quantity
+        Terrestrial path length (km).
+    f : number or Quantity
+        Frequency (GHz).
+    el : number or Quantity
+        Path elevation angle (deg).
+    Ns : int
+        Number of samples. Must be a whole number.
+    Ts : int or Quantity, optional
+        Time step between consecutive samples (s). Default is 1 s.
+    tau : number or Quantity, optional
+        Polarization tilt angle relative to the horizontal (deg). Default is 45.
+    R001 : number or Quantity, optional
+        Rainfall rate exceeded for 0.01 % of an average year (mm/h). If None,
+        obtained from Recommendation ITU-R P.837.
+    n : list or numpy.ndarray, optional
+        Additive white Gaussian noise sequence used as input. If None, generated
+        internally with a 5,000,000 s warm-up transient discarded.
+
+    Returns
+    -------
+    A_R : Quantity
+        Synthesized terrestrial rain attenuation time series (dB).
+
+    References
+    ----------
+    [1] Time series synthesis of tropospheric impairments:
+    https://www.itu.int/rec/R-REC-P.1853/en
+    """
+    lat = prepare_quantity(lat, u.deg, "Latitude")
+    lon = prepare_quantity(lon, u.deg, "Longitude")
+    lon = np.mod(lon, 360)
+    d = prepare_quantity(d, u.km, "Path length")
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    el = prepare_quantity(el, u.deg, "Elevation angle")
+    tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
+    R001 = prepare_quantity(R001, u.mm / u.hr, "Rainfall rate exceeded for 0.01% of the time")
+    Ns = _prepare_sample_count(Ns, "Number of samples")
+    Ts = _prepare_sample_count(Ts, "Time step between samples", u.second)
+    val = __model.terrestrial_rain_attenuation_synthesis(lat, lon, d, f, el, Ns, Ts=Ts, tau=tau, R001=R001, n=n)
+    return val * u.dB
+
+
+def multi_site_correlation_matrix(D, component="rain", Ts=1):
+    """
+    Compute the spatial noise correlation matrix ``R_n`` and its lower-triangular
+    Cholesky factor ``C`` (``R_n = C @ C.T``) for multi-site time series
+    synthesis per Recommendation ITU-R P.1853-2 (Annex 1, Sections 3.2, 4.2,
+    and 5.2).
+
+    Parameters
+    ----------
+    D : numpy.ndarray or Quantity
+        Symmetric ``M x M`` inter-site distance matrix (km).
+    component : {'water_vapour', 'cloud', 'rain'}, optional
+        Tropospheric impairment component. Default is ``'rain'``.
+    Ts : int or Quantity, optional
+        Time step between consecutive samples (s). Default is 1 s.
+
+    Returns
+    -------
+    R_n : numpy.ndarray
+        ``M x M`` driving white-noise spatial correlation matrix.
+    C : numpy.ndarray
+        ``M x M`` lower-triangular Cholesky factor such that ``R_n = C @ C.T``.
+
+    References
+    ----------
+    [1] Time series synthesis of tropospheric impairments:
+    https://www.itu.int/rec/R-REC-P.1853/en
+    """
+    D_km = prepare_quantity(D, u.km, "Inter-site distance matrix")
+    Ts = _prepare_sample_count(Ts, "Time step between samples", u.second)
+    return __model.multi_site_correlation_matrix(D_km, component=component, Ts=Ts)
