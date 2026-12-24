@@ -11,7 +11,7 @@ vice versa.
 Introduction
 ************
 
-This module implements Annex 1 of Recommendations ITU-R P.841-6 through P.841-7:
+This module implements Annex 1 of Recommendations ITU-R P.841-5 through P.841-7:
 
 * ``conversion_factor``: Two-parameter ``(Q_1, beta)`` conversion factor
   ``Q(p)`` across all four piecewise probability regimes.
