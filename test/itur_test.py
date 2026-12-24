@@ -120,7 +120,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 12):
             self.assertRaises(ValueError, models.itu618.change_version, i)
 
-        self.assertRaises(ValueError, models.itu839.change_version, 0)
+        self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
 
         for i in range(1, 9):
@@ -2686,7 +2686,7 @@ class TestFunctionsRecommendation839(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [1, 2, 3, 4]
+        self.versions = [0, 1, 2, 3, 4]
 
     @staticmethod
     def test_all_functions_839():
@@ -2705,6 +2705,63 @@ class TestFunctionsRecommendation839(HermeticTestCase):
             models.itu839.change_version(version)
             self.test_all_functions_839()
             self.assertEqual(models.itu839.get_version(), version)
+
+    def test_v0_analytical_and_diff_from_v1_v2(self):
+        # P.839-0 metadata (CCIR Rec. 839, 03/1992)
+        models.itu839.change_version(0)
+        self.assertEqual(models.itu839.get_version(), 0)
+        inst = getattr(models.itu839, "__model").instance
+        self.assertEqual(inst.year, 1992)
+        self.assertEqual(inst.month, 3)
+        self.assertEqual(inst.link, "https://www.itu.int/rec/R-REC-P.839-0-199203-S/en")
+
+        # Analytical verification of all 5 piecewise branches and inclusive breakpoints
+        expected_by_lat = {
+            90.0: 5.0 - 0.075 * (90.0 - 23.0),
+            70.0: 5.0 - 0.075 * (70.0 - 23.0),
+            51.5: 5.0 - 0.075 * (51.5 - 23.0),
+            42.36: 5.0 - 0.075 * (42.36 - 23.0),
+            35.0: 5.0 - 0.075 * (35.0 - 23.0),
+            23.0: 5.0,
+            10.0: 5.0,
+            0.0: 5.0,
+            -10.0: 5.0,
+            -21.0: 5.0,
+            -46.0: 5.0 + 0.1 * (-46.0 + 21.0),
+            -71.0: 0.0,
+            -80.0: 0.0,
+            -90.0: 0.0,
+        }
+        lons = np.array([-180.0, -71.05, -0.14, 0.0, 10.0, 59.99, 60.0, 100.0, 180.0, 359.9])
+        for lat_val, expected in expected_by_lat.items():
+            h0_row = models.itu839.isoterm_0(lat_val, lons)
+            hr_row = models.itu839.rain_height(lat_val, lons)
+            # Complete longitude invariance and rain_height == isoterm_0 everywhere
+            np.testing.assert_allclose(h0_row.value, expected, rtol=0, atol=1e-12)
+            np.testing.assert_allclose(hr_row.value, expected, rtol=0, atol=1e-12)
+
+        # Explicit contrast with P.839-1 / P.839-2: NO NA/Europe regional override
+        # For 35 <= lat <= 70 west of 60 E, v0 exceeds v1/v2 by exactly 0.9 km
+        for lat_val, lon_val in ((42.36, -71.05), (51.5, -0.14), (35.0, 10.0), (70.0, 10.0)):
+            models.itu839.change_version(0)
+            hr_v0 = models.itu839.rain_height(lat_val, lon_val).value
+            models.itu839.change_version(1)
+            hr_v1 = models.itu839.rain_height(lat_val, lon_val).value
+            self.assertAlmostEqual(hr_v0 - hr_v1, 0.9, places=12)
+
+        models.itu839.change_version(0)
+        # Out-of-bounds |lat| > 90 -> NaN
+        self.assertTrue(np.isnan(models.itu839.isoterm_0(95.0, 0.0).value))
+        self.assertTrue(np.isnan(models.itu839.rain_height(-95.0, 0.0).value))
+
+        # Quantity inputs (u.deg and u.rad) and scalar+array broadcasting
+        hr_deg = models.itu839.rain_height(42.36 * itur.u.deg, -71.05 * itur.u.deg)
+        hr_rad = models.itu839.rain_height(np.deg2rad(42.36) * itur.u.rad, np.deg2rad(-71.05) * itur.u.rad)
+        self.assertEqual(hr_deg.unit, u.km)
+        self.assertAlmostEqual(hr_rad.value, hr_deg.value, places=12)
+        hr_mix = models.itu839.rain_height(np.array([-80.0, 0.0, 45.0]), -71.05)
+        self.assertEqual(hr_mix.shape, (3,))
+        np.testing.assert_allclose(hr_mix.value, [0.0, 5.0, 5.0 - 0.075 * 22.0], rtol=0, atol=1e-12)
 
     def test_v1_analytical_and_parity_with_v2(self):
         # P.839-1 metadata and mathematical parity with P.839-2

@@ -10,14 +10,11 @@ class __ITU839__:
 
     Available versions include:
 
+       * P.839-0 (03/92) (Superseded)
        * P.839-1 (08/97) (Superseded)
        * P.839-2 (10/99) (Superseded)
        * P.839-3 (02/01) (Superseded)
        * P.839-4 (09/13) (Current version)
-
-    Not available versions:
-
-       * P.839-0 (03/92) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -32,8 +29,8 @@ class __ITU839__:
             self.instance = _ITU839_2_()
         elif version == 1:
             self.instance = _ITU839_1_()
-        #        elif version == 0:
-        #            self.instance = _ITU839_0_()
+        elif version == 0:
+            self.instance = _ITU839_0_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.839 model.")
 
@@ -175,6 +172,27 @@ class _ITU839_1_(_ITU839_2_):
         self.link = "https://www.itu.int/rec/R-REC-P.839-1-199708-S/en"
 
 
+class _ITU839_0_(_ITU839_2_):
+    """Recommendation CCIR / ITU-R P.839-0 (03/1992).
+
+    Defines a single global piecewise-linear latitude model for the mean
+    0°C isotherm height during rainy conditions ``h_FR`` (identical to the
+    global ``h_0`` formula in ITU-R P.839-1 and P.839-2), with no regional
+    override for North America and Europe west of 60° E and no +0.36 km
+    offset.
+    """
+
+    def __init__(self):
+        self.__version__ = 0
+        self.year = 1992
+        self.month = 3
+        self.link = "https://www.itu.int/rec/R-REC-P.839-0-199203-S/en"
+
+    def rain_height(self, lat_d, lon_d):
+        """Return the global latitude-only mean 0°C isotherm height ``h_FR``."""
+        return self.isoterm_0(lat_d, lon_d)
+
+
 __model = __ITU839__()
 
 
@@ -195,6 +213,7 @@ def change_version(new_version):
           * 3: Activates Recommendation ITU-R P.839-3 (02/01) (Superseded)
           * 2: Activates Recommendation ITU-R P.839-2 (10/99) (Superseded)
           * 1: Activates Recommendation ITU-R P.839-1 (08/97) (Superseded)
+          * 0: Activates Recommendation ITU-R P.839-0 (03/92) (Superseded)
     """
     global __model
     __model = __ITU839__(new_version)
