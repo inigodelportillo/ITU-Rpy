@@ -132,7 +132,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu833.change_version, 9)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
-        for i in range(1, 5):
+        for i in range(1, 4):
             self.assertRaises(ValueError, models.itu835.change_version, i)
 
         for i in range(1, 4):
@@ -2121,7 +2121,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [5, 6, 7]
+        self.versions = [4, 5, 6, 7]
 
     @staticmethod
     def test_all_functions_835():
@@ -2542,6 +2542,51 @@ class TestFunctionsRecommendation835(HermeticTestCase):
                 models.itu835.era5_vertical_profile(40.0, -3.75)
             with self.assertRaises(NotImplementedError):
                 models.itu835.era5_atmosphere(40.0, -3.75, 1.0)
+
+    def test_v4_mid_latitude_summer_and_parity(self):
+        # P.835-4 §3.1 uses 215.5 K (vs 215.15 K in P.835-5) for 13 <= h < 47 km
+        # and cuts off summer mid-latitude water vapour density at h > 10 km (vs 15 km in P.835-5).
+        models.itu835.change_version(4)
+        self.assertAlmostEqual(models.itu835.temperature(35.0, 15.0, season="summer").value, 215.5, places=12)
+        self.assertAlmostEqual(
+            models.itu835.temperature(35.0, 30.0, season="summer").value,
+            215.5 * np.exp((30.0 - 17.0) * 0.008128),
+            places=12,
+        )
+        rho_10_v4 = models.itu835.water_vapour_density(35.0, 10.0, season="summer").value
+        expected_rho_10 = 14.3542 * np.exp(-0.4174 * 10.0 - 0.02290 * 100.0 + 0.001007 * 1000.0)
+        self.assertAlmostEqual(rho_10_v4, expected_rho_10, places=12)
+        self.assertEqual(models.itu835.water_vapour_density(35.0, 12.0, season="summer").value, 0.0)
+        self.assertEqual(models.itu835.water_vapour_density(35.0, 15.0, season="summer").value, 0.0)
+
+        # Verify differences vs P.835-5 and full parity on shared profiles/standard atmosphere
+        h_grid = np.array([0.0, 5.0, 10.0, 20.0, 50.0, 72.0, 85.0])
+        std_v4 = (
+            models.itu835.standard_temperature(h_grid).value,
+            models.itu835.standard_pressure(h_grid).value,
+            models.itu835.standard_water_vapour_density(h_grid).value,
+            models.itu835.standard_water_vapour_pressure(h_grid).value,
+        )
+        reg_v4 = (
+            models.itu835.temperature(10.0, h_grid).value,
+            models.itu835.pressure(35.0, h_grid, season="summer").value,
+            models.itu835.temperature(35.0, h_grid, season="winter").value,
+            models.itu835.water_vapour_density(60.0, h_grid, season="summer").value,
+        )
+
+        models.itu835.change_version(5)
+        self.assertAlmostEqual(models.itu835.temperature(35.0, 15.0, season="summer").value, 215.15, places=12)
+        self.assertGreater(models.itu835.water_vapour_density(35.0, 12.0, season="summer").value, 0.0)
+        np.testing.assert_allclose(std_v4[0], models.itu835.standard_temperature(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v4[1], models.itu835.standard_pressure(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v4[2], models.itu835.standard_water_vapour_density(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v4[3], models.itu835.standard_water_vapour_pressure(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(reg_v4[0], models.itu835.temperature(10.0, h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(reg_v4[1], models.itu835.pressure(35.0, h_grid, season="summer").value, rtol=1e-12)
+        np.testing.assert_allclose(reg_v4[2], models.itu835.temperature(35.0, h_grid, season="winter").value, rtol=1e-12)
+        np.testing.assert_allclose(
+            reg_v4[3], models.itu835.water_vapour_density(60.0, h_grid, season="summer").value, rtol=1e-12
+        )
 
 
 class TestFunctionsRecommendation836(HermeticTestCase):
