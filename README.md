@@ -53,7 +53,7 @@ The following ITU-R Recommendations are implemented in ITU-Rpy (default version 
 *   **ITU-R P.1510-1:** Mean surface temperature
 *   **ITU-R P.1511-3:** Topography for Earth-space propagation modelling
 *   **ITU-R P.1623-1:** Prediction method of fade dynamics on Earth-space paths
-*   **ITU-R P.1853-1:** Time series synthesis of tropospheric impairments
+*   **ITU-R P.1853-2:** Time series synthesis of tropospheric impairments
 *   **ITU-R P.2108-2:** Prediction of clutter loss
 *   **ITU-R P.2109-2:** Prediction of building entry loss
 *   **ITU-R P.2145-0:** Digital maps related to the calculation of gaseous attenuation and related effects
