@@ -39,6 +39,7 @@ class __ITU530__:
        * P.530-16 (07/15) (Superseded)
        * P.530-15 (09/13) (Superseded)
        * P.530-14 (02/12) (Superseded)
+       * P.530-13 (10/09) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -65,6 +66,8 @@ class __ITU530__:
             self.instance = _ITU530_15()
         elif version == 14:
             self.instance = _ITU530_14()
+        elif version == 13:
+            self.instance = _ITU530_13()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -734,6 +737,61 @@ class _ITU530_14(_ITU530_15):
         self.link = "https://www.itu.int/rec/R-REC-P.530-14-201202-S/en"
 
 
+class _ITU530_13(_ITU530_14):
+    """Implementation of Recommendation ITU-R P.530-13 (10/2009)."""
+
+    def __init__(self):
+        self.__version__ = 13
+        self.year = 2009
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.530-13-200910-S/en"
+
+    @classmethod
+    def _rain_attenuation_001(cls, lat, lon, d, f, el, tau=45, R001=None):
+        """Compute A_0.01 (dB) per ITU-R P.530-5..13 §2.4.1 Steps 1-4 (d0 distance factor)."""
+        R001_val = rainfall_rate(lat, lon, 0.01).value if R001 is None else R001 + np.zeros_like(lat, dtype=float)
+        gammar = rain_specific_attenuation(R001_val, f, el, tau).value
+        d0 = 35.0 * np.exp(-0.015 * np.minimum(R001_val, 100.0))
+        r = 1.0 / (1.0 + d / d0)
+        return gammar * r * d
+
+    @classmethod
+    def _rain_scaling_params(cls, lat):
+        """Return (C1, C2, C3) rain time-percentage scaling parameters per P.530-8..13 Steps 5-6."""
+        low_lat = np.abs(lat) < 30.0
+        C1 = np.where(low_lat, 0.07, 0.12)
+        C2 = np.where(low_lat, 0.855, 0.546)
+        C3 = np.where(low_lat, 0.139, 0.043)
+        return C1, C2, C3
+
+    @classmethod
+    def rain_attenuation(cls, lat, lon, d, f, el, p, tau=45, R001=None):
+        """Long-term rain attenuation Ap (dB) per ITU-R P.530-5..13 §2.4.1."""
+        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
+        C1, C2, C3 = cls._rain_scaling_params(lat)
+        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
+
+    @classmethod
+    def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
+        """Closed-form inversion of §2.4.1 rain attenuation scaling for ITU-R P.530-5..13."""
+        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
+        C1, C2, C3 = cls._rain_scaling_params(lat)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            log_ratio = np.log10(Ap / (A001 * C1))
+            disc = C2**2 - 4.0 * C3 * log_ratio
+            x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
+            p_val = np.clip(10.0**x, 0.0, 100.0)
+            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
+            p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
+            p_val = np.where(Ap <= 0, 100.0, p_val)
+        return p_val
+
+    @classmethod
+    def rain_event_count(cls, lat, lon, d, f, el, A, tau=45, R001=None):
+        raise NotImplementedError("Rain fade event count N_10s is only defined in ITU-R P.530-14 and later.")
+
+
 __model = __ITU530__()
 
 
@@ -755,6 +813,7 @@ def change_version(new_version: int) -> None:
           * 16: Activates Recommendation ITU-R P.530-16 (07/15) (Superseded)
           * 15: Activates Recommendation ITU-R P.530-15 (09/13) (Superseded)
           * 14: Activates Recommendation ITU-R P.530-14 (02/12) (Superseded)
+          * 13: Activates Recommendation ITU-R P.530-13 (10/09) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)
@@ -1274,7 +1333,8 @@ def rain_event_count(
     """Estimate the number of fade events exceeding attenuation ``A``.
 
     Estimates the number of fade events exceeding attenuation ``A``
-    for 10 seconds or longer in an average year.
+    for 10 seconds or longer in an average year. Available in Recommendation
+    ITU-R P.530-14 and later.
 
     Parameters
     ----------
