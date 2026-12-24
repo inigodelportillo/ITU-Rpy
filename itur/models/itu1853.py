@@ -19,6 +19,8 @@ from itur.models.itu1510 import surface_mean_temperature
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
+_rng = np.random.default_rng()
+
 
 def _prepare_sample_count(value, name_val, units=None):
     """Coerce a sample count or sampling interval to a Python ``int``.
@@ -65,7 +67,8 @@ class __ITU1853:
 
     @staticmethod
     def set_seed(seed):
-        np.random.seed(seed)
+        global _rng
+        _rng = np.random.default_rng(seed)
 
     @property
     def __version__(self):
@@ -244,7 +247,7 @@ class _ITU1853_2:
         alpha = stats.norm.isf(prob_frac)
         if n is None:
             n_disc = int(np.ceil(5_000_000 / Ts))
-            n_in = np.random.normal(0.0, 1.0, int(Ns) + n_disc)
+            n_in = _rng.normal(0.0, 1.0, int(Ns) + n_disc)
         else:
             n_disc = int(discard_count)
             n_in = np.asarray(n, dtype=float)
@@ -265,7 +268,7 @@ class _ITU1853_2:
         k_wv, lam_wv = cls._water_vapour_attenuation_coefficients(lat, lon, f, el, hs=hs)
         if n is None:
             n_disc = int(np.ceil(5_000_000 / Ts))
-            n_in = np.random.normal(0.0, 1.0, int(Ns) + n_disc)
+            n_in = _rng.normal(0.0, 1.0, int(Ns) + n_disc)
         else:
             n_disc = int(discard_count)
             n_in = np.asarray(n, dtype=float)
@@ -288,7 +291,7 @@ class _ITU1853_2:
             kappa, lambd = coeffs
         if n is None:
             n_disc = int(np.ceil(5_000_000 / Ts))
-            n_in = np.random.normal(0.0, 1.0, int(Ns) + n_disc)
+            n_in = _rng.normal(0.0, 1.0, int(Ns) + n_disc)
         else:
             n_disc = 0
             n_in = np.asarray(n, dtype=float)
@@ -488,7 +491,7 @@ class _ITU1853_2:
 
         # Step SS_TOT_1: Single white Gaussian noise process at Ts = 1 s
         n_total = int(Ns * Ts + t_disc)
-        n = np.random.normal(0.0, 1.0, n_total)
+        n = _rng.normal(0.0, 1.0, n_total)
 
         if hs is None:
             hs = topographic_altitude(lat, lon).to(u.km).value
@@ -594,7 +597,7 @@ class _ITU1853_1:
         # D1: Synthesize a white Gaussian noise time series
         if n is None:
             n_disc = int(np.ceil(200000 / Ts))
-            n = np.random.normal(0, 1, int(Ns) + n_disc)
+            n = _rng.normal(0, 1, int(Ns) + n_disc)
             discard_samples = True
         else:
             discard_samples = False
@@ -624,7 +627,7 @@ class _ITU1853_1:
             raise ValueError(f"Cut-off frequency must be finite and positive, got {f_c}")
         n_discard = 200000
         n_total = int(Ns) + n_discard
-        noise = np.random.normal(0, 1, n_total)
+        noise = _rng.normal(0, 1, n_total)
         freqs = np.fft.rfftfreq(n_total, d=Ts)
 
         # ITU-R P.1853-1 §2.2: flat PSD for 0 < f <= f_c, rolling off as
@@ -672,7 +675,7 @@ class _ITU1853_1:
         # Step D1: Synthesize a white Gaussian noise time series
         if n is None:
             n_disc = int(np.ceil(500000 / Ts))
-            n = np.random.normal(0, 1, int(Ns) + n_disc)
+            n = _rng.normal(0, 1, int(Ns) + n_disc)
             discard_samples = True
         else:
             discard_samples = False
@@ -724,7 +727,7 @@ class _ITU1853_1:
         # Step C1: Synthesize a white Gaussian noise time series
         if n is None:
             n_disc = int(np.ceil(5000000 / Ts))
-            n = np.random.normal(0, 1, int(Ns) + n_disc)
+            n = _rng.normal(0, 1, int(Ns) + n_disc)
             discard_samples = True
         else:
             discard_samples = False
@@ -773,12 +776,12 @@ class _ITU1853_1:
 
         # Step C1-C5:
         n_total = int(Ns * Ts + t_disc)
-        n_R = np.random.normal(0, 1, n_total)
-        n_V0 = np.random.normal(0, 1, n_total)
+        n_R = _rng.normal(0, 1, n_total)
+        n_V0 = _rng.normal(0, 1, n_total)
         if C_RC == 1:
             n_L = n_R
         else:
-            n_L0 = np.random.normal(0, 1, n_total)
+            n_L0 = _rng.normal(0, 1, n_total)
             n_L = C_RC * n_R + np.sqrt(1 - C_RC**2) * n_L0
         n_V = C_CV * n_L + np.sqrt(1 - C_CV**2) * n_V0
 
@@ -1012,10 +1015,14 @@ def set_seed(seed):
     """
     Set the seed used to generate random numbers.
 
+    Initializes the module-local ``numpy.random.Generator`` via
+    ``numpy.random.default_rng(seed)`` without mutating NumPy's global
+    legacy RNG state.
+
     Parameters
     ----------
-    seed : int
-        Seed used to generate random numbers.
+    seed : int, SeedSequence, BitGenerator, Generator, or None
+        Seed or generator passed to ``numpy.random.default_rng``.
     """
     __model.set_seed(seed)
 
