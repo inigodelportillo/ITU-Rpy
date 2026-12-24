@@ -32,10 +32,10 @@ class __ITU1144__:
        * P.1144-13 (11/25) (Current version)
        * P.1144-12 (08/23) (Superseded)
        * P.1144-11 (09/21) (Superseded)
+       * P.1144-10 (08/19) (Superseded)
 
     Not available versions:
 
-       * P.1144-10 (08/19) (Superseded)
        * P.1144-9 (12/17) (Superseded)
        * P.1144-8 (06/17) (Superseded)
        * P.1144-7 (07/15) (Superseded)
@@ -55,6 +55,8 @@ class __ITU1144__:
             self.instance = _ITU1144_12_()
         elif version == 11:
             self.instance = _ITU1144_11_()
+        elif version == 10:
+            self.instance = _ITU1144_10_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
 
@@ -406,6 +408,33 @@ class _ITU1144_11_(_ITU1144_12_):
         self.link = "https://www.itu.int/rec/R-REC-P.1144-11-202109-S/en"
 
 
+class _ITU1144_10_(_ITU1144_11_):
+    """Implementation of Recommendation ITU-R P.1144-10 (08/2019).
+
+    Introduced Annex 1 §3 Gaussian quadrature integration (§3.1 single integral,
+    §3.2 double integral) with nodes and weights defined via supplemental tables
+    only for ``n`` in ``{16, 32, 64, 128, 256}`` (the general §3.3 algorithm
+    for arbitrary ``n >= 1`` was added in ITU-R P.1144-11).
+    """
+
+    _SUPPORTED_NODE_COUNTS = (16, 32, 64, 128, 256)
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 10
+        self.year = 2019
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-10-201908-S/en"
+
+    def gaussian_quadrature_nodes_weights(self, n):
+        if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or int(n) not in self._SUPPORTED_NODE_COUNTS:
+            raise ValueError(
+                "Recommendation ITU-R P.1144-10 only defines Gaussian quadrature nodes and weights "
+                "for n in {16, 32, 64, 128, 256}."
+            )
+        return super().gaussian_quadrature_nodes_weights(n)
+
+
 __model = __ITU1144__()
 
 
@@ -421,6 +450,7 @@ def change_version(new_version: int) -> None:
           * 13: Activates Recommendation ITU-R P.1144-13 (11/25) (Current version)
           * 12: Activates Recommendation ITU-R P.1144-12 (08/23) (Superseded)
           * 11: Activates Recommendation ITU-R P.1144-11 (09/21) (Superseded)
+          * 10: Activates Recommendation ITU-R P.1144-10 (08/19) (Superseded)
     """
     global __model
     __model = __ITU1144__(new_version)
@@ -612,12 +642,15 @@ def gaussian_quadrature_nodes_weights(n: int) -> tuple[np.ndarray[Any, Any], np.
     ITU-R P.1144-11 through P.1144-13 to compute the ``n`` quadrature points
     ``X_i`` in ``[-1, 1]`` and corresponding weights ``W_i``, sorted in
     ascending order of ``X_i`` (matching the official ITU-R supplemental
-    tables).
+    tables). For ITU-R P.1144-10, only ``n`` in ``{16, 32, 64, 128, 256}`` is
+    supported (matching its supplemental tables); versions P.1144-9 and earlier
+    raise ``NotImplementedError``.
 
     Parameters
     ----------
     n : int
-        Number of Gaussian quadrature points (nodes), must be >= 1.
+        Number of Gaussian quadrature points (nodes), must be >= 1 (or in
+        ``{16, 32, 64, 128, 256}`` for ITU-R P.1144-10).
 
     Returns
     -------
