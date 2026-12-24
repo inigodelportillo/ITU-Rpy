@@ -21,6 +21,7 @@ class __ITU453__:
     * P.453-11 (07/15) (Superseded)
     * P.453-10 (02/12) (Superseded)
     * P.453-9 (04/03) (Superseded)
+    * P.453-8 (02/01) (Superseded)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -45,6 +46,8 @@ class __ITU453__:
             self.instance = _ITU453_10_()
         elif version == 9:
             self.instance = _ITU453_9_()
+        elif version == 8:
+            self.instance = _ITU453_8_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.453 model.")
 
@@ -359,6 +362,17 @@ class _ITU453_9_(_ITU453_10_):
         return e_s
 
 
+class _ITU453_8_(_ITU453_9_):
+    """Implementation of Recommendation ITU-R P.453-8 (02/2001)."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 8
+        self.year = 2001
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.453-8-200102-S/en"
+
+
 __model = __ITU453__()
 
 
@@ -380,6 +394,7 @@ def change_version(new_version):
         * 11: Activates recommendation ITU-R P.453-11 (07/15) (Superseded)
         * 10: Activates recommendation ITU-R P.453-10 (02/12) (Superseded)
         * 9: Activates recommendation ITU-R P.453-9 (04/03) (Superseded)
+        * 8: Activates recommendation ITU-R P.453-8 (02/01) (Superseded)
     """
     global __model
     __model = __ITU453__(new_version)
