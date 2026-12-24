@@ -11,18 +11,21 @@ power, and monostatic radar free-space transmission loss.
 Introduction
 ************
 
-This module implements Recommendations ITU-R P.525-1 through P.525-5:
+This module implements Recommendations ITU-R P.525-0 through P.525-5:
 
 * ``free_space_basic_transmission_loss``: Point-to-point free-space basic
-  transmission loss ``L_bf`` between isotropic antennas (§2.3, Equation 5).
+  transmission loss ``L_bf`` between isotropic antennas (§2.3, Equation 5 in
+  P.525-5; §2.2, Equation 3 in P.525-0 to P.525-4).
 * ``free_space_radar_loss``: Monostatic radar free-space basic transmission
-  loss ``L_br`` (§3, Equation 7).
+  loss ``L_br`` (§3, Equation 7 in P.525-5; Equation 6 in P.525-1 to P.525-4;
+  not defined in P.525-0).
 * ``free_space_field_strength``: R.m.s. electric field strength in free space
   (§2.1, Equation 1).
 * ``free_space_power_flux_density``: Plane-wave power flux-density (§2.2,
-  Equation 3).
+  Equation 3 in P.525-5; §2.3, Equation 5 in P.525-0 to P.525-4).
 * ``free_space_received_power``: Power received by a conjugately matched
-  isotropic antenna (§2.3, Equation 4).
+  isotropic antenna (§2.3, Equation 4 in P.525-5; §2.3, Equation 5 in
+  P.525-0 to P.525-4).
 
 Module description
 ******************
