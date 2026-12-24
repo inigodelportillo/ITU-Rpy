@@ -121,6 +121,7 @@ def suite():
     suite.addTest(ITURP678_2TestCase("test_western_hemisphere_land_lookup"))
 
     # ITU-R P.1144 tests (Gaussian quadrature nodes and weights)
+    suite.addTest(ITUR1144_10TestCase("test_gaussian_quadrature_nodes_weights"))
     suite.addTest(ITUR1144_11TestCase("test_gaussian_quadrature_nodes_weights"))
     suite.addTest(ITUR1144_12TestCase("test_gaussian_quadrature_nodes_weights"))
 
@@ -7842,6 +7843,10 @@ class _ITUR1144QuadratureValidationMixin:
             X, W = models.itu1144.gaussian_quadrature_nodes_weights(n)
             np.testing.assert_allclose(X, ref[:, 1], atol=1e-14, rtol=1e-14)
             np.testing.assert_allclose(W, ref[:, 2], atol=1e-14, rtol=1e-14)
+
+
+class ITUR1144_10TestCase(_ITUR1144QuadratureValidationMixin, HermeticTestCase):
+    MODEL_VERSIONS = {"itu1144": 10}
 
 
 class ITUR1144_11TestCase(_ITUR1144QuadratureValidationMixin, HermeticTestCase):

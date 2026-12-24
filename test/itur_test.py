@@ -149,7 +149,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu841.change_version, 6)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
-        for i in range(11):
+        for i in range(10):
             self.assertRaises(ValueError, models.itu1144.change_version, i)
         self.assertRaises(ValueError, models.itu1144.change_version, -1)
         self.assertRaises(ValueError, models.itu1144.change_version, 14)
@@ -3626,7 +3626,7 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [11, 12, 13]
+        self.versions = [10, 11, 12, 13]
 
     def test_versioning_and_parity(self):
         lat_1d = np.linspace(-2.0, 5.0, 8)
@@ -3668,9 +3668,22 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
                 ref_2d,
                 places=12,
             )
-            X5, W5 = models.itu1144.gaussian_quadrature_nodes_weights(5)
-            self.assertEqual(len(X5), 5)
-            self.assertEqual(len(W5), 5)
+            if version >= 11:
+                X5, W5 = models.itu1144.gaussian_quadrature_nodes_weights(5)
+                self.assertEqual(len(X5), 5)
+                self.assertEqual(len(W5), 5)
+            elif version == 10:
+                for n_ok in (16, 32, 64, 128, 256):
+                    X_ok, W_ok = models.itu1144.gaussian_quadrature_nodes_weights(n_ok)
+                    self.assertEqual(len(X_ok), n_ok)
+                    self.assertEqual(len(W_ok), n_ok)
+                for n_bad in (1, 4, 5, 10, 50, 512, True, 16.0):
+                    with self.assertRaises(ValueError):
+                        models.itu1144.gaussian_quadrature_nodes_weights(n_bad)
+                    with self.assertRaises(ValueError):
+                        models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=n_bad)
+                    with self.assertRaises(ValueError):
+                        models.itu1144.gaussian_quadrature_2d(lambda x, y: x + y, 0.0, 1.0, 0.0, 1.0, n=n_bad)
 
     def test_is_regular_grid_small_and_sheared(self):
         # Small 4x4 regular grid must not crash with IndexError
