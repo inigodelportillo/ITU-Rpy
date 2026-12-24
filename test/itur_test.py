@@ -149,7 +149,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu841.change_version, 6)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
-        for i in range(7):
+        for i in range(6):
             self.assertRaises(ValueError, models.itu1144.change_version, i)
         self.assertRaises(ValueError, models.itu1144.change_version, -1)
         self.assertRaises(ValueError, models.itu1144.change_version, 14)
@@ -3626,7 +3626,7 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [7, 8, 9, 10, 11, 12, 13]
+        self.versions = [6, 7, 8, 9, 10, 11, 12, 13]
 
     def test_versioning_and_parity(self):
         lat_1d = np.linspace(-2.0, 5.0, 8)
@@ -3654,10 +3654,16 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
             np.testing.assert_allclose(models.itu1144.bilinear_2D_interpolator(lats, lons, vals)(pts), ref_lin, atol=1e-14)
             np.testing.assert_allclose(models.itu1144.bicubic_2D_interpolator(lats, lons, vals)(pts), ref_cub, atol=1e-14)
 
-            trap_val = models.itu1144.bilinear_trapezoidal_interpolation(
-                1.0, 2.0, 0.0, 2.0, 0.0, 4.0, 1.0, 3.0, 7.0, -1.0, 11.0, 7.0
-            )
-            self.assertAlmostEqual(trap_val, ref_trap, places=12)
+            if version >= 7:
+                trap_val = models.itu1144.bilinear_trapezoidal_interpolation(
+                    1.0, 2.0, 0.0, 2.0, 0.0, 4.0, 1.0, 3.0, 7.0, -1.0, 11.0, 7.0
+                )
+                self.assertAlmostEqual(trap_val, ref_trap, places=12)
+            else:
+                with self.assertRaises(NotImplementedError):
+                    models.itu1144.bilinear_trapezoidal_interpolation(
+                        1.0, 2.0, 0.0, 2.0, 0.0, 4.0, 1.0, 3.0, 7.0, -1.0, 11.0, 7.0
+                    )
 
             if version >= 10:
                 X32, W32 = models.itu1144.gaussian_quadrature_nodes_weights(32)
