@@ -45,6 +45,7 @@ class __ITU530__:
        * P.530-10 (11/01) (Superseded)
        * P.530-9 (02/01) (Superseded)
        * P.530-8 (10/99) (Superseded)
+       * P.530-7 (08/97) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -83,6 +84,8 @@ class __ITU530__:
             self.instance = _ITU530_9()
         elif version == 8:
             self.instance = _ITU530_8()
+        elif version == 7:
+            self.instance = _ITU530_7()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -903,6 +906,25 @@ class _ITU530_8(_ITU530_9):
         raise NotImplementedError(cls._PL_BLOCKED_MSG)
 
 
+class _ITU530_7(_ITU530_8):
+    """Implementation of Recommendation ITU-R P.530-7 (08/1997)."""
+
+    def __init__(self):
+        self.__version__ = 7
+        self.year = 1997
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.530-7-199708-S/en"
+
+    @classmethod
+    def _rain_scaling_params(cls, lat):
+        """Return single all-latitude (C1, C2, C3) scaling parameters per P.530-5..7 Step 5."""
+        return (
+            np.full_like(lat, 0.12, dtype=float),
+            np.full_like(lat, 0.546, dtype=float),
+            np.full_like(lat, 0.043, dtype=float),
+        )
+
+
 __model = __ITU530__()
 
 
@@ -930,6 +952,7 @@ def change_version(new_version: int) -> None:
           * 10: Activates Recommendation ITU-R P.530-10 (11/01) (Superseded)
           * 9: Activates Recommendation ITU-R P.530-9 (02/01) (Superseded)
           * 8: Activates Recommendation ITU-R P.530-8 (10/99) (Superseded)
+          * 7: Activates Recommendation ITU-R P.530-7 (08/97) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)
