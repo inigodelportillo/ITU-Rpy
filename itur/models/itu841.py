@@ -39,14 +39,14 @@ _TABLE_1 = {
     ("canada_coast_great_lake", "rain_terrestrial"): (2.7, 0.10),
     ("canada_central_mountains", "rain_terrestrial"): (3.0, 0.13),
     ("usa_virginia", "rain_slant"): (2.7, 0.15),
-    # Russian Federation (slant path)
-    ("russia_north_european", "rain_slant"): (4.57, 0.10),
-    ("russia_central_west_european", "rain_slant"): (2.38, 0.16),
-    ("russia_middle_volga_south_ural", "rain_slant"): (4.27, 0.10),
-    ("russia_central_steppe_south_european", "rain_slant"): (2.69, 0.15),
-    ("russia_west_siberian", "rain_slant"): (3.72, 0.14),
-    ("russia_middle_siberian_jakutia", "rain_slant"): (5.04, 0.11),
-    ("russia_south_far_east", "rain_slant"): (3.53, 0.13),
+    # Russian Federation (rain rate)
+    ("russia_north_european", "rain_rate"): (4.57, 0.10),
+    ("russia_central_west_european", "rain_rate"): (2.38, 0.16),
+    ("russia_middle_volga_south_ural", "rain_rate"): (4.27, 0.10),
+    ("russia_central_steppe_south_european", "rain_rate"): (2.69, 0.15),
+    ("russia_west_siberian", "rain_rate"): (3.72, 0.14),
+    ("russia_middle_siberian_jakutia", "rain_rate"): (5.04, 0.11),
+    ("russia_south_far_east", "rain_rate"): (3.53, 0.13),
     # Australia (rain rate)
     ("australia_temperate_coastal", "rain_rate"): (2.65, 0.17),
     ("australia_subtropical_coastal", "rain_rate"): (3.15, 0.15),
@@ -127,28 +127,30 @@ class __ITU841__:
 class _ITU841_7:
     """Implementation of Recommendation ITU-R P.841-7 (08/2022)."""
 
+    _table_1 = _TABLE_1
+    _global_trans_horizon_ns = True
+
     def __init__(self):
         self.__version__ = 7
         self.year = 2022
         self.month = 8
         self.link = "https://www.itu.int/rec/R-REC-P.841-7-202208-I/en"
 
-    @staticmethod
-    def get_parameters(region="global", effect="rain_slant", N_s=None):
-        """Look up (Q_1, beta) from Table 1 of ITU-R P.841-7."""
+    def get_parameters(self, region="global", effect="rain_slant", N_s=None):
+        """Look up (Q_1, beta) from Table 1 of ITU-R P.841."""
         reg = region.strip().lower().replace(" ", "_").replace("-", "_")
         eff = effect.strip().lower().replace(" ", "_").replace("-", "_")
 
-        if reg == "global" and eff in ("trans_horizon_land", "trans_horizon_sea"):
+        if self._global_trans_horizon_ns and reg == "global" and eff in ("trans_horizon_land", "trans_horizon_sea"):
             if N_s is None:
                 raise ValueError("Local surface refractivity N_s is required for global trans-horizon paths.")
             Q_1 = 5.8 - 0.03 * np.exp(float(N_s) / 75.0)
             return Q_1, 0.13
 
         key = (reg, eff)
-        if key not in _TABLE_1:
-            raise ValueError(f"No Table 1 entry in ITU-R P.841-7 for region={region!r}, effect={effect!r}.")
-        return _TABLE_1[key]
+        if key not in self._table_1:
+            raise ValueError(f"No Table 1 entry in ITU-R P.841-{self.__version__} for region={region!r}, effect={effect!r}.")
+        return self._table_1[key]
 
     @staticmethod
     def conversion_factor(p, Q_1=2.85, beta=0.13):
