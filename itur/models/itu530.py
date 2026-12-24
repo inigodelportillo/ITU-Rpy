@@ -41,6 +41,7 @@ class __ITU530__:
        * P.530-14 (02/12) (Superseded)
        * P.530-13 (10/09) (Superseded)
        * P.530-12 (02/07) (Superseded)
+       * P.530-11 (03/05) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -71,6 +72,8 @@ class __ITU530__:
             self.instance = _ITU530_13()
         elif version == 12:
             self.instance = _ITU530_12()
+        elif version == 11:
+            self.instance = _ITU530_11()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -825,6 +828,16 @@ class _ITU530_12(_ITU530_13):
         )
 
 
+class _ITU530_11(_ITU530_12):
+    """Implementation of Recommendation ITU-R P.530-11 (03/2005)."""
+
+    def __init__(self):
+        self.__version__ = 11
+        self.year = 2005
+        self.month = 3
+        self.link = "https://www.itu.int/rec/R-REC-P.530-11-200503-S/en"
+
+
 __model = __ITU530__()
 
 
@@ -848,6 +861,7 @@ def change_version(new_version: int) -> None:
           * 14: Activates Recommendation ITU-R P.530-14 (02/12) (Superseded)
           * 13: Activates Recommendation ITU-R P.530-13 (10/09) (Superseded)
           * 12: Activates Recommendation ITU-R P.530-12 (02/07) (Superseded)
+          * 11: Activates Recommendation ITU-R P.530-11 (03/05) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)

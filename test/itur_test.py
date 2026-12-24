@@ -116,7 +116,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, 4)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 12):
+        for i in range(1, 11):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1000,7 +1000,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [12, 13, 14, 15, 16, 17, 18, 19]
+        self.versions = [11, 12, 13, 14, 15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1433,6 +1433,21 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         models.itu530.change_version(12)
         with self.assertRaises(NotImplementedError):
             models.itu530.rain_event_count(lat, lon, 15.0, 18.0, 0.0, 15.0, R001=40.0)
+
+        # P.530-11 matches P.530-12 identically across all implemented methods
+        for ver in [11]:
+            models.itu530.change_version(ver)
+            self.assertEqual(models.itu530.get_version(), ver)
+            self.assertAlmostEqual(models.itu530.geoclimatic_factor(lat, lon).value, got_k, places=12)
+            self.assertAlmostEqual(models.itu530.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A).value, got_pw, places=12)
+            self.assertAlmostEqual(models.itu530.multipath_loss(lat, lon, h_e, h_r, d, f, 5.0).value, mp_all, places=12)
+            self.assertAlmostEqual(
+                models.itu530.rain_attenuation(lat, lon, 15.0, 18.0, 0.0, 0.05, R001=40.0).value, rain12, places=12
+            )
+            with self.assertRaises(NotImplementedError):
+                models.itu530.rain_event_count(lat, lon, 15.0, 18.0, 0.0, 15.0, R001=40.0)
+            with self.assertRaises(NotImplementedError):
+                models.itu530.refractivity_increase_75m(lat, lon)
 
 
 class TestFunctionsRecommendation618(HermeticTestCase):
