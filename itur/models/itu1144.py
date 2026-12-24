@@ -36,10 +36,10 @@ class __ITU1144__:
        * P.1144-9 (12/17) (Superseded)
        * P.1144-8 (06/17) (Superseded)
        * P.1144-7 (07/15) (Superseded)
+       * P.1144-6 (02/12) (Superseded)
 
     Not available versions:
 
-       * P.1144-6 (02/12) (Superseded)
        * P.1144-5 (10/09) (Superseded)
        * P.1144-4 (02/07) (Superseded)
        * P.1144-3 (11/01) (Superseded)
@@ -63,6 +63,8 @@ class __ITU1144__:
             self.instance = _ITU1144_8_()
         elif version == 7:
             self.instance = _ITU1144_7_()
+        elif version == 6:
+            self.instance = _ITU1144_6_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
 
@@ -495,6 +497,24 @@ class _ITU1144_7_(_ITU1144_8_):
         self.link = "https://www.itu.int/rec/R-REC-P.1144-7-201507-S/en"
 
 
+class _ITU1144_6_(_ITU1144_7_):
+    """Implementation of Recommendation ITU-R P.1144-6 (02/2012).
+
+    Defines Annex 1 §1 bi-linear (square grid) and §2 bi-cubic interpolation.
+    Trapezoidal bi-linear interpolation (§1a) was introduced in ITU-R P.1144-7.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 6
+        self.year = 2012
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-6-201202-S/en"
+
+    def bilinear_trapezoidal_interpolation(self, lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d):
+        raise NotImplementedError("Bi-linear interpolation on a trapezoidal grid is only defined in ITU-R P.1144-7 and later.")
+
+
 __model = __ITU1144__()
 
 
@@ -514,6 +534,7 @@ def change_version(new_version: int) -> None:
           * 9: Activates Recommendation ITU-R P.1144-9 (12/17) (Superseded)
           * 8: Activates Recommendation ITU-R P.1144-8 (06/17) (Superseded)
           * 7: Activates Recommendation ITU-R P.1144-7 (07/15) (Superseded)
+          * 6: Activates Recommendation ITU-R P.1144-6 (02/12) (Superseded)
     """
     global __model
     __model = __ITU1144__(new_version)
