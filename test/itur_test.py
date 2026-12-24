@@ -122,8 +122,8 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 12):
             self.assertRaises(ValueError, models.itu618.change_version, i)
 
-        for i in range(1, 2):
-            self.assertRaises(ValueError, models.itu839.change_version, i)
+        self.assertRaises(ValueError, models.itu839.change_version, 0)
+        self.assertRaises(ValueError, models.itu839.change_version, 5)
 
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
@@ -2909,7 +2909,7 @@ class TestFunctionsRecommendation839(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [2, 3, 4]
+        self.versions = [1, 2, 3, 4]
 
     @staticmethod
     def test_all_functions_839():
@@ -2928,6 +2928,61 @@ class TestFunctionsRecommendation839(HermeticTestCase):
             models.itu839.change_version(version)
             self.test_all_functions_839()
             self.assertEqual(models.itu839.get_version(), version)
+
+    def test_v1_analytical_and_parity_with_v2(self):
+        # P.839-1 metadata and mathematical parity with P.839-2
+        lats = np.array([-85.0, -71.0, -50.0, -21.0, 0.0, 23.0, 35.0, 42.36, 51.5, 70.0, 75.0, 90.0])
+        lons = np.array([-120.0, -71.05, -0.14, 0.0, 10.0, 59.99, 60.0, 100.0, 180.0, 290.0])
+        lat_grid, lon_grid = np.meshgrid(lats, lons, indexing="ij")
+
+        models.itu839.change_version(2)
+        h0_v2 = models.itu839.isoterm_0(lat_grid, lon_grid)
+        hr_v2 = models.itu839.rain_height(lat_grid, lon_grid)
+
+        models.itu839.change_version(1)
+        self.assertEqual(models.itu839.get_version(), 1)
+        inst = getattr(models.itu839, "__model").instance
+        self.assertEqual(inst.year, 1997)
+        self.assertEqual(inst.month, 8)
+        self.assertEqual(inst.link, "https://www.itu.int/rec/R-REC-P.839-1-199708-S/en")
+
+        h0_v1 = models.itu839.isoterm_0(lat_grid, lon_grid)
+        hr_v1 = models.itu839.rain_height(lat_grid, lon_grid)
+        np.testing.assert_allclose(h0_v1.value, h0_v2.value, rtol=0, atol=1e-15)
+        np.testing.assert_allclose(hr_v1.value, hr_v2.value, rtol=0, atol=1e-15)
+
+        # Analytical spot checks: Recommends 1 (h0), Recommends 2 (NA/Europe west of 60 E), Recommends 3 (elsewhere)
+        self.assertAlmostEqual(models.itu839.isoterm_0(45.0, 100.0).value, 5.0 - 0.075 * 22.0, places=12)
+        for lat_ep in (-21.0, 0.0, 23.0):
+            self.assertEqual(models.itu839.isoterm_0(lat_ep, 10.0).value, 5.0)
+        self.assertAlmostEqual(models.itu839.isoterm_0(-46.0, 10.0).value, 2.5, places=12)
+        self.assertEqual(models.itu839.isoterm_0(-71.0, 10.0).value, 0.0)
+        self.assertEqual(models.itu839.isoterm_0(-80.0, 10.0).value, 0.0)
+
+        # Regional h_FR override for 35 <= lat <= 70 west of 60 E
+        self.assertAlmostEqual(models.itu839.rain_height(42.36, -71.05).value, 3.2 - 0.075 * (42.36 - 35.0), places=12)
+        self.assertAlmostEqual(models.itu839.rain_height(51.5, -0.14).value, 3.2 - 0.075 * (51.5 - 35.0), places=12)
+        self.assertAlmostEqual(models.itu839.rain_height(35.0, 10.0).value, 3.2, places=12)
+        self.assertAlmostEqual(models.itu839.rain_height(70.0, 10.0).value, 3.2 - 0.075 * 35.0, places=12)
+        # Prime meridian continuity and east of 60 E fallback to h0
+        self.assertAlmostEqual(
+            models.itu839.rain_height(45.0, -1e-6).value, models.itu839.rain_height(45.0, 1e-6).value, places=12
+        )
+        self.assertAlmostEqual(models.itu839.rain_height(45.0, 60.0).value, 5.0 - 0.075 * 22.0, places=12)
+        self.assertAlmostEqual(models.itu839.rain_height(45.0, 100.0).value, 5.0 - 0.075 * 22.0, places=12)
+        # Out-of-bounds |lat| > 90 -> NaN
+        self.assertTrue(np.isnan(models.itu839.isoterm_0(95.0, 0.0).value))
+        self.assertTrue(np.isnan(models.itu839.rain_height(-95.0, 0.0).value))
+
+        # Quantity inputs (u.deg and u.rad) and scalar+array broadcasting
+        hr_deg = models.itu839.rain_height(42.36 * itur.u.deg, -71.05 * itur.u.deg)
+        hr_rad = models.itu839.rain_height(np.deg2rad(42.36) * itur.u.rad, np.deg2rad(-71.05) * itur.u.rad)
+        self.assertEqual(hr_deg.unit, u.km)
+        self.assertAlmostEqual(hr_rad.value, hr_deg.value, places=12)
+        hr_mix = models.itu839.rain_height(45.0, np.array([10.0, 100.0]))
+        self.assertEqual(hr_mix.shape, (2,))
+        self.assertAlmostEqual(hr_mix.value[0], 3.2 - 0.075 * 10.0, places=12)
+        self.assertAlmostEqual(hr_mix.value[1], 5.0 - 0.075 * 22.0, places=12)
 
     def test_v2_endpoints_western_hemisphere_and_quantity_broadcast(self):
         models.itu839.change_version(2)

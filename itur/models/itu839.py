@@ -13,6 +13,7 @@ class __ITU839__:
 
     Available versions include:
 
+       * P.839-1 (08/97) (Superseded)
        * P.839-2 (10/99) (Superseded)
        * P.839-3 (02/01) (Superseded)
        * P.839-4 (09/13) (Current version)
@@ -20,7 +21,6 @@ class __ITU839__:
     Not available versions:
 
        * P.839-0 (03/92) (Superseded)
-       * P.839-1 (08/97) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -33,10 +33,10 @@ class __ITU839__:
             self.instance = _ITU839_3_()
         elif version == 2:
             self.instance = _ITU839_2_()
-        #        elif version == 1:
-        #            self.instance = _ITU839_1()
+        elif version == 1:
+            self.instance = _ITU839_1_()
         #        elif version == 0:
-        #            self.instance = _ITU839_0()
+        #            self.instance = _ITU839_0_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.839 model.")
 
@@ -162,6 +162,22 @@ class _ITU839_2_:
         )
 
 
+class _ITU839_1_(_ITU839_2_):
+    """Recommendation ITU-R P.839-1 (08/1997).
+
+    Mathematically identical to ITU-R P.839-2: uses the same global
+    piecewise-linear mean 0°C isotherm height ``h_0`` (Recommends 1) and the
+    same regional mean 0°C isotherm height during rainy conditions ``h_FR``
+    for North America and Europe west of 60° E (Recommends 2–3).
+    """
+
+    def __init__(self):
+        self.__version__ = 1
+        self.year = 1997
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.839-1-199708-S/en"
+
+
 __model = __ITU839__()
 
 
@@ -181,6 +197,7 @@ def change_version(new_version: int) -> None:
           * 4: Activates Recommendation ITU-R P.839-4 (09/13) (Current version)
           * 3: Activates Recommendation ITU-R P.839-3 (02/01) (Superseded)
           * 2: Activates Recommendation ITU-R P.839-2 (10/99) (Superseded)
+          * 1: Activates Recommendation ITU-R P.839-1 (08/97) (Superseded)
     """
     global __model
     __model = __ITU839__(new_version)
