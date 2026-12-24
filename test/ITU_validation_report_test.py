@@ -189,6 +189,10 @@ def create_ITU_suite():
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_probability"))
     suite.add_test(ITUR1623_1TestCase("test_fade_duration_total_exceedance_time"))
 
+    # ITU-R P.1853-2
+    suite.add_test(ITUR1853_2TestCase("test_annual_mean_surface_pressure"))
+    suite.add_test(ITUR1853_2TestCase("test_annual_mean_water_vapour_density"))
+
     # ITU-R P.2108-1 / P.2108-2
     suite.add_test(ITUR2108_1TestCase("test_clutter_loss_height_gain"))
     suite.add_test(ITUR2108_1TestCase("test_clutter_loss_terrestrial"))
@@ -1818,6 +1822,42 @@ class ITUR1144_13TestCase(ITU_TestCase):
         )
 
 
+class ITUR1853_2TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.1853-2"
+    itu_description = "Time series synthesis of tropospheric impairments (integral annual surface digital maps)"
+    MODEL_VERSIONS = {"itu1853": 2}
+
+    def test_annual_mean_surface_pressure(self):
+        models.itu1853.change_version(2)
+        df = self.read_csv(
+            test_data / "1853/ITURP1853-2_annual_mean_surface_pressure.csv",
+            columns=["lat", "lon", "P_annual"],
+        )
+        self.__run__(
+            "itur1853_2_annual_mean_surface_pressure",
+            test_fcn="models.itu1853.annual_mean_surface_pressure",
+            df=df,
+            attributes=["lat", "lon"],
+            result_value="P_annual",
+            n_places=3,
+        )
+
+    def test_annual_mean_water_vapour_density(self):
+        models.itu1853.change_version(2)
+        df = self.read_csv(
+            test_data / "1853/ITURP1853-2_annual_mean_water_vapour_density.csv",
+            columns=["lat", "lon", "WV_annual"],
+        )
+        self.__run__(
+            "itur1853_2_annual_mean_water_vapour_density",
+            test_fcn="models.itu1853.annual_mean_water_vapour_density",
+            df=df,
+            attributes=["lat", "lon"],
+            result_value="WV_annual",
+            n_places=4,
+        )
+
+
 class ITUR2108_1TestCase(ITU_TestCase):
     itu_name = "ITU-R P.2108-1"
     itu_description = "Prediction of clutter loss"
@@ -2276,6 +2316,15 @@ class TestValidationReports(HermeticTestCase):
                 "test_fade_duration_number_fades",
                 "test_fade_duration_probability",
                 "test_fade_duration_total_exceedance_time",
+            ],
+        )
+
+    def test_validation_report_itu1853_2(self):
+        self._assert_recommendation_report(
+            ITUR1853_2TestCase,
+            [
+                "test_annual_mean_surface_pressure",
+                "test_annual_mean_water_vapour_density",
             ],
         )
 

@@ -82,7 +82,7 @@ which produces:
 
 ## Validation
 
-ITU-Rpy has been validated using the [ITU-R Study Group 3 validation examples](https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx) (rev 5.1 and updated ITU-R SG3 validation datasets rev 8.3.0), which provide test cases for parts of Recommendations ITU-R P.453-14, P.530-19, P.618-13/14, P.676-12/13, P.836-6, P.837-7/8, P.838-3, P.839-4, P.840-8/9, P.1144-13, P.1510-1, P.1511-1/2/3, P.1623-1, P.2108-1/2, P.2109-2, and P.2145-0.
+ITU-Rpy has been validated using the [ITU-R Study Group 3 validation examples](https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx) (rev 5.1 and updated ITU-R SG3 validation datasets rev 8.3.0), which provide test cases for parts of Recommendations ITU-R P.453-14, P.530-19, P.618-13/14, P.676-12/13, P.836-6, P.837-7/8, P.838-3, P.839-4, P.840-8/9, P.1144-13, P.1510-1, P.1511-1/2/3, P.1623-1, P.1853-2, P.2108-1/2, P.2109-2, and P.2145-0.
 
 The results of this validation exercise are available on the [validation page](https://itu-rpy.readthedocs.io/en/latest/validation.html) in the documentation.
 
