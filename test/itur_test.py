@@ -148,7 +148,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu1510.change_version, 2)
         self.assertRaises(ValueError, models.itu1511.change_version, 99)
         self.assertRaises(ValueError, models.itu1623.change_version, 2)
-        self.assertRaises(ValueError, models.itu1853.change_version, 2)
+        self.assertRaises(ValueError, models.itu1853.change_version, 3)
         self.assertRaises(ValueError, models.itu2108.change_version, 0)
         self.assertRaises(ValueError, models.itu2108.change_version, 3)
         self.assertRaises(ValueError, models.itu2109.change_version, 1)
@@ -3660,11 +3660,11 @@ class TestFunctionsRecommendation1623(HermeticTestCase):
 
 
 class TestFunctionsRecommendation1853(HermeticTestCase):
-    MODEL_VERSIONS = {"itu1853": 1, **SLANT_PATH_VERSIONS}
+    MODEL_VERSIONS = {"itu1853": 2, **SLANT_PATH_VERSIONS}
 
     def setUp(self):
         super().setUp()
-        self.versions = [0, 1]
+        self.versions = [0, 1, 2]
 
     @staticmethod
     def test_all_functions_1853():
@@ -3686,6 +3686,15 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
             models.itu1853.integrated_water_vapour_synthesis(lat, lon, Ns)
             models.itu1853.total_attenuation_synthesis(lat, lon, f, el, p, D, Ns)
             models.itu1853.total_attenuation_synthesis(lat, lon, f, el, p, D, Ns, return_contributions=True)
+
+        if models.itu1853.get_version() >= 2:
+            models.itu1853.annual_mean_surface_pressure(lat, lon)
+            models.itu1853.annual_mean_water_vapour_density(lat, lon)
+            models.itu1853.oxygen_attenuation(lat, lon, f, el, hs=hs)
+            models.itu1853.water_vapour_attenuation_synthesis(lat, lon, f, el, Ns=100, hs=hs)
+            models.itu1853.cloud_attenuation_synthesis(lat, lon, f, el, Ns=100)
+            models.itu1853.terrestrial_rain_attenuation_synthesis(lat, lon, 10 * itur.u.km, f, 0.5, Ns=100)
+            models.itu1853.multi_site_correlation_matrix(np.array([[0.0, 20.0], [20.0, 0.0]]))
 
     def test_1853(self):
 
@@ -3926,6 +3935,148 @@ class TestFunctionsRecommendation1853(HermeticTestCase):
             models.itu1853.integrated_water_vapour_synthesis(40.4, -3.7, Ns=10)
         with self.assertRaises(NotImplementedError):
             models.itu1853.total_attenuation_synthesis(40.4, -3.7, 20.0, 30.0, p=1.0, D=1.0, Ns=10)
+
+    def test_p1853_2_integral_maps_and_oxygen(self):
+        models.itu1853.change_version(2)
+
+        # Exact grid points from official ITU-R P.1853-2 P_Annual.TXT and WV_Annual.TXT
+        p_00 = models.itu1853.annual_mean_surface_pressure(0.0, 0.0)
+        wv_00 = models.itu1853.annual_mean_water_vapour_density(0.0, 0.0)
+        p_450 = models.itu1853.annual_mean_surface_pressure(45.0, 0.0)
+        wv_450 = models.itu1853.annual_mean_water_vapour_density(45.0, 0.0)
+
+        self.assertEqual(p_00.unit, itur.u.hPa)
+        self.assertEqual(wv_00.unit, itur.u.g / itur.u.m**3)
+        self.assertAlmostEqual(p_00.value, 1011.964, places=3)
+        self.assertAlmostEqual(wv_00.value, 19.616, places=3)
+        self.assertAlmostEqual(p_450.value, 1009.17, places=2)
+        self.assertAlmostEqual(wv_450.value, 9.12, places=2)
+
+        # Negative and [0, 360) longitudes agree identically
+        p_neg = models.itu1853.annual_mean_surface_pressure(40.5, -60.0)
+        p_pos = models.itu1853.annual_mean_surface_pressure(40.5, 300.0)
+        self.assertAlmostEqual(p_neg.value, p_pos.value, places=6)
+
+        # Vectorized query returns matching shape
+        lats = np.array([0.0, 45.0])
+        lons = np.array([0.0, 0.0])
+        p_vec = models.itu1853.annual_mean_surface_pressure(lats, lons)
+        self.assertEqual(p_vec.shape, (2,))
+        np.testing.assert_allclose(p_vec.value, [1011.964, 1009.17], atol=1e-2)
+
+        # Oxygen attenuation scales exactly as 1 / sin(el)
+        ao_30 = models.itu1853.oxygen_attenuation(40.4, -3.7, 20.0, 30.0)
+        ao_90 = models.itu1853.oxygen_attenuation(40.4, -3.7, 20.0, 90.0)
+        self.assertEqual(ao_30.unit, itur.u.dB)
+        self.assertAlmostEqual(ao_30.value / ao_90.value, 1.0 / np.sin(np.deg2rad(30.0)), places=10)
+        self.assertGreater(ao_90.value, 0.0)
+
+    def test_p1853_2_water_vapour_and_cloud_synthesis(self):
+        models.itu1853.change_version(2)
+        lat, lon, f, el = 40.4, -3.7, 22.0, 35.0
+
+        # Exact Weibull inversion at G_wv = 0 (n = zeros): Q(0) = 0.5 -> A_WV = lam * (-ln 0.5)^(1/k)
+        k_wv, lam_wv = models.itu1853._ITU1853_2._water_vapour_attenuation_coefficients(lat, np.mod(lon, 360), f, el)
+        a_wv = models.itu1853.water_vapour_attenuation_synthesis(lat, lon, f, el, Ns=8, n=np.zeros(8))
+        expected = lam_wv * (-np.log(0.5)) ** (1.0 / k_wv)
+        self.assertEqual(a_wv.unit, itur.u.dB)
+        np.testing.assert_allclose(a_wv.value, expected, rtol=1e-12)
+
+        # Cloud attenuation equals (Kl / sin(el)) * L for identical driving noise
+        n_test = np.concatenate([np.full(10, -200.0), np.full(20, 400.0)])
+        a_c = models.itu1853.cloud_attenuation_synthesis(lat, lon, f, el, Ns=30, n=n_test)
+        l_c = models.itu1853.cloud_liquid_water_synthesis(lat, lon, Ns=30, n=n_test)
+        kl = float(models.itu840.specific_attenuation_coefficients(f, 273.15))
+        self.assertEqual(a_c.unit, itur.u.dB)
+        np.testing.assert_allclose(a_c.value, l_c.value * (kl / np.sin(np.deg2rad(el))), rtol=1e-10)
+        self.assertTrue(np.all(a_c.value[:10] == 0.0))
+        self.assertTrue(np.all(a_c.value[-5:] > 0.0))
+
+    def test_p1853_2_rain_and_terrestrial_rain_synthesis(self):
+        models.itu1853.change_version(2)
+        lat, lon = 40.4, -3.7
+        n_high = np.full(30, 200.0)
+        n_low = np.full(30, -200.0)
+
+        # Slant-path conditioned log-normal rain
+        ar_high = models.itu1853.rain_attenuation_synthesis(lat, lon, 20.0, 35.0, None, Ns=30, n=n_high)
+        ar_low = models.itu1853.rain_attenuation_synthesis(lat, lon, 20.0, 35.0, None, Ns=30, n=n_low)
+        self.assertEqual(ar_high.unit, itur.u.dB)
+        self.assertTrue(np.all(ar_low.value == 0.0))
+        self.assertTrue(np.all(ar_high.value > 0.0))
+
+        # Annex 3 terrestrial rain synthesis
+        ar_terr_short = models.itu1853.terrestrial_rain_attenuation_synthesis(
+            lat, lon, 5.0 * itur.u.km, 20.0, 0.5, Ns=30, R001=35.0, n=n_high
+        )
+        ar_terr_long = models.itu1853.terrestrial_rain_attenuation_synthesis(
+            lat, lon, 15.0 * itur.u.km, 20.0, 0.5, Ns=30, R001=35.0, n=n_high
+        )
+        self.assertEqual(ar_terr_short.unit, itur.u.dB)
+        self.assertTrue(np.all(ar_terr_long.value > ar_terr_short.value))
+        ar_terr_zero = models.itu1853.terrestrial_rain_attenuation_synthesis(-85.0, 37.2, 5.0, 20.0, 0.5, Ns=10, n=n_high[:10])
+        np.testing.assert_array_equal(ar_terr_zero.value, np.zeros(10))
+
+    def test_p1853_2_multi_site_correlation_matrix(self):
+        models.itu1853.change_version(2)
+        D = np.array([[0.0, 10.0, 100.0], [10.0, 0.0, 90.0], [100.0, 90.0, 0.0]])
+
+        for comp in ("water_vapour", "cloud", "rain"):
+            rn, C = models.itu1853.multi_site_correlation_matrix(D, component=comp, Ts=1)
+            self.assertEqual(rn.shape, (3, 3))
+            self.assertEqual(C.shape, (3, 3))
+            np.testing.assert_allclose(np.diag(rn), 1.0, atol=1e-12)
+            np.testing.assert_allclose(rn, rn.T, atol=1e-12)
+            np.testing.assert_allclose(C @ C.T, rn, atol=1e-12)
+            np.testing.assert_allclose(np.triu(C, k=1), 0.0, atol=1e-12)
+            # Closer sites are more correlated than distant sites
+            self.assertGreater(rn[0, 1], rn[0, 2])
+            self.assertGreater(rn[0, 2], 0.0)
+
+        # Quantity distances in meters match km
+        rn_km, _ = models.itu1853.multi_site_correlation_matrix(D, component="water_vapour")
+        rn_m, _ = models.itu1853.multi_site_correlation_matrix(D * 1000.0 * itur.u.m, component="water_vapour")
+        np.testing.assert_allclose(rn_km, rn_m, rtol=1e-12)
+        expected_wv_10 = 0.29 * np.exp(-10.0 / 38.0) + 0.71 * np.exp(-10.0 / 900.0)
+        self.assertAlmostEqual(rn_km[0, 1], expected_wv_10, places=10)
+
+        with self.assertRaises(ValueError):
+            models.itu1853.multi_site_correlation_matrix(np.zeros((2, 3)))
+        with self.assertRaises(ValueError):
+            models.itu1853.multi_site_correlation_matrix(D, component="invalid")
+
+    def test_p1853_2_total_attenuation_and_v1_not_implemented(self):
+        models.itu1853.change_version(2)
+        lat, lon, f, el = -66.0, -66.0, 20.0, 30.0
+        models.itu1853.set_seed(7)
+        Ag, Ac, Ar, As, A = models.itu1853.total_attenuation_synthesis(
+            lat, lon, f, el, p=1.0, D=1.0, Ns=500, Ts=1, hs=0.1, return_contributions=True
+        )
+        self.assertEqual(len(A), 500)
+        np.testing.assert_allclose(A.value, (Ag + Ac + Ar + As).value, rtol=1e-12)
+        # During rain events, cloud attenuation is capped at Kl / sin(el) per Annex 2 Step SS_TOT_6
+        kl_cap = float(models.itu840.specific_attenuation_coefficients(f, 273.15)) / np.sin(np.deg2rad(el))
+        rainy = Ar.value > 0.0
+        if np.any(rainy):
+            self.assertLessEqual(float(np.max(Ac.value[rainy])), kl_cap + 1e-12)
+
+        # Older versions raise NotImplementedError for v2-only methods
+        for old_ver in (1, 0):
+            models.itu1853.change_version(old_ver)
+            with self.assertRaises(NotImplementedError):
+                models.itu1853.annual_mean_surface_pressure(40.4, -3.7)
+            with self.assertRaises(NotImplementedError):
+                models.itu1853.annual_mean_water_vapour_density(40.4, -3.7)
+            with self.assertRaises(NotImplementedError):
+                models.itu1853.oxygen_attenuation(40.4, -3.7, 20.0, 35.0)
+            with self.assertRaises(NotImplementedError):
+                models.itu1853.water_vapour_attenuation_synthesis(40.4, -3.7, 20.0, 35.0, Ns=10)
+            with self.assertRaises(NotImplementedError):
+                models.itu1853.cloud_attenuation_synthesis(40.4, -3.7, 20.0, 35.0, Ns=10)
+            with self.assertRaises(NotImplementedError):
+                models.itu1853.terrestrial_rain_attenuation_synthesis(40.4, -3.7, 5.0, 20.0, 0.5, Ns=10)
+            with self.assertRaises(NotImplementedError):
+                models.itu1853.multi_site_correlation_matrix(np.zeros((2, 2)))
 
 
 class TestFunctionsRecommendation2145(HermeticTestCase):
