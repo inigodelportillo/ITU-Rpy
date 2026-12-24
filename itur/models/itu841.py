@@ -119,6 +119,15 @@ _TABLE_1_V2 = {
     ("australia_tropical_arid", "rain_rate"): (4.35, 0.11),
 }
 
+_V2_ADDED_KEYS = {
+    ("europe_uk_40_50ghz", "rain_slant"),
+    ("south_korea", "rain_rate"),
+}
+
+# Table 1 of Recommendation ITU-R P.841-1 (10/1999):
+# Introduces rain_rate column (global + Australia) and splits NW Europe sea trans-horizon into 1.3 GHz / 11 GHz.
+_TABLE_1_V1 = {k: v for k, v in _TABLE_1_V2.items() if k not in _V2_ADDED_KEYS}
+
 
 def _validate_params(Q_1, beta):
     Q_1 = float(Q_1)
@@ -137,6 +146,7 @@ class __ITU841__:
 
     Available versions:
 
+       * P.841-1 (10/99) (Superseded)
        * P.841-2 (02/01) (Superseded)
        * P.841-3 (04/03) (Superseded)
        * P.841-4 (03/05) (Superseded)
@@ -146,7 +156,6 @@ class __ITU841__:
 
     Not available versions:
 
-       * P.841-1 (10/99) (Superseded)
        * P.841-0 (03/92) (Superseded)
     """
 
@@ -163,6 +172,8 @@ class __ITU841__:
             self.instance = _ITU841_3()
         elif version == 2:
             self.instance = _ITU841_2()
+        elif version == 1:
+            self.instance = _ITU841_1()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
 
@@ -367,6 +378,24 @@ class _ITU841_2(_ITU841_3):
         self.link = "https://www.itu.int/rec/R-REC-P.841-2-200102-S/en"
 
 
+class _ITU841_1(_ITU841_2):
+    """Implementation of Recommendation ITU-R P.841-1 (10/1999).
+
+    Introduces the ``rain_rate`` column (global and initial Australian values)
+    and splits Europe North West sea trans-horizon into 1.3 GHz and 11 GHz
+    entries in Table 1; omits UK 40/50 GHz and South Korea.
+    """
+
+    _table_1 = _TABLE_1_V1
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 1
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.841-1-199910-S/en"
+
+
 __model = __ITU841__()
 
 
@@ -385,6 +414,7 @@ def change_version(new_version: int) -> None:
           * 4: Activates Recommendation ITU-R P.841-4 (03/05) (Superseded)
           * 3: Activates Recommendation ITU-R P.841-3 (04/03) (Superseded)
           * 2: Activates Recommendation ITU-R P.841-2 (02/01) (Superseded)
+          * 1: Activates Recommendation ITU-R P.841-1 (10/99) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)

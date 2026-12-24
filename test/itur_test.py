@@ -147,7 +147,7 @@ class TestVersions(HermeticTestCase):
         for i in (0, 10):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
-        self.assertRaises(ValueError, models.itu841.change_version, 1)
+        self.assertRaises(ValueError, models.itu841.change_version, 0)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
         for i in range(3):
@@ -6125,7 +6125,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [2, 3, 4, 5, 6, 7]
+        self.versions = [1, 2, 3, 4, 5, 6, 7]
 
     @staticmethod
     def test_all_functions_841():
@@ -6332,6 +6332,27 @@ class TestFunctionsRecommendation841(HermeticTestCase):
         for reg in ("russia_north_european", "brazil_equatorial"):
             with self.assertRaises(ValueError):
                 models.itu841.get_parameters(reg, "rain_rate")
+
+    def test_version_1_table_1_split_sea_and_rain_rate(self):
+        # P.841-1 (10/1999): 33 entries; introduces rain_rate column & splits NW Europe sea trans-horizon
+        models.itu841.change_version(1)
+        self.assertEqual(models.itu841.get_version(), 1)
+        self.assertEqual(len(models.itu841._ITU841_1._table_1), 33)
+
+        self.assertEqual(models.itu841.get_parameters("global", "rain_rate"), (2.85, 0.13))
+        self.assertEqual(models.itu841.get_parameters("europe_north_west_1.3ghz", "trans_horizon_sea"), (4.9, 0.11))
+        self.assertEqual(models.itu841.get_parameters("europe_north_west_11ghz", "trans_horizon_sea"), (3.7, 0.19))
+        self.assertEqual(models.itu841.get_parameters("australia_temperate_coastal", "rain_rate"), (2.25, 0.21))
+        self.assertEqual(models.itu841.get_parameters("australia_subtropical_coastal", "rain_rate"), (3.01, 0.15))
+        self.assertEqual(models.itu841.get_parameters("australia_tropical_arid", "rain_rate"), (4.35, 0.11))
+
+        # Unsplit NW Europe sea entry was replaced in P.841-1; UK 40/50 GHz and South Korea were added in P.841-2
+        with self.assertRaises(ValueError):
+            models.itu841.get_parameters("europe_north_west", "trans_horizon_sea")
+        with self.assertRaises(ValueError):
+            models.itu841.get_parameters("europe_uk_40_50ghz", "rain_slant")
+        with self.assertRaises(ValueError):
+            models.itu841.get_parameters("south_korea", "rain_rate")
 
 
 class TestFunctionsRecommendation525(HermeticTestCase):
