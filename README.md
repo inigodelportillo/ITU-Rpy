@@ -37,7 +37,7 @@ Set `ITUR_DATA_DIR` to customize the cache location, or `ITUR_OFFLINE=1` to disa
 The following ITU-R Recommendations are implemented in ITU-Rpy (default version shown; earlier versions are also available via `change_version()`):
 *   **ITU-R P.453-14:** The radio refractive index: its formula and refractivity data
 *   **ITU-R P.525-5:** Calculation of free-space attenuation
-*   **ITU-R P.530-17:** Propagation data and prediction methods required for the design of terrestrial line-of-sight systems
+*   **ITU-R P.530-19:** Propagation data and prediction methods required for the design of terrestrial line-of-sight systems
 *   **ITU-R P.618-14:** Propagation data and prediction methods required for the design of Earth-space telecommunication systems
 *   **ITU-R P.676-13:** Attenuation by atmospheric gases and related effects
 *   **ITU-R P.678-3:** Characterization of the variability of propagation phenomena and estimation of the risk associated with propagation margin
