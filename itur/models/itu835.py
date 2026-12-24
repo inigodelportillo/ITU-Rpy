@@ -1,17 +1,190 @@
+from pathlib import Path
+
 import numpy as np
 from astropy import units as u
 
+from itur.data_manager import DataUnavailableError, get_data_dir
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
+
+# Recommendation ITU-R P.835-7 Annex 3 Table 1 binary map characteristics
+ERA5_N_LEVELS = 138
+ERA5_N_LAT = 721
+ERA5_N_LON = 1441
+ERA5_STEP_DEG = 0.25
+ERA5_FILE_BYTES = ERA5_N_LEVELS * ERA5_N_LAT * ERA5_N_LON * 4  # 573,506,472 bytes
+ERA5_FILENAMES = ("P.bin", "T.bin", "WV.bin", "Z.bin")
+
+_ERA5_MONTH_MAP = {
+    "jan": 1,
+    "january": 1,
+    "feb": 2,
+    "february": 2,
+    "mar": 3,
+    "march": 3,
+    "apr": 4,
+    "april": 4,
+    "may": 5,
+    "jun": 6,
+    "june": 6,
+    "jul": 7,
+    "july": 7,
+    "aug": 8,
+    "august": 8,
+    "sep": 9,
+    "sept": 9,
+    "september": 9,
+    "oct": 10,
+    "october": 10,
+    "nov": 11,
+    "november": 11,
+    "dec": 12,
+    "december": 12,
+    "annual": 13,
+    "year": 13,
+}
+
+
+def _resolve_era5_period(period):
+    """Resolve an Annex 3 period specifier to ITU Part number (1..12 monthly, 13 annual) and label."""
+    if isinstance(period, (int, np.integer)):
+        part = int(period)
+        if 1 <= part <= 12:
+            return part, f"month_{part:02d}"
+        if part == 13:
+            return 13, "annual"
+        raise ValueError(f"Invalid Annex 3 period {period!r}; expected 1..12 (month), 13, or 'annual'.")
+    if isinstance(period, str):
+        key = period.strip().lower()
+        if key in _ERA5_MONTH_MAP:
+            part = _ERA5_MONTH_MAP[key]
+            return part, "annual" if part == 13 else f"month_{part:02d}"
+        if key.startswith("part"):
+            suffix = key[4:].lstrip("_- ")
+            if suffix.isdigit():
+                return _resolve_era5_period(int(suffix))
+        if key.isdigit():
+            return _resolve_era5_period(int(key))
+    raise ValueError(f"Invalid Annex 3 period {period!r}; expected 1..12, month name, 13, or 'annual'.")
+
+
+def _resolve_era5_dir(period, data_dir=None):
+    """Locate the directory holding P.bin, T.bin, WV.bin, Z.bin for an Annex 3 period."""
+    part, label = _resolve_era5_period(period)
+    base = Path(data_dir) if data_dir is not None else get_data_dir() / "835" / "v7_annex3"
+    candidates = [
+        base,
+        base / label,
+        base / f"part{part:02d}",
+        base / f"part{part}",
+        base / f"Part{part:02d}",
+        base / f"Part{part}",
+        base / f"Part_{part:02d}",
+        base / f"Part_{part}",
+    ]
+    for cand in candidates:
+        if all((cand / fname).is_file() for fname in ERA5_FILENAMES):
+            return cand
+
+    expected_dir = base if data_dir is not None else base / label
+    raise DataUnavailableError(
+        f"ITU-R P.835-7 Annex 3 ERA5 binary maps ({', '.join(ERA5_FILENAMES)}) for Part {part} ({label}) "
+        f"were not found in '{expected_dir}'. Each Annex 3 part is ~2.3 GB uncompressed (~30 GB for all 13 parts) "
+        "and is not bundled with ITU-Rpy. Download the required Part zip file from "
+        "https://www.itu.int/rec/R-REC-P.835-7-202408-I/en, extract P.bin, T.bin, WV.bin, and Z.bin into "
+        f"'{expected_dir}' (or pass data_dir=...), and retry."
+    )
+
+
+def _open_era5_memmaps(period, data_dir=None):
+    """Open P.bin, T.bin, WV.bin, Z.bin as read-only little-endian Fortran-ordered float32 memmaps."""
+    folder = _resolve_era5_dir(period, data_dir=data_dir)
+    maps = {}
+    for key, fname in (("P", "P.bin"), ("T", "T.bin"), ("WV", "WV.bin"), ("Z", "Z.bin")):
+        fpath = folder / fname
+        size = fpath.stat().st_size
+        if size != ERA5_FILE_BYTES:
+            raise ValueError(
+                f"Invalid ITU-R P.835-7 Annex 3 map file '{fpath}': expected {ERA5_FILE_BYTES} bytes "
+                f"(Table 1: 138 x 721 x 1441 IEEE 754 float32), got {size} bytes."
+            )
+        maps[key] = np.memmap(
+            fpath,
+            dtype="<f4",
+            mode="r",
+            shape=(ERA5_N_LEVELS, ERA5_N_LAT, ERA5_N_LON),
+            order="F",
+        )
+    return maps
+
+
+def _normalize_era5_lat_lon(lat, lon):
+    """Validate latitude in [-90, 90] and normalize longitude to [-180, 180]."""
+    lat_f = float(lat)
+    lon_f = float(lon)
+    if not (-90.0 <= lat_f <= 90.0):
+        raise ValueError(f"Latitude must be in [-90, 90] deg, got {lat_f}.")
+    lon_norm = 180.0 if lon_f == 180.0 else (lon_f + 180.0) % 360.0 - 180.0
+    return lat_f, lon_norm
+
+
+def _interp_vertical_column(h_km, z_col, t_col, p_col, wv_col):
+    """Interpolate (T, P, WV) at target geometric height(s) h_km along a single 138-level column.
+
+    Levels in Annex 3 are ordered top-down (ilevel=1 highest altitude, ilevel=138 surface),
+    so columns are reversed to ascending altitude before interpolation:
+    - T is interpolated linearly in geometric altitude Z.
+    - P is interpolated log-linearly (hydrostatic exponential) in Z.
+    - WV is interpolated log-linearly where both bounding levels are positive, and linearly otherwise.
+    Values outside [Z_surface, Z_top] return NaN.
+    """
+    z_asc = np.asarray(z_col[::-1], dtype=np.float64)
+    t_asc = np.asarray(t_col[::-1], dtype=np.float64)
+    p_asc = np.asarray(p_col[::-1], dtype=np.float64)
+    wv_asc = np.asarray(wv_col[::-1], dtype=np.float64)
+
+    h_arr = np.asarray(h_km, dtype=np.float64)
+    in_bounds = (h_arr >= z_asc[0]) & (h_arr <= z_asc[-1])
+
+    idx_hi = np.clip(np.searchsorted(z_asc, h_arr, side="right"), 1, len(z_asc) - 1)
+    idx_lo = idx_hi - 1
+
+    z0 = z_asc[idx_lo]
+    z1 = z_asc[idx_hi]
+    dz = np.where(z1 > z0, z1 - z0, 1.0)
+    w = np.clip((h_arr - z0) / dz, 0.0, 1.0)
+
+    t_val = (1.0 - w) * t_asc[idx_lo] + w * t_asc[idx_hi]
+
+    p0 = p_asc[idx_lo]
+    p1 = p_asc[idx_hi]
+    pos_p = (p0 > 0.0) & (p1 > 0.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        p_log = np.exp((1.0 - w) * np.log(np.where(pos_p, p0, 1.0)) + w * np.log(np.where(pos_p, p1, 1.0)))
+    p_lin = (1.0 - w) * p0 + w * p1
+    p_val = np.where(pos_p, p_log, p_lin)
+
+    wv0 = wv_asc[idx_lo]
+    wv1 = wv_asc[idx_hi]
+    pos_wv = (wv0 > 0.0) & (wv1 > 0.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        wv_log = np.exp((1.0 - w) * np.log(np.where(pos_wv, wv0, 1.0)) + w * np.log(np.where(pos_wv, wv1, 1.0)))
+    wv_lin = (1.0 - w) * wv0 + w * wv1
+    wv_val = np.where(pos_wv, wv_log, wv_lin)
+
+    t_out = np.where(in_bounds, t_val, np.nan)
+    p_out = np.where(in_bounds, p_val, np.nan)
+    wv_out = np.where(in_bounds, wv_val, np.nan)
+    return t_out, p_out, wv_out
 
 
 class __ITU835__:
     """Class to model the ITU-R P.835 recommendation.
 
-    Reference standard atmospheres for radio wave propagation calculations.
+    Reference atmospheres for radio wave propagation calculations.
 
     Available versions:
 
-       * P.835-7 (08/24) (Current version, Annexes 1-2)
+       * P.835-7 (08/24) (Current version, Annexes 1-3)
        * P.835-6 (12/17) (Superseded)
        * P.835-5 (02/12) (Superseded)
 
@@ -60,6 +233,12 @@ class __ITU835__:
 
     def standard_water_vapour_pressure(self, h, h_0=2, rho_0=7.5):
         return self.instance.standard_water_vapour_pressure(h, h_0, rho_0)
+
+    def era5_vertical_profile(self, lat, lon, period="annual", data_dir=None, interpolation="bilinear"):
+        return self.instance.era5_vertical_profile(lat, lon, period=period, data_dir=data_dir, interpolation=interpolation)
+
+    def era5_atmosphere(self, lat, lon, h, period="annual", data_dir=None, interpolation="bilinear"):
+        return self.instance.era5_atmosphere(lat, lon, h, period=period, data_dir=data_dir, interpolation=interpolation)
 
 
 class _ITU835_6:
@@ -500,13 +679,17 @@ class _ITU835_6:
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
+    @staticmethod
+    def era5_vertical_profile(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.835-6 does not include Annex 3 ERA5 global vertical profiles.")
+
+    @staticmethod
+    def era5_atmosphere(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.835-6 does not include Annex 3 ERA5 global vertical profiles.")
+
 
 class _ITU835_7(_ITU835_6):
-    """Implementation of Recommendation ITU-R P.835-7 (08/2024), Annexes 1 and 2.
-
-    Note: Annex 3 global 0.25-deg ERA5 vertical profile datasets (~30 GB raw)
-    are not included.
-    """
+    """Implementation of Recommendation ITU-R P.835-7 (08/2024), Annexes 1, 2, and 3."""
 
     def __init__(self):
         super().__init__()
@@ -614,6 +797,72 @@ class _ITU835_7(_ITU835_6):
                 self.high_latitude_water_vapour_winter(h),
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
+
+    @staticmethod
+    def _era5_grid_corners(lat, lon, interpolation):
+        """Return list of (ilat0_based, ilon0_based, weight) tuples for an Annex 3 query."""
+        lat_norm, lon_norm = _normalize_era5_lat_lon(lat, lon)
+        lat_f = (lat_norm + 90.0) / ERA5_STEP_DEG
+        lon_f = (lon_norm + 180.0) / ERA5_STEP_DEG
+
+        interp = interpolation.strip().lower()
+        if interp == "nearest":
+            ilat = int(np.clip(np.rint(lat_f), 0, ERA5_N_LAT - 1))
+            ilon = int(np.clip(np.rint(lon_f), 0, ERA5_N_LON - 1))
+            return [(ilat, ilon, 1.0)]
+        if interp != "bilinear":
+            raise ValueError(f"Unsupported interpolation mode {interpolation!r}; expected 'bilinear' or 'nearest'.")
+
+        ilat0 = min(int(np.floor(lat_f)), ERA5_N_LAT - 2)
+        ilon0 = min(int(np.floor(lon_f)), ERA5_N_LON - 2)
+        fy = lat_f - ilat0
+        fx = lon_f - ilon0
+
+        corners = [
+            (ilat0, ilon0, (1.0 - fy) * (1.0 - fx)),
+            (ilat0 + 1, ilon0, fy * (1.0 - fx)),
+            (ilat0, ilon0 + 1, (1.0 - fy) * fx),
+            (ilat0 + 1, ilon0 + 1, fy * fx),
+        ]
+        return [(i, j, w) for i, j, w in corners if w > 0.0]
+
+    @classmethod
+    def era5_vertical_profile(cls, lat, lon, period="annual", data_dir=None, interpolation="bilinear"):
+        """Return 138-level ERA5 (Z, P, T, WV) vertical profile per ITU-R P.835-7 Annex 3."""
+        corners = cls._era5_grid_corners(lat, lon, interpolation)
+        maps = _open_era5_memmaps(period, data_dir=data_dir)
+        z = np.zeros(ERA5_N_LEVELS, dtype=np.float64)
+        p = np.zeros(ERA5_N_LEVELS, dtype=np.float64)
+        t = np.zeros(ERA5_N_LEVELS, dtype=np.float64)
+        wv = np.zeros(ERA5_N_LEVELS, dtype=np.float64)
+        for ilat, ilon, w in corners:
+            z += w * np.asarray(maps["Z"][:, ilat, ilon], dtype=np.float64)
+            p += w * np.asarray(maps["P"][:, ilat, ilon], dtype=np.float64)
+            t += w * np.asarray(maps["T"][:, ilat, ilon], dtype=np.float64)
+            wv += w * np.asarray(maps["WV"][:, ilat, ilon], dtype=np.float64)
+        return z, p, t, wv
+
+    @classmethod
+    def era5_atmosphere(cls, lat, lon, h, period="annual", data_dir=None, interpolation="bilinear"):
+        """Evaluate (T, P, WV) at target geometric altitude(s) h from Annex 3 ERA5 profiles."""
+        corners = cls._era5_grid_corners(lat, lon, interpolation)
+        maps = _open_era5_memmaps(period, data_dir=data_dir)
+        h_arr = np.asarray(h, dtype=np.float64)
+        t_out = np.zeros_like(h_arr, dtype=np.float64)
+        p_out = np.zeros_like(h_arr, dtype=np.float64)
+        wv_out = np.zeros_like(h_arr, dtype=np.float64)
+        for ilat, ilon, w in corners:
+            t_c, p_c, wv_c = _interp_vertical_column(
+                h_arr,
+                maps["Z"][:, ilat, ilon],
+                maps["T"][:, ilat, ilon],
+                maps["P"][:, ilat, ilon],
+                maps["WV"][:, ilat, ilon],
+            )
+            t_out = t_out + w * t_c
+            p_out = p_out + w * p_c
+            wv_out = wv_out + w * wv_c
+        return t_out, p_out, wv_out
 
 
 class _ITU835_5:
@@ -969,6 +1218,14 @@ class _ITU835_5:
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
+    @staticmethod
+    def era5_vertical_profile(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.835-5 does not include Annex 3 ERA5 global vertical profiles.")
+
+    @staticmethod
+    def era5_atmosphere(*args, **kwargs):
+        raise NotImplementedError("Recommendation ITU-R P.835-5 does not include Annex 3 ERA5 global vertical profiles.")
+
 
 __model = __ITU835__()
 
@@ -986,7 +1243,7 @@ def change_version(new_version):
         Number of the version to use.
         Valid values are:
 
-          * 7: Activates Recommendation ITU-R P.835-7 (08/24) (Current version, Annexes 1-2)
+          * 7: Activates Recommendation ITU-R P.835-7 (08/24) (Current version, Annexes 1-3)
           * 6: Activates Recommendation ITU-R P.835-6 (12/17) (Superseded)
           * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
     """
@@ -1304,3 +1561,154 @@ def geopotential_to_geometric_height(h_p):
     h_arr = np.asarray(prepare_quantity(h_p, u.km, "Geopotential height"), dtype=float)
     val = 6356.766 * h_arr / (6356.766 - h_arr)
     return prepare_output_array(val, type_output) * u.km
+
+
+def era5_byte_offset(ilevel, lat, lon):
+    """Compute the 1-based byte offset ``ipos`` in an Annex 3 ERA5 binary file.
+
+    Implements Equations (24) to (27) of Recommendation ITU-R P.835-7 Annex 3
+    for IEEE 754 little-endian single-precision binary maps (``P.bin``,
+    ``T.bin``, ``WV.bin``, ``Z.bin``).
+
+    Parameters
+    ----------
+    ilevel : int
+        Altitude level index in ``1..138`` (``1`` = top altitude,
+        ``138`` = ERA5 surface altitude).
+    lat : number or Quantity
+        Latitude grid point in ``[-90, 90]`` deg on the 0.25 deg grid.
+    lon : number or Quantity
+        Longitude grid point in ``[-180, 180]`` deg on the 0.25 deg grid.
+
+    Returns
+    -------
+    ipos : int
+        1-based starting byte position in ``1..573506469``.
+
+    References
+    ----------
+    [1] Reference Atmospheres (Recommendation ITU-R P.835-7, Annex 3):
+    https://www.itu.int/rec/R-REC-P.835-7-202408-I/en
+    """
+    lvl = int(ilevel)
+    if not (1 <= lvl <= ERA5_N_LEVELS):
+        raise ValueError(f"ilevel must be in 1..{ERA5_N_LEVELS}, got {ilevel}.")
+    lat_v = float(prepare_quantity(lat, u.deg, "Latitude"))
+    lon_v = float(prepare_quantity(lon, u.deg, "Longitude"))
+    if not (-90.0 <= lat_v <= 90.0):
+        raise ValueError(f"Latitude must be in [-90, 90] deg, got {lat_v}.")
+    if not (-180.0 <= lon_v <= 180.0):
+        raise ValueError(f"Longitude must be in [-180, 180] deg, got {lon_v}.")
+
+    ilat_f = (lat_v + 90.0) / ERA5_STEP_DEG + 1.0
+    ilon_f = (lon_v + 180.0) / ERA5_STEP_DEG + 1.0
+    ilat = int(np.rint(ilat_f))
+    ilon = int(np.rint(ilon_f))
+    if not (np.isclose(ilat_f, ilat, atol=1e-9) and np.isclose(ilon_f, ilon, atol=1e-9)):
+        raise ValueError(f"Coordinates ({lat_v}, {lon_v}) must lie on the 0.25 deg grid.")
+    return ((lvl - 1) + (ilat - 1) * ERA5_N_LEVELS + (ilon - 1) * ERA5_N_LEVELS * ERA5_N_LAT) * 4 + 1
+
+
+def era5_vertical_profile(lat, lon, period="annual", data_dir=None, interpolation="bilinear"):
+    """Read the 138-level ERA5 vertical atmospheric profile from ITU-R P.835-7 Annex 3.
+
+    Queries the global 0.25 deg x 0.25 deg x 138-level binary maps
+    (``P.bin``, ``T.bin``, ``WV.bin``, ``Z.bin``) defined in Recommendation
+    ITU-R P.835-7 Annex 3 (Parts 1-12 for monthly means, Part 13 for annual
+    mean). Because all 13 parts total ~30 GB uncompressed (~2.3 GB per part),
+    the binary files must be downloaded separately from the ITU-R P.835-7 page
+    and staged locally.
+
+    Parameters
+    ----------
+    lat : number or Quantity
+        Latitude in ``[-90, 90]`` (deg).
+    lon : number or Quantity
+        Longitude in ``[-180, 180]`` or ``[0, 360)`` (deg).
+    period : int or str, optional
+        Period selector: ``'annual'`` (or ``13``, Part 13), month number
+        ``1..12``, or month name (e.g. ``'jan'``, ``'july'``). Default is
+        ``'annual'``.
+    data_dir : str or pathlib.Path, optional
+        Directory containing ``P.bin``, ``T.bin``, ``WV.bin``, and ``Z.bin``
+        (or per-period subdirectories such as ``annual/``, ``month_01/``,
+        ``Part13/``). If None, searches ``<ITUR_DATA_DIR>/835/v7_annex3/``.
+    interpolation : {'bilinear', 'nearest'}, optional
+        Horizontal spatial interpolation across the 0.25 deg grid. Default is
+        ``'bilinear'``.
+
+    Returns
+    -------
+    Z : Quantity
+        Geometric altitude above mean sea level at 138 levels (km), ordered
+        from top altitude (``Z[0]``) to ERA5 surface altitude (``Z[137]``).
+    P : Quantity
+        Total barometric pressure at 138 levels (hPa).
+    T : Quantity
+        Temperature at 138 levels (K).
+    rho : Quantity
+        Water vapour density at 138 levels (g/m^3).
+
+    References
+    ----------
+    [1] Reference Atmospheres (Recommendation ITU-R P.835-7, Annex 3):
+    https://www.itu.int/rec/R-REC-P.835-7-202408-I/en
+    """
+    lat_v = prepare_quantity(lat, u.deg, "Latitude")
+    lon_v = prepare_quantity(lon, u.deg, "Longitude")
+    z, p, t, wv = __model.era5_vertical_profile(lat_v, lon_v, period=period, data_dir=data_dir, interpolation=interpolation)
+    return z * u.km, p * u.hPa, t * u.Kelvin, wv * u.g / u.m**3
+
+
+def era5_atmosphere(lat, lon, h, period="annual", data_dir=None, interpolation="bilinear"):
+    """Evaluate temperature, pressure, and water vapour density from ITU-R P.835-7 Annex 3.
+
+    Performs vertical interpolation (linear in temperature, exponential
+    hydrostatic in pressure, log-linear in positive water vapour density) at
+    each surrounding 0.25 deg ERA5 grid point before horizontal spatial
+    interpolation to ``(lat, lon)``. Altitudes outside the local ERA5
+    ``[Z_surface, Z_top]`` range return ``NaN``.
+
+    Parameters
+    ----------
+    lat : number or Quantity
+        Latitude in ``[-90, 90]`` (deg).
+    lon : number or Quantity
+        Longitude in ``[-180, 180]`` or ``[0, 360)`` (deg).
+    h : number, sequence, numpy.ndarray, or Quantity
+        Target geometric altitude(s) above mean sea level (km).
+    period : int or str, optional
+        Period selector: ``'annual'`` (or ``13``, Part 13), month number
+        ``1..12``, or month name. Default is ``'annual'``.
+    data_dir : str or pathlib.Path, optional
+        Directory containing ``P.bin``, ``T.bin``, ``WV.bin``, and ``Z.bin``
+        (or per-period subdirectories). If None, searches
+        ``<ITUR_DATA_DIR>/835/v7_annex3/``.
+    interpolation : {'bilinear', 'nearest'}, optional
+        Horizontal spatial interpolation across the 0.25 deg grid. Default is
+        ``'bilinear'``.
+
+    Returns
+    -------
+    T : Quantity
+        Temperature at altitude(s) ``h`` (K).
+    P : Quantity
+        Total barometric pressure at altitude(s) ``h`` (hPa).
+    rho : Quantity
+        Water vapour density at altitude(s) ``h`` (g/m^3).
+
+    References
+    ----------
+    [1] Reference Atmospheres (Recommendation ITU-R P.835-7, Annex 3):
+    https://www.itu.int/rec/R-REC-P.835-7-202408-I/en
+    """
+    type_output = get_input_type(h)
+    lat_v = prepare_quantity(lat, u.deg, "Latitude")
+    lon_v = prepare_quantity(lon, u.deg, "Longitude")
+    h_v = prepare_quantity(h, u.km, "Height")
+    t, p, wv = __model.era5_atmosphere(lat_v, lon_v, h_v, period=period, data_dir=data_dir, interpolation=interpolation)
+    return (
+        prepare_output_array(t, type_output) * u.Kelvin,
+        prepare_output_array(p, type_output) * u.hPa,
+        prepare_output_array(wv, type_output) * u.g / u.m**3,
+    )
