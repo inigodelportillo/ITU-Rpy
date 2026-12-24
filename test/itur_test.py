@@ -128,7 +128,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
 
-        for i in range(1, 7):
+        for i in range(1, 6):
             self.assertRaises(ValueError, models.itu676.change_version, i)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
@@ -2005,7 +2005,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [7, 8, 9, 10, 11, 12, 13]
+        self.versions = [6, 7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -2234,6 +2234,23 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         self.assertAlmostEqual(g0_v7_60, g0_v8_60, places=12)
         self.assertLess(g0_v7_150, g0_v8_150)
         self.assertAlmostEqual(g0_v7_150, 0.009504440, places=5)
+
+    def test_v6_water_vapour_841ghz_line(self):
+        # P.676-6 differs from P.676-7 only in Table 2 row 26 (841.053937 vs 841.053973 GHz)
+        models.itu676.change_version(7)
+        g0_v7 = models.itu676.gamma0_exact(60.0, 1003.0, 7.5, 288.15).value
+        gw_v7_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+        gw_v7_841 = models.itu676.gammaw_exact(841.053937, 1.0, 0.01, 220.0).value
+
+        models.itu676.change_version(6)
+        g0_v6 = models.itu676.gamma0_exact(60.0, 1003.0, 7.5, 288.15).value
+        gw_v6_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+        gw_v6_841 = models.itu676.gammaw_exact(841.053937, 1.0, 0.01, 220.0).value
+
+        self.assertAlmostEqual(g0_v6, g0_v7, places=12)
+        self.assertAlmostEqual(gw_v6_22, gw_v7_22, places=12)
+        # At low pressure right on the P.676-6 line centre, v6 peaks slightly higher than v7
+        self.assertGreater(gw_v6_841, gw_v7_841)
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):

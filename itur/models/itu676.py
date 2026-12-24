@@ -109,6 +109,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-6 (03/05) (Superseded)
        * P.676-7 (02/07) (Superseded)
        * P.676-8 (10/09) (Superseded)
        * P.676-9 (02/12) (Superseded)
@@ -124,7 +125,6 @@ class __ITU676__:
        * P.676-3 (08/97) (Superseded)
        * P.676-4 (10/99) (Superseded)
        * P.676-5 (02/01) (Superseded)
-       * P.676-6 (03/05) (Superseded)
 
     """
 
@@ -146,8 +146,8 @@ class __ITU676__:
             self.instance = _ITU676_8_()
         elif version == 7:
             self.instance = _ITU676_7_()
-        #        elif version == 6:
-        #            self.instance = _ITU676_6()
+        elif version == 6:
+            self.instance = _ITU676_6_()
         #        elif version == 5:
         #            self.instance = _ITU676_5()
         #        elif version == 4:
@@ -1566,6 +1566,19 @@ class _ITU676_7_(_ITU676_8_):
         self.link = "https://www.itu.int/rec/R-REC-P.676-7-200702-S/en"
 
 
+class _ITU676_6_(_ITU676_7_):
+    _ver_label = "P.676-6"
+    # Table 2 row 26 is 841.053937 GHz in P.676-6 (corrected to 841.053973 in P.676-7)
+    f_wv = _ITU676_7_.f_wv.copy()
+    f_wv[25] = 841.053937
+
+    def __init__(self):
+        self.__version__ = 6
+        self.year = 2005
+        self.month = 3
+        self.link = "https://www.itu.int/rec/R-REC-P.676-6-200503-S/en"
+
+
 __model = __ITU676__()
 
 
@@ -1588,6 +1601,7 @@ def change_version(new_version: int) -> None:
         * 9: Activates recommendation ITU-R P.676-9 (02/12) (Superseded)
         * 8: Activates recommendation ITU-R P.676-8 (10/09) (Superseded)
         * 7: Activates recommendation ITU-R P.676-7 (02/07) (Superseded)
+        * 6: Activates recommendation ITU-R P.676-6 (03/05) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
