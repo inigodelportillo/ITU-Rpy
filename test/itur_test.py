@@ -142,7 +142,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu837.change_version, i)
         self.assertRaises(ValueError, models.itu837.change_version, 9)
 
-        for i in (0, 1, 10):
+        for i in (0, 10):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
         self.assertRaises(ValueError, models.itu841.change_version, 6)
@@ -3462,10 +3462,10 @@ class TestFunctionsRecommendation840(HermeticTestCase):
         r_530 = models.itu530.rain_attenuation(np.array([51.5]), np.array([-0.14]), 5.0, 20.0, 0.0, 0.01)
         self.assertTrue(np.isfinite(r_530.value))
 
-    def test_double_debye_epsilon0_v4_v5_vs_v6_v9(self):
-        # P.840-4 and P.840-5 Eq. (6) specify eps0 = 77.6 + 103.3*(theta - 1);
+    def test_double_debye_epsilon0_v1_v5_vs_v6_v9(self):
+        # P.840-1 through P.840-5 Eq. (6) specify eps0 = 77.6 + 103.3*(theta - 1);
         # P.840-6 through P.840-9 updated this to 77.66 + 103.3*(theta - 1).
-        def kl_v4_ref(f_ghz, t_c):
+        def kl_v1_v5_ref(f_ghz, t_c):
             theta = 300.0 / (t_c + 273.15)
             eps0 = 77.6 + 103.3 * (theta - 1.0)
             eps1, eps2 = 5.48, 3.51
@@ -3494,12 +3494,12 @@ class TestFunctionsRecommendation840(HermeticTestCase):
 
         freqs = [5.0, 10.0, 20.0, 30.0, 50.0, 100.0, 200.0]
         temps = [-8.0, 0.0, 10.0, 20.0]
-        for ver in (2, 3, 4, 5):
+        for ver in (1, 2, 3, 4, 5):
             models.itu840.change_version(ver)
             for f_ghz in freqs:
                 for t_c in temps:
                     val = float(models.itu840.specific_attenuation_coefficients(f_ghz, t_c))
-                    self.assertAlmostEqual(val, kl_v4_ref(f_ghz, t_c), places=12)
+                    self.assertAlmostEqual(val, kl_v1_v5_ref(f_ghz, t_c), places=12)
 
         for ver in (6, 7, 8, 9):
             models.itu840.change_version(ver)
@@ -3600,6 +3600,76 @@ class TestFunctionsRecommendation840(HermeticTestCase):
             models.itu840.lognormal_approximation_coefficient(40.4, -3.7)
         with self.assertRaises(NotImplementedError):
             models.itu840.cloud_attenuation_lognormal(40.4, -3.7, 45.0, 30.0, 1.0)
+
+    def test_version_1(self):
+        import warnings
+
+        models.itu840.change_version(1)
+        self.assertEqual(models.itu840.get_version(), 1)
+
+        # ITU-R PN.840-1 §3 default columnar liquid water Wt = 0.5 kg/m^2
+        L_scalar = models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 1.0)
+        self.assertEqual(L_scalar.shape, ())
+        self.assertEqual(L_scalar.unit, itur.u.kg / itur.u.m**2)
+        self.assertAlmostEqual(L_scalar.value, 0.5, places=12)
+
+        L_qty = models.itu840.columnar_content_reduced_liquid(40.4 * itur.u.deg, -3.7 * itur.u.deg, 1.0 * itur.u.percent)
+        self.assertAlmostEqual(L_qty.value, 0.5, places=12)
+
+        # Broadcasting shapes match P.840-4..9 conventions
+        lats = np.array([51.5, 41.9])
+        lons = np.array([-0.14, 12.49])
+        self.assertEqual(models.itu840.columnar_content_reduced_liquid(51.5, lons, 1.0).shape, (2,))
+        self.assertEqual(models.itu840.columnar_content_reduced_liquid(lats, -0.14, 1.0).shape, (2,))
+        self.assertEqual(models.itu840.columnar_content_reduced_liquid(lats[:, None], lons[None, :], 1.0).shape, (2, 2))
+        self.assertEqual(models.itu840.columnar_content_reduced_liquid(lats, lons, [1.0, 5.0]).shape, (2, 2))
+        np.testing.assert_allclose(models.itu840.columnar_content_reduced_liquid(lats, lons, [1.0, 5.0]).value, 0.5)
+
+        # Invalid probability or coordinates return NaN
+        self.assertTrue(np.isnan(models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 0.0).value))
+        self.assertTrue(np.isnan(models.itu840.columnar_content_reduced_liquid(40.4, -3.7, -1.0).value))
+        self.assertTrue(np.isnan(models.itu840.columnar_content_reduced_liquid(40.4, -3.7, np.nan).value))
+        self.assertTrue(np.isnan(models.itu840.columnar_content_reduced_liquid(95.0, -3.7, 1.0).value))
+
+        # Cloud attenuation default Lred=None uses Wt = 0.5 kg/m^2 and matches explicit Lred=0.5
+        kl_20 = float(models.itu840.specific_attenuation_coefficients(20.0, 0.0))
+        expected = 0.5 * kl_20 / np.sin(np.deg2rad(30.0))
+        A_default = models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0)
+        A_explicit = models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=0.5)
+        A_custom = models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=1.2 * itur.u.kg / itur.u.m**2)
+        self.assertAlmostEqual(A_default.value, expected, places=12)
+        self.assertAlmostEqual(A_explicit.value, expected, places=12)
+        self.assertAlmostEqual(A_custom.value, 1.2 * kl_20 / np.sin(np.deg2rad(30.0)), places=12)
+
+        # Array broadcasting for cloud_attenuation with default Wt=0.5
+        A_2d = models.itu840.cloud_attenuation(lats[:, None], lons[None, :], 30.0, 20.0, 1.0)
+        self.assertEqual(A_2d.shape, (2, 2))
+        np.testing.assert_allclose(A_2d.value, expected, rtol=1e-12)
+        A_vec_p = models.itu840.cloud_attenuation(lats, lons, [30.0, 30.0], [20.0, 20.0], [1.0, 5.0])
+        self.assertEqual(A_vec_p.shape, (2, 2))
+        np.testing.assert_allclose(A_vec_p.value, expected, rtol=1e-12)
+
+        # Negative Lred clamps to 0; el <= 0 -> NaN with warning; f <= 0 -> ValueError
+        self.assertEqual(models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 20.0, 1.0, Lred=-0.1).value, 0.0)
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            A_el0 = models.itu840.cloud_attenuation(40.4, -3.7, 0.0, 20.0, 1.0)
+            self.assertTrue(np.isnan(A_el0.value))
+            self.assertTrue(any(issubclass(x.category, RuntimeWarning) for x in w))
+        with self.assertRaises(ValueError):
+            models.itu840.cloud_attenuation(40.4, -3.7, 30.0, 0.0, 1.0)
+
+        # Log-normal approximation was introduced in P.840-4
+        with self.assertRaises(NotImplementedError):
+            models.itu840.lognormal_approximation_coefficient(40.4, -3.7)
+        with self.assertRaises(NotImplementedError):
+            models.itu840.cloud_attenuation_lognormal(40.4, -3.7, 30.0, 20.0, 1.0)
+
+        # End-to-end slant path calculation works with P.840-1 active
+        self.set_model_versions({**SLANT_PATH_VERSIONS, "itu840": 1})
+        a_tot = itur.atmospheric_attenuation_slant_path(40.4, -3.7, 20.0, 30.0, 1.0, 1.0)
+        self.assertTrue(np.isfinite(a_tot.value))
+        self.assertGreater(a_tot.value, 0.0)
 
 
 class TestFunctionsRecommendation1510(HermeticTestCase):
