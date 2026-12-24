@@ -252,6 +252,7 @@ class __ITU833__:
 
        * P.833-10 (09/21) (Current version)
        * P.833-9 (09/16) (Superseded)
+       * P.833-8 (09/13) (Superseded)
 
     Not available versions:
 
@@ -263,6 +264,8 @@ class __ITU833__:
             self.instance = _ITU833_10()
         elif version == 9:
             self.instance = _ITU833_9()
+        elif version == 8:
+            self.instance = _ITU833_8()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
 
@@ -679,6 +682,16 @@ class _ITU833_9(_ITU833_10):
         )
 
 
+class _ITU833_8(_ITU833_9):
+    """Implementation of Recommendation ITU-R P.833-8 (09/2013)."""
+
+    def __init__(self):
+        self.__version__ = 8
+        self.year = 2013
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.833-8-201309-S/en"
+
+
 __model = __ITU833__()
 
 
@@ -694,6 +707,7 @@ def change_version(new_version: int) -> None:
 
           * 10: Activates Recommendation ITU-R P.833-10 (09/21) (Current version)
           * 9: Activates Recommendation ITU-R P.833-9 (09/16) (Superseded)
+          * 8: Activates Recommendation ITU-R P.833-8 (09/13) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)
