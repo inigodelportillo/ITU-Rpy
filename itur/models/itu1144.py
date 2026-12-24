@@ -34,10 +34,10 @@ class __ITU1144__:
        * P.1144-11 (09/21) (Superseded)
        * P.1144-10 (08/19) (Superseded)
        * P.1144-9 (12/17) (Superseded)
+       * P.1144-8 (06/17) (Superseded)
 
     Not available versions:
 
-       * P.1144-8 (06/17) (Superseded)
        * P.1144-7 (07/15) (Superseded)
        * P.1144-6 (02/12) (Superseded)
        * P.1144-5 (10/09) (Superseded)
@@ -59,6 +59,8 @@ class __ITU1144__:
             self.instance = _ITU1144_10_()
         elif version == 9:
             self.instance = _ITU1144_9_()
+        elif version == 8:
+            self.instance = _ITU1144_8_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
 
@@ -462,6 +464,20 @@ class _ITU1144_9_(_ITU1144_10_):
         raise NotImplementedError("Gaussian quadrature integration is only defined in ITU-R P.1144-10 and later.")
 
 
+class _ITU1144_8_(_ITU1144_9_):
+    """Implementation of Recommendation ITU-R P.1144-8 (06/2017).
+
+    Annex 1 numerical methods (§1a, §1b, §2) are identical to ITU-R P.1144-9.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 8
+        self.year = 2017
+        self.month = 6
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-8-201706-S/en"
+
+
 __model = __ITU1144__()
 
 
@@ -479,6 +495,7 @@ def change_version(new_version: int) -> None:
           * 11: Activates Recommendation ITU-R P.1144-11 (09/21) (Superseded)
           * 10: Activates Recommendation ITU-R P.1144-10 (08/19) (Superseded)
           * 9: Activates Recommendation ITU-R P.1144-9 (12/17) (Superseded)
+          * 8: Activates Recommendation ITU-R P.1144-8 (06/17) (Superseded)
     """
     global __model
     __model = __ITU1144__(new_version)
