@@ -18,10 +18,10 @@ class __ITU525__:
     Available versions:
 
        * P.525-5 (11/24) (Current version)
+       * P.525-4 (08/19) (Superseded)
 
     Not available versions:
 
-       * P.525-4 (08/19) (Superseded)
        * P.525-3 (11/16) (Superseded)
        * P.525-2 (08/94) (Superseded)
        * P.525-1 (07/82) (Superseded)
@@ -31,6 +31,8 @@ class __ITU525__:
     def __init__(self, version=5):
         if version == 5:
             self.instance = _ITU525_5()
+        elif version == 4:
+            self.instance = _ITU525_4()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.525 model.")
 
@@ -151,6 +153,22 @@ class _ITU525_5:
         return eirp * (wavelength / (4.0 * np.pi * d_m)) ** 2
 
 
+class _ITU525_4(_ITU525_5):
+    """Implementation of Recommendation ITU-R P.525-4 (08/2019).
+
+    Mathematically identical to P.525-5; differs only in editorial section
+    ordering (§2.2 point-to-point Eqs. 3–4, §2.3 plane-wave Eq. 5, §3 radar
+    Eq. 6, and §4 conversion Eqs. 7–10). Uses the exact primary wavelength
+    form Eq. (3) (whose practical frequency-form Eq. 4 prints constant 32.4).
+    """
+
+    def __init__(self):
+        self.__version__ = 4
+        self.year = 2019
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.525-4-201908-S/en"
+
+
 __model = __ITU525__()
 
 
@@ -164,6 +182,7 @@ def change_version(new_version: int) -> None:
         Valid values are:
 
           * 5: Activates Recommendation ITU-R P.525-5 (11/24) (Current version)
+          * 4: Activates Recommendation ITU-R P.525-4 (08/19) (Superseded)
     """
     global __model
     __model = __ITU525__(new_version)
@@ -181,10 +200,10 @@ def get_version() -> int:
 
 
 def free_space_basic_transmission_loss(f: NumberLike, d: NumberLike) -> u.Quantity:
-    """Compute free-space basic transmission loss ``L_bf`` (ITU-R P.525-5 §2.3).
+    """Compute free-space basic transmission loss ``L_bf`` (ITU-R P.525).
 
-    Implements Equation (5) of Recommendation ITU-R P.525-5:
-    ``L_bf = 20 * log10(4 * pi * d / lambda)``.
+    Implements ``L_bf = 20 * log10(4 * pi * d / lambda)`` (Equation (5) in
+    ITU-R P.525-5 §2.3; Equation (3) in ITU-R P.525-4 §2.2).
 
     Parameters
     ----------
@@ -214,11 +233,11 @@ def free_space_basic_transmission_loss(f: NumberLike, d: NumberLike) -> u.Quanti
 
 
 def free_space_radar_loss(f: NumberLike, d: NumberLike, sigma: NumberLike) -> u.Quantity:
-    """Compute radar free-space basic transmission loss ``L_br`` (ITU-R P.525-5 §3).
+    """Compute radar free-space basic transmission loss ``L_br`` (ITU-R P.525 §3).
 
-    Implements Equation (7) of Recommendation ITU-R P.525-5 for a monostatic
-    radar (common transmit/receive antenna) and target radar cross-section
-    ``sigma``.
+    Implements the monostatic radar equation (common transmit/receive antenna)
+    with target radar cross-section ``sigma`` (Equation (7) in ITU-R P.525-5;
+    Equation (6) in ITU-R P.525-4).
 
     Parameters
     ----------
@@ -253,9 +272,9 @@ def free_space_radar_loss(f: NumberLike, d: NumberLike, sigma: NumberLike) -> u.
 
 
 def free_space_field_strength(eirp: NumberLike, d: NumberLike) -> u.Quantity:
-    """Compute r.m.s. electric field strength in free space (ITU-R P.525-5 §2.1).
+    """Compute r.m.s. electric field strength in free space (ITU-R P.525 §2.1).
 
-    Implements Equation (1) of Recommendation ITU-R P.525-5:
+    Implements Equation (1) of Recommendation ITU-R P.525:
     ``e = sqrt(30 * p) / d``.
 
     Parameters
@@ -286,10 +305,10 @@ def free_space_field_strength(eirp: NumberLike, d: NumberLike) -> u.Quantity:
 
 
 def free_space_power_flux_density(eirp: NumberLike, d: NumberLike) -> u.Quantity:
-    """Compute free-space power flux-density ``s`` (ITU-R P.525-5 §2.2).
+    """Compute free-space power flux-density ``s`` (ITU-R P.525).
 
-    Implements Equation (3) of Recommendation ITU-R P.525-5:
-    ``s = p / (4 * pi * d^2)``.
+    Implements ``s = p / (4 * pi * d^2) = e^2 / (120 * pi)`` (Equation (3) in
+    ITU-R P.525-5 §2.2; Equation (5) in ITU-R P.525-4 §2.3).
 
     Parameters
     ----------
@@ -319,10 +338,10 @@ def free_space_power_flux_density(eirp: NumberLike, d: NumberLike) -> u.Quantity
 
 
 def free_space_received_power(eirp: NumberLike, f: NumberLike, d: NumberLike) -> u.Quantity:
-    """Compute power received by an isotropic antenna in free space (ITU-R P.525-5 §2.3).
+    """Compute power received by an isotropic antenna in free space (ITU-R P.525).
 
-    Implements Equation (4) of Recommendation ITU-R P.525-5:
-    ``p_r = (p / (4 * pi * d^2)) * (lambda^2 / (4 * pi))``.
+    Implements ``p_r = (p / (4 * pi * d^2)) * (lambda^2 / (4 * pi))``
+    (Equation (4) in ITU-R P.525-5 §2.3; Equation (5) in ITU-R P.525-4 §2.3).
 
     Parameters
     ----------
