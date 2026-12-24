@@ -31,10 +31,10 @@ class __ITU1144__:
 
        * P.1144-13 (11/25) (Current version)
        * P.1144-12 (08/23) (Superseded)
+       * P.1144-11 (09/21) (Superseded)
 
     Not available versions:
 
-       * P.1144-11 (09/21) (Superseded)
        * P.1144-10 (08/19) (Superseded)
        * P.1144-9 (12/17) (Superseded)
        * P.1144-8 (06/17) (Superseded)
@@ -53,6 +53,8 @@ class __ITU1144__:
             self.instance = _ITU1144_13_()
         elif version == 12:
             self.instance = _ITU1144_12_()
+        elif version == 11:
+            self.instance = _ITU1144_11_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
 
@@ -388,6 +390,22 @@ class _ITU1144_12_(_ITU1144_13_):
         self.link = "https://www.itu.int/rec/R-REC-P.1144-12-202308-S/en"
 
 
+class _ITU1144_11_(_ITU1144_12_):
+    """Implementation of Recommendation ITU-R P.1144-11 (09/2021).
+
+    Introduced Annex 1 §3.3 (14-step algorithm to calculate Gaussian quadrature
+    points and weights for arbitrary ``n >= 1``). Annex 1 numerical methods are
+    identical to ITU-R P.1144-12 and P.1144-13.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 11
+        self.year = 2021
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-11-202109-S/en"
+
+
 __model = __ITU1144__()
 
 
@@ -402,6 +420,7 @@ def change_version(new_version: int) -> None:
 
           * 13: Activates Recommendation ITU-R P.1144-13 (11/25) (Current version)
           * 12: Activates Recommendation ITU-R P.1144-12 (08/23) (Superseded)
+          * 11: Activates Recommendation ITU-R P.1144-11 (09/21) (Superseded)
     """
     global __model
     __model = __ITU1144__(new_version)
