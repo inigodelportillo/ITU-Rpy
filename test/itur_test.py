@@ -33,6 +33,7 @@ def suite():
     suite.addTest(TestFunctionsRecommendation530("test_530"))
     suite.addTest(TestFunctionsRecommendation618("test_618"))
     suite.addTest(TestFunctionsRecommendation676("test_676"))
+    suite.addTest(TestFunctionsRecommendation833("test_833"))
     suite.addTest(TestFunctionsRecommendation835("test_835"))
     suite.addTest(TestFunctionsRecommendation835("test_standard_pressure_integer_altitude"))
     suite.addTest(TestFunctionsRecommendation836("test_836"))
@@ -68,6 +69,7 @@ def suite():
     suite.addTest(TestImportModules("test_import_itur_models_530"))
     suite.addTest(TestImportModules("test_import_itur_models_618"))
     suite.addTest(TestImportModules("test_import_itur_models_676"))
+    suite.addTest(TestImportModules("test_import_itur_models_833"))
     suite.addTest(TestImportModules("test_import_itur_models_835"))
     suite.addTest(TestImportModules("test_import_itur_models_836"))
     suite.addTest(TestImportModules("test_import_itur_models_837"))
@@ -123,6 +125,9 @@ class TestVersions(HermeticTestCase):
 
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
+
+        self.assertRaises(ValueError, models.itu833.change_version, 9)
+        self.assertRaises(ValueError, models.itu833.change_version, 11)
 
         for i in range(1, 5):
             self.assertRaises(ValueError, models.itu835.change_version, i)
@@ -251,6 +256,11 @@ class TestImportModules(HermeticTestCase):
     @staticmethod
     def test_import_itur_models_676():
         mod = importlib.import_module("itur.models.itu676")
+        assert mod is not None
+
+    @staticmethod
+    def test_import_itur_models_833():
+        mod = importlib.import_module("itur.models.itu833")
         assert mod is not None
 
     @staticmethod
@@ -1654,6 +1664,193 @@ class TestFunctionsRecommendation678(HermeticTestCase):
         self.assertEqual(r_p.shape, (2,))
         self.assertLess(r_p.value[0], 50.0)
         self.assertAlmostEqual(r_p.value[1], 50.0, places=8)
+
+
+class TestFunctionsRecommendation833(HermeticTestCase):
+    MODEL_VERSIONS = {"itu833": 10}
+
+    def setUp(self):
+        super().setUp()
+        self.versions = [10]
+
+    @staticmethod
+    def test_all_functions_833():
+        models.itu833.maximum_woodland_attenuation(1.0 * itur.u.GHz)
+        models.itu833.woodland_attenuation(20.0 * itur.u.m, 0.17, 26.5)
+        models.itu833.slant_woodland_attenuation_site_specific(2.0, 15.0, 30.0)
+        models.itu833.slant_woodland_attenuation_site_specific(2.0, 15.0, 30.0, tree_type="japan_cedar", month=7)
+        models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 50.0)
+        models.itu833.single_tree_attenuation_below_1ghz(10.0, 0.12, A_max=15.0)
+        p = models.itu833.ret_vegetation_parameters("london_plane", 11.0, in_leaf=True)
+        l_scat = models.itu833.ret_scattered_attenuation(10.0, p["alpha"], p["beta"], p["albedo"], p["sigma_tau"], 10.0)
+        models.itu833.combine_single_tree_losses(30.0, 30.0, 35.0, 40.0, l_scat)
+        models.itu833.seasonal_60ghz_attenuation_cdf(25.0, "birch", season="summer")
+        models.itu833.seasonal_60ghz_angle_of_arrival_cdf(0.0, "birch", season="summer")
+        models.itu833.wind_fade_std(10.0)
+        models.itu833.vegetation_delay_spread("ginkgo")
+
+    def test_833(self):
+        for version in self.versions:
+            models.itu833.change_version(version)
+            self.test_all_functions_833()
+            self.assertEqual(models.itu833.get_version(), version)
+
+    def test_woodland_attenuation_section_2_1(self):
+        # Eq. (1): asymptotics at d=0, small d, large d, and Quantity conversion
+        self.assertAlmostEqual(models.itu833.woodland_attenuation(0.0, 0.17, 26.5).value, 0.0, places=12)
+        d_vec = np.array([0.0, 10.0, 100.0, 10000.0]) * itur.u.m
+        a_ev = models.itu833.woodland_attenuation(d_vec, 0.17, 26.5)
+        self.assertEqual(a_ev.unit, itur.u.dB)
+        self.assertAlmostEqual(a_ev[0].value, 0.0, places=12)
+        self.assertAlmostEqual(a_ev[1].value, 26.5 * (1.0 - np.exp(-1.7 / 26.5)), places=10)
+        self.assertAlmostEqual(a_ev[-1].value, 26.5, places=10)
+        self.assertAlmostEqual(
+            models.itu833.woodland_attenuation(0.05 * itur.u.km, 0.2, 20.0).value,
+            models.itu833.woodland_attenuation(50.0, 0.2, 20.0).value,
+            places=12,
+        )
+
+        # Eq. (2): Rio de Janeiro, Mulhouse, St. Petersburg presets
+        am_rio = models.itu833.maximum_woodland_attenuation(1000.0 * itur.u.MHz, environment="rio_de_janeiro")
+        self.assertAlmostEqual(am_rio.value, 0.18 * (1000.0**0.752), places=10)
+        am_mul = models.itu833.maximum_woodland_attenuation(1.0, environment="mulhouse")
+        self.assertAlmostEqual(am_mul.value, 1.15 * (1000.0**0.43), places=10)
+        am_stp = models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg")
+        self.assertAlmostEqual(am_stp.value, 1.37 * (1000.0**0.42), places=10)
+        self.assertEqual(len(models.itu833.WOODLAND_TABLE1_PARAMETERS), 5)
+
+    def test_slant_woodland_section_2_2(self):
+        # Eq. (4) Table 2: Austria pine
+        loss_pine = models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0, tree_type="austria_pine")
+        expected_pine = 0.25 * (2000.0**0.39) * (10.0**0.25) * (25.0**0.05)
+        self.assertEqual(loss_pine.unit, itur.u.dB)
+        self.assertAlmostEqual(loss_pine.value, expected_pine, places=10)
+
+        # Eq. (5) Table 3: seasonal hemisphere symmetry and summer > winter in northern hemisphere
+        l_jul_n = models.itu833.slant_woodland_attenuation_site_specific(
+            2.0, 20.0, 30.0, tree_type="japan_cedar", month=7, hemisphere="north"
+        )
+        l_jan_n = models.itu833.slant_woodland_attenuation_site_specific(
+            2.0, 20.0, 30.0, tree_type="japan_cedar", month=1, hemisphere="north"
+        )
+        l_jan_s = models.itu833.slant_woodland_attenuation_site_specific(
+            2.0, 20.0, 30.0, tree_type="japan_cedar", month=1, hemisphere="south"
+        )
+        # k_h(month=7, north) = |7 - 6.5| = 0.5 == k_h(month=1, south) = 6 - |1 - 6.5| = 0.5
+        self.assertAlmostEqual(l_jul_n.value, l_jan_s.value, places=10)
+        self.assertGreater(l_jul_n.value, l_jan_n.value)
+
+        # Eq. (6) site-general statistical model: decreases with elevation, increases with p
+        els = np.array([10.0, 30.0, 60.0])
+        l_gen = models.itu833.slant_woodland_attenuation_site_general(2.0, els, 50.0)
+        self.assertEqual(l_gen.shape, (3,))
+        self.assertTrue(np.all(np.diff(l_gen.value) < 0.0))
+        l_p10 = models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 10.0)
+        l_p90 = models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 90.0)
+        self.assertGreater(l_p90.value, l_p10.value)
+
+    def test_single_tree_below_1ghz_section_3_1(self):
+        # Eq. (7)
+        a_uncapped = models.itu833.single_tree_attenuation_below_1ghz(10.0, 0.25)
+        self.assertAlmostEqual(a_uncapped.value, 2.5, places=12)
+        a_capped = models.itu833.single_tree_attenuation_below_1ghz(np.array([5.0, 50.0]), 0.25, A_max=6.0)
+        np.testing.assert_allclose(a_capped.value, [1.25, 6.0], rtol=1e-12)
+
+    def test_ret_scattered_attenuation_and_tables_section_3_2_1(self):
+        # Verify Tables 4-8 exact parameter lookups
+        lp_11 = models.itu833.ret_vegetation_parameters("london_plane", 11.0, in_leaf=True)
+        self.assertAlmostEqual(lp_11["alpha"], 0.70)
+        self.assertAlmostEqual(lp_11["beta"], 100.0)
+        self.assertAlmostEqual(lp_11["albedo"], 0.95)
+        self.assertAlmostEqual(lp_11["sigma_tau"], 0.750)
+        self.assertAlmostEqual(lp_11["lai"], 1.930)
+        self.assertAlmostEqual(lp_11["leaf_size_m"], 0.250)
+
+        # Alias & nearest-frequency lookup
+        jc = models.itu833.ret_vegetation_parameters("Cherry, Japanese", 5.4, in_leaf=True)
+        self.assertEqual(jc["species"], "japanese_cherry")
+        self.assertAlmostEqual(jc["frequency_GHz"], 5.5)
+        self.assertAlmostEqual(jc["beta"], 229.18)
+
+        # RET Eq. (12)-(15) exact boundary at d = 0 -> L_scat = 0 dB
+        l0 = models.itu833.ret_scattered_attenuation(
+            0.0, lp_11["alpha"], lp_11["beta"], lp_11["albedo"], lp_11["sigma_tau"], 10.0
+        )
+        self.assertAlmostEqual(l0.value, 0.0, places=11)
+
+        # Pure absorption limit (W = 0): L_scat = 10 * sigma_tau * d / ln(10)
+        depths = np.array([0.0, 5.0, 15.0, 40.0])
+        l_abs = models.itu833.ret_scattered_attenuation(depths, 0.8, 50.0, 0.0, 0.35, 10.0)
+        np.testing.assert_allclose(l_abs.value, 10.0 * 0.35 * depths / np.log(10.0), atol=1e-11)
+
+        # Pure forward-scatter limit (alpha = 1 -> W_hat = 0)
+        l_fwd = models.itu833.ret_scattered_attenuation(depths, 1.0, 30.0, 0.8, 0.4, 10.0)
+        self.assertAlmostEqual(l_fwd[0].value, 0.0, places=11)
+        self.assertTrue(np.all(np.diff(l_fwd.value) > 0.0))
+
+        # Full RET curve: monotonically increasing, numerically stable at large depth, consistent N=11 vs N=21
+        d_grid = np.array([0.0, 2.0, 5.0, 10.0, 20.0, 40.0, 150.0])
+        l_n11 = models.itu833.ret_scattered_attenuation(
+            d_grid, lp_11["alpha"], lp_11["beta"], lp_11["albedo"], lp_11["sigma_tau"], 10.0, N=11
+        )
+        l_n21 = models.itu833.ret_scattered_attenuation(
+            d_grid, lp_11["alpha"], lp_11["beta"], lp_11["albedo"], lp_11["sigma_tau"], 10.0, N=21
+        )
+        self.assertTrue(np.all(np.isfinite(l_n11.value)))
+        self.assertTrue(np.all(np.diff(l_n11.value) > 0.0))
+        np.testing.assert_allclose(l_n11.value, l_n21.value, rtol=1e-2, atol=1e-12)
+
+        # Eq. (16) power combination
+        l_eq = models.itu833.combine_single_tree_losses(10.0, 10.0, 10.0, 10.0, 10.0)
+        self.assertAlmostEqual(l_eq.value, 10.0 - 10.0 * np.log10(5.0), places=10)
+        l_dom = models.itu833.combine_single_tree_losses(100.0, 100.0, 100.0, 100.0, 5.0)
+        self.assertAlmostEqual(l_dom.value, 5.0, places=6)
+
+    def test_seasonal_60ghz_wind_and_delay_spread_sections_3_2_3_5_6(self):
+        # Table 11 & Eq. (55): Weibull CDF at x=0 and x=a (1 - 1/e), summer > winter attenuation
+        self.assertAlmostEqual(models.itu833.seasonal_60ghz_attenuation_cdf(0.0, "birch", "summer"), 0.0, places=12)
+        self.assertAlmostEqual(
+            models.itu833.seasonal_60ghz_attenuation_cdf(27.53, "birch", "summer"), 1.0 - np.exp(-1.0), places=10
+        )
+        for tree in ("european_nettle", "birch", "english_oak"):
+            f_sum = models.itu833.seasonal_60ghz_attenuation_cdf(25.0, tree, "summer")
+            f_win = models.itu833.seasonal_60ghz_attenuation_cdf(25.0, tree, "winter")
+            self.assertLess(f_sum, f_win)
+
+        # Table 12 & Eq. (56): Normal AoA CDF at mu (0.5) and mu + sigma (~0.84134)
+        self.assertAlmostEqual(
+            models.itu833.seasonal_60ghz_angle_of_arrival_cdf(1.31, "english_oak", "summer"), 0.5, places=12
+        )
+        self.assertAlmostEqual(
+            models.itu833.seasonal_60ghz_angle_of_arrival_cdf(1.31 + 4.37, "english_oak", "summer"),
+            0.841344746,
+            places=6,
+        )
+
+        # Eq. (57): wind fade standard deviation + unit conversion (36 km/h == 10 m/s)
+        self.assertAlmostEqual(models.itu833.wind_fade_std(12.0).value, 3.0, places=12)
+        self.assertAlmostEqual(models.itu833.wind_fade_std(36.0 * itur.u.km / itur.u.hr).value, 2.5, places=10)
+        self.assertEqual(len(models.itu833.WIND_FADE_TABLE13), 3)
+
+        # Table 14: delay spread lookup
+        depth, ds = models.itu833.vegetation_delay_spread("ginkgo")
+        self.assertAlmostEqual(depth.to(itur.u.m).value, 5.4, places=6)
+        self.assertAlmostEqual(ds.to(itur.u.ns).value, 7.27, places=6)
+        depth_ap, ds_ap = models.itu833.vegetation_delay_spread("Plane tree, American")
+        self.assertAlmostEqual(depth_ap.value, 6.5, places=6)
+        self.assertAlmostEqual(ds_ap.value, 2.56, places=6)
+
+        # Validation error checks
+        with self.assertRaises(ValueError):
+            models.itu833.ret_scattered_attenuation(10.0, 0.7, 50.0, 0.9, 0.5, 10.0, N=12)
+        with self.assertRaises(ValueError):
+            models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 0.0)
+        with self.assertRaises(ValueError):
+            models.itu833.seasonal_60ghz_attenuation_cdf(20.0, "white_ash", "winter")
+        with self.assertRaises(ValueError):
+            models.itu833.wind_fade_std(-1.0)
+        with self.assertRaises(ValueError):
+            models.itu833.vegetation_delay_spread("unknown_tree")
 
 
 class TestFunctionsRecommendation835(HermeticTestCase):
