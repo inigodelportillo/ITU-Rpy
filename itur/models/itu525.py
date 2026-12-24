@@ -21,10 +21,10 @@ class __ITU525__:
        * P.525-4 (08/19) (Superseded)
        * P.525-3 (11/16) (Superseded)
        * P.525-2 (08/94) (Superseded)
+       * P.525-1 (07/82) (Superseded)
 
     Not available versions:
 
-       * P.525-1 (07/82) (Superseded)
        * P.525-0 (07/78) (Superseded)
     """
 
@@ -37,6 +37,8 @@ class __ITU525__:
             self.instance = _ITU525_3()
         elif version == 2:
             self.instance = _ITU525_2()
+        elif version == 1:
+            self.instance = _ITU525_1()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.525 model.")
 
@@ -206,6 +208,25 @@ class _ITU525_2(_ITU525_3):
         self.link = "https://www.itu.int/rec/R-REC-P.525-2-199408-S/en"
 
 
+class _ITU525_1(_ITU525_2):
+    """Implementation of CCIR Recommendation 525-1 (07/1982).
+
+    Published in CCIR XVth Plenary Assembly (Geneva, 1982), Volume V, pp. 3–8
+    (reprinted unchanged in 1986 and 1990). Introduces §3 radar free-space
+    basic transmission loss ``L_br`` (Eq. 6, practical constant 103.4) and
+    includes Figs. 1–3 nomograms instead of §4 conversion formulae. Primary
+    equations Eqs. (1), (3), (5), and (6) are mathematically identical to
+    P.525-2 through P.525-5; uses the exact primary wavelength form Eq. (3)
+    (whose practical frequency-form Eq. 4 prints rounded constant 32.5).
+    """
+
+    def __init__(self):
+        self.__version__ = 1
+        self.year = 1982
+        self.month = 7
+        self.link = "https://search.itu.int/history/HistoryDigitalCollectionDocLibrary/4.281.43.en.1006.pdf"
+
+
 __model = __ITU525__()
 
 
@@ -222,6 +243,7 @@ def change_version(new_version: int) -> None:
           * 4: Activates Recommendation ITU-R P.525-4 (08/19) (Superseded)
           * 3: Activates Recommendation ITU-R P.525-3 (11/16) (Superseded)
           * 2: Activates Recommendation ITU-R P.525-2 (08/94) (Superseded)
+          * 1: Activates Recommendation ITU-R P.525-1 (07/82) (Superseded)
     """
     global __model
     __model = __ITU525__(new_version)
@@ -242,7 +264,7 @@ def free_space_basic_transmission_loss(f: NumberLike, d: NumberLike) -> u.Quanti
     """Compute free-space basic transmission loss ``L_bf`` (ITU-R P.525).
 
     Implements ``L_bf = 20 * log10(4 * pi * d / lambda)`` (Equation (5) in
-    ITU-R P.525-5 §2.3; Equation (3) in ITU-R P.525-2 to P.525-4 §2.2).
+    ITU-R P.525-5 §2.3; Equation (3) in ITU-R P.525-1 to P.525-4 §2.2).
 
     Parameters
     ----------
@@ -276,7 +298,7 @@ def free_space_radar_loss(f: NumberLike, d: NumberLike, sigma: NumberLike) -> u.
 
     Implements the monostatic radar equation (common transmit/receive antenna)
     with target radar cross-section ``sigma`` (Equation (7) in ITU-R P.525-5;
-    Equation (6) in ITU-R P.525-2 to P.525-4).
+    Equation (6) in ITU-R P.525-1 to P.525-4).
 
     Parameters
     ----------
@@ -347,7 +369,7 @@ def free_space_power_flux_density(eirp: NumberLike, d: NumberLike) -> u.Quantity
     """Compute free-space power flux-density ``s`` (ITU-R P.525).
 
     Implements ``s = p / (4 * pi * d^2) = e^2 / (120 * pi)`` (Equation (3) in
-    ITU-R P.525-5 §2.2; Equation (5) in ITU-R P.525-2 to P.525-4 §2.3).
+    ITU-R P.525-5 §2.2; Equation (5) in ITU-R P.525-1 to P.525-4 §2.3).
 
     Parameters
     ----------
@@ -380,7 +402,7 @@ def free_space_received_power(eirp: NumberLike, f: NumberLike, d: NumberLike) ->
     """Compute power received by an isotropic antenna in free space (ITU-R P.525).
 
     Implements ``p_r = (p / (4 * pi * d^2)) * (lambda^2 / (4 * pi))``
-    (Equation (4) in ITU-R P.525-5 §2.3; Equation (5) in ITU-R P.525-2 to P.525-4 §2.3).
+    (Equation (4) in ITU-R P.525-5 §2.3; Equation (5) in ITU-R P.525-1 to P.525-4 §2.3).
 
     Parameters
     ----------
