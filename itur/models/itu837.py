@@ -29,14 +29,15 @@ class __ITU837:
        * P.837-8 (09/25) (Current version)
        * P.837-7 (06/17) (Superseded)
        * P.837-6 (02/12) (Superseded)
+       * P.837-5 (08/07) (Superseded)
 
     Not available versions:
 
-       * P.837-1 (08/94) (Superseded)
-       * P.837-2 (10/99) (Superseded)
-       * P.837-3 (02/01) (Superseded)
-       * P.837-4 (04/03) (Superseded)
-       * P.837-5 (08/07) (Superseded)
+       * P.837-4 (04/03) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
+       * P.837-3 (02/01) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
+       * P.837-2 (10/99) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
+       * P.837-1 (08/94) (Superseded; rain-climate zone contours require unavailable ITU RAINZONE data)
+       * P.837-0 (1992) (Superseded; CCIR text and rain-climate zone data unavailable on ITU)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -49,8 +50,8 @@ class __ITU837:
             self.instance = _ITU837_7()
         elif version == 6:
             self.instance = _ITU837_6()
-        #        elif version == 5:
-        #            self.instance = _ITU837_5()
+        elif version == 5:
+            self.instance = _ITU837_5()
         #        elif version == 4:
         #            self.instance = _ITU837_4()
         #        elif version == 3:
@@ -480,6 +481,24 @@ class _ITU837_6:
         )
 
 
+class _ITU837_5(_ITU837_6):
+    """Implementation of Recommendation ITU-R P.837-5 (08/2007).
+
+    Annex 1 (global rainfall probability and rainfall rate exceedance model) is
+    mathematically and data-identical to ITU-R P.837-6, using the same ECMWF
+    ERA-40 1.125° ``ESARAIN_*_v5`` digital maps and Eqs. (1)-(2). The only
+    technical change between P.837-5 and P.837-6 was Annex 3 (integration-time
+    conversion of local measurements), which is outside the Annex 1 API scope.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 5
+        self.year = 2007
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.837-5-200708-S/en"
+
+
 __model = __ITU837()
 
 
@@ -499,6 +518,7 @@ def change_version(new_version: int) -> None:
           * 8: Activates Recommendation ITU-R P.837-8 (09/25) (Current version)
           * 7: Activates Recommendation ITU-R P.837-7 (06/17) (Superseded)
           * 6: Activates Recommendation ITU-R P.837-6 (02/12) (Superseded)
+          * 5: Activates Recommendation ITU-R P.837-5 (08/07) (Superseded)
     """
     global __model
     __model = __ITU837(new_version)
@@ -597,7 +617,7 @@ def unavailability_from_rainfall_rate(lat: NumberLike, lon: NumberLike, R: Numbe
 
     Uses the exact closed-form exceedance probability expression from
     ITU-R P.837-8 (Annex 1 Eqs. 6-7), ITU-R P.837-7 (Annex 1 Eqs. 4-5),
-    or ITU-R P.837-6 (Eq. 2).
+    or ITU-R P.837-5 / P.837-6 (Annex 1 Eq. 2).
 
     Parameters
     ----------

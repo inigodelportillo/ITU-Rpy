@@ -137,8 +137,9 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu836.change_version, i)
 
-        for i in range(1, 6):
+        for i in range(5):
             self.assertRaises(ValueError, models.itu837.change_version, i)
+        self.assertRaises(ValueError, models.itu837.change_version, 9)
 
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu840.change_version, i)
@@ -2521,7 +2522,7 @@ class TestFunctionsRecommendation837(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7, 8]
+        self.versions = [5, 6, 7, 8]
 
     @staticmethod
     def test_all_functions_837():
@@ -2600,7 +2601,7 @@ class TestFunctionsRecommendation837(HermeticTestCase):
         self.assertTrue(np.isnan(models.itu837.rainfall_rate(91.0, 0.0, 0.1).value))
 
     def test_unavailability_from_rainfall_rate_roundtrip_and_arrays(self):
-        for version in [7, 6]:
+        for version in [7, 6, 5]:
             models.itu837.change_version(version)
             for p_in in [0.01, 0.1, 0.5]:
                 R = models.itu837.rainfall_rate(51.5, -0.14, p_in, mode="exact")
@@ -2653,22 +2654,23 @@ class TestFunctionsRecommendation837(HermeticTestCase):
             0.0,
         )
 
-        # P.837-6: OOB/NaN lat, p <= 0, R = +inf, and invalid mode validation
-        models.itu837.change_version(6)
-        for bad_lat in (91.0, -91.0, np.nan):
-            self.assertTrue(np.isnan(models.itu837.rainfall_rate(bad_lat, 0.0, 0.1).value))
-            self.assertTrue(np.isnan(models.itu837.unavailability_from_rainfall_rate(bad_lat, 0.0, 10.0).value))
-        for bad_p in (0.0, -0.5, np.nan):
-            self.assertTrue(np.isnan(models.itu837.rainfall_rate(51.5, -0.14, bad_p).value))
-        self.assertEqual(
-            models.itu837.unavailability_from_rainfall_rate(51.5, -0.14, np.inf).value,
-            0.0,
-        )
-        with self.assertRaises(ValueError):
-            models.itu837.rainfall_rate(51.5, -0.14, 0.1, mode="invalid")
+        # P.837-5 / P.837-6: OOB/NaN lat, p <= 0, R = +inf, and invalid mode validation
+        for version in (6, 5):
+            models.itu837.change_version(version)
+            for bad_lat in (91.0, -91.0, np.nan):
+                self.assertTrue(np.isnan(models.itu837.rainfall_rate(bad_lat, 0.0, 0.1).value))
+                self.assertTrue(np.isnan(models.itu837.unavailability_from_rainfall_rate(bad_lat, 0.0, 10.0).value))
+            for bad_p in (0.0, -0.5, np.nan):
+                self.assertTrue(np.isnan(models.itu837.rainfall_rate(51.5, -0.14, bad_p).value))
+            self.assertEqual(
+                models.itu837.unavailability_from_rainfall_rate(51.5, -0.14, np.inf).value,
+                0.0,
+            )
+            with self.assertRaises(ValueError):
+                models.itu837.rainfall_rate(51.5, -0.14, 0.1, mode="invalid")
 
-        # Mixed scalar + array (lat, lon) broadcasting across v7 and v6
-        for version in (7, 6):
+        # Mixed scalar + array (lat, lon) broadcasting across v7, v6, and v5
+        for version in (7, 6, 5):
             models.itu837.change_version(version)
             lons = np.array([-0.14, 10.0, 20.0])
             p0_arr = models.itu837.rainfall_probability(51.5, lons)
@@ -2693,6 +2695,24 @@ class TestFunctionsRecommendation837(HermeticTestCase):
                     models.itu837.unavailability_from_rainfall_rate(51.5, lon_i, 10.0).value,
                     places=10,
                 )
+
+    def test_p837_5_matches_p837_6_annex1(self):
+        # P.837-5 Annex 1 uses the exact same ERA-40 ESARAIN_*_v5 maps and Eqs. (1)-(2) as P.837-6
+        coords = [(51.5, -0.14), (25.78, -80.22), (3.133, 101.7), (50.3, 150.5), (-33.86, 151.21)]
+        probs = [0.001, 0.01, 0.1, 1.0, 2.0]
+
+        models.itu837.change_version(6)
+        p0_v6 = [models.itu837.rainfall_probability(lat, lon).value for lat, lon in coords]
+        rp_v6 = [[models.itu837.rainfall_rate(lat, lon, p).value for p in probs] for lat, lon in coords]
+        u_v6 = [models.itu837.unavailability_from_rainfall_rate(lat, lon, 15.0).value for lat, lon in coords]
+
+        models.itu837.change_version(5)
+        self.assertEqual(models.itu837.get_version(), 5)
+        for idx, (lat, lon) in enumerate(coords):
+            self.assertEqual(models.itu837.rainfall_probability(lat, lon).value, p0_v6[idx])
+            self.assertEqual(models.itu837.unavailability_from_rainfall_rate(lat, lon, 15.0).value, u_v6[idx])
+            for j, p in enumerate(probs):
+                self.assertEqual(models.itu837.rainfall_rate(lat, lon, p).value, rp_v6[idx][j])
 
     def test_monthly_rainfall_837_8(self):
         models.itu837.change_version(8)
@@ -2751,7 +2771,7 @@ class TestFunctionsRecommendation837(HermeticTestCase):
                 models.itu837.monthly_rainfall_rate(51.5, -0.14, 0.1, oob_m)
 
         # Older versions raise NotImplementedError
-        for old_v in (7, 6):
+        for old_v in (7, 6, 5):
             models.itu837.change_version(old_v)
             with self.assertRaises(NotImplementedError):
                 models.itu837.monthly_rainfall_probability(51.5, -0.14, 1)
