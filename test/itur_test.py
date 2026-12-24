@@ -117,7 +117,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, -1)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 14):
+        for i in range(1, 13):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1012,7 +1012,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [14, 15, 16, 17, 18, 19]
+        self.versions = [13, 14, 15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1039,7 +1039,8 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         models.itu530.rain_attenuation(lat, lon, d, f, el, p)
         models.itu530.inverse_rain_attenuation(lat, lon, d, f, el, Ap)
 
-        models.itu530.rain_event_count(lat, lon, d, f, el, A)
+        if models.itu530.get_version() >= 14:
+            models.itu530.rain_event_count(lat, lon, d, f, el, A)
         models.itu530.XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I)
         models.itu530.XPD_outage_precipitation(lat, lon, d, f, el, C0_I)
 
@@ -1349,6 +1350,59 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         self.assertAlmostEqual(
             xpd14, models.itu530.XPD_outage_clear_air(40.4, -3.7, 100, 150, 30, 12, 40, 15).value, places=12
         )
+
+    def test_v13_rain_d0_latitude_split_and_event_count(self):
+        # P.530-13 uses d0 = 35*exp(-0.015*min(R001, 100)), r = 1/(1 + d/d0),
+        # latitude-split scaling (|lat| >= 30 deg vs < 30 deg), v14 multipath, and no N_10s.
+        models.itu530.change_version(13)
+        self.assertEqual(models.itu530.get_version(), 13)
+
+        # Analytical check of d0 distance factor and R001 > 100 mm/h cap
+        d, f, el, tau = 20.0, 18.0, 0.0, 0.0
+        for r001 in [40.0, 100.0, 140.0]:
+            gamma_r = models.itu838.rain_specific_attenuation(r001, f, el, tau).value
+            d0 = 35.0 * np.exp(-0.015 * min(r001, 100.0))
+            expected_a001 = gamma_r * d / (1.0 + d / d0)
+            got_a001 = models.itu530.rain_attenuation(45.0, 0.0, d, f, el, 0.01, tau=tau, R001=r001).value
+            self.assertAlmostEqual(got_a001, expected_a001, places=10)
+
+        # Latitude-split time-percentage scaling (vectorized North & South, low & high lat)
+        lats = np.array([10.0, -25.0, 30.0, -45.0])
+        lons = np.zeros_like(lats)
+        r001 = 50.0
+        a001_vec = models.itu530.rain_attenuation(lats, lons, d, f, el, 0.01, tau=tau, R001=r001).value
+        for p_in in [0.001, 0.01, 0.1, 1.0]:
+            ap_vec = models.itu530.rain_attenuation(lats, lons, d, f, el, p_in, tau=tau, R001=r001)
+            low = np.abs(lats) < 30.0
+            c1 = np.where(low, 0.07, 0.12)
+            c2 = np.where(low, 0.855, 0.546)
+            c3 = np.where(low, 0.139, 0.043)
+            exp_vec = np.where(np.isclose(p_in, 0.01), a001_vec, a001_vec * c1 * p_in ** (-(c2 + c3 * np.log10(p_in))))
+            np.testing.assert_allclose(ap_vec.value, exp_vec, rtol=1e-12)
+            # Closed-form inverse round-trip on both latitude branches
+            p_rt = models.itu530.inverse_rain_attenuation(lats, lons, d, f, el, ap_vec, tau=tau, R001=r001)
+            np.testing.assert_allclose(p_rt.value, p_in, rtol=1e-8)
+
+        # Low-lat vs high-lat differ for p != 0.01%
+        a_low = models.itu530.rain_attenuation(10.0, 0.0, d, f, el, 0.001, tau=tau, R001=r001).value
+        a_high = models.itu530.rain_attenuation(45.0, 0.0, d, f, el, 0.001, tau=tau, R001=r001).value
+        self.assertNotAlmostEqual(a_low, a_high, places=1)
+
+        # Multipath matches P.530-14 identically; XPD_outage_precipitation uses v13 A_0.01
+        mp13 = models.itu530.multipath_loss(40.4, -3.7, 100, 150, 30, 12, 10).value
+        xpd13 = models.itu530.XPD_outage_precipitation(1.17, 103.51, 10, 18, 0, 20, tau=0, R001=105.5145).value
+        self.assertGreater(xpd13, 0.0)
+        models.itu530.change_version(14)
+        self.assertAlmostEqual(mp13, models.itu530.multipath_loss(40.4, -3.7, 100, 150, 30, 12, 10).value, places=12)
+        xpd14 = models.itu530.XPD_outage_precipitation(1.17, 103.51, 10, 18, 0, 20, tau=0, R001=105.5145).value
+        self.assertNotAlmostEqual(xpd13, xpd14, places=4)
+
+        # rain_event_count and refractivity_increase_75m raise NotImplementedError in P.530-13
+        models.itu530.change_version(13)
+        with self.assertRaises(NotImplementedError):
+            models.itu530.rain_event_count(40.4, -3.7, 10, 18, 0, 15.0, R001=40.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu530.refractivity_increase_75m(40.4, -3.7)
 
 
 class TestFunctionsRecommendation618(HermeticTestCase):
