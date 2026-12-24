@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 from pathlib import Path
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import InterpolationMethod, NumberLike, PathLike, ScalarLike, Season
 from itur.data_manager import DataUnavailableError, get_data_dir
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
 
@@ -1230,7 +1233,7 @@ class _ITU835_5:
 __model = __ITU835__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.835 recommendation currently being used.
 
@@ -1251,7 +1254,7 @@ def change_version(new_version):
     __model = __ITU835__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """The version of the model currently in use for the ITU-R P.835 recommendation.
 
     Obtain the version of the ITU-R P.835 recommendation currently being used.
@@ -1264,7 +1267,7 @@ def get_version():
     return __model.__version__
 
 
-def temperature(lat, h, season="summer"):
+def temperature(lat: NumberLike, h: NumberLike, season: Season = "summer") -> u.Quantity:
     """Determine the temperature at a given latitude and height.
 
     Method to determine the temperature as a function of altitude and latitude,
@@ -1298,7 +1301,7 @@ def temperature(lat, h, season="summer"):
     return prepare_output_array(val, type_output) * u.Kelvin
 
 
-def pressure(lat, h, season="summer"):
+def pressure(lat: NumberLike, h: NumberLike, season: Season = "summer") -> u.Quantity:
     """Determine the atmospheric pressure at a given latitude and height.
 
     Method to determine the pressure as a function of altitude and latitude,
@@ -1332,7 +1335,7 @@ def pressure(lat, h, season="summer"):
     return prepare_output_array(val, type_output) * u.hPa
 
 
-def water_vapour_density(lat, h, season="summer"):
+def water_vapour_density(lat: NumberLike, h: NumberLike, season: Season = "summer") -> u.Quantity:
     """Determine the water vapour density at a given latitude and height.
 
     Method to determine the water-vapour density as a
@@ -1367,7 +1370,7 @@ def water_vapour_density(lat, h, season="summer"):
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
 
-def standard_temperature(h, T_0=288.15):
+def standard_temperature(h: NumberLike, T_0: NumberLike = 288.15) -> u.Quantity:
     """Determine the standard temperature at a given height.
 
     Method to compute the temperature of a standard atmosphere at
@@ -1401,7 +1404,7 @@ def standard_temperature(h, T_0=288.15):
     return prepare_output_array(val, type_output) * u.Kelvin
 
 
-def standard_pressure(h, T_0=288.15, P_0=1013.25):
+def standard_pressure(h: NumberLike, T_0: NumberLike = 288.15, P_0: NumberLike = 1013.25) -> u.Quantity:
     """Determine the standard pressure at a given height.
 
     Method to compute the total atmospheric pressure of a standard atmosphere
@@ -1439,7 +1442,7 @@ def standard_pressure(h, T_0=288.15, P_0=1013.25):
     return prepare_output_array(val, type_output) * u.hPa
 
 
-def standard_water_vapour_density(h, h_0=2, rho_0=7.5):
+def standard_water_vapour_density(h: NumberLike, h_0: NumberLike = 2, rho_0: NumberLike = 7.5) -> u.Quantity:
     """Determine the standard water vapour density at a given height.
 
     The reference standard atmosphere is based on the United States Standard
@@ -1474,7 +1477,7 @@ def standard_water_vapour_density(h, h_0=2, rho_0=7.5):
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
 
-def standard_water_vapour_pressure(h, h_0=2, rho_0=7.5):
+def standard_water_vapour_pressure(h: NumberLike, h_0: NumberLike = 2, rho_0: NumberLike = 7.5) -> u.Quantity:
     """Determine the standard water vapour pressure at a given height.
 
     The reference standard atmosphere is based on the United States Standard
@@ -1509,7 +1512,7 @@ def standard_water_vapour_pressure(h, h_0=2, rho_0=7.5):
     return prepare_output_array(val, type_output) * u.hPa
 
 
-def geometric_to_geopotential_height(h):
+def geometric_to_geopotential_height(h: NumberLike) -> u.Quantity:
     """Convert geometric height above mean sea level to geopotential height.
 
     Implements Equation (1a) of Recommendation ITU-R P.835-7 Annex 1:
@@ -1536,7 +1539,7 @@ def geometric_to_geopotential_height(h):
     return prepare_output_array(val, type_output) * u.km
 
 
-def geopotential_to_geometric_height(h_p):
+def geopotential_to_geometric_height(h_p: NumberLike) -> u.Quantity:
     """Convert geopotential height above mean sea level to geometric height.
 
     Implements Equation (1b) of Recommendation ITU-R P.835-7 Annex 1:
@@ -1563,7 +1566,7 @@ def geopotential_to_geometric_height(h_p):
     return prepare_output_array(val, type_output) * u.km
 
 
-def era5_byte_offset(ilevel, lat, lon):
+def era5_byte_offset(ilevel: int, lat: ScalarLike, lon: ScalarLike) -> int:
     """Compute the 1-based byte offset ``ipos`` in an Annex 3 ERA5 binary file.
 
     Implements Equations (24) to (27) of Recommendation ITU-R P.835-7 Annex 3
@@ -1609,7 +1612,13 @@ def era5_byte_offset(ilevel, lat, lon):
     return ((lvl - 1) + (ilat - 1) * ERA5_N_LEVELS + (ilon - 1) * ERA5_N_LEVELS * ERA5_N_LAT) * 4 + 1
 
 
-def era5_vertical_profile(lat, lon, period="annual", data_dir=None, interpolation="bilinear"):
+def era5_vertical_profile(
+    lat: ScalarLike,
+    lon: ScalarLike,
+    period: int | str = "annual",
+    data_dir: PathLike | None = None,
+    interpolation: InterpolationMethod = "bilinear",
+) -> tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity]:
     """Read the 138-level ERA5 vertical atmospheric profile from ITU-R P.835-7 Annex 3.
 
     Queries the global 0.25 deg x 0.25 deg x 138-level binary maps
@@ -1660,7 +1669,14 @@ def era5_vertical_profile(lat, lon, period="annual", data_dir=None, interpolatio
     return z * u.km, p * u.hPa, t * u.Kelvin, wv * u.g / u.m**3
 
 
-def era5_atmosphere(lat, lon, h, period="annual", data_dir=None, interpolation="bilinear"):
+def era5_atmosphere(
+    lat: ScalarLike,
+    lon: ScalarLike,
+    h: NumberLike,
+    period: int | str = "annual",
+    data_dir: PathLike | None = None,
+    interpolation: InterpolationMethod = "bilinear",
+) -> tuple[u.Quantity, u.Quantity, u.Quantity]:
     """Evaluate temperature, pressure, and water vapour density from ITU-R P.835-7 Annex 3.
 
     Performs vertical interpolation (linear in temperature, exponential

@@ -1,14 +1,18 @@
+from __future__ import annotations
+
 import warnings
+from typing import Any
 
 import numpy as np
 from astropy import units as u
 from scipy.optimize import brentq
 from scipy.special import erfc
 
+from itur._typing import NumberLike
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
 
 
-def Qfunc(z):
+def Qfunc(z: NumberLike) -> Any:
     r"""Tail distribution function of the standard normal distribution.
 
     Q(z) is the probability that a standard normal (Gaussian) random variable
@@ -284,7 +288,7 @@ class _ITU1623_0_:
 __model = __ITU1623__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.1623 recommendation currently being used.
 
@@ -304,7 +308,7 @@ def change_version(new_version):
     __model = __ITU1623__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.1623 recommendation currently being used.
 
@@ -316,7 +320,7 @@ def get_version():
     return __model.__version__
 
 
-def fade_duration_probability(D, A, el, f):
+def fade_duration_probability(D: NumberLike, A: NumberLike, el: NumberLike, f: NumberLike) -> u.Quantity:
     """Compute the probability of occurrence of fades of duration longer than D.
 
     Compute the probability of occurrence of fades of duration d longer than
@@ -359,7 +363,7 @@ def fade_duration_probability(D, A, el, f):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def fade_duration_cummulative_probability(D, A, el, f):
+def fade_duration_cummulative_probability(D: NumberLike, A: NumberLike, el: NumberLike, f: NumberLike) -> u.Quantity:
     """Compute the cumulative probability of exceedance of fades of duration
     longer than D.
 
@@ -400,7 +404,7 @@ def fade_duration_cummulative_probability(D, A, el, f):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def fade_duration_number_fades(D, A, el, f, T_tot):
+def fade_duration_number_fades(D: NumberLike, A: NumberLike, el: NumberLike, f: NumberLike, T_tot: NumberLike) -> u.Quantity:
     """Compute the number of fades of duration longer than D.
 
     For a given reference period, the number of fades of duration longer than
@@ -453,7 +457,9 @@ def fade_duration_number_fades(D, A, el, f, T_tot):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def fade_duration_total_exceedance_time(D, A, el, f, T_tot):
+def fade_duration_total_exceedance_time(
+    D: NumberLike, A: NumberLike, el: NumberLike, f: NumberLike, T_tot: NumberLike
+) -> u.Quantity:
     """Compute the total exceedance time of fades of duration longer than D.
 
     The total exceedance time due to fade events of duration longer than D is
@@ -506,7 +512,9 @@ def fade_duration_total_exceedance_time(D, A, el, f, T_tot):
     return prepare_output_array(val, type_output) * u.s
 
 
-def fade_duration(D, A, el, f, T_tot):
+def fade_duration(
+    D: NumberLike, A: NumberLike, el: NumberLike, f: NumberLike, T_tot: NumberLike
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any], np.ndarray[Any, Any], np.ndarray[Any, Any]]:
     """Compute fade duration statistics for fades of duration longer than D.
 
     Compute the probability of occurrence of fades of duration d longer than
@@ -573,7 +581,7 @@ def fade_duration(D, A, el, f, T_tot):
     return val
 
 
-def fade_slope(z, A, f_B, delta_t):
+def fade_slope(z: NumberLike, A: NumberLike, f_B: NumberLike, delta_t: NumberLike) -> tuple[Any, Any, Any, Any]:
     """Compute the probability of exceeding a value of fade slope.
 
     Fade slope is defined as the rate of change of attenuation with time.
@@ -650,7 +658,9 @@ def fade_slope(z, A, f_B, delta_t):
     return val
 
 
-def fade_depth(N_target, D_target, A, PofA, el, f):
+def fade_depth(
+    N_target: NumberLike, D_target: NumberLike, A: NumberLike, PofA: NumberLike, el: NumberLike, f: NumberLike
+) -> Any:
     """Compute the minimum attenuation a link must tolerate given a target
     outage intensity (number of events) and a target event duration.
 

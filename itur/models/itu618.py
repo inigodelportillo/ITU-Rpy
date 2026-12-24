@@ -1,9 +1,13 @@
+from __future__ import annotations
+
 import warnings
+from typing import Any
 
 import numpy as np
 from astropy import units as u
 from scipy import stats
 
+from itur._typing import ApproximationMode, NumberLike
 from itur.models.itu453 import map_wet_term_radio_refractivity, water_vapour_pressure, wet_term_radio_refractivity
 from itur.models.itu837 import rainfall_probability, rainfall_rate
 from itur.models.itu838 import rain_specific_attenuation
@@ -675,7 +679,7 @@ class _ITU618_12:
 __model = _ITU618()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.618 recommendation currently being used.
 
@@ -695,7 +699,7 @@ def change_version(new_version):
     __model = _ITU618(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """Obtain the version of the ITU-R P.618 recommendation currently in use.
 
     Returns
@@ -706,7 +710,18 @@ def get_version():
     return __model.__version__
 
 
-def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None, tau=45, Ls=None, rain_rate_mode="approx"):
+def rain_attenuation(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    hs: NumberLike | None = None,
+    p: NumberLike = 0.01,
+    R001: NumberLike | None = None,
+    tau: NumberLike = 45,
+    Ls: NumberLike | None = None,
+    rain_rate_mode: ApproximationMode = "approx",
+) -> u.Quantity:
     """Calculate long-term rain attenuation statistics from point rainfall rate.
 
     Provides estimates of the long-term statistics of the slant-path rain
@@ -788,7 +803,14 @@ def rain_attenuation(lat, lon, f, el, hs=None, p=0.01, R001=None, tau=45, Ls=Non
     return prepare_output_array(val, type_output) * u.dB
 
 
-def rain_attenuation_probability(lat, lon, el, hs=None, Ls=None, P0=None):
+def rain_attenuation_probability(
+    lat: NumberLike,
+    lon: NumberLike,
+    el: NumberLike,
+    hs: NumberLike | None = None,
+    Ls: NumberLike | None = None,
+    P0: NumberLike | None = None,
+) -> u.Quantity:
     """Compute the probability of non-zero rain attenuation on a slant path.
 
     Computes ``Pr(Ar > 0)``, the probability of non-zero rain attenuation on
@@ -841,7 +863,20 @@ def rain_attenuation_probability(lat, lon, el, hs=None, Ls=None, P0=None):
     return prepare_output_array(val, type_output) * 100 * u.pct
 
 
-def site_diversity_rain_outage_probability(lat1, lon1, a1, el1, lat2, lon2, a2, el2, f, tau=45, hs1=None, hs2=None):
+def site_diversity_rain_outage_probability(
+    lat1: NumberLike,
+    lon1: NumberLike,
+    a1: NumberLike,
+    el1: NumberLike,
+    lat2: NumberLike,
+    lon2: NumberLike,
+    a2: NumberLike,
+    el2: NumberLike,
+    f: NumberLike,
+    tau: NumberLike = 45,
+    hs1: NumberLike | None = None,
+    hs2: NumberLike | None = None,
+) -> u.Quantity:
     """Calculate the two-site diversity rain outage probability.
 
     Calculates the link outage probability in a two-ground-station diversity
@@ -923,7 +958,19 @@ def site_diversity_rain_outage_probability(lat1, lon1, a1, el1, lat2, lon2, a2, 
     return prepare_output_array(val, type_output) * u.pct
 
 
-def scintillation_attenuation(lat, lon, f, el, p, D, eta=0.5, T=None, H=None, P=None, hL=1000):
+def scintillation_attenuation(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    eta: NumberLike = 0.5,
+    T: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1000,
+) -> u.Quantity:
     """Calculate monthly and long-term statistics of amplitude scintillations.
 
     Valid at elevation angles greater than 5° and frequencies up to 55 GHz.
@@ -995,7 +1042,19 @@ def scintillation_attenuation(lat, lon, f, el, p, D, eta=0.5, T=None, H=None, P=
     return prepare_output_array(val, type_output) * u.dB
 
 
-def scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta=0.5, T=None, H=None, P=None, hL=1000):
+def scintillation_attenuation_sigma(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    eta: NumberLike = 0.5,
+    T: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1000,
+) -> u.Quantity:
     """Calculate the standard deviation of scintillation signal amplitude.
 
     Computes the standard deviation of the scintillation signal amplitude at
@@ -1063,7 +1122,9 @@ def scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta=0.5, T=None, H=No
     return prepare_output_array(val, type_output) * u.dB
 
 
-def rain_cross_polarization_discrimination(Ap, f, el, p, tau=45):
+def rain_cross_polarization_discrimination(
+    Ap: NumberLike, f: NumberLike, el: NumberLike, p: NumberLike, tau: NumberLike = 45
+) -> u.Quantity:
     """Calculate cross-polarization discrimination (XPD) from rain attenuation.
 
     Provides estimates of the long-term statistics of cross-polarization
@@ -1107,7 +1168,9 @@ def rain_cross_polarization_discrimination(Ap, f, el, p, tau=45):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau):
+def fit_rain_attenuation_to_lognormal(
+    lat: NumberLike, lon: NumberLike, f: NumberLike, el: NumberLike, hs: NumberLike, P_k: NumberLike, tau: NumberLike
+) -> tuple[Any, Any]:
     """Compute the log-normal fit of rain attenuation vs. probability.
 
     Computes the log-normal distribution parameters of rain attenuation vs.

@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 from scipy.special import erfinv
 
+from itur._typing import NumberLike
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
 
 _CLUTTER_TYPE_MAP = {
@@ -303,7 +306,7 @@ class _ITU2108_2(_ITU2108_1):
 __model = __ITU2108__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """Change the version of the ITU-R P.2108 recommendation currently being used.
 
     Parameters
@@ -319,7 +322,7 @@ def change_version(new_version):
     __model = __ITU2108__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """Obtain the version of the ITU-R P.2108 recommendation currently being used.
 
     Returns
@@ -330,7 +333,9 @@ def get_version():
     return __model.__version__
 
 
-def clutter_loss_height_gain(f, h, clutter_type="suburban", R=None, w_s=27.0):
+def clutter_loss_height_gain(
+    f: NumberLike, h: NumberLike, clutter_type: int | str = "suburban", R: NumberLike | None = None, w_s: NumberLike = 27.0
+) -> u.Quantity:
     """Compute height-gain terminal clutter loss (ITU-R P.2108 Annex 1 §3.1).
 
     Applicable for frequencies from 30 MHz to 3 GHz.
@@ -375,7 +380,7 @@ def clutter_loss_height_gain(f, h, clutter_type="suburban", R=None, w_s=27.0):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def clutter_loss_terrestrial(f, d, p):
+def clutter_loss_terrestrial(f: NumberLike, d: NumberLike, p: NumberLike) -> u.Quantity:
     """Compute statistical clutter loss for terrestrial paths (ITU-R P.2108 Annex 1 §3.2).
 
     Applicable for frequencies from 0.5 GHz to 67 GHz, path lengths
@@ -414,7 +419,7 @@ def clutter_loss_terrestrial(f, d, p):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def los_probability(el, h=1.5, h_m=15.0):
+def los_probability(el: NumberLike, h: NumberLike = 1.5, h_m: NumberLike | str = 15.0) -> u.Quantity:
     """Compute Earth-space / aeronautical LoS probability (ITU-R P.2108-2 §3.3.2).
 
     Parameters
@@ -448,7 +453,9 @@ def los_probability(el, h=1.5, h_m=15.0):
     return prepare_output_array(val, type_output) * u.pct
 
 
-def fresnel_clearance_probability(f, el, h=1.5, h_m=15.0):
+def fresnel_clearance_probability(
+    f: NumberLike, el: NumberLike, h: NumberLike = 1.5, h_m: NumberLike | str = 15.0
+) -> u.Quantity:
     """Compute Fresnel zone clearance probability (ITU-R P.2108-2 §3.3.2).
 
     Parameters
@@ -487,7 +494,9 @@ def fresnel_clearance_probability(f, el, h=1.5, h_m=15.0):
     return prepare_output_array(val, type_output) * u.pct
 
 
-def clutter_loss_earth_space(f, el, p, h=1.5, h_m=15.0):
+def clutter_loss_earth_space(
+    f: NumberLike, el: NumberLike, p: NumberLike, h: NumberLike = 1.5, h_m: NumberLike | str = 15.0
+) -> u.Quantity:
     """Compute Earth-space and aeronautical statistical clutter loss (ITU-R P.2108 §3.3).
 
     For ITU-R P.2108-2 (default), applicable for frequencies from 0.5 GHz to

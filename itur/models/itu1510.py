@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 
+from itur._typing import IntLike, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
@@ -118,7 +121,7 @@ class _ITU1510_0_:
 __model = __ITU1510__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.1510 recommendation currently being used.
 
@@ -138,7 +141,7 @@ def change_version(new_version):
     __model = __ITU1510__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.1510 recommendation currently being used.
 
@@ -150,7 +153,7 @@ def get_version():
     return __model.__version__
 
 
-def surface_mean_temperature(lat, lon):
+def surface_mean_temperature(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     Annual mean surface temperature (K) at 2 m above the surface of the Earth.
 
@@ -185,7 +188,7 @@ def surface_mean_temperature(lat, lon):
     return prepare_output_array(val, type_output) * u.Kelvin
 
 
-def surface_month_mean_temperature(lat, lon, m):
+def surface_month_mean_temperature(lat: NumberLike, lon: NumberLike, m: IntLike) -> u.Quantity:
     """
     Monthly mean surface temperature (K) at 2 m above the surface of the Earth.
 

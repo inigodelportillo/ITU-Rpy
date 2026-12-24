@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 from scipy import stats
 from scipy.optimize import bisect
 
+from itur._typing import ApproximationMode, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.models.itu1510 import surface_month_mean_temperature
 from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
@@ -480,7 +483,7 @@ class _ITU837_6:
 __model = __ITU837()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.837 recommendation currently being used.
 
@@ -501,7 +504,7 @@ def change_version(new_version):
     __model = __ITU837(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.837 recommendation currently being used.
 
@@ -513,7 +516,7 @@ def get_version():
     return __model.__version__
 
 
-def rainfall_probability(lat, lon):
+def rainfall_probability(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     Compute the percentage probability of rain in an average year, P0, at a
     given location.
@@ -546,7 +549,7 @@ def rainfall_probability(lat, lon):
     return prepare_output_array(val, type_output) * u.pct
 
 
-def rainfall_rate(lat, lon, p, mode="approx"):
+def rainfall_rate(lat: NumberLike, lon: NumberLike, p: NumberLike, mode: ApproximationMode = "approx") -> u.Quantity:
     """
     Compute the rainfall rate exceeded for p% of the average year at a
     given location.
@@ -588,7 +591,7 @@ def rainfall_rate(lat, lon, p, mode="approx"):
     return prepare_output_array(val, type_output) * u.mm / u.hr
 
 
-def unavailability_from_rainfall_rate(lat, lon, R):
+def unavailability_from_rainfall_rate(lat: NumberLike, lon: NumberLike, R: NumberLike) -> u.Quantity:
     """Compute the percentage of time of the average year that a given rainfall
     rate (R) is exceeded at a given location.
 
@@ -631,7 +634,7 @@ def unavailability_from_rainfall_rate(lat, lon, R):
     return prepare_output_array(val, type_output) * u.pct
 
 
-def monthly_rainfall_probability(lat, lon, m):
+def monthly_rainfall_probability(lat: NumberLike, lon: NumberLike, m: NumberLike) -> u.Quantity:
     """Compute the monthly percentage probability of rain, P0ii, for month ``m``.
 
     Implements Recommendation ITU-R P.837-8 Annex 1 Step 6.
@@ -668,7 +671,7 @@ def monthly_rainfall_probability(lat, lon, m):
     return prepare_output_array(val, type_output) * u.pct
 
 
-def monthly_rainfall_rate(lat, lon, p, m):
+def monthly_rainfall_rate(lat: NumberLike, lon: NumberLike, p: NumberLike, m: NumberLike) -> u.Quantity:
     """Compute the rainfall rate exceeded for ``p``% of an average month ``m``.
 
     Implements Recommendation ITU-R P.837-8 Annex 1 Step 8a.
@@ -710,7 +713,7 @@ def monthly_rainfall_rate(lat, lon, p, m):
     return prepare_output_array(val, type_output) * u.mm / u.hr
 
 
-def monthly_unavailability_from_rainfall_rate(lat, lon, R, m):
+def monthly_unavailability_from_rainfall_rate(lat: NumberLike, lon: NumberLike, R: NumberLike, m: NumberLike) -> u.Quantity:
     """Compute the monthly percentage of time that rainfall rate ``R`` is exceeded.
 
     Implements Recommendation ITU-R P.837-8 Annex 1 Eq. (4).

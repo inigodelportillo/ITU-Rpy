@@ -1,8 +1,12 @@
+from __future__ import annotations
+
 import warnings
+from typing import Any
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.utils import prepare_quantity
 
 
@@ -395,7 +399,7 @@ class _ITU838_0_:
 __model = __ITU838__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.838 recommendation currently being used.
 
@@ -417,7 +421,7 @@ def change_version(new_version):
     __model = __ITU838__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.838 recommendation currently being used.
 
@@ -429,7 +433,7 @@ def get_version():
     return __model.__version__
 
 
-def rain_specific_attenuation_coefficients(f, el, tau):
+def rain_specific_attenuation_coefficients(f: NumberLike, el: NumberLike, tau: NumberLike) -> tuple[Any, Any]:
     r"""Compute the values for the coefficients k and α.
 
     A method to compute the values for the coefficients k and α to compute
@@ -463,7 +467,7 @@ def rain_specific_attenuation_coefficients(f, el, tau):
     return __model.rain_specific_attenuation_coefficients(f, el, tau)
 
 
-def rain_specific_attenuation(R, f, el, tau):
+def rain_specific_attenuation(R: NumberLike, f: NumberLike, el: NumberLike, tau: NumberLike) -> u.Quantity:
     r"""Compute the specific attenuation γ_R (dB/km) given the rainfall rate.
 
     A method to compute the specific attenuation γ_R (dB/km) from rain. The

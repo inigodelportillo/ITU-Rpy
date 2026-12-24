@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.utils import get_input_type, prepare_output_array, prepare_quantity
 
 # Exact SI speed of light in vacuum (m/s)
@@ -151,7 +154,7 @@ class _ITU525_5:
 __model = __ITU525__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """Change the version of the ITU-R P.525 recommendation currently being used.
 
     Parameters
@@ -166,7 +169,7 @@ def change_version(new_version):
     __model = __ITU525__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """Obtain the version of the ITU-R P.525 recommendation currently being used.
 
     Returns
@@ -177,7 +180,7 @@ def get_version():
     return __model.__version__
 
 
-def free_space_basic_transmission_loss(f, d):
+def free_space_basic_transmission_loss(f: NumberLike, d: NumberLike) -> u.Quantity:
     """Compute free-space basic transmission loss ``L_bf`` (ITU-R P.525-5 §2.3).
 
     Implements Equation (5) of Recommendation ITU-R P.525-5:
@@ -210,7 +213,7 @@ def free_space_basic_transmission_loss(f, d):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def free_space_radar_loss(f, d, sigma):
+def free_space_radar_loss(f: NumberLike, d: NumberLike, sigma: NumberLike) -> u.Quantity:
     """Compute radar free-space basic transmission loss ``L_br`` (ITU-R P.525-5 §3).
 
     Implements Equation (7) of Recommendation ITU-R P.525-5 for a monostatic
@@ -249,7 +252,7 @@ def free_space_radar_loss(f, d, sigma):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def free_space_field_strength(eirp, d):
+def free_space_field_strength(eirp: NumberLike, d: NumberLike) -> u.Quantity:
     """Compute r.m.s. electric field strength in free space (ITU-R P.525-5 §2.1).
 
     Implements Equation (1) of Recommendation ITU-R P.525-5:
@@ -282,7 +285,7 @@ def free_space_field_strength(eirp, d):
     return prepare_output_array(val, type_output) * u.V / u.m
 
 
-def free_space_power_flux_density(eirp, d):
+def free_space_power_flux_density(eirp: NumberLike, d: NumberLike) -> u.Quantity:
     """Compute free-space power flux-density ``s`` (ITU-R P.525-5 §2.2).
 
     Implements Equation (3) of Recommendation ITU-R P.525-5:
@@ -315,7 +318,7 @@ def free_space_power_flux_density(eirp, d):
     return prepare_output_array(val, type_output) * u.W / u.m**2
 
 
-def free_space_received_power(eirp, f, d):
+def free_space_received_power(eirp: NumberLike, f: NumberLike, d: NumberLike) -> u.Quantity:
     """Compute power received by an isotropic antenna in free space (ITU-R P.525-5 §2.3).
 
     Implements Equation (4) of Recommendation ITU-R P.525-5:

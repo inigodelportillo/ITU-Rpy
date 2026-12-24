@@ -10,11 +10,18 @@ methods of Radiocommunication Study Group 3:
 https://www.itu.int/rec/R-REC-P.1144/en
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator, griddata
 
+from itur._typing import NumberLike, ScalarLike
 
-def is_regular_grid(lats_o, lons_o):
+
+def is_regular_grid(lats_o: NumberLike, lons_o: NumberLike) -> bool:
     """
     Determine whether the grids in lats_o and lons_o are both regular grids
     or not.
@@ -80,7 +87,9 @@ def _prepare_ascending_regular_grid(lats_o, lons_o, values):
 ###############################################################################
 
 
-def nearest_2D_interpolator(lats_o, lons_o, values):
+def nearest_2D_interpolator(
+    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
+) -> Callable[[Any], np.ndarray[Any, Any]]:
     """
     Produce a 2D interpolator function using nearest-neighbour interpolation.
 
@@ -140,7 +149,9 @@ def _nearest_2D_interpolator_arb(lats_o, lons_o, values):
 ###############################################################################
 
 
-def bilinear_2D_interpolator(lats_o, lons_o, values):
+def bilinear_2D_interpolator(
+    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
+) -> Callable[[Any], np.ndarray[Any, Any]]:
     """
     Produce a 2D interpolator function using bilinear interpolation.
 
@@ -199,7 +210,9 @@ def _bilinear_2D_interpolator_arb(lats_o, lons_o, values):
 ###############################################################################
 
 
-def bicubic_2D_interpolator(lats_o, lons_o, values):
+def bicubic_2D_interpolator(
+    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
+) -> Callable[[Any], np.ndarray[Any, Any]]:
     """
     Produce a 2D interpolator function using bicubic interpolation.
 
@@ -321,7 +334,20 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
 ###############################################################################
 
 
-def bilinear_trapezoidal_interpolation(lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d):
+def bilinear_trapezoidal_interpolation(
+    lat: ScalarLike | np.ndarray[Any, Any],
+    lon: ScalarLike | np.ndarray[Any, Any],
+    lat0: ScalarLike | np.ndarray[Any, Any],
+    lat1: ScalarLike | np.ndarray[Any, Any],
+    lon_a: ScalarLike | np.ndarray[Any, Any],
+    lon_b: ScalarLike | np.ndarray[Any, Any],
+    lon_c: ScalarLike | np.ndarray[Any, Any],
+    lon_d: ScalarLike | np.ndarray[Any, Any],
+    x_a: ScalarLike | np.ndarray[Any, Any],
+    x_b: ScalarLike | np.ndarray[Any, Any],
+    x_c: ScalarLike | np.ndarray[Any, Any],
+    x_d: ScalarLike | np.ndarray[Any, Any],
+) -> Any:
     """Bi-linear interpolation on a trapezoidal grid (ITU-R P.1144-13 Annex §1a).
 
     Given values at four surrounding grid points ``(lat0, lon_a)``,
@@ -359,7 +385,7 @@ def bilinear_trapezoidal_interpolation(lat, lon, lat0, lat1, lon_a, lon_b, lon_c
 ###############################################################################
 
 
-def gaussian_quadrature_nodes_weights(n):
+def gaussian_quadrature_nodes_weights(n: int) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
     """Compute Gauss-Legendre quadrature nodes and weights (ITU-R P.1144-13 §3.3).
 
     Implements the 14-step algorithm in Annex §3.3 of Recommendation
@@ -421,7 +447,7 @@ def gaussian_quadrature_nodes_weights(n):
     return X[order], W[order]
 
 
-def gaussian_quadrature_1d(func, a, b, n=32):
+def gaussian_quadrature_1d(func: Callable[[np.ndarray[Any, Any]], Any], a: float, b: float, n: int = 32) -> Any:
     """Approximate a definite single integral using Gaussian quadrature (§3.1).
 
     Computes ``integral_a^b func(x) dx`` using ``n``-point Gauss-Legendre
@@ -454,7 +480,9 @@ def gaussian_quadrature_1d(func, a, b, n=32):
     return np.tensordot(W_prime, values, axes=([0], [0]))
 
 
-def gaussian_quadrature_2d(func, a, b, c, d, n=32):
+def gaussian_quadrature_2d(
+    func: Callable[[np.ndarray[Any, Any], np.ndarray[Any, Any]], Any], a: float, b: float, c: float, d: float, n: int = 32
+) -> Any:
     """Approximate a definite double integral using Gaussian quadrature (§3.2).
 
     Computes ``integral_c^d integral_a^b func(x, y) dx dy`` using ``n``-point

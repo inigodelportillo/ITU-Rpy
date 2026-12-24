@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import warnings
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.models.itu1144 import bicubic_2D_interpolator, bilinear_2D_interpolator
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import (
@@ -357,7 +360,7 @@ class _ITU836_4:
 __model = __ITU836()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.836 recommendation currently being used.
 
@@ -378,7 +381,7 @@ def change_version(new_version):
     __model = __ITU836(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.836 recommendation currently being used.
 
@@ -390,7 +393,7 @@ def get_version():
     return __model.__version__
 
 
-def surface_water_vapour_density(lat, lon, p, alt=None):
+def surface_water_vapour_density(lat: NumberLike, lon: NumberLike, p: NumberLike, alt: NumberLike | None = None) -> u.Quantity:
     """
     Compute the surface water vapour density at a desired location.
 
@@ -442,7 +445,7 @@ def surface_water_vapour_density(lat, lon, p, alt=None):
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
 
-def total_water_vapour_content(lat, lon, p, alt=None):
+def total_water_vapour_content(lat: NumberLike, lon: NumberLike, p: NumberLike, alt: NumberLike | None = None) -> u.Quantity:
     """
     Compute the zenith total columnar water vapour content at a location.
 
