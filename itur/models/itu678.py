@@ -14,11 +14,12 @@ class __ITU678__:
 
     Not available versions:
 
-    * P.678-1 (03/1992) (Superseded)
-    * P.678-2 (09/2013) (Superseded)
+    * P.678-1 (03/1992) (Superseded — graphical Figure 1 only; no Annex 2/3
+      equations or digital maps)
 
     Available versions include:
 
+    * P.678-2 (09/2013) (Superseded)
     * P.678-3 (07/2015) (Current version)
     """
 
@@ -28,6 +29,8 @@ class __ITU678__:
     def __init__(self, version=3):
         if version == 3:
             self.instance = _ITU678_3_()
+        elif version == 2:
+            self.instance = _ITU678_2_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.678 model.")
 
@@ -48,6 +51,7 @@ class _ITU678_3_:
         self.year = 2015
         self.month = 7
         self.link = "https://www.itu.int/rec/R-REC-P.678-3-201507-I/en"
+        self._climatic_ratio_file = "678/v3_climatic_ratio.npz"
 
         self._climatic_ratio_data = None
         self._variance_of_estimation_cache = {}
@@ -57,7 +61,7 @@ class _ITU678_3_:
         if self._climatic_ratio_data is None:
             lats = load_data(dataset_dir / "678/v3_lat.npz")
             lons = load_data(dataset_dir / "678/v3_lon.npz")
-            vals = load_data(dataset_dir / "678/v3_climatic_ratio.npz")
+            vals = load_data(dataset_dir / self._climatic_ratio_file)
             if lats[0, 0] > lats[-1, 0]:
                 lats_1d = np.flipud(lats[:, 0])
                 vals_asc = np.flipud(vals)
@@ -95,7 +99,8 @@ class _ITU678_3_:
             )
         if p_val < 1e-4 or p_val > 0.02:
             warnings.warn(
-                "Recommendation ITU-R P.678-3 estimation variance is validated for probabilities 0.0001 <= p <= 0.02.",
+                f"Recommendation ITU-R P.678-{self.__version__} estimation variance is validated for probabilities "
+                "0.0001 <= p <= 0.02.",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -225,6 +230,16 @@ class _ITU678_3_:
         return 0.5 * erfc((pr_arr - p_arr) / (sigma * np.sqrt(2)))
 
 
+class _ITU678_2_(_ITU678_3_):
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 2
+        self.year = 2013
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.678-2-201309-S/en"
+        self._climatic_ratio_file = "678/v2_climatic_ratio.npz"
+
+
 __model = __ITU678__()
 
 
@@ -238,6 +253,7 @@ def change_version(new_version):
         Number of the version to use. Valid values are:
 
         * 3: Activates recommendation ITU-R P.678-3 (07/2015) (Current version)
+        * 2: Activates recommendation ITU-R P.678-2 (09/2013) (Superseded)
     """
     global __model
     __model = __ITU678__(new_version)
@@ -260,12 +276,16 @@ def inter_annual_variability(p, lat, lon):
     Estimate the total inter-annual variance σ²(p) at a given location.
 
     Computes the total inter-annual variance of rain-rate or rain-attenuation
-    statistics using Eqs. (1)–(6) from Annex 2 of Recommendation ITU-R P.678-3.
+    statistics using Eqs. (1)–(6) from Annex 2 of Recommendation ITU-R P.678
+    (P.678-2 and P.678-3).
 
     The total variance combines two independent components:
 
     * **Climatic variance** σ²_C(p) = (r_c · p)²  [Eq. 6] — captures
-      location-dependent year-to-year climate variability.
+      location-dependent year-to-year climate variability. Under P.678-2, the
+      climatic ratio map is land-only (50-year GPCC data) and returns ``NaN``
+      over oceans, polar caps, and Antarctica; P.678-3 adds 34-year GPCP ocean
+      data for global coverage.
     * **Estimation variance** σ²_E(p) = p(1−p)·C/N  [Eq. 5] — captures
       the finite-sample uncertainty from observing one year of statistics.
 
@@ -318,7 +338,8 @@ def risk_of_exceedance(p, pr, lat, lon):
     in a randomly chosen year, given that the long-term (multi-year average)
     exceedance fraction is ``p``.
 
-    Implements Eq. (8) from Annex 3 of Recommendation ITU-R P.678-3:
+    Implements Eq. (8) from Annex 3 of Recommendation ITU-R P.678
+    (P.678-2 and P.678-3):
 
     .. math::
 
@@ -329,7 +350,7 @@ def risk_of_exceedance(p, pr, lat, lon):
     where :math:`\sigma(p) = \sqrt{\text{inter\_annual\_variability}(p, \text{lat}, \text{lon})}`.
 
     **Identity check (Annex 3):** setting ``pr = p`` always yields ℜ = 50 %,
-    regardless of location.
+    regardless of location (where climatic ratio data are finite).
 
     Parameters
     ----------
