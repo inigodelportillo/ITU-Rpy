@@ -38,3 +38,6 @@ Advanced propagation workflows
    examples/terrestrial_diffraction_and_xpd
    examples/satellite_link_budget
    examples/topographic_altitude_map
+   examples/vegetation_attenuation
+   examples/clutter_and_building_entry_loss
+   examples/worst_month_and_free_space
