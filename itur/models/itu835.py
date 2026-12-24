@@ -193,10 +193,7 @@ class __ITU835__:
        * P.835-4 (03/05) (Superseded)
        * P.835-3 (10/99) (Superseded)
        * P.835-2 (08/97) (Superseded)
-
-    Not available versions:
-
-       * P.835-1 (08/94) (Superseded)
+       * P.835-1 (08/94) (Superseded, global reference atmosphere only)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -215,6 +212,8 @@ class __ITU835__:
             self.instance = _ITU835_3()
         elif version == 2:
             self.instance = _ITU835_2()
+        elif version == 1:
+            self.instance = _ITU835_1()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.835 model.")
 
@@ -1358,6 +1357,37 @@ class _ITU835_2(_ITU835_3):
         )
 
 
+class _ITU835_1(_ITU835_5):
+    """Implementation of Recommendation ITU-R P.835-1 (08/1994), Annex 1.
+
+    ITU-R PN.835-1 defines only the mean annual global reference atmosphere
+    (Annex 1 §§1-3). Latitude-dependent seasonal reference atmospheres were
+    introduced in ITU-R P.835-2.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 1
+        self.year = 1994
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.835-1-199408-S/en"
+
+    def temperature(self, lat, h, season="summer"):
+        raise NotImplementedError(
+            "Latitude-dependent seasonal reference atmospheres are only available in ITU-R P.835-2 and later."
+        )
+
+    def pressure(self, lat, h, season="summer"):
+        raise NotImplementedError(
+            "Latitude-dependent seasonal reference atmospheres are only available in ITU-R P.835-2 and later."
+        )
+
+    def water_vapour_density(self, lat, h, season="summer"):
+        raise NotImplementedError(
+            "Latitude-dependent seasonal reference atmospheres are only available in ITU-R P.835-2 and later."
+        )
+
+
 __model = __ITU835__()
 
 
@@ -1380,6 +1410,7 @@ def change_version(new_version: int) -> None:
           * 4: Activates Recommendation ITU-R P.835-4 (03/05) (Superseded)
           * 3: Activates Recommendation ITU-R P.835-3 (10/99) (Superseded)
           * 2: Activates Recommendation ITU-R P.835-2 (08/97) (Superseded)
+          * 1: Activates Recommendation ITU-R P.835-1 (08/94) (Superseded, global reference atmosphere only)
     """
     global __model
     __model = __ITU835__(new_version)
@@ -1403,7 +1434,8 @@ def temperature(lat: NumberLike, h: NumberLike, season: Season = "summer") -> u.
 
     Method to determine the temperature as a function of altitude and latitude,
     for calculating gaseous attenuation along an Earth-space path. This method
-    is recommended when more reliable local data are not available.
+    is recommended when more reliable local data are not available. Available
+    in ITU-R P.835-2 and later (raises ``NotImplementedError`` for P.835-1).
 
     Parameters
     ----------
@@ -1438,6 +1470,7 @@ def pressure(lat: NumberLike, h: NumberLike, season: Season = "summer") -> u.Qua
     Method to determine the pressure as a function of altitude and latitude,
     for calculating gaseous attenuation along an Earth-space path.
     This method is recommended when more reliable local data are not available.
+    Available in ITU-R P.835-2 and later (raises ``NotImplementedError`` for P.835-1).
 
     Parameters
     ----------
@@ -1472,7 +1505,8 @@ def water_vapour_density(lat: NumberLike, h: NumberLike, season: Season = "summe
     Method to determine the water-vapour density as a
     function of altitude and latitude, for calculating gaseous attenuation
     along an Earth-space path. This method is recommended when more reliable
-    local data are not available.
+    local data are not available. Available in ITU-R P.835-2 and later
+    (raises ``NotImplementedError`` for P.835-1).
 
     Parameters
     ----------
