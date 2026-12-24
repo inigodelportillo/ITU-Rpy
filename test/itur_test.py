@@ -145,7 +145,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
-        self.assertRaises(ValueError, models.itu841.change_version, 5)
+        self.assertRaises(ValueError, models.itu841.change_version, 4)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
         self.assertRaises(ValueError, models.itu678.change_version, 1)
@@ -4623,7 +4623,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7]
+        self.versions = [5, 6, 7]
 
     @staticmethod
     def test_all_functions_841():
@@ -4742,6 +4742,24 @@ class TestFunctionsRecommendation841(HermeticTestCase):
         self.assertEqual(models.itu841.get_parameters("global", "trans_horizon_sea", N_s=315.0), th_v7)
         with self.assertRaises(ValueError):
             models.itu841.get_parameters("global", "trans_horizon_land")
+
+    def test_version_5_trans_horizon_ns_and_parity(self):
+        # P.841-5 (09/2016) introduces N_s-dependent global trans-horizon Q_1 and is numerically identical to P.841-6/7
+        p_vals = np.array([0.0, 1e-4, 0.1, 1.0, 3.0, 10.0, 30.0, 75.0, 100.0])
+        models.itu841.change_version(6)
+        q_v6 = models.itu841.conversion_factor(p_vals).value
+        pw_v6 = models.itu841.annual_to_worst_month(p_vals).value
+
+        models.itu841.change_version(5)
+        self.assertEqual(models.itu841.get_version(), 5)
+        np.testing.assert_allclose(models.itu841.conversion_factor(p_vals).value, q_v6, atol=0.0, rtol=0.0)
+        np.testing.assert_allclose(models.itu841.annual_to_worst_month(p_vals).value, pw_v6, atol=0.0, rtol=0.0)
+        for eff in ("trans_horizon_land", "trans_horizon_sea"):
+            q1, beta = models.itu841.get_parameters("global", eff, N_s=300.0)
+            self.assertAlmostEqual(q1, 5.8 - 0.03 * np.exp(4.0), places=12)
+            self.assertEqual(beta, 0.13)
+            with self.assertRaises(ValueError):
+                models.itu841.get_parameters("global", eff)
 
 
 class TestFunctionsRecommendation525(HermeticTestCase):

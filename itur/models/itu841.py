@@ -88,12 +88,12 @@ class __ITU841__:
 
     Available versions:
 
+       * P.841-5 (09/16) (Superseded)
        * P.841-6 (08/19) (Superseded)
        * P.841-7 (08/22) (Current version)
 
     Not available versions:
 
-       * P.841-5 (09/16) (Superseded)
        * P.841-4 (03/05) (Superseded)
        * P.841-3 (04/03) (Superseded)
        * P.841-2 (02/01) (Superseded)
@@ -106,6 +106,8 @@ class __ITU841__:
             self.instance = _ITU841_7()
         elif version == 6:
             self.instance = _ITU841_6()
+        elif version == 5:
+            self.instance = _ITU841_5()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
 
@@ -240,6 +242,21 @@ class _ITU841_6(_ITU841_7):
         self.link = "https://www.itu.int/rec/R-REC-P.841-6-201908-S/en"
 
 
+class _ITU841_5(_ITU841_6):
+    """Implementation of Recommendation ITU-R P.841-5 (09/2016).
+
+    Introduces ``N_s``-dependent global trans-horizon ``Q_1 = 5.8 - 0.03 * exp(N_s / 75)``
+    in Table 1 and Section 6. Numerically identical to P.841-6 and P.841-7.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 5
+        self.year = 2016
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.841-5-201609-S/en"
+
+
 __model = __ITU841__()
 
 
@@ -254,6 +271,7 @@ def change_version(new_version: int) -> None:
 
           * 7: Activates Recommendation ITU-R P.841-7 (08/22) (Current version)
           * 6: Activates Recommendation ITU-R P.841-6 (08/19) (Superseded)
+          * 5: Activates Recommendation ITU-R P.841-5 (09/16) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)
