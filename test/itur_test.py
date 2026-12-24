@@ -150,7 +150,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu841.change_version, 6)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
-        for i in range(10):
+        for i in range(9):
             self.assertRaises(ValueError, models.itu1144.change_version, i)
         self.assertRaises(ValueError, models.itu1144.change_version, -1)
         self.assertRaises(ValueError, models.itu1144.change_version, 14)
@@ -4267,7 +4267,7 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [10, 11, 12, 13]
+        self.versions = [9, 10, 11, 12, 13]
 
     def test_versioning_and_parity(self):
         lat_1d = np.linspace(-2.0, 5.0, 8)
@@ -4300,31 +4300,41 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
             )
             self.assertAlmostEqual(trap_val, ref_trap, places=12)
 
-            X32, W32 = models.itu1144.gaussian_quadrature_nodes_weights(32)
-            np.testing.assert_allclose(X32, ref_X32, atol=1e-14, rtol=1e-14)
-            np.testing.assert_allclose(W32, ref_W32, atol=1e-14, rtol=1e-14)
-            self.assertAlmostEqual(float(models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=32)), ref_1d, places=14)
-            self.assertAlmostEqual(
-                float(models.itu1144.gaussian_quadrature_2d(lambda x, y: (x**2) * (y**3), 0.0, 1.0, 0.0, 2.0, n=32)),
-                ref_2d,
-                places=12,
-            )
-            if version >= 11:
-                X5, W5 = models.itu1144.gaussian_quadrature_nodes_weights(5)
-                self.assertEqual(len(X5), 5)
-                self.assertEqual(len(W5), 5)
-            elif version == 10:
-                for n_ok in (16, 32, 64, 128, 256):
-                    X_ok, W_ok = models.itu1144.gaussian_quadrature_nodes_weights(n_ok)
-                    self.assertEqual(len(X_ok), n_ok)
-                    self.assertEqual(len(W_ok), n_ok)
-                for n_bad in (1, 4, 5, 10, 50, 512, True, 16.0):
-                    with self.assertRaises(ValueError):
-                        models.itu1144.gaussian_quadrature_nodes_weights(n_bad)
-                    with self.assertRaises(ValueError):
-                        models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=n_bad)
-                    with self.assertRaises(ValueError):
-                        models.itu1144.gaussian_quadrature_2d(lambda x, y: x + y, 0.0, 1.0, 0.0, 1.0, n=n_bad)
+            if version >= 10:
+                X32, W32 = models.itu1144.gaussian_quadrature_nodes_weights(32)
+                np.testing.assert_allclose(X32, ref_X32, atol=1e-14, rtol=1e-14)
+                np.testing.assert_allclose(W32, ref_W32, atol=1e-14, rtol=1e-14)
+                self.assertAlmostEqual(
+                    float(models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=32)), ref_1d, places=14
+                )
+                self.assertAlmostEqual(
+                    float(models.itu1144.gaussian_quadrature_2d(lambda x, y: (x**2) * (y**3), 0.0, 1.0, 0.0, 2.0, n=32)),
+                    ref_2d,
+                    places=12,
+                )
+                if version >= 11:
+                    X5, W5 = models.itu1144.gaussian_quadrature_nodes_weights(5)
+                    self.assertEqual(len(X5), 5)
+                    self.assertEqual(len(W5), 5)
+                else:
+                    for n_ok in (16, 32, 64, 128, 256):
+                        X_ok, W_ok = models.itu1144.gaussian_quadrature_nodes_weights(n_ok)
+                        self.assertEqual(len(X_ok), n_ok)
+                        self.assertEqual(len(W_ok), n_ok)
+                    for n_bad in (1, 4, 5, 10, 50, 512, True, 16.0):
+                        with self.assertRaises(ValueError):
+                            models.itu1144.gaussian_quadrature_nodes_weights(n_bad)
+                        with self.assertRaises(ValueError):
+                            models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=n_bad)
+                        with self.assertRaises(ValueError):
+                            models.itu1144.gaussian_quadrature_2d(lambda x, y: x + y, 0.0, 1.0, 0.0, 1.0, n=n_bad)
+            else:
+                with self.assertRaises(NotImplementedError):
+                    models.itu1144.gaussian_quadrature_nodes_weights(32)
+                with self.assertRaises(NotImplementedError):
+                    models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=32)
+                with self.assertRaises(NotImplementedError):
+                    models.itu1144.gaussian_quadrature_2d(lambda x, y: x + y, 0.0, 1.0, 0.0, 1.0, n=32)
 
     def test_is_regular_grid_small_and_sheared(self):
         # Small 4x4 regular grid must not crash with IndexError
