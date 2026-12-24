@@ -131,7 +131,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
 
-        self.assertRaises(ValueError, models.itu833.change_version, 3)
+        self.assertRaises(ValueError, models.itu833.change_version, 2)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
         for i in range(1, 5):
@@ -2377,7 +2377,7 @@ class TestFunctionsRecommendation833(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [4, 5, 6, 7, 8, 9, 10]
+        self.versions = [3, 4, 5, 6, 7, 8, 9, 10]
 
     def test_all_functions_833(self, version=None):
         v = models.itu833.get_version() if version is None else version
@@ -2440,6 +2440,41 @@ class TestFunctionsRecommendation833(HermeticTestCase):
             models.itu833.change_version(version)
             self.test_all_functions_833(version)
             self.assertEqual(models.itu833.get_version(), version)
+
+    def test_version_3_environment_and_parity(self):
+        # Reference dual-slope result from P.833-4
+        models.itu833.change_version(4)
+        a_min_4 = models.itu833.minimum_illumination_area(500.0, 10.0, 20.0, 10.0, 20.0, 10.0, 15.0, 15.0).value
+        a_scat_4 = models.itu833.single_tree_attenuation_empirical(40.0, 100.0, in_leaf=True, A_min=0.5).value
+
+        # P.833-3: only Rio de Janeiro Eq. (2) preset; Mulhouse & St. Petersburg unavailable
+        models.itu833.change_version(3)
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0).value,
+            0.18 * (1000.0**0.752),
+            places=10,
+        )
+        with self.assertRaises(ValueError):
+            models.itu833.maximum_woodland_attenuation(1.0, environment="mulhouse")
+        with self.assertRaises(ValueError):
+            models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg")
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0, A1=1.15, alpha=0.43).value,
+            1.15 * (1000.0**0.43),
+            places=10,
+        )
+
+        # Dual-slope above 5 GHz matches P.833-4 identically
+        self.assertAlmostEqual(
+            models.itu833.minimum_illumination_area(500.0, 10.0, 20.0, 10.0, 20.0, 10.0, 15.0, 15.0).value,
+            a_min_4,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            models.itu833.single_tree_attenuation_empirical(40.0, 100.0, in_leaf=True, A_min=0.5).value,
+            a_scat_4,
+            places=12,
+        )
 
     def test_version_4_dual_slope_and_gating(self):
         models.itu833.change_version(4)
