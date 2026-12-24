@@ -149,7 +149,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu841.change_version, 6)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
-        for i in range(12):
+        for i in range(11):
             self.assertRaises(ValueError, models.itu1144.change_version, i)
         self.assertRaises(ValueError, models.itu1144.change_version, -1)
         self.assertRaises(ValueError, models.itu1144.change_version, 14)
@@ -3626,7 +3626,7 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [12, 13]
+        self.versions = [11, 12, 13]
 
     def test_versioning_and_parity(self):
         lat_1d = np.linspace(-2.0, 5.0, 8)
