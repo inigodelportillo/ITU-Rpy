@@ -76,6 +76,7 @@ class __ITU840__:
 
     Available versions include:
 
+       * P.840-1 (08/94) (Superseded)
        * P.840-2 (08/97) (Superseded)
        * P.840-3 (10/99) (Superseded)
        * P.840-4 (10/09) (Superseded)
@@ -84,10 +85,6 @@ class __ITU840__:
        * P.840-7 (12/17) (Superseded)
        * P.840-8 (08/19) (Superseded)
        * P.840-9 (08/23) (Current version)
-
-    Not available versions include:
-
-       * P.840-1 (08/94) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -110,6 +107,8 @@ class __ITU840__:
             self.instance = _ITU840_3_()
         elif version == 2:
             self.instance = _ITU840_2_()
+        elif version == 1:
+            self.instance = _ITU840_1_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.840 model.")
 
@@ -768,6 +767,29 @@ class _ITU840_2_(_ITU840_3_):
         self.link = "https://www.itu.int/rec/R-REC-P.840-2-199708-S/en"
 
 
+class _ITU840_1_(_ITU840_2_):
+    def __init__(self):
+        self.__version__ = 1
+        self.year = 1994
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.840-1-199408-S/en"
+
+    def columnar_content_reduced_liquid(self, lat, lon, p):
+        # ITU-R PN.840-1 §3: in the absence of local liquid water column
+        # statistics, estimate attenuation using Wt = 0.5 kg/m^2 (0.5 g/m^3
+        # over a 1 km cloud thickness).
+        lat_arr = np.asarray(lat, dtype=float)
+        lon_arr = np.asarray(lon, dtype=float)
+        p_arr = np.asarray(p, dtype=float)
+        out_shape = p_arr.shape + lat_arr.shape
+        out = np.full(out_shape, 0.5, dtype=float)
+        bad_coord = ~np.isfinite(lat_arr) | (np.abs(lat_arr) > 90.0) | ~np.isfinite(lon_arr)
+        bad_p = ~np.isfinite(p_arr) | (p_arr <= 0.0)
+        if p_arr.ndim > 0:
+            bad_p = bad_p.reshape(p_arr.shape + (1,) * lat_arr.ndim)
+        return np.where(bad_coord | bad_p, np.nan, out)
+
+
 __model = __ITU840__()
 
 
@@ -789,6 +811,7 @@ def change_version(new_version: int) -> None:
           * 4: Activates Recommendation ITU-R P.840-4 (10/09) (Superseded)
           * 3: Activates Recommendation ITU-R P.840-3 (10/99) (Superseded)
           * 2: Activates Recommendation ITU-R P.840-2 (08/97) (Superseded)
+          * 1: Activates Recommendation ITU-R P.840-1 (08/94) (Superseded)
     """
     global __model
     __model = __ITU840__(new_version)
@@ -815,7 +838,7 @@ def specific_attenuation_coefficients(f: NumberLike, T: NumberLike) -> Any:
     dielectric permittivity of water.
 
     This model can be used to calculate the value of the specific attenuation
-    coefficient for frequencies up to 1000 GHz. Recommendations ITU-R P.840-2
+    coefficient for frequencies up to 1000 GHz. Recommendations ITU-R P.840-1
     through P.840-5 use :math:`\varepsilon_0 = 77.6 + 103.3(\theta - 1)`,
     :math:`\varepsilon_1 = 5.48`, and :math:`\varepsilon_2 = 3.51`; starting
     with ITU-R P.840-6, these were updated to
@@ -850,7 +873,12 @@ def columnar_content_reduced_liquid(lat: NumberLike, lon: NumberLike, p: NumberL
     Compute the total columnar content of reduced cloud liquid water.
 
     A method to compute the total columnar content of reduced cloud liquid
-    water, Lred (kg/m^2), exceeded for p% of the average year.
+    water, Lred (kg/m^2), exceeded for p% of the average year. In ITU-R
+    P.840-1, where no global digital maps exist, the default estimate of
+    0.5 kg/m^2 (0.5 g/m^3 over a 1 km cloud thickness) is returned. In ITU-R
+    P.840-2 and P.840-3, this function raises ``NotImplementedError`` because
+    the 1.5 deg x 1.5 deg digital maps (``WREDPxx.TXT``) are no longer
+    publicly distributed by the ITU Radiocommunication Bureau.
 
     Parameters
     ----------
@@ -925,7 +953,9 @@ def cloud_attenuation(
         Percentage of time of the average year exceeded (%).
     Lred : number or Quantity, optional
         Total columnar content of reduced cloud liquid water (kg/m^2). If
-        None, it is estimated from the ITU-R P.840 digital maps.
+        None, it is estimated from the ITU-R P.840 digital maps (P.840-4 and
+        later) or defaults to 0.5 kg/m^2 (P.840-1). For P.840-2 and P.840-3,
+        ``Lred`` must be provided explicitly.
 
     Returns
     -------
@@ -957,10 +987,12 @@ def cloud_attenuation(
 
 def cloud_attenuation_lognormal(lat: NumberLike, lon: NumberLike, el: NumberLike, f: NumberLike, p: NumberLike) -> u.Quantity:
     r"""
-    Compute cloud attenuation using the log-normal approximation (P.840-9 §3.3).
+    Compute cloud attenuation using the log-normal approximation (P.840-4 and later).
 
     Uses the log-normal distribution parameters (mL, sL, PL) from the digital
     maps to estimate cloud attenuation at a given exceedance probability.
+    Raises ``NotImplementedError`` for ITU-R P.840-1 through P.840-3, which
+    do not include the log-normal approximation.
 
     The value of the cloud attenuation is:
 
@@ -1013,7 +1045,9 @@ def lognormal_approximation_coefficient(lat: NumberLike, lon: NumberLike) -> tup
     Total columnar content of cloud liquid water distribution coefficients.
 
     The annual statistics of the total columnar content of reduced cloud
-    liquid water can be approximated by a log-normal distribution.
+    liquid water can be approximated by a log-normal distribution (available
+    in ITU-R P.840-4 and later; raises ``NotImplementedError`` for ITU-R
+    P.840-1 through P.840-3).
     This function computes the coefficients for the mean, :math:`m`,
     standard deviation, :math:`\sigma`, and probability of non-zero reduced
     total columnar content of cloud liquid water, :math:`P_{clw}`, for the
