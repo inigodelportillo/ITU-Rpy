@@ -78,6 +78,24 @@ _TABLE_1_V4 = {
     ("global", "trans_horizon_sea"): (2.85, 0.13),
 }
 
+_V4_ADDED_KEYS = {
+    ("tropical_temperate_frequent_rain", "rain_rate"),
+    ("dry_temperate_polar_desert", "rain_rate"),
+    ("kyrgyzstan_flat", "rain_rate"),
+    ("kyrgyzstan_mountainous", "rain_rate"),
+    ("kyrgyzstan_ysyk_kol", "rain_rate"),
+    ("china_south", "rain_rate"),
+    ("china_north", "rain_rate"),
+    ("china_desert", "rain_rate"),
+}
+
+# Table 1 of Recommendation ITU-R P.841-3 (04/2003):
+# Global rain_rate is (2.85, 0.13); no global rain-rate subregions, Kyrgyzstan, or China.
+_TABLE_1_V3 = {
+    **{k: v for k, v in _TABLE_1_V4.items() if k not in _V4_ADDED_KEYS},
+    ("global", "rain_rate"): (2.85, 0.13),
+}
+
 
 def _validate_params(Q_1, beta):
     Q_1 = float(Q_1)
@@ -96,6 +114,7 @@ class __ITU841__:
 
     Available versions:
 
+       * P.841-3 (04/03) (Superseded)
        * P.841-4 (03/05) (Superseded)
        * P.841-5 (09/16) (Superseded)
        * P.841-6 (08/19) (Superseded)
@@ -103,7 +122,6 @@ class __ITU841__:
 
     Not available versions:
 
-       * P.841-3 (04/03) (Superseded)
        * P.841-2 (02/01) (Superseded)
        * P.841-1 (10/99) (Superseded)
        * P.841-0 (03/92) (Superseded)
@@ -118,6 +136,8 @@ class __ITU841__:
             self.instance = _ITU841_5()
         elif version == 4:
             self.instance = _ITU841_4()
+        elif version == 3:
+            self.instance = _ITU841_3()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
 
@@ -286,6 +306,24 @@ class _ITU841_4(_ITU841_5):
         self.link = "https://www.itu.int/rec/R-REC-P.841-4-200503-S/en"
 
 
+class _ITU841_3(_ITU841_4):
+    """Implementation of Recommendation ITU-R P.841-3 (04/2003).
+
+    Uses single global ``rain_rate`` entry ``(Q_1=2.85, beta=0.13)``; introduces
+    Russian Federation (7) and Brazil (4) rain-rate entries and updates the 3
+    Australian rain-rate entries in Table 1.
+    """
+
+    _table_1 = _TABLE_1_V3
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 3
+        self.year = 2003
+        self.month = 4
+        self.link = "https://www.itu.int/rec/R-REC-P.841-3-200304-S/en"
+
+
 __model = __ITU841__()
 
 
@@ -302,6 +340,7 @@ def change_version(new_version: int) -> None:
           * 6: Activates Recommendation ITU-R P.841-6 (08/19) (Superseded)
           * 5: Activates Recommendation ITU-R P.841-5 (09/16) (Superseded)
           * 4: Activates Recommendation ITU-R P.841-4 (03/05) (Superseded)
+          * 3: Activates Recommendation ITU-R P.841-3 (04/03) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)
