@@ -131,7 +131,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
 
-        self.assertRaises(ValueError, models.itu833.change_version, 8)
+        self.assertRaises(ValueError, models.itu833.change_version, 7)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
         for i in range(1, 5):
@@ -2377,7 +2377,7 @@ class TestFunctionsRecommendation833(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [9, 10]
+        self.versions = [8, 9, 10]
 
     def test_all_functions_833(self, version=None):
         v = models.itu833.get_version() if version is None else version
@@ -2426,36 +2426,37 @@ class TestFunctionsRecommendation833(HermeticTestCase):
         wind_10 = models.itu833.wind_fade_std(12.0).value
         ds_10 = models.itu833.vegetation_delay_spread("ginkgo")
 
-        # P.833-9 matches P.833-10 on all shared models and gates P.833-10 additions
-        models.itu833.change_version(9)
-        self.assertAlmostEqual(
-            models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg").value, am_10, places=12
-        )
-        self.assertAlmostEqual(models.itu833.woodland_attenuation(25.0, 0.17, 26.5).value, aev_10, places=12)
-        self.assertAlmostEqual(
-            models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0, tree_type="austria_pine").value,
-            pine_10,
-            places=12,
-        )
-        p_9 = models.itu833.ret_vegetation_parameters("ginkgo", 3.5, in_leaf=True)
-        self.assertEqual(p_9, p_10)
-        lscat_9 = models.itu833.ret_scattered_attenuation(
-            10.0, p_9["alpha"], p_9["beta"], p_9["albedo"], p_9["sigma_tau"], 10.0
-        ).value
-        self.assertAlmostEqual(lscat_9, lscat_10, places=12)
-        self.assertAlmostEqual(models.itu833.wind_fade_std(12.0).value, wind_10, places=12)
-        self.assertEqual(models.itu833.vegetation_delay_spread("ginkgo"), ds_10)
+        # P.833-8 and P.833-9 match P.833-10 on all shared models and gate P.833-10 additions
+        for v in (9, 8):
+            models.itu833.change_version(v)
+            self.assertAlmostEqual(
+                models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg").value, am_10, places=12
+            )
+            self.assertAlmostEqual(models.itu833.woodland_attenuation(25.0, 0.17, 26.5).value, aev_10, places=12)
+            self.assertAlmostEqual(
+                models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0, tree_type="austria_pine").value,
+                pine_10,
+                places=12,
+            )
+            p_v = models.itu833.ret_vegetation_parameters("ginkgo", 3.5, in_leaf=True)
+            self.assertEqual(p_v, p_10)
+            lscat_v = models.itu833.ret_scattered_attenuation(
+                10.0, p_v["alpha"], p_v["beta"], p_v["albedo"], p_v["sigma_tau"], 10.0
+            ).value
+            self.assertAlmostEqual(lscat_v, lscat_10, places=12)
+            self.assertAlmostEqual(models.itu833.wind_fade_std(12.0).value, wind_10, places=12)
+            self.assertEqual(models.itu833.vegetation_delay_spread("ginkgo"), ds_10)
 
-        with self.assertRaises(NotImplementedError):
-            models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0, tree_type="austria_pine", month=7)
-        with self.assertRaises(NotImplementedError):
-            models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0, tree_type="kenya_juniperus")
-        with self.assertRaises(NotImplementedError):
-            models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 50.0)
-        with self.assertRaises(NotImplementedError):
-            models.itu833.seasonal_60ghz_attenuation_cdf(25.0, "birch", season="summer")
-        with self.assertRaises(NotImplementedError):
-            models.itu833.seasonal_60ghz_angle_of_arrival_cdf(0.0, "birch", season="summer")
+            with self.assertRaises(NotImplementedError):
+                models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0, tree_type="austria_pine", month=7)
+            with self.assertRaises(NotImplementedError):
+                models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0, tree_type="kenya_juniperus")
+            with self.assertRaises(NotImplementedError):
+                models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 50.0)
+            with self.assertRaises(NotImplementedError):
+                models.itu833.seasonal_60ghz_attenuation_cdf(25.0, "birch", season="summer")
+            with self.assertRaises(NotImplementedError):
+                models.itu833.seasonal_60ghz_angle_of_arrival_cdf(0.0, "birch", season="summer")
 
     def test_woodland_attenuation_section_2_1(self):
         # Eq. (1): asymptotics at d=0, small d, large d, and Quantity conversion
