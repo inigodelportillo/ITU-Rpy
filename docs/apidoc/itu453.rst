@@ -25,6 +25,8 @@ where:
 
 Furthermore, in the absence of reliable local data, refractivity and refractivity gradients worldwide can be computed using the global numerical maps provided in this recommendation.
 
+ITU-Rpy implements all online published revisions from ITU-R P.453-4 (08/1994) through ITU-R P.453-14 (08/2019). Revisions P.453-4 through P.453-10 use the historical total-pressure refractivity formula :math:`N = (77.6 / T)(P + 4810\,e / T)`, revisions P.453-4 through P.453-9 use the pressure-independent Magnus saturation vapour pressure formula, digital wet-term maps and modified refractivity are available from P.453-8 onward, and digital :math:`\Delta N_{65}` / :math:`\Delta N_1` gradient maps are available from P.453-11 onward.
+
 Module description
 ******************
 
