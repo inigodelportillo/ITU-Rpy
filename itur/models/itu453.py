@@ -23,6 +23,7 @@ class __ITU453__:
     * P.453-12 (09/16) (Superseded)
     * P.453-11 (07/15) (Superseded)
     * P.453-10 (02/12) (Superseded)
+    * P.453-9 (04/03) (Superseded)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -45,6 +46,8 @@ class __ITU453__:
             self.instance = _ITU453_11_()
         elif version == 10:
             self.instance = _ITU453_10_()
+        elif version == 9:
+            self.instance = _ITU453_9_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.453 model.")
 
@@ -330,6 +333,35 @@ class _ITU453_10_(_ITU453_11_):
         raise NotImplementedError("Refractivity gradient DN1 digital maps are only available in ITU-R P.453-11 and later.")
 
 
+class _ITU453_9_(_ITU453_10_):
+    """Implementation of Recommendation ITU-R P.453-9 (04/2003)."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 9
+        self.year = 2003
+        self.month = 4
+        self.link = "https://www.itu.int/rec/R-REC-P.453-9-200304-S/en"
+
+    @classmethod
+    def saturation_vapour_pressure(cls, T, P, type_hydrometeor="water"):
+        if type_hydrometeor == "water":
+            a = 6.1121
+            b = 17.502
+            c = 240.97
+        elif type_hydrometeor == "ice":
+            a = 6.1115
+            b = 22.452
+            c = 272.55
+        else:
+            raise ValueError(f"Invalid type_hydrometeor '{type_hydrometeor}'. Valid values are 'water' and 'ice'.")
+
+        e_s = a * np.exp(b * T / (T + c))  # Eq. 6
+        if np.ndim(P) > 0:
+            e_s = np.broadcast_to(e_s, np.broadcast_shapes(np.shape(T), np.shape(P))).copy()
+        return e_s
+
+
 __model = __ITU453__()
 
 
@@ -350,6 +382,7 @@ def change_version(new_version: int) -> None:
         * 12: Activates recommendation ITU-R P.453-12 (09/16) (Superseded)
         * 11: Activates recommendation ITU-R P.453-11 (07/15) (Superseded)
         * 10: Activates recommendation ITU-R P.453-10 (02/12) (Superseded)
+        * 9: Activates recommendation ITU-R P.453-9 (04/03) (Superseded)
     """
     global __model
     __model = __ITU453__(new_version)
@@ -461,7 +494,8 @@ def water_vapour_pressure(
     T : number or Quantity
         Temperature (°C).
     P : number or Quantity
-        Total atmospheric pressure (hPa).
+        Total atmospheric pressure (hPa). Unused in ITU-R P.453-9 and earlier
+        (which omit the pressure-dependent enhancement factor).
     H : number or Quantity
         Relative humidity (%).
     type_hydrometeor : string, optional
@@ -493,7 +527,8 @@ def saturation_vapour_pressure(T: NumberLike, P: NumberLike, type_hydrometeor: H
     T : number or Quantity
         Temperature (°C).
     P : number or Quantity
-        Total atmospheric pressure (hPa).
+        Total atmospheric pressure (hPa). Unused in ITU-R P.453-9 and earlier
+        (which omit the pressure-dependent enhancement factor).
     type_hydrometeor : string, optional
         Type of hydrometeor. Valid values are ``'water'`` and ``'ice'``.
         Default is ``'water'``.

@@ -109,7 +109,7 @@ def suite():
 class TestVersions(HermeticTestCase):
     def test_change_to_not_implemented_versions(self):
 
-        for i in range(10):
+        for i in range(9):
             self.assertRaises(ValueError, models.itu453.change_version, i)
         self.assertRaises(ValueError, models.itu453.change_version, 15)
 
@@ -641,7 +641,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [10, 11, 12, 13, 14]
+        self.versions = [9, 10, 11, 12, 13, 14]
 
     @staticmethod
     def test_all_functions_453():
@@ -887,6 +887,39 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         models.itu453.change_version(11)
         self.assertAlmostEqual(es_w_10, models.itu453.saturation_vapour_pressure(20.0, 1013.25, "water").value, places=12)
         self.assertAlmostEqual(es_i_10, models.itu453.saturation_vapour_pressure(-10.0, 1013.25, "ice").value, places=12)
+
+    def test_version_9_magnus_saturation_vapour_pressure(self):
+        # P.453-9 Eq. (6): e_s = a * exp(b * t / (t + c)), no EF or d term
+        t_w, t_i, h_pct = 20.0, -10.0, 60.0
+        es_w_exp = 6.1121 * np.exp(17.502 * t_w / (t_w + 240.97))
+        es_i_exp = 6.1115 * np.exp(22.452 * t_i / (t_i + 272.55))
+
+        models.itu453.change_version(9)
+        es_w_1 = models.itu453.saturation_vapour_pressure(t_w, 1013.25, "water")
+        es_w_2 = models.itu453.saturation_vapour_pressure(t_w, 500.0, "water")
+        es_i = models.itu453.saturation_vapour_pressure(t_i, 1013.25, "ice")
+        e_w = models.itu453.water_vapour_pressure(t_w, 1013.25, h_pct, "water")
+        self.assertAlmostEqual(es_w_1.value, es_w_exp, places=10)
+        self.assertAlmostEqual(es_w_2.value, es_w_exp, places=10)
+        self.assertAlmostEqual(es_i.value, es_i_exp, places=10)
+        self.assertAlmostEqual(e_w.value, h_pct * es_w_exp / 100.0, places=10)
+        # Array P broadcasting matches v10..14 shape while ignoring P values
+        es_arr = models.itu453.saturation_vapour_pressure(t_w, [500.0, 1013.25], "water")
+        self.assertEqual(es_arr.shape, (2,))
+        np.testing.assert_allclose(es_arr.value, [es_w_exp, es_w_exp], rtol=0, atol=1e-12)
+        with self.assertRaises(ValueError):
+            models.itu453.saturation_vapour_pressure(t_w, 1013.25, "snow")
+        # ESANWET parity & DN65/DN1 NotImplementedError
+        self.assertAlmostEqual(models.itu453.map_wet_term_radio_refractivity(51.5, 359.86).value, 45.130667, places=5)
+        with self.assertRaises(NotImplementedError):
+            models.itu453.DN65(51.5, -0.14, 1.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu453.DN1(51.5, -0.14, 1.0)
+
+        # Differs from P.453-10 Buck/EF formula
+        models.itu453.change_version(10)
+        es_w_10 = models.itu453.saturation_vapour_pressure(t_w, 1013.25, "water").value
+        self.assertNotAlmostEqual(es_w_1.value, es_w_10, places=2)
 
 
 class TestFunctionsRecommendation530(HermeticTestCase):
