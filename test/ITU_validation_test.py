@@ -7856,6 +7856,43 @@ class TestITU2108Validation(HermeticTestCase):
         got = models.itu2108.clutter_loss_earth_space(f, el, p).value
         np.testing.assert_allclose(got, expected, atol=1e-10, rtol=1e-10)
 
+    def test_p2108_0_sect3_1_height_gain_official(self):
+        # §3.1 in P.2108-0 is identical to P.2108-1/2; validate against official MATLAB cases
+        models.itu2108.change_version(0)
+        self.test_p2108_sect3_1_height_gain_official()
+
+    def test_p2108_0_sect3_2_terrestrial_analytical_and_fig1(self):
+        # Analytical Eqs. (3)-(5) & Figure 1 curves from Rec. ITU-R P.2108-0 (06/2017)
+        from scipy.special import erfinv
+
+        models.itu2108.change_version(0)
+        freqs = np.array([2.0, 3.0, 6.0, 16.0, 40.0, 67.0])
+        dists = np.array([0.25, 0.5, 1.0, 2.0, 10.0, 100.0])
+        pcts = np.array([0.1, 5.0, 50.0, 95.0, 99.9])
+
+        F, D, P = np.meshgrid(freqs, dists, pcts, indexing="ij")
+        L_l = 23.5 + 9.6 * np.log10(F)
+        L_s = 32.98 + 23.9 * np.log10(D) + 3.0 * np.log10(F)
+        q_inv = np.sqrt(2.0) * erfinv(1.0 - 2.0 * P / 100.0)
+        expected = -5.0 * np.log10(10.0 ** (-0.2 * L_l) + 10.0 ** (-0.2 * L_s)) - 6.0 * q_inv
+
+        got = models.itu2108.clutter_loss_terrestrial(F, D, P).value
+        np.testing.assert_allclose(got, expected, atol=1e-12, rtol=1e-12)
+
+        # Spot-check Figure 1 median (p=50%) asymptotes at d=100 km against L_l = 23.5 + 9.6*log10(f)
+        fig1_asymptotes = {2.0: 26.39, 3.0: 28.08, 6.0: 30.97, 16.0: 35.06, 40.0: 38.88, 67.0: 41.03}
+        for f_ghz, expected_db in fig1_asymptotes.items():
+            val = models.itu2108.clutter_loss_terrestrial(f_ghz, 100.0, 50.0).value
+            self.assertAlmostEqual(val, expected_db, places=2)
+
+    def test_p2108_0_sect3_3_earth_space_official(self):
+        # §3.3 Eq. (6) in P.2108-0 is identical to §3.3 Eq. (7) in P.2108-1
+        models.itu2108.change_version(0)
+        data = np.loadtxt(self._data_path("ITURP2108-1_Sect3_3.csv"), delimiter=",", skiprows=1)
+        f, el, p, expected = data.T
+        got = models.itu2108.clutter_loss_earth_space(f, el, p).value
+        np.testing.assert_allclose(got, expected, atol=1e-10, rtol=1e-10)
+
 
 class TestITU2109Validation(HermeticTestCase):
     MODEL_VERSIONS = {"itu2109": 2}

@@ -17,11 +17,12 @@ Recommendation ITU-R P.2108:
   correction model for 30 MHz to 3 GHz across five clutter categories.
 * **Section 3.2** (``clutter_loss_terrestrial``): Statistical clutter loss
   distribution for terrestrial paths in urban and suburban environments
-  (0.5 to 67 GHz).
+  (0.5 to 67 GHz in P.2108-1/2; 2 to 67 GHz in P.2108-0 via ``change_version(0)``).
 * **Section 3.3** (``clutter_loss_earth_space``, ``los_probability``,
   ``fresnel_clearance_probability``): Statistical clutter loss model for
   Earth-space and aeronautical paths (0.5 to 100 GHz in P.2108-2, with the
-  P.2108-1 model retained via ``change_version(1)``).
+  10 to 100 GHz model from P.2108-0/1 retained via ``change_version(0)`` or
+  ``change_version(1)``).
 
 Module description
 ******************

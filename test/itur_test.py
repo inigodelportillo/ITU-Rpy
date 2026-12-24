@@ -163,7 +163,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu1815.change_version, 0)
         self.assertRaises(ValueError, models.itu1815.change_version, 2)
         self.assertRaises(ValueError, models.itu1853.change_version, 3)
-        self.assertRaises(ValueError, models.itu2108.change_version, 0)
+        self.assertRaises(ValueError, models.itu2108.change_version, -1)
         self.assertRaises(ValueError, models.itu2108.change_version, 3)
         self.assertRaises(ValueError, models.itu2109.change_version, -1)
         self.assertRaises(ValueError, models.itu2109.change_version, 3)
@@ -6874,7 +6874,7 @@ class TestFunctionsRecommendation2108(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [1, 2]
+        self.versions = [0, 1, 2]
 
     @staticmethod
     def test_all_functions_2108():
@@ -6966,6 +6966,59 @@ class TestFunctionsRecommendation2108(HermeticTestCase):
             models.itu2108.los_probability(30.0)
         with self.assertRaises(NotImplementedError):
             models.itu2108.fresnel_clearance_probability(10.0, 30.0)
+
+    def test_v0_terrestrial_and_version_parity(self):
+        from scipy.special import erfinv
+
+        models.itu2108.change_version(0)
+        self.assertEqual(models.itu2108.get_version(), 0)
+        inst = getattr(models.itu2108, "__model").instance
+        self.assertEqual((inst.year, inst.month), (2017, 6))
+        self.assertEqual(inst.link, "https://www.itu.int/rec/R-REC-P.2108-0-201706-S/en")
+
+        # v0 raises NotImplementedError for v2-only LoS/Fresnel probability helpers
+        with self.assertRaises(NotImplementedError):
+            models.itu2108.los_probability(30.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu2108.fresnel_clearance_probability(10.0, 30.0)
+
+        # Constant sigma = 6 dB symmetry around p = 50%
+        l_5 = models.itu2108.clutter_loss_terrestrial(16.0, 1.0, 5.0).value
+        l_50 = models.itu2108.clutter_loss_terrestrial(16.0, 1.0, 50.0).value
+        l_95 = models.itu2108.clutter_loss_terrestrial(16.0, 1.0, 95.0).value
+        expected_offset = 6.0 * np.sqrt(2.0) * erfinv(1.0 - 2.0 * 0.05)
+        self.assertAlmostEqual(l_50 - l_5, expected_offset, places=12)
+        self.assertAlmostEqual(l_95 - l_50, expected_offset, places=12)
+
+        # Asymptotic limit as d -> inf at p = 50% equals L_l = 23.5 + 9.6 * log10(f)
+        for f_ghz in (2.0, 10.0, 40.0, 67.0):
+            l_inf = models.itu2108.clutter_loss_terrestrial(f_ghz, 1e4, 50.0).value
+            self.assertAlmostEqual(l_inf, 23.5 + 9.6 * np.log10(f_ghz), places=6)
+
+        # No 2 km distance cap in P.2108-0 (loss keeps growing slightly beyond d = 2 km)
+        l_2km_v0 = models.itu2108.clutter_loss_terrestrial(67.0, 2.0, 50.0).value
+        l_10km_v0 = models.itu2108.clutter_loss_terrestrial(67.0, 10.0, 50.0).value
+        self.assertGreater(l_10km_v0, l_2km_v0 + 0.2)
+
+        # Units (MHz/GHz, m/km) and array broadcasting
+        f_arr = np.array([2000.0, 16000.0, 67000.0]) * u.MHz
+        l_arr = models.itu2108.clutter_loss_terrestrial(f_arr, 1000.0 * u.m, 50.0)
+        self.assertEqual(l_arr.shape, (3,))
+        self.assertAlmostEqual(l_arr[1].value, l_50, places=12)
+
+        # Compare against P.2108-1: §3.2 diverges, while §3.1 and §3.3 match identically
+        hg_v0 = [models.itu2108.clutter_loss_height_gain(1.5, 2.0, c).value for c in range(1, 6)]
+        es_v0 = models.itu2108.clutter_loss_earth_space(30.0, np.array([5.0, 30.0, 80.0]), 50.0).value
+        terr_v0 = models.itu2108.clutter_loss_terrestrial(40.0, 2.0, 50.0).value
+
+        models.itu2108.change_version(1)
+        hg_v1 = [models.itu2108.clutter_loss_height_gain(1.5, 2.0, c).value for c in range(1, 6)]
+        es_v1 = models.itu2108.clutter_loss_earth_space(30.0, np.array([5.0, 30.0, 80.0]), 50.0).value
+        terr_v1 = models.itu2108.clutter_loss_terrestrial(40.0, 2.0, 50.0).value
+
+        np.testing.assert_allclose(hg_v0, hg_v1, atol=1e-12, rtol=1e-12)
+        np.testing.assert_allclose(es_v0, es_v1, atol=1e-12, rtol=1e-12)
+        self.assertGreater(abs(terr_v0 - terr_v1), 5.0)
 
 
 class TestFunctionsRecommendation2109(HermeticTestCase):
