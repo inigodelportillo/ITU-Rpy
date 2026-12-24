@@ -142,7 +142,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu837.change_version, i)
         self.assertRaises(ValueError, models.itu837.change_version, 9)
 
-        for i in (0, 1, 2, 10):
+        for i in (0, 1, 10):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
         self.assertRaises(ValueError, models.itu841.change_version, 6)
@@ -3494,7 +3494,7 @@ class TestFunctionsRecommendation840(HermeticTestCase):
 
         freqs = [5.0, 10.0, 20.0, 30.0, 50.0, 100.0, 200.0]
         temps = [-8.0, 0.0, 10.0, 20.0]
-        for ver in (3, 4, 5):
+        for ver in (2, 3, 4, 5):
             models.itu840.change_version(ver)
             for f_ghz in freqs:
                 for t_c in temps:
@@ -3566,6 +3566,40 @@ class TestFunctionsRecommendation840(HermeticTestCase):
             models.itu840.lognormal_approximation_coefficient(40.4, -3.7)
         with self.assertRaises(NotImplementedError):
             models.itu840.cloud_attenuation_lognormal(40.4, -3.7, 30.0, 20.0, 1.0)
+
+    def test_version_2(self):
+        models.itu840.change_version(3)
+        kl_3 = float(models.itu840.specific_attenuation_coefficients(30.0, 0.0))
+        A_3 = models.itu840.cloud_attenuation(40.4, -3.7, 45.0, 30.0, 1.0, Lred=0.8)
+
+        models.itu840.change_version(2)
+        self.assertEqual(models.itu840.get_version(), 2)
+
+        # Exact parity with P.840-3 on Kl(f, T) and cloud_attenuation with user-supplied Lred
+        kl_2 = float(models.itu840.specific_attenuation_coefficients(30.0, 0.0))
+        A_2 = models.itu840.cloud_attenuation(40.4, -3.7, 45.0, 30.0, 1.0, Lred=0.8)
+        self.assertAlmostEqual(kl_2, kl_3, places=12)
+        self.assertAlmostEqual(A_2.value, A_3.value, places=12)
+
+        A_qty = models.itu840.cloud_attenuation(
+            40.4 * itur.u.deg,
+            -3.7 * itur.u.deg,
+            45.0 * itur.u.deg,
+            30.0 * itur.u.GHz,
+            1.0,
+            Lred=0.8 * itur.u.kg / itur.u.m**2,
+        )
+        self.assertAlmostEqual(A_qty.value, A_3.value, places=12)
+
+        # Digital maps (WREDPxx.TXT) are unavailable and log-normal approximation did not exist in P.840-2
+        with self.assertRaisesRegex(NotImplementedError, "P.840-2"):
+            models.itu840.columnar_content_reduced_liquid(40.4, -3.7, 1.0)
+        with self.assertRaisesRegex(NotImplementedError, "P.840-2"):
+            models.itu840.cloud_attenuation(40.4, -3.7, 45.0, 30.0, 1.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu840.lognormal_approximation_coefficient(40.4, -3.7)
+        with self.assertRaises(NotImplementedError):
+            models.itu840.cloud_attenuation_lognormal(40.4, -3.7, 45.0, 30.0, 1.0)
 
 
 class TestFunctionsRecommendation1510(HermeticTestCase):

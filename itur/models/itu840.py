@@ -76,6 +76,7 @@ class __ITU840__:
 
     Available versions include:
 
+       * P.840-2 (08/97) (Superseded)
        * P.840-3 (10/99) (Superseded)
        * P.840-4 (10/09) (Superseded)
        * P.840-5 (02/12) (Superseded)
@@ -87,7 +88,6 @@ class __ITU840__:
     Not available versions include:
 
        * P.840-1 (08/94) (Superseded)
-       * P.840-2 (08/97) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -108,6 +108,8 @@ class __ITU840__:
             self.instance = _ITU840_4_()
         elif version == 3:
             self.instance = _ITU840_3_()
+        elif version == 2:
+            self.instance = _ITU840_2_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.840 model.")
 
@@ -758,6 +760,14 @@ class _ITU840_3_:
         )
 
 
+class _ITU840_2_(_ITU840_3_):
+    def __init__(self):
+        self.__version__ = 2
+        self.year = 1997
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.840-2-199708-S/en"
+
+
 __model = __ITU840__()
 
 
@@ -778,6 +788,7 @@ def change_version(new_version: int) -> None:
           * 5: Activates Recommendation ITU-R P.840-5 (02/12) (Superseded)
           * 4: Activates Recommendation ITU-R P.840-4 (10/09) (Superseded)
           * 3: Activates Recommendation ITU-R P.840-3 (10/99) (Superseded)
+          * 2: Activates Recommendation ITU-R P.840-2 (08/97) (Superseded)
     """
     global __model
     __model = __ITU840__(new_version)
@@ -804,7 +815,7 @@ def specific_attenuation_coefficients(f: NumberLike, T: NumberLike) -> Any:
     dielectric permittivity of water.
 
     This model can be used to calculate the value of the specific attenuation
-    coefficient for frequencies up to 1000 GHz. Recommendations ITU-R P.840-3
+    coefficient for frequencies up to 1000 GHz. Recommendations ITU-R P.840-2
     through P.840-5 use :math:`\varepsilon_0 = 77.6 + 103.3(\theta - 1)`,
     :math:`\varepsilon_1 = 5.48`, and :math:`\varepsilon_2 = 3.51`; starting
     with ITU-R P.840-6, these were updated to
