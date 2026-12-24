@@ -96,6 +96,29 @@ _TABLE_1_V3 = {
     ("global", "rain_rate"): (2.85, 0.13),
 }
 
+_V3_ADDED_KEYS = {
+    ("russia_north_european", "rain_rate"),
+    ("russia_central_west_european", "rain_rate"),
+    ("russia_middle_volga_south_ural", "rain_rate"),
+    ("russia_central_steppe_south_european", "rain_rate"),
+    ("russia_west_siberian", "rain_rate"),
+    ("russia_middle_siberian_jakutia", "rain_rate"),
+    ("russia_south_far_east", "rain_rate"),
+    ("brazil_equatorial", "rain_rate"),
+    ("brazil_tropical_maritime", "rain_rate"),
+    ("brazil_tropical_inland", "rain_rate"),
+    ("brazil_subtropical", "rain_rate"),
+}
+
+# Table 1 of Recommendation ITU-R P.841-2 (02/2001):
+# No Russian Federation or Brazil rain_rate entries; earlier Australian rain_rate values.
+_TABLE_1_V2 = {
+    **{k: v for k, v in _TABLE_1_V3.items() if k not in _V3_ADDED_KEYS},
+    ("australia_temperate_coastal", "rain_rate"): (2.25, 0.21),
+    ("australia_subtropical_coastal", "rain_rate"): (3.01, 0.15),
+    ("australia_tropical_arid", "rain_rate"): (4.35, 0.11),
+}
+
 
 def _validate_params(Q_1, beta):
     Q_1 = float(Q_1)
@@ -114,6 +137,7 @@ class __ITU841__:
 
     Available versions:
 
+       * P.841-2 (02/01) (Superseded)
        * P.841-3 (04/03) (Superseded)
        * P.841-4 (03/05) (Superseded)
        * P.841-5 (09/16) (Superseded)
@@ -122,7 +146,6 @@ class __ITU841__:
 
     Not available versions:
 
-       * P.841-2 (02/01) (Superseded)
        * P.841-1 (10/99) (Superseded)
        * P.841-0 (03/92) (Superseded)
     """
@@ -138,6 +161,8 @@ class __ITU841__:
             self.instance = _ITU841_4()
         elif version == 3:
             self.instance = _ITU841_3()
+        elif version == 2:
+            self.instance = _ITU841_2()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
 
@@ -324,6 +349,24 @@ class _ITU841_3(_ITU841_4):
         self.link = "https://www.itu.int/rec/R-REC-P.841-3-200304-S/en"
 
 
+class _ITU841_2(_ITU841_3):
+    """Implementation of Recommendation ITU-R P.841-2 (02/2001).
+
+    Introduces UK 40/50 GHz slant-path and South Korea rain-rate entries in
+    Table 1; uses earlier Australian rain-rate parameters and omits Russian
+    Federation and Brazil rain-rate entries.
+    """
+
+    _table_1 = _TABLE_1_V2
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 2
+        self.year = 2001
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.841-2-200102-S/en"
+
+
 __model = __ITU841__()
 
 
@@ -341,6 +384,7 @@ def change_version(new_version: int) -> None:
           * 5: Activates Recommendation ITU-R P.841-5 (09/16) (Superseded)
           * 4: Activates Recommendation ITU-R P.841-4 (03/05) (Superseded)
           * 3: Activates Recommendation ITU-R P.841-3 (04/03) (Superseded)
+          * 2: Activates Recommendation ITU-R P.841-2 (02/01) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)

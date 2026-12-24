@@ -145,7 +145,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
-        self.assertRaises(ValueError, models.itu841.change_version, 2)
+        self.assertRaises(ValueError, models.itu841.change_version, 1)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
         self.assertRaises(ValueError, models.itu678.change_version, 1)
@@ -4623,7 +4623,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [3, 4, 5, 6, 7]
+        self.versions = [2, 3, 4, 5, 6, 7]
 
     @staticmethod
     def test_all_functions_841():
@@ -4811,6 +4811,23 @@ class TestFunctionsRecommendation841(HermeticTestCase):
 
         # Entries added in P.841-4 must not exist in P.841-3
         for reg in ("tropical_temperate_frequent_rain", "dry_temperate_polar_desert", "kyrgyzstan_flat", "china_south"):
+            with self.assertRaises(ValueError):
+                models.itu841.get_parameters(reg, "rain_rate")
+
+    def test_version_2_table_1_uk_korea_and_early_australia(self):
+        # P.841-2 (02/2001): 35 entries; adds UK 40/50 GHz & South Korea; early Australia; no Russia/Brazil rain_rate
+        models.itu841.change_version(2)
+        self.assertEqual(models.itu841.get_version(), 2)
+        self.assertEqual(len(models.itu841._ITU841_2._table_1), 35)
+
+        self.assertEqual(models.itu841.get_parameters("europe_uk_40_50ghz", "rain_slant"), (2.54, 0.13))
+        self.assertEqual(models.itu841.get_parameters("south_korea", "rain_rate"), (4.6, 0.12))
+        self.assertEqual(models.itu841.get_parameters("australia_temperate_coastal", "rain_rate"), (2.25, 0.21))
+        self.assertEqual(models.itu841.get_parameters("australia_subtropical_coastal", "rain_rate"), (3.01, 0.15))
+        self.assertEqual(models.itu841.get_parameters("australia_tropical_arid", "rain_rate"), (4.35, 0.11))
+
+        # Russia (rain_rate) and Brazil were added in P.841-3
+        for reg in ("russia_north_european", "brazil_equatorial"):
             with self.assertRaises(ValueError):
                 models.itu841.get_parameters(reg, "rain_rate")
 
