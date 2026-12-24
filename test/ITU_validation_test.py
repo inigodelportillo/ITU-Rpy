@@ -19,6 +19,7 @@ def suite():
     * ITU-P R-676-11
     * ITU-P R-618-12
     * ITU-P R-618-13
+    * ITU-P R-453-11
     * ITU-P R-453-12
     * ITU-P R-678-3
     * ITU-P R-837-5
@@ -69,6 +70,7 @@ def suite():
     suite.addTest(ITUR618_14TestCase("test_total_attenuation"))
 
     # ITU-R P.453 tests (Wet term radio refractivity)
+    suite.addTest(ITUR453_11TestCase("test_wet_term_radio_refractivity"))
     suite.addTest(ITUR453_12TestCase("test_wet_term_radio_refractivity"))
     suite.addTest(ITUR453_13TestCase("test_wet_term_radio_refractivity"))
 
@@ -163,6 +165,10 @@ class ITUR453_12TestCase(HermeticTestCase):
         self.assertAlmostEqual(models.itu453.wet_term_radio_refractivity(10, 293.15).value, 46.092737, places=5)
         self.assertAlmostEqual(models.itu453.wet_term_radio_refractivity(10 * u.hPa, 293.15 * u.K).value, 46.092737, places=5)
         self.assertAlmostEqual(models.itu453.wet_term_radio_refractivity(10 * u.hPa, 20 * u.deg_C).value, 46.092737, places=5)
+
+
+class ITUR453_11TestCase(ITUR453_12TestCase):
+    MODEL_VERSIONS = {"itu453": 11}
 
 
 class ITUR453_13TestCase(HermeticTestCase):

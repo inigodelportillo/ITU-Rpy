@@ -21,6 +21,7 @@ class __ITU453__:
     * P.453-14 (08/19) (Current version)
     * P.453-13 (12/17) (Superseded)
     * P.453-12 (09/16) (Superseded)
+    * P.453-11 (07/15) (Superseded)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -39,6 +40,8 @@ class __ITU453__:
             self.instance = _ITU453_13_()
         elif version == 12:
             self.instance = _ITU453_12_()
+        elif version == 11:
+            self.instance = _ITU453_11_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.453 model.")
 
@@ -238,46 +241,15 @@ class _ITU453_14_(_ITU453_13_):
         self.link = "https://www.itu.int/rec/R-REC-P.453-14-201908-I/en"
 
 
-class _ITU453_12_:
+class _ITU453_12_(_ITU453_13_):
+    """Implementation of Recommendation ITU-R P.453-12 (09/2016)."""
+
     def __init__(self):
+        super().__init__()
         self.__version__ = 12
         self.year = 2016
         self.month = 9
         self.link = "https://www.itu.int/rec/R-REC-P.453-12-201609-S/en"
-
-        self._N_wet = {}
-        self._DN65 = {}
-        self._DN1 = {}
-
-    def _eval_DN65(self, lat, lon, p):
-        if not self._DN65:
-            lats = load_data(dataset_dir / "453/v12_lat0d75.npz")
-            lons = load_data(dataset_dir / "453/v12_lon0d75.npz")
-            for p_loads in _DN_AVAILABLE_P:
-                int_p = int(p_loads // 1)
-                frac_p = round((p_loads % 1.0) * 100)
-                vals = load_data(dataset_dir / f"453/v12_dn65m_{int_p:02d}d{frac_p:02d}_v1.npz")
-                self._DN65[float(p_loads)] = bilinear_2D_interpolator(lats, lons, vals)
-
-        return self._DN65[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def DN65(self, lat, lon, p):
-        return _interpolate_log_p(lat, lon, p, _DN_AVAILABLE_P, self._eval_DN65, "DN65")
-
-    def _eval_DN1(self, lat, lon, p):
-        if not self._DN1:
-            lats = load_data(dataset_dir / "453/v12_lat0d75.npz")
-            lons = load_data(dataset_dir / "453/v12_lon0d75.npz")
-            for p_loads in _DN_AVAILABLE_P:
-                int_p = int(p_loads // 1)
-                frac_p = round((p_loads % 1.0) * 100)
-                vals = load_data(dataset_dir / f"453/v12_dn_{int_p:02d}d{frac_p:02d}_v1.npz")
-                self._DN1[float(p_loads)] = bilinear_2D_interpolator(lats, lons, vals)
-
-        return self._DN1[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def DN1(self, lat, lon, p):
-        return _interpolate_log_p(lat, lon, p, _DN_AVAILABLE_P, self._eval_DN1, "DN1")
 
     def N_wet(self, lat, lon):
         if not self._N_wet:
@@ -288,38 +260,41 @@ class _ITU453_12_:
 
         return self._N_wet(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
-    @staticmethod
-    def wet_term_radio_refractivity(e, T):
-        return _ITU453_13_.wet_term_radio_refractivity(e, T)
-
-    @staticmethod
-    def dry_term_radio_refractivity(Pd, T):
-        return _ITU453_13_.dry_term_radio_refractivity(Pd, T)
-
-    @staticmethod
-    def radio_refractive_index(Pd, e, T):
-        return _ITU453_13_.radio_refractive_index(Pd, e, T)
-
-    @staticmethod
-    def water_vapour_pressure(T, P, H, type_hydrometeor="water"):
-        return _ITU453_13_.water_vapour_pressure(T, P, H, type_hydrometeor)
-
-    @staticmethod
-    def saturation_vapour_pressure(T, P, type_hydrometeor="water"):
-        return _ITU453_13_.saturation_vapour_pressure(T, P, type_hydrometeor)
-
-    @staticmethod
-    def surface_refractivity(hs, N0=315.0, h0=7.35):
-        return _ITU453_13_.surface_refractivity(hs, N0=N0, h0=h0)
-
-    @staticmethod
-    def modified_refractivity(N, h):
-        return _ITU453_13_.modified_refractivity(N, h)
-
     def map_wet_term_radio_refractivity(self, lat, lon, p):
         if not np.isfinite(p) or p <= 0:
             return np.full(lat.shape, np.nan, dtype=float)
         return self.N_wet(lat, lon)
+
+
+class _ITU453_11_(_ITU453_12_):
+    """Implementation of Recommendation ITU-R P.453-11 (07/2015)."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 11
+        self.year = 2015
+        self.month = 7
+        self.link = "https://www.itu.int/rec/R-REC-P.453-11-201507-S/en"
+
+    @classmethod
+    def saturation_vapour_pressure(cls, T, P, type_hydrometeor="water"):
+        if type_hydrometeor == "water":
+            EF = 1 + 1e-4 * (7.2 + P * (0.00320 + 5.9e-7 * T**2))
+            a = 6.1121
+            b = 18.678
+            c = 257.14
+            d = 234.5
+        elif type_hydrometeor == "ice":
+            EF = 1 + 1e-4 * (2.2 + P * (0.00382 + 6.4e-7 * T**2))
+            a = 6.1115
+            b = 23.036
+            c = 279.82
+            d = 333.7
+        else:
+            raise ValueError(f"Invalid type_hydrometeor '{type_hydrometeor}'. Valid values are 'water' and 'ice'.")
+
+        e_s = EF * a * np.exp((b - T / d) * T / (T + c))
+        return e_s
 
 
 __model = __ITU453__()
@@ -340,6 +315,7 @@ def change_version(new_version: int) -> None:
         * 14: Activates recommendation ITU-R P.453-14 (08/19) (Current version)
         * 13: Activates recommendation ITU-R P.453-13 (12/17) (Superseded)
         * 12: Activates recommendation ITU-R P.453-12 (09/16) (Superseded)
+        * 11: Activates recommendation ITU-R P.453-11 (07/15) (Superseded)
     """
     global __model
     __model = __ITU453__(new_version)
