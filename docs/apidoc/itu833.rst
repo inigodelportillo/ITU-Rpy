@@ -11,10 +11,10 @@ Earth-space radio paths from 30 MHz to 100 GHz.
 Introduction
 ************
 
-This module implements Recommendations ITU-R P.833-8 through P.833-10, including:
+This module implements Recommendations ITU-R P.833-7 through P.833-10, including:
 
 * Terrestrial paths with one terminal in woodland (Section 2.1, Eq. 1-2, Table 1)
-* Slant paths through woodland: site-specific Austria pine model (P.833-8 and later) and seasonal site-specific / site-general statistical models (P.833-10)
+* Slant paths through woodland: site-specific Austria pine model (P.833-7 and later) and seasonal site-specific / site-general statistical models (P.833-10)
 * Single vegetative obstructions below 1 GHz (Section 3.1)
 * Radiative Energy Transfer (RET) scattering model and species parameter tables above 1 GHz (Section 3.2.1)
 * Seasonal 60.5 GHz attenuation and angle-of-arrival distributions (P.833-10, Section 3.2.3)

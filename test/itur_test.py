@@ -129,7 +129,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
 
-        self.assertRaises(ValueError, models.itu833.change_version, 7)
+        self.assertRaises(ValueError, models.itu833.change_version, 6)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
         for i in range(1, 5):
@@ -1934,7 +1934,7 @@ class TestFunctionsRecommendation833(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [8, 9, 10]
+        self.versions = [7, 8, 9, 10]
 
     def test_all_functions_833(self, version=None):
         v = models.itu833.get_version() if version is None else version
@@ -1983,8 +1983,8 @@ class TestFunctionsRecommendation833(HermeticTestCase):
         wind_10 = models.itu833.wind_fade_std(12.0).value
         ds_10 = models.itu833.vegetation_delay_spread("ginkgo")
 
-        # P.833-8 and P.833-9 match P.833-10 on all shared models and gate P.833-10 additions
-        for v in (9, 8):
+        # P.833-7, P.833-8, and P.833-9 match P.833-10 on all shared models and gate P.833-10 additions
+        for v in (9, 8, 7):
             models.itu833.change_version(v)
             self.assertAlmostEqual(
                 models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg").value, am_10, places=12
