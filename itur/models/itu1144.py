@@ -35,10 +35,10 @@ class __ITU1144__:
        * P.1144-10 (08/19) (Superseded)
        * P.1144-9 (12/17) (Superseded)
        * P.1144-8 (06/17) (Superseded)
+       * P.1144-7 (07/15) (Superseded)
 
     Not available versions:
 
-       * P.1144-7 (07/15) (Superseded)
        * P.1144-6 (02/12) (Superseded)
        * P.1144-5 (10/09) (Superseded)
        * P.1144-4 (02/07) (Superseded)
@@ -61,6 +61,8 @@ class __ITU1144__:
             self.instance = _ITU1144_9_()
         elif version == 8:
             self.instance = _ITU1144_8_()
+        elif version == 7:
+            self.instance = _ITU1144_7_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
 
@@ -478,6 +480,21 @@ class _ITU1144_8_(_ITU1144_9_):
         self.link = "https://www.itu.int/rec/R-REC-P.1144-8-201706-S/en"
 
 
+class _ITU1144_7_(_ITU1144_8_):
+    """Implementation of Recommendation ITU-R P.1144-7 (07/2015).
+
+    Introduced Annex 1 §1a bi-linear interpolation on a trapezoidal grid
+    alongside §1b square bi-linear and §2 bi-cubic interpolation.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 7
+        self.year = 2015
+        self.month = 7
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-7-201507-S/en"
+
+
 __model = __ITU1144__()
 
 
@@ -496,6 +513,7 @@ def change_version(new_version: int) -> None:
           * 10: Activates Recommendation ITU-R P.1144-10 (08/19) (Superseded)
           * 9: Activates Recommendation ITU-R P.1144-9 (12/17) (Superseded)
           * 8: Activates Recommendation ITU-R P.1144-8 (06/17) (Superseded)
+          * 7: Activates Recommendation ITU-R P.1144-7 (07/15) (Superseded)
     """
     global __model
     __model = __ITU1144__(new_version)
