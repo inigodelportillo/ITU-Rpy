@@ -131,8 +131,8 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
 
-        self.assertRaises(ValueError, models.itu833.change_version, 2)
-        self.assertRaises(ValueError, models.itu833.change_version, 11)
+        for i in (0, 1, 11):
+            self.assertRaises(ValueError, models.itu833.change_version, i)
 
         for i in range(1, 5):
             self.assertRaises(ValueError, models.itu835.change_version, i)
@@ -2377,7 +2377,7 @@ class TestFunctionsRecommendation833(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [3, 4, 5, 6, 7, 8, 9, 10]
+        self.versions = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 
     def test_all_functions_833(self, version=None):
         v = models.itu833.get_version() if version is None else version
@@ -2397,10 +2397,19 @@ class TestFunctionsRecommendation833(HermeticTestCase):
             with self.assertRaises(NotImplementedError):
                 models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 50.0)
         models.itu833.single_tree_attenuation_below_1ghz(10.0, 0.12, A_max=15.0)
-        if v in (3, 4):
+        if v == 2:
+            w = models.itu833.illumination_width(100.0, 10.0, 20.0, 10.0, 5.0, 15.0)
+            models.itu833.single_tree_attenuation_empirical(20.0, 20.0, in_leaf=True, W=w)
+            with self.assertRaises(NotImplementedError):
+                models.itu833.minimum_illumination_area(100.0, 10.0, 15.0, 10.0, 15.0, 10.0, 8.0, 6.0)
+        elif v in (3, 4):
             a_min = models.itu833.minimum_illumination_area(100.0, 10.0, 15.0, 10.0, 15.0, 10.0, 8.0, 6.0)
             models.itu833.single_tree_attenuation_empirical(10.0, 20.0, in_leaf=True, A_min=a_min)
+            with self.assertRaises(NotImplementedError):
+                models.itu833.illumination_width(100.0, 10.0, 20.0, 10.0, 5.0, 15.0)
         else:
+            with self.assertRaises(NotImplementedError):
+                models.itu833.illumination_width(100.0, 10.0, 20.0, 10.0, 5.0, 15.0)
             with self.assertRaises(NotImplementedError):
                 models.itu833.minimum_illumination_area(100.0, 10.0, 15.0, 10.0, 15.0, 10.0, 8.0, 6.0)
             with self.assertRaises(NotImplementedError):
@@ -2440,6 +2449,78 @@ class TestFunctionsRecommendation833(HermeticTestCase):
             models.itu833.change_version(version)
             self.test_all_functions_833(version)
             self.assertEqual(models.itu833.get_version(), version)
+
+    def test_version_2_dual_slope_and_gating(self):
+        models.itu833.change_version(2)
+        # Eq. (2): only Rio de Janeiro preset available
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0).value,
+            0.18 * (1000.0**0.752),
+            places=10,
+        )
+        with self.assertRaises(ValueError):
+            models.itu833.maximum_woodland_attenuation(1.0, environment="mulhouse")
+        with self.assertRaises(ValueError):
+            models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg")
+
+        # Eq. (5): illumination width W (rx-limited, physical-width-limited, joint-beam-limited, and unit conversions)
+        w_rx = models.itu833.illumination_width(500.0, 10.0, 20.0, 15.0, 5.0, 50.0)
+        self.assertEqual(w_rx.unit, itur.u.m)
+        self.assertAlmostEqual(w_rx.value, (20.0 + 10.0) * np.tan(np.deg2rad(5.0)), places=10)
+        w_omega = models.itu833.illumination_width(500.0, 100.0, 50.0, 30.0, 30.0, 4.5)
+        self.assertAlmostEqual(w_omega.value, 4.5, places=10)
+        w_joint = models.itu833.illumination_width(10.0, 10.0, 0.0, 10.0, 10.0, 50.0)
+        self.assertAlmostEqual(w_joint.value, 20.0 * np.tan(np.deg2rad(10.0)) / 2.0, places=10)
+        w_units = models.itu833.illumination_width(
+            0.5 * itur.u.km,
+            10.0 * itur.u.m,
+            20.0 * itur.u.m,
+            np.deg2rad(15.0) * itur.u.rad,
+            np.deg2rad(5.0) * itur.u.rad,
+            50.0 * itur.u.m,
+        )
+        self.assertAlmostEqual(w_units.value, w_rx.value, places=10)
+
+        # Eq. (4) & Table 1: exact analytical check + P.833-2 Fig. 4 curves at d=0 and d=100 m
+        def _expected_v2(f_ghz, d_m, w_m, in_leaf):
+            a, b, c, k, r0, rinf = (0.7, 0.81, 0.37, 68.8, 16.7, 8.77) if in_leaf else (0.64, 0.43, 0.97, 114.7, 6.59, 3.89)
+            return (rinf / (f_ghz**a * w_m**b)) * d_m + (k / w_m**c) * (1.0 - np.exp(-((r0 - rinf) * w_m**c / k) * d_m))
+
+        self.assertAlmostEqual(
+            models.itu833.single_tree_attenuation_empirical(20.0, 0.0, in_leaf=True, W=5.0).value,
+            0.0,
+            places=12,
+        )
+        # In leaf, W=10 m, d=100 m: 20/30/40 GHz -> ~46.0 / 41.9 / 39.6 dB (Fig. 4)
+        for f_ghz, approx_db in ((20.0, 46.0), (30.0, 41.9), (40.0, 39.6)):
+            att = models.itu833.single_tree_attenuation_empirical(f_ghz, 100.0, in_leaf=True, W=10.0)
+            self.assertEqual(att.unit, itur.u.dB)
+            self.assertAlmostEqual(att.value, _expected_v2(f_ghz, 100.0, 10.0, True), places=10)
+            self.assertAlmostEqual(att.value, approx_db, places=1)
+        # Out of leaf, W=10 m, d=100 m: 20/30/40 GHz -> ~33.5 / 28.7 / 25.9 dB (Fig. 4)
+        for f_ghz, approx_db in ((20.0, 33.5), (30.0, 28.7), (40.0, 25.9)):
+            att = models.itu833.single_tree_attenuation_empirical(f_ghz, 100.0, in_leaf=False, W=10.0)
+            self.assertAlmostEqual(att.value, _expected_v2(f_ghz, 100.0, 10.0, False), places=10)
+            self.assertAlmostEqual(att.value, approx_db, places=1)
+
+        # Vectorized depth evaluation & monotonicity
+        depths = np.array([0.0, 10.0, 50.0, 100.0]) * itur.u.m
+        a_vec = models.itu833.single_tree_attenuation_empirical(30.0, depths, in_leaf=True, W=5.0 * itur.u.m)
+        self.assertEqual(a_vec.shape, (4,))
+        self.assertAlmostEqual(a_vec[0].value, 0.0, places=12)
+        self.assertTrue(np.all(np.diff(a_vec.value) > 0.0))
+
+        # Validation errors
+        with self.assertRaises(ValueError):
+            models.itu833.single_tree_attenuation_empirical(20.0, 20.0, in_leaf=True)
+        with self.assertRaises(ValueError):
+            models.itu833.single_tree_attenuation_empirical(20.0, 20.0, in_leaf=True, A_min=1.0)
+        with self.assertRaises(ValueError):
+            models.itu833.single_tree_attenuation_empirical(20.0, 20.0, in_leaf=True, W=0.0)
+        with self.assertRaises(ValueError):
+            models.itu833.illumination_width(100.0, 10.0, 20.0, 90.0, 5.0, 15.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu833.minimum_illumination_area(100.0, 10.0, 15.0, 10.0, 15.0, 10.0, 8.0, 6.0)
 
     def test_version_3_environment_and_parity(self):
         # Reference dual-slope result from P.833-4
