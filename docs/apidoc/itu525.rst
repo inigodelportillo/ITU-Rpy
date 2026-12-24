@@ -11,7 +11,7 @@ power, and monostatic radar free-space transmission loss.
 Introduction
 ************
 
-This module implements Recommendations ITU-R P.525-4 and P.525-5:
+This module implements Recommendations ITU-R P.525-3 through P.525-5:
 
 * ``free_space_basic_transmission_loss``: Point-to-point free-space basic
   transmission loss ``L_bf`` between isotropic antennas (§2.3, Equation 5).
