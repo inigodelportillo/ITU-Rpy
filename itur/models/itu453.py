@@ -22,6 +22,7 @@ class __ITU453__:
     * P.453-10 (02/12) (Superseded)
     * P.453-9 (04/03) (Superseded)
     * P.453-8 (02/01) (Superseded)
+    * P.453-7 (10/99) (Superseded)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -48,6 +49,8 @@ class __ITU453__:
             self.instance = _ITU453_9_()
         elif version == 8:
             self.instance = _ITU453_8_()
+        elif version == 7:
+            self.instance = _ITU453_7_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.453 model.")
 
@@ -373,6 +376,30 @@ class _ITU453_8_(_ITU453_9_):
         self.link = "https://www.itu.int/rec/R-REC-P.453-8-200102-S/en"
 
 
+class _ITU453_7_(_ITU453_8_):
+    """Implementation of Recommendation ITU-R P.453-7 (10/1999)."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 7
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.453-7-199910-S/en"
+
+    def map_wet_term_radio_refractivity(self, lat, lon, p):
+        raise NotImplementedError("Wet-term radio refractivity digital map is only available in ITU-R P.453-8 and later.")
+
+    def DN65(self, lat, lon, p):
+        raise NotImplementedError(
+            "Refractivity gradient DN65 is only available in ITU-R P.453-11 and later "
+            "(no 65 m gradient data exist in ITU-R P.453-7 and earlier)."
+        )
+
+    @classmethod
+    def modified_refractivity(cls, N, h):
+        raise NotImplementedError("Modified refractivity M(h) is only defined in ITU-R P.453-8 and later.")
+
+
 __model = __ITU453__()
 
 
@@ -395,6 +422,7 @@ def change_version(new_version):
         * 10: Activates recommendation ITU-R P.453-10 (02/12) (Superseded)
         * 9: Activates recommendation ITU-R P.453-9 (04/03) (Superseded)
         * 8: Activates recommendation ITU-R P.453-8 (02/01) (Superseded)
+        * 7: Activates recommendation ITU-R P.453-7 (10/99) (Superseded)
     """
     global __model
     __model = __ITU453__(new_version)
@@ -562,6 +590,8 @@ def saturation_vapour_pressure(T, P, type_hydrometeor="water"):
 def map_wet_term_radio_refractivity(lat, lon, p=50):
     """Determine the wet term of the radio refractivity from digital maps.
 
+    Available for ITU-R P.453-8 and later.
+
     Parameters
     ----------
     lat : number, sequence, or numpy.ndarray
@@ -711,7 +741,7 @@ def modified_refractivity(N, h):
     """Compute the modified refractivity M(h) used to characterize ducts.
 
     Implements Recommendation ITU-R P.453-14 Annex 1 §5 Eq. (17):
-    ``M(h) = N(h) + 157 * h``.
+    ``M(h) = N(h) + 157 * h``. Available for ITU-R P.453-8 and later.
 
     Parameters
     ----------
