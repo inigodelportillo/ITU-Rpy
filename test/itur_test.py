@@ -146,7 +146,8 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu841.change_version, 6)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
-        self.assertRaises(ValueError, models.itu678.change_version, 2)
+        self.assertRaises(ValueError, models.itu678.change_version, 1)
+        self.assertRaises(ValueError, models.itu678.change_version, 4)
         self.assertRaises(ValueError, models.itu1510.change_version, 2)
         self.assertRaises(ValueError, models.itu1511.change_version, 99)
         self.assertRaises(ValueError, models.itu1623.change_version, 2)
@@ -1673,6 +1674,75 @@ class TestFunctionsRecommendation678(HermeticTestCase):
         self.assertEqual(r_p.shape, (2,))
         self.assertLess(r_p.value[0], 50.0)
         self.assertAlmostEqual(r_p.value[1], 50.0, places=8)
+
+    def test_version_2_metadata_and_land_vs_ocean_678(self):
+        # Verify version switching and metadata for P.678-2
+        models.itu678.change_version(2)
+        self.assertEqual(models.itu678.get_version(), 2)
+        inst2 = models.itu678._ITU678_2_()
+        inst3 = models.itu678._ITU678_3_()
+        self.assertEqual(inst2.__version__, 2)
+        self.assertEqual(inst2.year, 2013)
+        self.assertEqual(inst2.month, 9)
+        self.assertEqual(inst2.link, "https://www.itu.int/rec/R-REC-P.678-2-201309-S/en")
+
+        # Estimation variance is identical between P.678-2 and P.678-3
+        for p in (0.0001, 0.001, 0.01, 0.02):
+            self.assertEqual(inst2.variance_of_estimation(p), inst3.variance_of_estimation(p))
+
+        # On land cells, P.678-2 (unrounded GPCC) and P.678-3 (4-decimal rounded GPCC)
+        # agree within 5e-5 while differing slightly (proving distinct maps are loaded)
+        land_points = [
+            (51.5, -0.14),  # London
+            (40.7, -74.0),  # New York
+            (0.0, 36.8),  # Nairobi
+            (-33.9, 151.2),  # Sydney
+            (35.7, 139.7),  # Tokyo
+            (40.4, -3.7),  # Madrid
+            (13.0, 25.0),  # Sahel
+        ]
+        max_rc_diff = 0.0
+        for lat, lon in land_points:
+            rc2 = float(inst2.climatic_ratio(lat, lon))
+            rc3 = float(inst3.climatic_ratio(lat, lon))
+            self.assertTrue(np.isfinite(rc2) and rc2 > 0)
+            diff = abs(rc2 - rc3)
+            self.assertLessEqual(diff, 5.1e-5)
+            max_rc_diff = max(max_rc_diff, diff)
+        self.assertGreater(max_rc_diff, 0.0)
+
+        # Over oceans, Antarctica, and polar caps, P.678-2 is NaN (land-only GPCC map)
+        # whereas P.678-3 is finite (adds GPCP ocean coverage)
+        ocean_and_polar = [
+            (30.0, -40.0),  # Mid-Atlantic
+            (-30.0, -140.0),  # South Pacific
+            (-80.0, 0.0),  # Antarctica
+            (90.0, 0.0),  # North Pole
+            (-90.0, 0.0),  # South Pole
+        ]
+        for lat, lon in ocean_and_polar:
+            self.assertTrue(np.isnan(models.itu678.inter_annual_variability(0.01, lat, lon).value))
+            self.assertTrue(np.isnan(models.itu678.risk_of_exceedance(0.01, 0.01, lat, lon).value))
+            self.assertTrue(np.isfinite(inst3.climatic_ratio(lat, lon)))
+
+        # Warning text cites P.678-2 when p is outside [1e-4, 0.02]
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            v_hi = models.itu678.inter_annual_variability(0.05, 51.5, -0.14)
+            self.assertGreaterEqual(len(w), 1)
+            self.assertIn("P.678-2", str(w[0].message))
+        self.assertTrue(np.isfinite(v_hi.value) and v_hi.value > 0)
+
+        # Arrays, Quantities, and broadcasting work under P.678-2
+        v_ref = models.itu678.inter_annual_variability(0.01, 51.5, -0.14)
+        v_q = models.itu678.inter_annual_variability(1.0 * itur.u.pct, 51.5 * itur.u.deg, -0.14 * itur.u.deg)
+        self.assertAlmostEqual(v_q.value, v_ref.value, places=12)
+        v_arr = models.itu678.inter_annual_variability([0.001, 0.01], 51.5, -0.14)
+        self.assertEqual(v_arr.shape, (2,))
+        r_arr = models.itu678.risk_of_exceedance(0.01, [0.005, 0.01, 0.02], 51.5, -0.14)
+        self.assertAlmostEqual(r_arr.value[1], 50.0, places=8)
+        self.assertGreater(r_arr.value[0], 50.0)
+        self.assertLess(r_arr.value[2], 50.0)
 
 
 class TestFunctionsRecommendation833(HermeticTestCase):

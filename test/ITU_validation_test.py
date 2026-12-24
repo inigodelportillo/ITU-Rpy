@@ -108,6 +108,12 @@ def suite():
     suite.addTest(ITURP678_3TestCase("test_climatic_variance_high_rc_region"))
     suite.addTest(ITURP678_3TestCase("test_variance_of_estimation_caching"))
     suite.addTest(ITURP678_3TestCase("test_public_api_scalar_inputs"))
+    suite.addTest(ITURP678_2TestCase("test_risk_identity"))
+    suite.addTest(ITURP678_2TestCase("test_variance_of_estimation"))
+    suite.addTest(ITURP678_2TestCase("test_inter_annual_variability_land_reference"))
+    suite.addTest(ITURP678_2TestCase("test_ocean_and_polar_nan"))
+    suite.addTest(ITURP678_2TestCase("test_risk_monotonicity_and_bounds"))
+    suite.addTest(ITURP678_2TestCase("test_western_hemisphere_land_lookup"))
 
     # ITU-R P.1511 tests (Topographic altitude)
     suite.addTest(ITUR1511_1TestCase("test_topographic_altitude"))
@@ -7520,6 +7526,103 @@ class ITURP678_3TestCase(HermeticTestCase):
         self.assertIsNotNone(v)
         r = models.itu678.risk_of_exceedance(0.01, 0.01, 51.5, -0.14)
         self.assertAlmostEqual(r.value, 50.0, places=8)
+
+
+class ITURP678_2TestCase(HermeticTestCase):
+    """
+    Validation tests for ITU-R P.678-2 (09/2013, inter-annual variability and risk).
+
+    No official ITU validation spreadsheet exists for P.678. P.678-2 uses the
+    exact same Annex 2 and Annex 3 equations as P.678-3, combined with the
+    land-only 50-year GPCC climatic ratio map (returning NaN over oceans,
+    polar caps, and Antarctica).
+    """
+
+    MODEL_VERSIONS = {"itu678": 2}
+
+    def test_risk_identity(self):
+        """risk_of_exceedance(p, p, lat, lon) must equal exactly 50 % on land sites."""
+        test_points = [
+            (51.5, -0.14, "London"),
+            (0.0, 36.8, "Nairobi"),
+            (-33.9, 151.2, "Sydney"),
+            (40.7, -74.0, "New York"),
+        ]
+        for p in [0.001, 0.005, 0.01, 0.02]:
+            for lat, lon, name in test_points:
+                r = models.itu678.risk_of_exceedance(p, p, lat, lon)
+                self.assertAlmostEqual(
+                    r.value,
+                    50.0,
+                    places=8,
+                    msg=f"P.678-2 identity failed for p={p} at {name} ({lat}, {lon}): got {r.value}",
+                )
+
+    def test_variance_of_estimation(self):
+        """σ²_E(p) in P.678-2 matches analytical reference values and <= total variance."""
+        inst = models.itu678._ITU678_2_()
+        expected = {
+            0.0001: 2.3124e-09,
+            0.001: 6.9223e-08,
+            0.01: 3.3187e-06,
+            0.02: 1.2155e-05,
+        }
+        for p, ref in expected.items():
+            ve = inst.variance_of_estimation(p)
+            self.assertAlmostEqual(ve, ref, delta=ref * 1e-3)
+            v_total = models.itu678.inter_annual_variability(p, 0.0, 20.0)
+            self.assertGreaterEqual(v_total.value, ve)
+
+    def test_inter_annual_variability_land_reference(self):
+        """σ²(0.01) on land matches P.678-2 GPCC reference values and Sahel > London."""
+        # London: r_c ≈ 0.145736 -> σ²_C ≈ 2.1239e-6, σ²_E ≈ 3.3187e-6 -> total ≈ 5.4426e-6
+        v_lon = models.itu678.inter_annual_variability(0.01, 51.5, -0.14)
+        self.assertAlmostEqual(v_lon.value, 5.4426e-6, delta=5.4426e-6 * 1e-3)
+
+        # New York: r_c ≈ 0.153446 -> σ²_C ≈ 2.3546e-6, σ²_E ≈ 3.3187e-6 -> total ≈ 5.6733e-6
+        v_ny = models.itu678.inter_annual_variability(0.01, 40.7, -74.0)
+        self.assertAlmostEqual(v_ny.value, 5.6733e-6, delta=5.6733e-6 * 1e-3)
+
+        # Sahel has higher climatic variability than London
+        v_sahel = models.itu678.inter_annual_variability(0.01, 13.0, 25.0)
+        self.assertGreater(v_sahel.value, v_lon.value)
+
+    def test_ocean_and_polar_nan(self):
+        """P.678-2 GPCC map is land-only and must return NaN over oceans and poles."""
+        non_land_points = [
+            (30.0, -40.0),  # Mid-Atlantic Ocean
+            (-30.0, -140.0),  # South Pacific Ocean
+            (-20.0, 80.0),  # Indian Ocean
+            (-80.0, 0.0),  # Antarctica
+            (90.0, 0.0),  # North Pole
+            (-90.0, 0.0),  # South Pole
+        ]
+        for lat, lon in non_land_points:
+            v = models.itu678.inter_annual_variability(0.01, lat, lon)
+            r = models.itu678.risk_of_exceedance(0.01, 0.01, lat, lon)
+            self.assertTrue(np.isnan(v.value), msg=f"Expected NaN variance at ({lat}, {lon}), got {v.value}")
+            self.assertTrue(np.isnan(r.value), msg=f"Expected NaN risk at ({lat}, {lon}), got {r.value}")
+
+    def test_risk_monotonicity_and_bounds(self):
+        """Risk decreases with pr and stays within [0, 100] % on land."""
+        lat, lon, p = 51.5, -0.14, 0.01
+        r_below = models.itu678.risk_of_exceedance(p, p * 0.5, lat, lon)
+        r_equal = models.itu678.risk_of_exceedance(p, p, lat, lon)
+        r_above = models.itu678.risk_of_exceedance(p, p * 2.0, lat, lon)
+        self.assertGreater(r_below.value, r_equal.value)
+        self.assertGreater(r_equal.value, r_above.value)
+        self.assertAlmostEqual(r_equal.value, 50.0, places=8)
+
+        for pr_factor in [0.1, 0.5, 1.0, 2.0, 10.0]:
+            r = models.itu678.risk_of_exceedance(p, p * pr_factor, 0.0, 20.0)
+            self.assertGreaterEqual(r.value, 0.0)
+            self.assertLessEqual(r.value, 100.0)
+
+    def test_western_hemisphere_land_lookup(self):
+        """Inland western-hemisphere lookups (lon < 0) return finite, positive values."""
+        for lat, lon in [(40.7, -74.0), (19.4, -99.1), (51.5, -114.1), (39.7, -105.0)]:
+            v = models.itu678.inter_annual_variability(0.01, lat, lon)
+            self.assertTrue(np.isfinite(v.value) and v.value > 0.0)
 
 
 class ITUR2145_0TestCase(HermeticTestCase):
