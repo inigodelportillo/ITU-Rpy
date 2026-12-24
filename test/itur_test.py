@@ -113,6 +113,7 @@ class TestVersions(HermeticTestCase):
 
         for i in range(1, 16):
             self.assertRaises(ValueError, models.itu530.change_version, i)
+        self.assertRaises(ValueError, models.itu530.change_version, 20)
 
         for i in range(1, 12):
             self.assertRaises(ValueError, models.itu618.change_version, i)
@@ -795,7 +796,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [16, 17]
+        self.versions = [16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -813,8 +814,12 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
         models.itu530.fresnel_ellipse_radius(d1, d2, f)
         models.itu530.diffraction_loss(d1, d2, h, f)
+        models.itu530.geoclimatic_factor(lat, lon)
+        if models.itu530.get_version() >= 18:
+            models.itu530.refractivity_increase_75m(lat, lon)
         models.itu530.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A)
         models.itu530.multipath_loss(lat, lon, h_e, h_r, d, f, A)
+        models.itu530.multipath_enhancement(lat, lon, h_e, h_r, d, f, 5.0 * itur.u.dB)
         models.itu530.rain_attenuation(lat, lon, d, f, el, p)
         models.itu530.inverse_rain_attenuation(lat, lon, d, f, el, Ap)
 
@@ -951,6 +956,71 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         # Mixed scalar lat + array lon broadcasting
         mixed = models.itu530.rain_attenuation(45.0, np.array([-3.0, 0.0]), 10, 20, 0, 0.01)
         self.assertEqual(mixed.shape, (2,))
+
+    def test_v18_v19_digital_maps_multipath_enhancement_and_eq32_clamps(self):
+        # Default version is now 19 (via __ITU530__)
+        self.assertEqual(models.itu530.__ITU530__().__version__, 19)
+
+        # Verify exact integral LogK.csv and dN75.csv grid-point values (0.25 deg grid)
+        models.itu530.change_version(19)
+        self.assertAlmostEqual(np.log10(models.itu530.geoclimatic_factor(0.0, 0.0).value), -4.4912, places=4)
+        self.assertAlmostEqual(models.itu530.refractivity_increase_75m(0.0, 0.0).value, 9.597, places=4)
+        self.assertAlmostEqual(np.log10(models.itu530.geoclimatic_factor(51.0, -53.0).value), -4.8793, places=4)
+        self.assertAlmostEqual(models.itu530.refractivity_increase_75m(51.0, -53.0).value, 4.4106, places=4)
+        # Positive and negative longitude representations match identically
+        self.assertAlmostEqual(
+            models.itu530.geoclimatic_factor(51.0, -53.0).value,
+            models.itu530.geoclimatic_factor(51.0, 307.0).value,
+            places=12,
+        )
+
+        # Exact Eqs. (5)-(9) analytical verification for multipath_loss_for_A
+        lat, lon = 51.0, -53.0
+        h_e, h_r, h_t, d, f, A = 120.0, 180.0, 40.0, 30.0, 10.0, 25.0
+        K = 10.0**-4.8793
+        dN75 = 4.4106
+        e_p = abs(h_r - h_e) / d
+        h_c = 0.5 * (h_r + h_e) - d**2 / 102.0 - h_t
+        h_L = min(h_e, h_r)
+        vsr = min((dN75 / 50.0) ** 1.8 * np.exp(-h_c / (2.5 * np.sqrt(d))), dN75 * d**1.5 * f**0.5 / 24730.0)
+        exp_val = -0.376 * np.tanh((h_c - 147.0) / 125.0) - 0.334 * e_p**0.39 - 0.00027 * h_L + 17.85 * vsr - A / 10.0
+        expected_pw = K * d**3.51 * (f**2 + 13.0) ** 0.447 * 10.0**exp_val
+        got_pw = models.itu530.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A, h_t=h_t)
+        self.assertAlmostEqual(got_pw.value, expected_pw, places=10)
+
+        # Enhancement §2.3.3: monotonic on both branches and continuous to ~0.001% across E = 10 dB
+        e_low = np.array([1.0, 5.0, 8.0, 10.0])
+        e_high = np.array([10.001, 12.0, 15.0])
+        pw_low = models.itu530.multipath_enhancement(lat, lon, h_e, h_r, d, f, e_low, h_t=h_t)
+        pw_high = models.itu530.multipath_enhancement(lat, lon, h_e, h_r, d, f, e_high, h_t=h_t)
+        self.assertEqual(pw_low.unit, itur.u.percent)
+        self.assertTrue(np.all(np.diff(pw_low.value) > 0.0))
+        self.assertTrue(np.all(np.diff(pw_high.value) > 0.0))
+        self.assertAlmostEqual(pw_low.value[-1], pw_high.value[0], delta=0.005)
+
+        # Official WP 3M Table 2 Case 2 (d=10 km <= 30, f=18 GHz >= 6, R001=105.5 >= 3 -> identical in v18 & v19)
+        for ver in (18, 19):
+            models.itu530.change_version(ver)
+            A_0001 = models.itu530.rain_attenuation(1.17, 103.51, 10, 18, 0, 0.001, tau=0, R001=105.5145)
+            self.assertAlmostEqual(A_0001.value, 109.8450, places=3)
+            p_rt = models.itu530.inverse_rain_attenuation(1.17, 103.51, 10, 18, 0, A_0001, tau=0, R001=105.5145)
+            self.assertAlmostEqual(p_rt.value, 0.001, places=8)
+
+        # P.530-19 Eq. (32) clamps: f<6, d>30, R001<3 yield positive finite attenuation distinct from v18
+        models.itu530.change_version(19)
+        A19_low = models.itu530.rain_attenuation(40.0, -3.0, d=50.0, f=5.0, el=0.0, p=0.01, R001=1.0)
+        A19_long = models.itu530.rain_attenuation(40.0, -3.0, d=50.0, f=15.0, el=0.0, p=0.01, R001=40.0)
+        models.itu530.change_version(18)
+        A18_low = models.itu530.rain_attenuation(40.0, -3.0, d=50.0, f=5.0, el=0.0, p=0.01, R001=1.0)
+        A18_long = models.itu530.rain_attenuation(40.0, -3.0, d=50.0, f=15.0, el=0.0, p=0.01, R001=40.0)
+        self.assertGreater(A19_low.value, 0.0)
+        self.assertNotAlmostEqual(A19_low.value, A18_low.value, places=4)
+        self.assertNotAlmostEqual(A19_long.value, A18_long.value, places=1)
+
+        # v17 raises NotImplementedError for refractivity_increase_75m
+        models.itu530.change_version(17)
+        with self.assertRaises(NotImplementedError):
+            models.itu530.refractivity_increase_75m(lat, lon)
 
     def test_edge_cases_multipath_and_xpd(self):
         models.itu530.change_version(17)
