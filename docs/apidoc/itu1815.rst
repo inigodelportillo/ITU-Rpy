@@ -1,0 +1,28 @@
+
+Recommendation ITU-R P.1815
+---------------------------
+
+This Recommendation provides a prediction method for differential rain
+attenuation between satellite paths from a single satellite to two Earth
+stations.
+
+.. include:: itu1815_table.rst
+
+Introduction
+************
+
+This module implements Recommendation ITU-R P.1815-1, including:
+
+* Spatial correlation coefficients of rain intensity (``rho_r``, Annex 2 Eq. 3) and rain attenuation (``rho_a``, Annex 2 Eq. 5)
+* Log-normal rain attenuation parameter fitting conditioned on rain occurrence (Annex 2 Steps 1-4, Eqs. 7-8)
+* Joint exceedance probability ``Pr(A1 >= a1, A2 >= a2)`` via bivariate normal integration (Annex 2 Eqs. 1-8)
+* Differential rain attenuation joint probabilities ``Pr(a < A1 <= b, A2 <= A1 - c)`` and ``Pr(a < A1 <= b, A2 <= d_threshold)`` (Annex 1 Sections 1-2)
+* Worst-month differential rain attenuation conversion via Recommendation ITU-R P.841 (Annex 1 Section 3)
+
+Module description
+******************
+
+.. automodule:: itur.models.itu1815
+    :members:
+    :undoc-members:
+    :show-inheritance:
