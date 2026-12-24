@@ -107,8 +107,9 @@ def suite():
 class TestVersions(HermeticTestCase):
     def test_change_to_not_implemented_versions(self):
 
-        for i in range(1, 12):
+        for i in range(11):
             self.assertRaises(ValueError, models.itu453.change_version, i)
+        self.assertRaises(ValueError, models.itu453.change_version, 15)
 
         self.assertRaises(ValueError, models.itu525.change_version, 4)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
@@ -629,7 +630,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [12, 13, 14]
+        self.versions = [11, 12, 13, 14]
 
     @staticmethod
     def test_all_functions_453():
@@ -745,7 +746,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
             models.itu453.saturation_vapour_pressure(15.0, 1013.25, type_hydrometeor="snow")
 
     def test_dn_log_p_interp_clamping_and_broadcasting(self):
-        for version in (13, 12):
+        for version in (13, 12, 11):
             models.itu453.change_version(version)
             # DN65 & DN1 log-p interpolation for non-tabulated and float32 p
             for fn in (models.itu453.DN65, models.itu453.DN1):
@@ -778,7 +779,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
                 self.assertAlmostEqual(arr_lat.value[0], fn(51.5, -0.14, p_val).value, places=10)
                 self.assertAlmostEqual(arr_lat.value[1], fn(41.9, -0.14, p_val).value, places=10)
 
-            # Invalid p <= 0 or non-finite p returns NaN on N_wet for v12 & v13
+            # Invalid p <= 0 or non-finite p returns NaN on N_wet for v11, v12 & v13
             for bad_p in (0.0, -10.0, np.nan, np.inf):
                 self.assertTrue(np.isnan(models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, bad_p).value))
 
@@ -793,6 +794,47 @@ class TestFunctionsRecommendation453(HermeticTestCase):
         self.assertGreaterEqual(n_100, 0.0)
         self.assertGreaterEqual(n_150, 0.0)
         self.assertTrue(np.isnan(n_oob))
+
+    def test_version_11_enhancement_factor_and_parity(self):
+        # P.453-11 Eq. (9) uses 0.00320 / 5.9e-7 (water) and 0.00382 / 6.4e-7 (ice)
+        t_w, p_hpa, h_pct = 20.0, 1013.25, 60.0
+        t_i = -10.0
+        ef_w_11 = 1 + 1e-4 * (7.2 + p_hpa * (0.00320 + 5.9e-7 * t_w**2))
+        es_w_11 = ef_w_11 * 6.1121 * np.exp((18.678 - t_w / 234.5) * t_w / (t_w + 257.14))
+        ef_i_11 = 1 + 1e-4 * (2.2 + p_hpa * (0.00382 + 6.4e-7 * t_i**2))
+        es_i_11 = ef_i_11 * 6.1115 * np.exp((23.036 - t_i / 333.7) * t_i / (t_i + 279.82))
+
+        models.itu453.change_version(11)
+        es_w = models.itu453.saturation_vapour_pressure(t_w, p_hpa, type_hydrometeor="water")
+        es_i = models.itu453.saturation_vapour_pressure(t_i, p_hpa, type_hydrometeor="ice")
+        e_w = models.itu453.water_vapour_pressure(t_w, p_hpa, h_pct, type_hydrometeor="water")
+        self.assertAlmostEqual(es_w.value, es_w_11, places=10)
+        self.assertAlmostEqual(es_i.value, es_i_11, places=10)
+        self.assertAlmostEqual(e_w.value, h_pct * es_w_11 / 100.0, places=10)
+        with self.assertRaises(ValueError):
+            models.itu453.saturation_vapour_pressure(t_w, p_hpa, type_hydrometeor="snow")
+
+        # Compare against P.453-12: EF differs while all other equations & maps match
+        n_11 = models.itu453.radio_refractive_index(1003.25, 10.0, 293.15).value
+        nd_11 = models.itu453.dry_term_radio_refractivity(1003.25, 293.15).value
+        nw_11 = models.itu453.wet_term_radio_refractivity(10.0, 293.15).value
+        ns_11 = models.itu453.surface_refractivity(0.5).value
+        m_11 = models.itu453.modified_refractivity(300.0, 0.5).value
+        map_nw_11 = models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 50).value
+        dn65_11 = models.itu453.DN65(51.5, -0.14, 1.0).value
+        dn1_11 = models.itu453.DN1(51.5, -0.14, 1.0).value
+
+        models.itu453.change_version(12)
+        self.assertNotAlmostEqual(es_w.value, models.itu453.saturation_vapour_pressure(t_w, p_hpa, "water").value, places=3)
+        self.assertNotAlmostEqual(es_i.value, models.itu453.saturation_vapour_pressure(t_i, p_hpa, "ice").value, places=4)
+        self.assertAlmostEqual(n_11, models.itu453.radio_refractive_index(1003.25, 10.0, 293.15).value, places=12)
+        self.assertAlmostEqual(nd_11, models.itu453.dry_term_radio_refractivity(1003.25, 293.15).value, places=12)
+        self.assertAlmostEqual(nw_11, models.itu453.wet_term_radio_refractivity(10.0, 293.15).value, places=12)
+        self.assertAlmostEqual(ns_11, models.itu453.surface_refractivity(0.5).value, places=12)
+        self.assertAlmostEqual(m_11, models.itu453.modified_refractivity(300.0, 0.5).value, places=12)
+        self.assertAlmostEqual(map_nw_11, models.itu453.map_wet_term_radio_refractivity(51.5, -0.14, 50).value, places=12)
+        self.assertAlmostEqual(dn65_11, models.itu453.DN65(51.5, -0.14, 1.0).value, places=12)
+        self.assertAlmostEqual(dn1_11, models.itu453.DN1(51.5, -0.14, 1.0).value, places=12)
 
 
 class TestFunctionsRecommendation530(HermeticTestCase):
