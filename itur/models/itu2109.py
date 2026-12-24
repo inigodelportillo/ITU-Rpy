@@ -16,7 +16,7 @@ _BUILDING_TYPE_ALIASES = {
     "te": "thermally-efficient",
 }
 
-# Table 1 of Recommendation ITU-R P.2109-2: (r, s, t, u, v, w, x, y, z)
+# Table 1 of Recommendation ITU-R P.2109-1/2: (r, s, t, u, v, w, x, y, z)
 _TABLE_1_COEFFS = {
     "traditional": (12.64, 3.72, 0.96, 9.6, 2.0, 9.1, -3.0, 4.5, -2.0),
     "thermally-efficient": (28.19, -3.00, 8.48, 13.5, 3.8, 27.8, -2.9, 9.4, -2.1),
@@ -40,16 +40,18 @@ class __ITU2109__:
     Available versions:
 
        * P.2109-2 (08/23) (Current version)
+       * P.2109-1 (08/19) (Superseded)
 
     Not available versions:
 
-       * P.2109-1 (08/19) (Superseded)
        * P.2109-0 (06/17) (Superseded)
     """
 
     def __init__(self, version=2):
         if version == 2:
             self.instance = _ITU2109_2()
+        elif version == 1:
+            self.instance = _ITU2109_1()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.2109 model.")
 
@@ -104,6 +106,21 @@ class _ITU2109_2:
         return 10.0 * (m + np.log10(10.0 ** (a_exp - m) + 10.0 ** (b_exp - m) + 10.0 ** (c_exp - m)))
 
 
+class _ITU2109_1(_ITU2109_2):
+    """Implementation of Recommendation ITU-R P.2109-1 (08/2019).
+
+    Annex 1 §3 Eqs. (1)-(10) and Table 1 are identical to ITU-R P.2109-2
+    (P.2109-2 only added informative Annex 2 on measurement methodology).
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 1
+        self.year = 2019
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.2109-1-201908-S/en"
+
+
 __model = __ITU2109__()
 
 
@@ -117,6 +134,7 @@ def change_version(new_version: int) -> None:
         Valid values are:
 
           * 2: Activates Recommendation ITU-R P.2109-2 (08/23) (Current version)
+          * 1: Activates Recommendation ITU-R P.2109-1 (08/19) (Superseded)
     """
     global __model
     __model = __ITU2109__(new_version)
@@ -136,7 +154,7 @@ def get_version() -> int:
 def building_entry_loss(
     f: NumberLike, el: NumberLike = 0.0, p: NumberLike = 50.0, building_type: str = "traditional"
 ) -> u.Quantity:
-    """Compute building entry loss not exceeded for probability ``p`` (ITU-R P.2109-2).
+    """Compute building entry loss not exceeded for probability ``p`` (ITU-R P.2109).
 
     Applicable for frequencies between about 80 MHz and 100 GHz and
     probabilities ``0 < p < 100`` (%).

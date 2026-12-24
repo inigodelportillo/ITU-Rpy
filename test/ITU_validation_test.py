@@ -7809,19 +7809,40 @@ class TestITU2108Validation(HermeticTestCase):
 class TestITU2109Validation(HermeticTestCase):
     MODEL_VERSIONS = {"itu2109": 2}
 
-    def test_p2109_2_building_entry_loss_official_bel_workbook(self):
-        # Official reference values from ITU-R Clutter_and_BEL_V2.xlsx (BEL sheet)
+    @staticmethod
+    def _load_bel_workbook():
         from pathlib import Path
 
         path = Path(__file__).resolve().parent / "test_data" / "2109" / "ITURP2109-2_BEL.csv"
-        data = np.loadtxt(path, delimiter=",", skiprows=1)
-        f, el, p, expected_trad, expected_te = data.T
+        return np.loadtxt(path, delimiter=",", skiprows=1).T
+
+    def test_p2109_2_building_entry_loss_official_bel_workbook(self):
+        # Official reference values from ITU-R Clutter_and_BEL_V2.xlsx (BEL sheet)
+        models.itu2109.change_version(2)
+        f, el, p, expected_trad, expected_te = self._load_bel_workbook()
 
         got_trad = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="traditional").value
         got_te = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="thermally-efficient").value
 
         np.testing.assert_allclose(got_trad, expected_trad, atol=1e-9, rtol=1e-9)
         np.testing.assert_allclose(got_te, expected_te, atol=1e-9, rtol=1e-9)
+
+    def test_p2109_1_building_entry_loss_official_bel_workbook(self):
+        # P.2109-1 Annex 1 §3 Eqs. (1)-(10) and Table 1 are identical to P.2109-2
+        f, el, p, expected_trad, expected_te = self._load_bel_workbook()
+
+        models.itu2109.change_version(1)
+        got_trad = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="traditional").value
+        got_te = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="thermally-efficient").value
+
+        np.testing.assert_allclose(got_trad, expected_trad, atol=1e-9, rtol=1e-9)
+        np.testing.assert_allclose(got_te, expected_te, atol=1e-9, rtol=1e-9)
+
+        models.itu2109.change_version(2)
+        v2_trad = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="traditional").value
+        v2_te = models.itu2109.building_entry_loss(f, el=el, p=p, building_type="thermally-efficient").value
+        np.testing.assert_array_equal(got_trad, v2_trad)
+        np.testing.assert_array_equal(got_te, v2_te)
 
 
 if __name__ == "__main__":
