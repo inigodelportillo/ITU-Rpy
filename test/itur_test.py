@@ -3462,6 +3462,58 @@ class TestFunctionsRecommendation840(HermeticTestCase):
         r_530 = models.itu530.rain_attenuation(np.array([51.5]), np.array([-0.14]), 5.0, 20.0, 0.0, 0.01)
         self.assertTrue(np.isfinite(r_530.value))
 
+    def test_double_debye_epsilon0_v4_v5_vs_v6_v9(self):
+        # P.840-4 and P.840-5 Eq. (6) specify eps0 = 77.6 + 103.3*(theta - 1);
+        # P.840-6 through P.840-9 updated this to 77.66 + 103.3*(theta - 1).
+        def kl_v4_ref(f_ghz, t_c):
+            theta = 300.0 / (t_c + 273.15)
+            eps0 = 77.6 + 103.3 * (theta - 1.0)
+            eps1, eps2 = 5.48, 3.51
+            fp = 20.09 - 142.0 * (theta - 1.0) + 294.0 * (theta - 1.0) ** 2
+            fs = 590.0 - 1500.0 * (theta - 1.0)
+            eps_p = (eps0 - eps1) / (1.0 + (f_ghz / fp) ** 2) + (eps1 - eps2) / (1.0 + (f_ghz / fs) ** 2) + eps2
+            eps_pp = f_ghz * (eps0 - eps1) / (fp * (1.0 + (f_ghz / fp) ** 2)) + f_ghz * (eps1 - eps2) / (
+                fs * (1.0 + (f_ghz / fs) ** 2)
+            )
+            eta = (2.0 + eps_p) / eps_pp
+            return (0.819 * f_ghz) / (eps_pp * (1.0 + eta**2))
+
+        def kl_v6_ref(f_ghz, t_c):
+            theta = 300.0 / (t_c + 273.15)
+            eps0 = 77.66 + 103.3 * (theta - 1.0)
+            eps1 = 0.0671 * eps0
+            eps2 = 3.52
+            fp = 20.20 - 146.0 * (theta - 1.0) + 316.0 * (theta - 1.0) ** 2
+            fs = 39.8 * fp
+            eps_p = (eps0 - eps1) / (1.0 + (f_ghz / fp) ** 2) + (eps1 - eps2) / (1.0 + (f_ghz / fs) ** 2) + eps2
+            eps_pp = f_ghz * (eps0 - eps1) / (fp * (1.0 + (f_ghz / fp) ** 2)) + f_ghz * (eps1 - eps2) / (
+                fs * (1.0 + (f_ghz / fs) ** 2)
+            )
+            eta = (2.0 + eps_p) / eps_pp
+            return (0.819 * f_ghz) / (eps_pp * (1.0 + eta**2))
+
+        freqs = [5.0, 10.0, 20.0, 30.0, 50.0, 100.0, 200.0]
+        temps = [-8.0, 0.0, 10.0, 20.0]
+        for ver in (4, 5):
+            models.itu840.change_version(ver)
+            for f_ghz in freqs:
+                for t_c in temps:
+                    val = float(models.itu840.specific_attenuation_coefficients(f_ghz, t_c))
+                    self.assertAlmostEqual(val, kl_v4_ref(f_ghz, t_c), places=12)
+
+        for ver in (6, 7, 8, 9):
+            models.itu840.change_version(ver)
+            for f_ghz in freqs:
+                for t_c in temps:
+                    val = float(models.itu840.specific_attenuation_coefficients(f_ghz, t_c))
+                    self.assertAlmostEqual(val, kl_v6_ref(f_ghz, t_c), places=12)
+
+        models.itu840.change_version(4)
+        kl_4 = float(models.itu840.specific_attenuation_coefficients(20.0, 0.0))
+        models.itu840.change_version(6)
+        kl_6 = float(models.itu840.specific_attenuation_coefficients(20.0, 0.0))
+        self.assertNotAlmostEqual(kl_4, kl_6, places=4)
+
 
 class TestFunctionsRecommendation1510(HermeticTestCase):
     MODEL_VERSIONS = {"itu1510": 1}
