@@ -76,9 +76,6 @@ class __ITU2108__:
 
        * P.2108-2 (11/26) (Current version)
        * P.2108-1 (09/21) (Superseded)
-
-    Not available versions:
-
        * P.2108-0 (06/17) (Superseded)
     """
 
@@ -87,6 +84,8 @@ class __ITU2108__:
             self.instance = _ITU2108_2()
         elif version == 1:
             self.instance = _ITU2108_1()
+        elif version == 0:
+            self.instance = _ITU2108_0()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.2108 model.")
 
@@ -176,7 +175,7 @@ class _ITU2108_1:
 
     @staticmethod
     def clutter_loss_earth_space(f, el, p, h, h_m):
-        """Annex 1 §3.3 Earth-space statistical clutter loss model (P.2108-1)."""
+        """Annex 1 §3.3 Earth-space statistical clutter loss model (P.2108-0 / P.2108-1)."""
         f = np.asarray(f, dtype=float)
         el = np.asarray(el, dtype=float)
         p = np.asarray(p, dtype=float)
@@ -187,6 +186,29 @@ class _ITU2108_1:
         q_inv = np.sqrt(2.0) * erfinv(1.0 - 2.0 * p / 100.0)
         base = -K_1 * np.log(1.0 - p / 100.0) / np.tan(angle_rad)
         return (base ** (0.5 * (90.0 - el) / 90.0)) - 1.0 - 0.6 * q_inv
+
+
+class _ITU2108_0(_ITU2108_1):
+    """Implementation of Recommendation ITU-R P.2108-0 (06/2017)."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 0
+        self.year = 2017
+        self.month = 6
+        self.link = "https://www.itu.int/rec/R-REC-P.2108-0-201706-S/en"
+
+    @staticmethod
+    def clutter_loss_terrestrial(f, d, p):
+        """Annex 1 §3.2 statistical clutter loss model for terrestrial paths (Eqs. 3-5)."""
+        f = np.asarray(f, dtype=float)
+        d = np.asarray(d, dtype=float)
+        p = np.asarray(p, dtype=float)
+
+        L_l = 23.5 + 9.6 * np.log10(f)
+        L_s = 32.98 + 23.9 * np.log10(d) + 3.0 * np.log10(f)
+        q_inv = np.sqrt(2.0) * erfinv(1.0 - 2.0 * p / 100.0)
+        return -5.0 * np.log10(10.0 ** (-0.2 * L_l) + 10.0 ** (-0.2 * L_s)) - 6.0 * q_inv
 
 
 class _ITU2108_2(_ITU2108_1):
@@ -317,6 +339,7 @@ def change_version(new_version: int) -> None:
 
           * 2: Activates Recommendation ITU-R P.2108-2 (11/26) (Current version)
           * 1: Activates Recommendation ITU-R P.2108-1 (09/21) (Superseded)
+          * 0: Activates Recommendation ITU-R P.2108-0 (06/17) (Superseded)
     """
     global __model
     __model = __ITU2108__(new_version)
@@ -383,9 +406,14 @@ def clutter_loss_height_gain(
 def clutter_loss_terrestrial(f: NumberLike, d: NumberLike, p: NumberLike) -> u.Quantity:
     """Compute statistical clutter loss for terrestrial paths (ITU-R P.2108 Annex 1 §3.2).
 
-    Applicable for frequencies from 0.5 GHz to 67 GHz, path lengths
-    ``d >= 0.25 km`` (single-end) or ``d >= 1.0 km`` (both ends), and
-    percentage of locations ``0 < p < 100``.
+    For ITU-R P.2108-1 and P.2108-2, applicable for frequencies from 0.5 GHz to
+    67 GHz, path lengths ``d >= 0.25 km`` (single-end) or ``d >= 1.0 km`` (both
+    ends), and percentage of locations ``0 < p < 100``, with loss capped at
+    ``d = 2 km``.
+
+    For ITU-R P.2108-0 (via ``change_version(0)``), applicable for frequencies
+    from 2 GHz to 67 GHz using the constant-standard-deviation (6 dB) model
+    without the 2 km distance cap (Eqs. 3-5).
 
     Parameters
     ----------
@@ -505,9 +533,9 @@ def clutter_loss_earth_space(
     low-rise (``h_m <= 8 m``), mid-rise (``8 < h_m <= 20 m``), and high-rise
     (``h_m > 20 m``).
 
-    For ITU-R P.2108-1 (via ``change_version(1)``), ``h`` and ``h_m`` are
-    unused and the recommendation's §3.3 closed-form model (10-100 GHz) is
-    evaluated.
+    For ITU-R P.2108-0 and P.2108-1 (via ``change_version(0)`` or
+    ``change_version(1)``), ``h`` and ``h_m`` are unused and the
+    recommendation's §3.3 closed-form model (10-100 GHz) is evaluated.
 
     Parameters
     ----------
