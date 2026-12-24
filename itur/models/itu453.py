@@ -22,6 +22,7 @@ class __ITU453__:
     * P.453-13 (12/17) (Superseded)
     * P.453-12 (09/16) (Superseded)
     * P.453-11 (07/15) (Superseded)
+    * P.453-10 (02/12) (Superseded)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -42,6 +43,8 @@ class __ITU453__:
             self.instance = _ITU453_12_()
         elif version == 11:
             self.instance = _ITU453_11_()
+        elif version == 10:
+            self.instance = _ITU453_10_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.453 model.")
 
@@ -297,6 +300,36 @@ class _ITU453_11_(_ITU453_12_):
         return e_s
 
 
+class _ITU453_10_(_ITU453_11_):
+    """Implementation of Recommendation ITU-R P.453-10 (02/2012)."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 10
+        self.year = 2012
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.453-10-201202-S/en"
+
+    @classmethod
+    def wet_term_radio_refractivity(cls, e, T):
+        return 3.732e5 * e / T**2  # Eq. 4
+
+    @classmethod
+    def radio_refractive_index(cls, Pd, e, T):
+        P = Pd + e
+        N = (77.6 / T) * (P + 4810.0 * e / T)  # Eq. 2 [N-units]
+        return 1 + N * 1e-6  # Eq. 1
+
+    def DN65(self, lat, lon, p):
+        raise NotImplementedError(
+            "Refractivity gradient DN65 digital maps are only available in ITU-R P.453-11 and later "
+            "(pre-2015 1.5 deg DNDZ maps are incomplete/unbundled)."
+        )
+
+    def DN1(self, lat, lon, p):
+        raise NotImplementedError("Refractivity gradient DN1 digital maps are only available in ITU-R P.453-11 and later.")
+
+
 __model = __ITU453__()
 
 
@@ -316,6 +349,7 @@ def change_version(new_version: int) -> None:
         * 13: Activates recommendation ITU-R P.453-13 (12/17) (Superseded)
         * 12: Activates recommendation ITU-R P.453-12 (09/16) (Superseded)
         * 11: Activates recommendation ITU-R P.453-11 (07/15) (Superseded)
+        * 10: Activates recommendation ITU-R P.453-10 (02/12) (Superseded)
     """
     global __model
     __model = __ITU453__(new_version)
@@ -365,7 +399,9 @@ def dry_term_radio_refractivity(Pd: NumberLike, T: NumberLike) -> u.Quantity:
     Parameters
     ----------
     Pd : number or Quantity
-        Dry atmospheric pressure (hPa).
+        Dry atmospheric pressure (hPa). Note that ITU-R P.453-10 and earlier
+        define the dry term using total atmospheric pressure ``P`` instead of
+        ``Pd``.
     T : number or Quantity
         Absolute temperature (K).
 
@@ -391,7 +427,8 @@ def radio_refractive_index(Pd: NumberLike, e: NumberLike, T: NumberLike) -> u.Qu
     Parameters
     ----------
     Pd : number or Quantity
-        Dry atmospheric pressure (hPa).
+        Dry atmospheric pressure (hPa). For ITU-R P.453-10 and earlier, total
+        pressure ``P = Pd + e`` is formed internally to evaluate Eq. (2).
     e : number or Quantity
         Water vapour pressure (hPa).
     T : number or Quantity
@@ -515,7 +552,8 @@ def DN65(lat: NumberLike, lon: NumberLike, p: NumberLike) -> u.Quantity:
     """Determine the vertical refractivity gradient in the lowest 65 m.
 
     Computes the statistics of the vertical gradient of radio refractivity
-    in the lowest 65 m from the surface of the Earth.
+    in the lowest 65 m from the surface of the Earth. Available for
+    ITU-R P.453-11 and later.
 
     Parameters
     ----------
@@ -555,7 +593,8 @@ def DN1(lat: NumberLike, lon: NumberLike, p: NumberLike) -> u.Quantity:
     """Determine the vertical refractivity gradient over a 1 km surface layer.
 
     Computes the statistics of the vertical gradient of radio refractivity
-    over a 1 km layer from the surface of the Earth.
+    over a 1 km layer from the surface of the Earth. Available for
+    ITU-R P.453-11 and later.
 
     Parameters
     ----------
