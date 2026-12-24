@@ -11,7 +11,7 @@ Introduction
 ************
 
 This module implements the statistical building entry loss (BEL) model in
-Annex 1 of Recommendations ITU-R P.2109-1 and P.2109-2 for both
+Annex 1 of Recommendations ITU-R P.2109-0, P.2109-1, and P.2109-2 for both
 ``'traditional'`` and ``'thermally-efficient'`` building classes across
 elevation angles and cumulative probabilities ``0 < p < 100`` (%).
 

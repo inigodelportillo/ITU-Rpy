@@ -16,7 +16,7 @@ _BUILDING_TYPE_ALIASES = {
     "te": "thermally-efficient",
 }
 
-# Table 1 of Recommendation ITU-R P.2109-1/2: (r, s, t, u, v, w, x, y, z)
+# Table 1 of Recommendation ITU-R P.2109-0/1/2: (r, s, t, u, v, w, x, y, z)
 _TABLE_1_COEFFS = {
     "traditional": (12.64, 3.72, 0.96, 9.6, 2.0, 9.1, -3.0, 4.5, -2.0),
     "thermally-efficient": (28.19, -3.00, 8.48, 13.5, 3.8, 27.8, -2.9, 9.4, -2.1),
@@ -41,9 +41,6 @@ class __ITU2109__:
 
        * P.2109-2 (08/23) (Current version)
        * P.2109-1 (08/19) (Superseded)
-
-    Not available versions:
-
        * P.2109-0 (06/17) (Superseded)
     """
 
@@ -52,6 +49,8 @@ class __ITU2109__:
             self.instance = _ITU2109_2()
         elif version == 1:
             self.instance = _ITU2109_1()
+        elif version == 0:
+            self.instance = _ITU2109_0()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.2109 model.")
 
@@ -121,6 +120,22 @@ class _ITU2109_1(_ITU2109_2):
         self.link = "https://www.itu.int/rec/R-REC-P.2109-1-201908-S/en"
 
 
+class _ITU2109_0(_ITU2109_1):
+    """Implementation of Recommendation ITU-R P.2109-0 (06/2017).
+
+    Annex 1 §3 Eqs. (1)-(10) and Table 1 are identical to ITU-R P.2109-1 and
+    ITU-R P.2109-2 (P.2109-1 only added editorial notes, renamed L_BEL(P) to
+    L_BEL^omni(P), and updated Fig. 1 / added Fig. 2).
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 0
+        self.year = 2017
+        self.month = 6
+        self.link = "https://www.itu.int/rec/R-REC-P.2109-0-201706-S/en"
+
+
 __model = __ITU2109__()
 
 
@@ -135,6 +150,7 @@ def change_version(new_version: int) -> None:
 
           * 2: Activates Recommendation ITU-R P.2109-2 (08/23) (Current version)
           * 1: Activates Recommendation ITU-R P.2109-1 (08/19) (Superseded)
+          * 0: Activates Recommendation ITU-R P.2109-0 (06/17) (Superseded)
     """
     global __model
     __model = __ITU2109__(new_version)
