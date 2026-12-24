@@ -14,20 +14,27 @@ from itur.models.itu1511 import topographic_altitude
 from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
 
-def __gamma0_exact__(self, f, p, rho, T):
+def __gamma0_exact__(self, f, p, rho, T, *, use_pe_in_debye=True, skip_60ghz_above_118=False):
     # T in Kelvin
     # e : water vapour partial pressure in hPa (total barometric pressure
     # ptot = p + e)
     theta = 300 / T
     e = rho * T / 216.7
 
-    f_ox = self.f_ox
+    idx = slice(37, None) if (skip_60ghz_above_118 and f > 118.75) else slice(None)
+    f_ox = self.f_ox[idx]
+    a1 = self.a1[idx]
+    a2 = self.a2[idx]
+    a3 = self.a3[idx]
+    a4 = self.a4[idx]
+    a5 = self.a5[idx]
+    a6 = self.a6[idx]
 
-    D_f_ox = self.a3 * 1e-4 * (p * (theta ** (0.8 - self.a4)) + 1.1 * e * theta)
+    D_f_ox = a3 * 1e-4 * (p * (theta ** (0.8 - a4)) + 1.1 * e * theta)
 
     D_f_ox = np.sqrt(D_f_ox**2 + 2.25e-6)
 
-    delta_ox = (self.a5 + self.a6 * theta) * 1e-4 * (p + e) * theta**0.8
+    delta_ox = (a5 + a6 * theta) * 1e-4 * (p + e) * theta**0.8
 
     F_i_ox = (
         f
@@ -38,11 +45,12 @@ def __gamma0_exact__(self, f, p, rho, T):
         )
     )
 
-    Si_ox = self.a1 * 1e-7 * p * theta**3 * np.exp(self.a2 * (1 - theta))
+    Si_ox = a1 * 1e-7 * p * theta**3 * np.exp(a2 * (1 - theta))
 
     N_pp_ox = Si_ox * F_i_ox
 
-    d = 5.6e-4 * (p + e) * theta**0.8
+    d_pressure = (p + e) if use_pe_in_debye else p
+    d = 5.6e-4 * d_pressure * theta**0.8
 
     N_d_pp = f * p * theta**2 * (6.14e-5 / (d * (1 + (f / d) ** 2)) + 1.4e-12 * p * theta**1.5 / (1 + 1.9e-5 * f**1.5))
 
@@ -101,6 +109,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-8 (10/09) (Superseded)
        * P.676-9 (02/12) (Superseded)
        * P.676-10 (09/13) (Superseded)
        * P.676-11 (09/16) (Superseded)
@@ -116,7 +125,6 @@ class __ITU676__:
        * P.676-5 (02/01) (Superseded)
        * P.676-6 (03/05) (Superseded)
        * P.676-7 (02/07) (Superseded)
-       * P.676-8 (10/09) (Superseded)
 
     """
 
@@ -134,8 +142,8 @@ class __ITU676__:
             self.instance = _ITU676_10_()
         elif version == 9:
             self.instance = _ITU676_9_()
-        #        elif version == 8:
-        #            self.instance = _ITU676_8()
+        elif version == 8:
+            self.instance = _ITU676_8_()
         #        elif version == 7:
         #            self.instance = _ITU676_7()
         #        elif version == 6:
@@ -1481,6 +1489,72 @@ class _ITU676_9_(_ITU676_10_):
         return cls.gamma0_exact(f, p, rho, T) + cls.gammaw_exact(f, p, rho, T)
 
 
+class _ITU676_8_(_ITU676_9_):
+    _ver_label = "P.676-8"
+    _skip_60ghz_above_118 = True
+
+    def __init__(self):
+        self.__version__ = 8
+        self.year = 2009
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.676-8-200910-S/en"
+
+    @classmethod
+    def gamma0_exact(cls, f, p, rho, T):
+        # Eq. (9) uses dry air pressure p only; Annex 1 §1 omits 60 GHz complex for f > 118.75 GHz
+        return __gamma0_exact__(cls, f, p, rho, T, use_pe_in_debye=False, skip_60ghz_above_118=cls._skip_60ghz_above_118)
+
+    @classmethod
+    def gaseous_attenuation_approximation(cls, f, el, rho, P, T):
+        if np.any(f > 350):
+            warnings.warn(
+                "The approximated method to compute "
+                f"the gaseous attenuation in Recommendation ITU-R {cls._ver_label} "
+                "is only recommended for frequencies below 350 GHz",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        if el is not None and (np.any(el < 5) or np.any(el > 90)):
+            warnings.warn(
+                "The approximated method to compute "
+                f"the gaseous attenuation in Recommendation ITU-R {cls._ver_label} "
+                "is only recommended for elevation angles between "
+                "5 and 90 degrees",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        gamma0 = cls.gamma0_approx(f, P, rho, T)
+        gammaw = cls.gammaw_approx(f, P, rho, T)
+        return gamma0, gammaw
+
+    @classmethod
+    def slant_inclined_path_equivalent_height(cls, f, P, rho=None, T=None):
+        rp = P / 1013.0
+        t1 = (4.64) / (1 + 0.066 * rp**-2.3) * np.exp(-(((f - 59.7) / (2.87 + 12.4 * np.exp(-7.9 * rp))) ** 2))
+        t2 = (0.14 * np.exp(2.12 * rp)) / ((f - 118.75) ** 2 + 0.031 * np.exp(2.2 * rp))
+        t3 = (
+            (0.0114)
+            / (1 + 0.14 * rp**-2.6)
+            * f
+            * (-0.0247 + 0.0001 * f + 1.61e-6 * f**2)
+            / (1 - 0.0169 * f + 4.1e-5 * f**2 + 3.2e-7 * f**3)
+        )
+
+        h0 = (6.1) / (1 + 0.17 * rp**-1.1) * (1 + t1 + t2 + t3)
+        h0 = np.where(f < 70, np.minimum(h0, 10.7 * rp**0.3), h0)
+
+        sigmaw = (1.013) / (1 + np.exp(-8.6 * (rp - 0.57)))
+        hw = 1.66 * (
+            1
+            + (1.39 * sigmaw) / ((f - 22.235) ** 2 + 2.56 * sigmaw)
+            + (3.37 * sigmaw) / ((f - 183.31) ** 2 + 4.69 * sigmaw)
+            + (1.58 * sigmaw) / ((f - 325.1) ** 2 + 2.89 * sigmaw)
+        )
+        return h0, hw
+
+
 __model = __ITU676__()
 
 
@@ -1501,6 +1575,7 @@ def change_version(new_version: int) -> None:
         * 11: Activates recommendation ITU-R P.676-11 (09/16) (Superseded)
         * 10: Activates recommendation ITU-R P.676-10 (09/13) (Superseded)
         * 9: Activates recommendation ITU-R P.676-9 (02/12) (Superseded)
+        * 8: Activates recommendation ITU-R P.676-8 (10/09) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
