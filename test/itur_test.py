@@ -107,7 +107,7 @@ def suite():
 class TestVersions(HermeticTestCase):
     def test_change_to_not_implemented_versions(self):
 
-        for i in range(6):
+        for i in range(5):
             self.assertRaises(ValueError, models.itu453.change_version, i)
         self.assertRaises(ValueError, models.itu453.change_version, 15)
 
@@ -630,7 +630,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7, 8, 9, 10, 11, 12, 13, 14]
+        self.versions = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
     @staticmethod
     def test_all_functions_453():
@@ -956,7 +956,7 @@ class TestFunctionsRecommendation453(HermeticTestCase):
             models.itu453.surface_refractivity(0.5).value,
         )
 
-        for version in (7, 6):
+        for version in (7, 6, 5):
             models.itu453.change_version(version)
             vals = (
                 models.itu453.radio_refractive_index(1003.25, 10.0, 293.15).value,
