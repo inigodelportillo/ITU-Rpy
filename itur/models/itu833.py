@@ -274,6 +274,7 @@ class __ITU833__:
        * P.833-6 (02/07) (Superseded)
        * P.833-5 (08/05) (Superseded)
        * P.833-4 (04/03) (Superseded)
+       * P.833-3 (02/01) (Superseded)
 
     Not available versions:
 
@@ -295,6 +296,8 @@ class __ITU833__:
             self.instance = _ITU833_5()
         elif version == 4:
             self.instance = _ITU833_4()
+        elif version == 3:
+            self.instance = _ITU833_3()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
 
@@ -889,6 +892,19 @@ class _ITU833_4(_ITU833_5):
         return np.minimum(np.minimum(h1, h2), hv_arr) * np.minimum(np.minimum(w1, w2), wv_arr)
 
 
+class _ITU833_3(_ITU833_4):
+    """Implementation of Recommendation ITU-R P.833-3 (02/2001)."""
+
+    _AM_VALID_ENVIRONMENTS = ("rio_de_janeiro",)
+    _DEFAULT_AM_ENVIRONMENT = "rio_de_janeiro"
+
+    def __init__(self):
+        self.__version__ = 3
+        self.year = 2001
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.833-3-200102-S/en"
+
+
 __model = __ITU833__()
 
 
@@ -909,6 +925,7 @@ def change_version(new_version: int) -> None:
           * 6: Activates Recommendation ITU-R P.833-6 (02/07) (Superseded)
           * 5: Activates Recommendation ITU-R P.833-5 (08/05) (Superseded)
           * 4: Activates Recommendation ITU-R P.833-4 (04/03) (Superseded)
+          * 3: Activates Recommendation ITU-R P.833-3 (02/01) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)
