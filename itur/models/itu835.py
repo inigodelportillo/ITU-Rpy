@@ -192,11 +192,11 @@ class __ITU835__:
        * P.835-5 (02/12) (Superseded)
        * P.835-4 (03/05) (Superseded)
        * P.835-3 (10/99) (Superseded)
+       * P.835-2 (08/97) (Superseded)
 
     Not available versions:
 
        * P.835-1 (08/94) (Superseded)
-       * P.835-2 (08/97) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -213,6 +213,8 @@ class __ITU835__:
             self.instance = _ITU835_4()
         elif version == 3:
             self.instance = _ITU835_3()
+        elif version == 2:
+            self.instance = _ITU835_2()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.835 model.")
 
@@ -1291,6 +1293,71 @@ class _ITU835_3(_ITU835_4):
         self.link = "https://www.itu.int/rec/R-REC-P.835-3-199910-S/en"
 
 
+class _ITU835_2(_ITU835_3):
+    """Implementation of Recommendation ITU-R P.835-2 (08/1997), Annex 1."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 2
+        self.year = 1997
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.835-2-199708-S/en"
+
+    @staticmethod
+    def mid_latitude_temperature_summer(h):
+        """Section 3.1 of Recommendation ITU-R P.835-2."""
+        # Note: P.835-2 (both EN and FR PDFs) published `+ 0.07109 * h**2` for 0 <= h <= 13 km,
+        # which was corrected to `- 0.07109 * h**2` in P.835-3.
+        return np.where(
+            np.logical_and((0 <= h), (h < 13)),
+            294.9838 - 5.2159 * h + 0.07109 * h**2,
+            np.where(
+                np.logical_and((13 <= h), (h < 17)),
+                215.5,
+                np.where(
+                    np.logical_and((17 <= h), (h < 47)),
+                    215.5 * np.exp((h - 17) * 0.008128),
+                    np.where(
+                        np.logical_and((47 <= h), (h < 53)),
+                        275,
+                        np.where(
+                            np.logical_and((53 <= h), (h < 80)),
+                            275 + 20 * (1 - np.exp((h - 53) * 0.06)),
+                            np.where(np.logical_and((80 <= h), (h <= 100)), 175, np.nan),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+    @staticmethod
+    def high_latitude_temperature_summer(h):
+        """Section 4.1 of Recommendation ITU-R P.835-2."""
+        # Note: P.835-2 (both EN and FR PDFs) published `225 + exp[(h - 23) * 0.008317]` for
+        # 23 <= h <= 48 km, which was corrected to `225 * exp[...]` in P.835-3.
+        return np.where(
+            np.logical_and((0 <= h), (h < 10)),
+            286.8374 - 4.7805 * h - 0.1402 * h**2,
+            np.where(
+                np.logical_and((10 <= h), (h < 23)),
+                225,
+                np.where(
+                    np.logical_and((23 <= h), (h < 48)),
+                    225 + np.exp((h - 23) * 0.008317),
+                    np.where(
+                        np.logical_and((48 <= h), (h < 53)),
+                        277,
+                        np.where(
+                            np.logical_and((53 <= h), (h < 79)),
+                            277 - (h - 53) * 4.0769,
+                            np.where(np.logical_and((79 <= h), (h <= 100)), 171, np.nan),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+
 __model = __ITU835__()
 
 
@@ -1312,6 +1379,7 @@ def change_version(new_version: int) -> None:
           * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
           * 4: Activates Recommendation ITU-R P.835-4 (03/05) (Superseded)
           * 3: Activates Recommendation ITU-R P.835-3 (10/99) (Superseded)
+          * 2: Activates Recommendation ITU-R P.835-2 (08/97) (Superseded)
     """
     global __model
     __model = __ITU835__(new_version)

@@ -132,8 +132,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu833.change_version, 9)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
-        for i in range(1, 3):
-            self.assertRaises(ValueError, models.itu835.change_version, i)
+        self.assertRaises(ValueError, models.itu835.change_version, 1)
 
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu836.change_version, i)
@@ -2121,7 +2120,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [3, 4, 5, 6, 7]
+        self.versions = [2, 3, 4, 5, 6, 7]
 
     @staticmethod
     def test_all_functions_835():
@@ -2620,6 +2619,50 @@ class TestFunctionsRecommendation835(HermeticTestCase):
             np.testing.assert_allclose(
                 vals[2], models.itu835.water_vapour_density(lat, h_reg, season=season).value, rtol=1e-12
             )
+
+    def test_v2_published_summer_profiles_and_parity(self):
+        # P.835-2 §3.1 published `+ 0.07109 * h**2` for 0 <= h < 13 km and
+        # §4.1 published `225 + exp[(h - 23) * 0.008317]` for 23 <= h < 48 km (both fixed in P.835-3).
+        models.itu835.change_version(2)
+        T_mid_10_v2 = models.itu835.temperature(35.0, 10.0, season="summer").value
+        self.assertAlmostEqual(T_mid_10_v2, 294.9838 - 5.2159 * 10.0 + 0.07109 * 100.0, places=12)
+
+        T_hi_35_v2 = models.itu835.temperature(60.0, 35.0, season="summer").value
+        self.assertAlmostEqual(T_hi_35_v2, 225.0 + np.exp((35.0 - 23.0) * 0.008317), places=12)
+
+        # Inherits 215.5 K and 10 km summer mid-latitude water vapour cutoff from P.835-3/4
+        self.assertAlmostEqual(models.itu835.temperature(35.0, 15.0, season="summer").value, 215.5, places=12)
+        self.assertEqual(models.itu835.water_vapour_density(35.0, 12.0, season="summer").value, 0.0)
+
+        h_grid = np.array([0.0, 5.0, 10.0, 20.0, 50.0, 72.0, 85.0])
+        std_v2 = [
+            models.itu835.standard_temperature(h_grid).value,
+            models.itu835.standard_pressure(h_grid).value,
+            models.itu835.standard_water_vapour_density(h_grid).value,
+            models.itu835.standard_water_vapour_pressure(h_grid).value,
+        ]
+        shared_v2 = [
+            models.itu835.temperature(10.0, h_grid).value,
+            models.itu835.temperature(35.0, h_grid, season="winter").value,
+            models.itu835.temperature(60.0, h_grid, season="winter").value,
+            models.itu835.pressure(35.0, h_grid, season="summer").value,
+            models.itu835.water_vapour_density(60.0, h_grid, season="summer").value,
+        ]
+
+        models.itu835.change_version(3)
+        self.assertNotAlmostEqual(T_mid_10_v2, models.itu835.temperature(35.0, 10.0, season="summer").value, places=1)
+        self.assertNotAlmostEqual(T_hi_35_v2, models.itu835.temperature(60.0, 35.0, season="summer").value, places=1)
+        np.testing.assert_allclose(std_v2[0], models.itu835.standard_temperature(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v2[1], models.itu835.standard_pressure(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v2[2], models.itu835.standard_water_vapour_density(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v2[3], models.itu835.standard_water_vapour_pressure(h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(shared_v2[0], models.itu835.temperature(10.0, h_grid).value, rtol=1e-12)
+        np.testing.assert_allclose(shared_v2[1], models.itu835.temperature(35.0, h_grid, season="winter").value, rtol=1e-12)
+        np.testing.assert_allclose(shared_v2[2], models.itu835.temperature(60.0, h_grid, season="winter").value, rtol=1e-12)
+        np.testing.assert_allclose(shared_v2[3], models.itu835.pressure(35.0, h_grid, season="summer").value, rtol=1e-12)
+        np.testing.assert_allclose(
+            shared_v2[4], models.itu835.water_vapour_density(60.0, h_grid, season="summer").value, rtol=1e-12
+        )
 
 
 class TestFunctionsRecommendation836(HermeticTestCase):
