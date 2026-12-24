@@ -67,6 +67,12 @@ _DUAL_SLOPE_V3_V4_PARAMS = {
     False: (0.16, 2.59, 0.85, 12.6, 2.1, 10.0),
 }
 
+# Table 1 of ITU-R P.833-2 (Section 3.2 above 3 GHz): in_leaf -> (a, b, c, k, R0, R_inf)
+_DUAL_SLOPE_V2_PARAMS = {
+    True: (0.7, 0.81, 0.37, 68.8, 16.7, 8.77),
+    False: (0.64, 0.43, 0.97, 114.7, 6.59, 3.89),
+}
+
 # Tables 5 to 8 RET fitted parameters: (species, in_leaf) -> {freq_GHz: (alpha, beta_deg, albedo, sigma_tau)}
 _RET_TABLES = {
     ("horse_chestnut", True): {
@@ -275,6 +281,7 @@ class __ITU833__:
        * P.833-5 (08/05) (Superseded)
        * P.833-4 (04/03) (Superseded)
        * P.833-3 (02/01) (Superseded)
+       * P.833-2 (10/99) (Superseded)
 
     Not available versions:
 
@@ -298,6 +305,8 @@ class __ITU833__:
             self.instance = _ITU833_4()
         elif version == 3:
             self.instance = _ITU833_3()
+        elif version == 2:
+            self.instance = _ITU833_2()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
 
@@ -326,6 +335,9 @@ class __ITU833__:
 
     def single_tree_attenuation_empirical(self, f_ghz, d, in_leaf=True, W=None, A_min=None):
         return self.instance.single_tree_attenuation_empirical(f_ghz, d, in_leaf=in_leaf, W=W, A_min=A_min)
+
+    def illumination_width(self, r1, r2, d, B_tx_deg, B_rx_deg, omega):
+        return self.instance.illumination_width(r1, r2, d, B_tx_deg, B_rx_deg, omega)
 
     def minimum_illumination_area(self, r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
         return self.instance.minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v)
@@ -667,6 +679,10 @@ class _ITU833_10:
         )
 
     @staticmethod
+    def illumination_width(r1, r2, d, B_tx_deg, B_rx_deg, omega):
+        raise NotImplementedError("Illumination width W (Eq. 5) is only available in ITU-R P.833-2.")
+
+    @staticmethod
     def minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
         raise NotImplementedError("Minimum illumination area A_min (Eq. 8) is only available in ITU-R P.833-3 and P.833-4.")
 
@@ -895,7 +911,7 @@ class _ITU833_4(_ITU833_5):
 class _ITU833_3(_ITU833_4):
     """Implementation of Recommendation ITU-R P.833-3 (02/2001)."""
 
-    _AM_VALID_ENVIRONMENTS = ("rio_de_janeiro",)
+    _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro",)
     _DEFAULT_AM_ENVIRONMENT = "rio_de_janeiro"
 
     def __init__(self):
@@ -903,6 +919,62 @@ class _ITU833_3(_ITU833_4):
         self.year = 2001
         self.month = 2
         self.link = "https://www.itu.int/rec/R-REC-P.833-3-200102-S/en"
+
+
+class _ITU833_2(_ITU833_3):
+    """Implementation of Recommendation ITU-R P.833-2 (10/1999)."""
+
+    def __init__(self):
+        self.__version__ = 2
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.833-2-199910-S/en"
+
+    @staticmethod
+    def minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
+        raise NotImplementedError("Minimum illumination area A_min (Eq. 8) is only available in ITU-R P.833-3 and P.833-4.")
+
+    @staticmethod
+    def single_tree_attenuation_empirical(f_ghz, d, in_leaf=True, W=None, A_min=None):
+        if A_min is not None:
+            raise ValueError("Minimum illumination area A_min is only used in ITU-R P.833-3 and P.833-4; pass W for P.833-2.")
+        if W is None:
+            raise ValueError("Illumination width W is required for ITU-R P.833-2.")
+        f_arr = np.asarray(f_ghz, dtype=np.float64)
+        d_arr = np.asarray(d, dtype=np.float64)
+        w_arr = np.asarray(W, dtype=np.float64)
+        if np.any(f_arr <= 0):
+            raise ValueError("Frequency must be strictly positive.")
+        if np.any(d_arr < 0):
+            raise ValueError("Vegetation depth d must be non-negative.")
+        if np.any(w_arr <= 0):
+            raise ValueError("Illumination width W must be strictly positive.")
+
+        a, b, c, k, r0, r_inf = _DUAL_SLOPE_V2_PARAMS[bool(in_leaf)]
+        w_c = w_arr**c
+        return (r_inf / ((f_arr**a) * (w_arr**b))) * d_arr + (k / w_c) * (1.0 - np.exp(-((r0 - r_inf) * w_c / k) * d_arr))
+
+    @staticmethod
+    def illumination_width(r1, r2, d, B_tx_deg, B_rx_deg, omega):
+        r1_arr = np.asarray(r1, dtype=np.float64)
+        r2_arr = np.asarray(r2, dtype=np.float64)
+        d_arr = np.asarray(d, dtype=np.float64)
+        b_tx = np.asarray(B_tx_deg, dtype=np.float64)
+        b_rx = np.asarray(B_rx_deg, dtype=np.float64)
+        omega_arr = np.asarray(omega, dtype=np.float64)
+        if np.any(r1_arr < 0) or np.any(r2_arr < 0) or np.any(d_arr < 0):
+            raise ValueError("Distances r1, r2 and vegetation depth d must be non-negative.")
+        if np.any(omega_arr <= 0):
+            raise ValueError("Physical vegetation width omega must be strictly positive.")
+        if np.any((b_tx <= 0) | (b_tx >= 90)) or np.any((b_rx <= 0) | (b_rx >= 90)):
+            raise ValueError("Antenna 3 dB beamwidths B_tx and B_rx must be in (0, 90) degrees.")
+
+        tan_tx = np.tan(np.deg2rad(b_tx))
+        tan_rx = np.tan(np.deg2rad(b_rx))
+        w_joint = (r1_arr + d_arr + r2_arr) * tan_tx * tan_rx / (tan_tx + tan_rx)
+        w_tx = (r1_arr + d_arr) * tan_tx
+        w_rx = (d_arr + r2_arr) * tan_rx
+        return np.minimum(np.minimum(w_joint, w_tx), np.minimum(w_rx, omega_arr))
 
 
 __model = __ITU833__()
@@ -926,6 +998,7 @@ def change_version(new_version: int) -> None:
           * 5: Activates Recommendation ITU-R P.833-5 (08/05) (Superseded)
           * 4: Activates Recommendation ITU-R P.833-4 (04/03) (Superseded)
           * 3: Activates Recommendation ITU-R P.833-3 (02/01) (Superseded)
+          * 2: Activates Recommendation ITU-R P.833-2 (10/99) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)
@@ -986,7 +1059,7 @@ def maximum_woodland_attenuation(
 def woodland_attenuation(d: NumberLike, gamma: NumberLike, A_m: NumberLike) -> u.Quantity:
     """Compute excess attenuation for a terrestrial path with one terminal in woodland.
 
-    Implements Equation (1) of Recommendation ITU-R P.833-10 (Section 2.1):
+    Implements Equation (1) of Recommendation ITU-R P.833 (P.833-2 and later):
     ``A_ev = A_m * (1 - exp(-d * gamma / A_m))``.
 
     Parameters
@@ -1005,7 +1078,7 @@ def woodland_attenuation(d: NumberLike, gamma: NumberLike, A_m: NumberLike) -> u
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     type_output = get_input_type(d)
@@ -1029,11 +1102,12 @@ def slant_woodland_attenuation_site_specific(
     E: NumberLike | None = None,
     G: NumberLike | None = None,
 ) -> u.Quantity:
-    """Compute site-specific slant-path woodland attenuation per ITU-R P.833-10 Section 2.2.1.
+    """Compute site-specific slant-path woodland attenuation per ITU-R P.833 Section 2.2.
 
-    Implements Equations (3)-(4) with Table 2 (Austria pine) when ``month`` is
-    omitted, or the seasonal model Equation (5) with Table 3 (Japan cedar or
-    Kenya juniperus) when ``month`` is specified.
+    Implements Equations (3)-(4) (Austria pine, available in P.833-7 and later)
+    when ``month`` is omitted, or the seasonal model Equation (5) with Table 3
+    (Japan cedar or Kenya juniperus, available in P.833-10 and later) when
+    ``month`` is specified.
 
     Parameters
     ----------
@@ -1044,9 +1118,10 @@ def slant_woodland_attenuation_site_specific(
     el : number, sequence, numpy.ndarray, or Quantity
         Path elevation angle (deg).
     tree_type : {'austria_pine', 'japan_cedar', 'kenya_juniperus'}, optional
-        Species preset from Tables 2 and 3. Default is ``'austria_pine'``.
+        Species preset (``'austria_pine'`` in P.833-7+; ``'japan_cedar'`` and
+        ``'kenya_juniperus'`` in P.833-10+). Default is ``'austria_pine'``.
     month : int, sequence, or numpy.ndarray, optional
-        Month of the year in ``1..12`` for the seasonal model (Eq. 5).
+        Month of the year in ``1..12`` for the seasonal model (Eq. 5, P.833-10+).
     hemisphere : {'north', 'south'}, optional
         Hemisphere for seasonal ``k_h`` computation. Default is ``'north'``.
     A, B, C, E, G : float, optional
@@ -1059,7 +1134,7 @@ def slant_woodland_attenuation_site_specific(
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     type_output = get_input_type(d if np.ndim(d) > 0 else (el if np.ndim(el) > 0 else f))
@@ -1094,7 +1169,8 @@ def slant_woodland_attenuation_site_general(
 ) -> u.Quantity:
     """Compute site-general statistical slant-path woodland attenuation per ITU-R P.833-10 Section 2.2.2.
 
-    Implements Equation (6) using Table 3 empirical parameters.
+    Implements Equation (6) using Table 3 empirical parameters (available in
+    ITU-R P.833-10 and later).
 
     Parameters
     ----------
@@ -1129,9 +1205,10 @@ def slant_woodland_attenuation_site_general(
 
 
 def single_tree_attenuation_below_1ghz(d: NumberLike, gamma: NumberLike, A_max: NumberLike | None = None) -> u.Quantity:
-    """Compute excess attenuation through a single vegetative obstruction at or below 1 GHz.
+    """Compute excess attenuation through a single vegetative obstruction at VHF/UHF.
 
-    Implements Equation (7) of Recommendation ITU-R P.833-10 (Section 3.1):
+    Implements Section 3.1 of Recommendation ITU-R P.833 (P.833-2 and later;
+    titled at or below 3 GHz in P.833-2..4 and at or below 1 GHz in P.833-5+):
     ``A_et = min(d * gamma, A_max)``.
 
     Parameters
@@ -1151,7 +1228,7 @@ def single_tree_attenuation_below_1ghz(d: NumberLike, gamma: NumberLike, A_max: 
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     type_output = get_input_type(d)
@@ -1218,6 +1295,56 @@ def single_tree_attenuation_empirical(
     return prepare_output_array(val, type_output) * u.dB
 
 
+def illumination_width(
+    r1: NumberLike, r2: NumberLike, d: NumberLike, B_tx: NumberLike, B_rx: NumberLike, omega: NumberLike
+) -> u.Quantity:
+    """Compute the maximum effective illumination width ``W`` per ITU-R P.833-2.
+
+    Implements Equation (5) of Recommendation ITU-R P.833-2 (Section 3.2):
+    ``W = min((r1 + d + r2) * tan(B_tx) * tan(B_rx) / (tan(B_tx) + tan(B_rx)),
+    (r1 + d) * tan(B_tx), (d + r2) * tan(B_rx), omega)``.
+
+    Parameters
+    ----------
+    r1 : number, sequence, numpy.ndarray, or Quantity
+        Distance from the transmitter to the vegetation (m).
+    r2 : number, sequence, numpy.ndarray, or Quantity
+        Distance from the vegetation to the receiver (m).
+    d : number, sequence, numpy.ndarray, or Quantity
+        Depth of vegetation (m).
+    B_tx : number, sequence, numpy.ndarray, or Quantity
+        Transmitter antenna 3 dB beamwidth (deg).
+    B_rx : number, sequence, numpy.ndarray, or Quantity
+        Receiver antenna 3 dB beamwidth (deg).
+    omega : number, sequence, numpy.ndarray, or Quantity
+        Physical horizontal width of the vegetation (m).
+
+    Returns
+    -------
+    W : Quantity
+        Maximum effective coupling width within the vegetation (m).
+
+    References
+    ----------
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833-2):
+    https://www.itu.int/rec/R-REC-P.833/en
+    """
+    ref_arg = r1
+    for cand in (r1, r2, d, B_tx, B_rx, omega):
+        if np.ndim(cand) > 0:
+            ref_arg = cand
+            break
+    type_output = get_input_type(ref_arg)
+    r1_m = prepare_quantity(r1, u.m, "Transmit distance r1")
+    r2_m = prepare_quantity(r2, u.m, "Receive distance r2")
+    d_m = prepare_quantity(d, u.m, "Vegetation depth")
+    b_tx_deg = prepare_quantity(B_tx, u.deg, "Transmit 3 dB beamwidth")
+    b_rx_deg = prepare_quantity(B_rx, u.deg, "Receive 3 dB beamwidth")
+    omega_m = prepare_quantity(omega, u.m, "Physical vegetation width")
+    val = __model.illumination_width(r1_m, r2_m, d_m, b_tx_deg, b_rx_deg, omega_m)
+    return prepare_output_array(val, type_output) * u.m
+
+
 def minimum_illumination_area(
     r1: NumberLike,
     r2: NumberLike,
@@ -1282,19 +1409,20 @@ def minimum_illumination_area(
 
 
 def ret_vegetation_parameters(species: str, f: ScalarLike, in_leaf: bool = True) -> dict[str, Any]:
-    """Look up Radiative Energy Transfer (RET) parameters from ITU-R P.833-10 Tables 4 to 8.
+    """Look up Radiative Energy Transfer (RET) parameters from ITU-R P.833 (P.833-5 and later).
 
     Selects the exact or nearest tabulated frequency for the requested tree
-    species and foliage state.
+    species and foliage state. Five European species are available in P.833-5,
+    and twelve species (adding seven Korean species) in P.833-6 and later.
 
     Parameters
     ----------
     species : str
-        Tree species name from Tables 4-8 (e.g. ``'london_plane'``,
-        ``'silver_maple'``, ``'horse_chestnut'``, ``'common_lime'``,
-        ``'sycamore_maple'``, ``'ginkgo'``, ``'japanese_cherry'``,
-        ``'trident_maple'``, ``'korean_pine'``, ``'himalayan_cedar'``,
-        ``'american_plane'``, ``'dawn_redwood'``).
+        Tree species name (P.833-5+: ``'london_plane'``, ``'silver_maple'``,
+        ``'horse_chestnut'``, ``'common_lime'``, ``'sycamore_maple'``;
+        P.833-6+: also ``'ginkgo'``, ``'japanese_cherry'``, ``'trident_maple'``,
+        ``'korean_pine'``, ``'himalayan_cedar'``, ``'american_plane'``,
+        ``'dawn_redwood'``).
     f : number or Quantity
         Frequency (GHz).
     in_leaf : bool, optional
@@ -1310,7 +1438,7 @@ def ret_vegetation_parameters(species: str, f: ScalarLike, in_leaf: bool = True)
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     f_ghz = prepare_quantity(f, u.GHz, "Frequency")
@@ -1330,20 +1458,20 @@ def ret_scattered_attenuation(
     """Compute the RET through-vegetation scattered attenuation ``L_scat``.
 
     Implements the Radiative Energy Transfer (RET) model in Recommendation
-    ITU-R P.833-10 Section 3.2.1.4, Equations (12) to (15).
+    ITU-R P.833 (P.833-5 and later, Section 3.2).
 
     Parameters
     ----------
     d : number, sequence, numpy.ndarray, or Quantity
         Distance into the vegetation (m).
     alpha : float
-        Ratio of forward-scattered power to total scattered power (Tables 5).
+        Ratio of forward-scattered power to total scattered power.
     beta : number or Quantity
-        Beamwidth of the phase function (deg) (Table 6).
+        Beamwidth of the phase function (deg).
     albedo : float
-        Single-scattering albedo ``W`` in ``[0, 1)`` (Table 7).
+        Single-scattering albedo ``W`` in ``[0, 1)``.
     sigma_tau : float
-        Combined absorption and scatter coefficient ``sigma_tau`` (1/m) (Table 8).
+        Combined absorption and scatter coefficient ``sigma_tau`` (1/m).
     bw_3db : number or Quantity
         3 dB beamwidth of the receiving antenna (deg).
     N : int, optional
@@ -1359,7 +1487,7 @@ def ret_scattered_attenuation(
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     type_output = get_input_type(d)
@@ -1375,7 +1503,7 @@ def combine_single_tree_losses(
 ) -> u.Quantity:
     """Combine diffracted, ground-reflected, and RET scattered loss components.
 
-    Implements Equation (16) of Recommendation ITU-R P.833-10 (Section 3.2.1.5).
+    Implements Section 3.2 of Recommendation ITU-R P.833 (P.833-5 and later).
 
     Parameters
     ----------
@@ -1395,7 +1523,7 @@ def combine_single_tree_losses(
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     type_output = get_input_type(L_scat)
@@ -1414,7 +1542,7 @@ def seasonal_60ghz_attenuation_cdf(x: NumberLike, tree_type: str, season: Season
     """Evaluate the Weibull attenuation CDF for single trees at 60.5 GHz.
 
     Implements Equation (55) and Table 11 of Recommendation ITU-R P.833-10
-    (Section 3.2.3).
+    (Section 3.2.3, available in ITU-R P.833-10 and later).
 
     Parameters
     ----------
@@ -1448,7 +1576,7 @@ def seasonal_60ghz_angle_of_arrival_cdf(x: NumberLike, tree_type: str, season: S
     """Evaluate the Normal CDF of scattered angle-of-arrival through single trees at 60.5 GHz.
 
     Implements Equation (56) and Table 12 of Recommendation ITU-R P.833-10
-    (Section 3.2.3).
+    (Section 3.2.3, available in ITU-R P.833-10 and later).
 
     Parameters
     ----------
@@ -1478,7 +1606,7 @@ def seasonal_60ghz_angle_of_arrival_cdf(x: NumberLike, tree_type: str, season: S
 def wind_fade_std(v: NumberLike) -> u.Quantity:
     """Compute standard deviation of wind-induced signal fades through vegetation.
 
-    Implements Equation (57) of Recommendation ITU-R P.833-10 (Section 5):
+    Implements Section 5 of Recommendation ITU-R P.833 (P.833-5 and later):
     ``sigma = v / 4`` (dB) where ``v`` is the wind speed in m/s.
 
     Parameters
@@ -1493,7 +1621,7 @@ def wind_fade_std(v: NumberLike) -> u.Quantity:
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     type_output = get_input_type(v)
@@ -1503,14 +1631,16 @@ def wind_fade_std(v: NumberLike) -> u.Quantity:
 
 
 def vegetation_delay_spread(species: str) -> tuple[u.Quantity, u.Quantity]:
-    """Return measured 3.5 GHz vegetation depth and delay spread from ITU-R P.833-10 Table 14.
+    """Return measured 3.5 GHz vegetation depth and delay spread from ITU-R P.833 Section 6.
+
+    Available in ITU-R P.833-6 and later (Table 7/8/10/14).
 
     Parameters
     ----------
     species : str
-        Tree species from Table 14 (``'ginkgo'``, ``'japanese_cherry'``,
-        ``'trident_maple'``, ``'korean_pine'``, ``'himalayan_cedar'``,
-        ``'american_plane'``, ``'dawn_redwood'``).
+        Tree species (``'ginkgo'``, ``'japanese_cherry'``, ``'trident_maple'``,
+        ``'korean_pine'``, ``'himalayan_cedar'``, ``'american_plane'``,
+        ``'dawn_redwood'``).
 
     Returns
     -------
@@ -1521,7 +1651,7 @@ def vegetation_delay_spread(species: str) -> tuple[u.Quantity, u.Quantity]:
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     depth_m, delay_ns = __model.vegetation_delay_spread(species)

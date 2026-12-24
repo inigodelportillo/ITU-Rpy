@@ -11,12 +11,12 @@ Earth-space radio paths from 30 MHz to 100 GHz.
 Introduction
 ************
 
-This module implements Recommendations ITU-R P.833-3 through P.833-10, including:
+This module implements Recommendations ITU-R P.833-2 through P.833-10, including:
 
-* Terrestrial paths with one terminal in woodland (Section 2.1, Eq. 1-2; Rio de Janeiro preset in P.833-3+, Mulhouse in P.833-4+, St. Petersburg preset and Table 1 in P.833-7+)
+* Terrestrial paths with one terminal in woodland (P.833-2+, Section 2.1, Eq. 1-2; Rio de Janeiro preset in P.833-2+, Mulhouse in P.833-4+, St. Petersburg preset and Table 1 in P.833-7+)
 * Slant paths through woodland: site-specific Austria pine model (P.833-7+) and seasonal site-specific / site-general statistical models (P.833-10)
-* Single vegetative obstructions at VHF/UHF (Section 3.1: below 3 GHz in P.833-3..4, below 1 GHz in P.833-5+)
-* Empirical dual-slope single-tree model above 5 GHz (P.833-3..4, Section 3.2, Eqs. 4-8)
+* Single vegetative obstructions at VHF/UHF (P.833-2+, Section 3.1: below 3 GHz in P.833-2..4, below 1 GHz in P.833-5+)
+* Empirical dual-slope single-tree models (Section 3.2: above 3 GHz with illumination width ``W`` in P.833-2, Eqs. 4-5; above 5 GHz with minimum illumination area ``A_min`` in P.833-3..4, Eqs. 4-8)
 * Radiative Energy Transfer (RET) scattering model and species parameter tables above 1 GHz (P.833-5+, Section 3.2; 5 European species in P.833-5, expanded to 12 species in P.833-6+)
 * Seasonal 60.5 GHz attenuation and angle-of-arrival distributions (P.833-10, Section 3.2.3)
 * Wind-induced dynamic fading (P.833-5+, Section 5) and 3.5 GHz delay-spread characteristics (P.833-6+, Section 6)
