@@ -573,7 +573,7 @@ def rain_correlation(d):
 
     Returns
     -------
-    rho_r : numpy.ndarray or float
+    rho_r : Quantity
         Rain intensity spatial correlation coefficient (dimensionless).
 
     References
@@ -584,7 +584,7 @@ def rain_correlation(d):
     type_output = get_input_type(d)
     d_km = prepare_quantity(d, u.km, "Site separation distance")
     val = __model.rain_correlation(d_km)
-    return prepare_output_array(val, type_output)
+    return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
 def attenuation_correlation(d):
@@ -600,7 +600,7 @@ def attenuation_correlation(d):
 
     Returns
     -------
-    rho_a : numpy.ndarray or float
+    rho_a : Quantity
         Rain attenuation spatial correlation coefficient (dimensionless).
 
     References
@@ -611,7 +611,7 @@ def attenuation_correlation(d):
     type_output = get_input_type(d)
     d_km = prepare_quantity(d, u.km, "Site separation distance")
     val = __model.attenuation_correlation(d_km)
-    return prepare_output_array(val, type_output)
+    return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
 def lognormal_rain_parameters(
