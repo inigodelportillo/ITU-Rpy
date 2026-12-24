@@ -37,6 +37,7 @@ class __ITU530__:
        * P.530-18 (09/21) (Superseded)
        * P.530-17 (12/17) (Superseded)
        * P.530-16 (07/15) (Superseded)
+       * P.530-15 (09/13) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -59,6 +60,8 @@ class __ITU530__:
             self.instance = _ITU530_17_()
         elif version == 16:
             self.instance = _ITU530_16()
+        elif version == 15:
+            self.instance = _ITU530_15()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -684,6 +687,40 @@ class _ITU530_16:
         return _ITU530_17_.XPD_outage_precipitation(*args, **kwargs)
 
 
+class _ITU530_15(_ITU530_17_):
+    """Implementation of Recommendation ITU-R P.530-15 (09/2013)."""
+
+    def __init__(self):
+        self.__version__ = 15
+        self.year = 2013
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.530-15-201309-S/en"
+
+    @classmethod
+    def rain_attenuation(cls, lat, lon, d, f, el, p, tau=45, R001=None):
+        """Long-term rain attenuation Ap (dB) per ITU-R P.530-14/15 §2.4.1 Eqs. (32)-(36)."""
+        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
+        C1, C2, C3 = _ITU530_18._rain_C_params(f)
+        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        # Step 4 gives A_0.01 directly; Step 5 Eq. (34) applies for p other than 0.01%
+        return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
+
+    @classmethod
+    def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
+        """Closed-form inversion of Eq. (34) for ITU-R P.530-14/15."""
+        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
+        C1, C2, C3 = _ITU530_18._rain_C_params(f)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            log_ratio = np.log10(Ap / (A001 * C1))
+            disc = C2**2 - 4.0 * C3 * log_ratio
+            x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
+            p_val = np.clip(10.0**x, 0.0, 100.0)
+            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
+            p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
+            p_val = np.where(Ap <= 0, 100.0, p_val)
+        return p_val
+
+
 __model = __ITU530__()
 
 
@@ -703,6 +740,7 @@ def change_version(new_version: int) -> None:
           * 18: Activates Recommendation ITU-R P.530-18 (09/21) (Superseded)
           * 17: Activates Recommendation ITU-R P.530-17 (12/17) (Superseded)
           * 16: Activates Recommendation ITU-R P.530-16 (07/15) (Superseded)
+          * 15: Activates Recommendation ITU-R P.530-15 (09/13) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)

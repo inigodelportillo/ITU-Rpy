@@ -117,7 +117,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, -1)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 16):
+        for i in range(1, 15):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1012,7 +1012,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [16, 17, 18, 19]
+        self.versions = [15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1266,6 +1266,44 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         # Official ITU-R WP 3M P.530 Table 4 Case 2 spot check with R001
         p_xpr_t4 = models.itu530.XPD_outage_precipitation(1.17, 103.51, 10, 18, 0, 20, tau=0, U0=15, XPIF=0, R001=105.5145)
         self.assertAlmostEqual(p_xpr_t4.value, 0.0469013, places=4)
+
+    def test_v15_formulas_and_step4_exact_p001(self):
+        # P.530-15 matches P.530-16/17 on diffraction, multipath, enhancement, XPD, and N_10s,
+        # and uses exact Step 4 A_0.01 directly at p = 0.01% (matching P.530-18).
+        lat, lon = 40.4, -3.7
+        models.itu530.change_version(16)
+        k16 = models.itu530.geoclimatic_factor(lat, lon).value
+        mp16 = models.itu530.multipath_loss(lat, lon, 100, 150, 30, 12, 10).value
+        enh16 = models.itu530.multipath_enhancement(lat, lon, 100, 150, 30, 12, 8).value
+        xpd_ca16 = models.itu530.XPD_outage_clear_air(lat, lon, 100, 150, 30, 12, 30, 20).value
+        xpd_pr16 = models.itu530.XPD_outage_precipitation(lat, lon, 10, 18, 0, 20, tau=0, R001=40.0).value
+        n16 = models.itu530.rain_event_count(lat, lon, 10, 18, 0, 15.0, tau=0, R001=40.0).value
+
+        models.itu530.change_version(15)
+        self.assertEqual(models.itu530.get_version(), 15)
+        self.assertAlmostEqual(models.itu530.geoclimatic_factor(lat, lon).value, k16, places=12)
+        self.assertAlmostEqual(models.itu530.multipath_loss(lat, lon, 100, 150, 30, 12, 10).value, mp16, places=12)
+        self.assertAlmostEqual(models.itu530.multipath_enhancement(lat, lon, 100, 150, 30, 12, 8).value, enh16, places=12)
+        self.assertAlmostEqual(
+            models.itu530.XPD_outage_clear_air(lat, lon, 100, 150, 30, 12, 30, 20).value, xpd_ca16, places=12
+        )
+        self.assertAlmostEqual(
+            models.itu530.XPD_outage_precipitation(lat, lon, 10, 18, 0, 20, tau=0, R001=40.0).value, xpd_pr16, places=12
+        )
+        self.assertAlmostEqual(
+            models.itu530.rain_event_count(lat, lon, 10, 18, 0, 15.0, tau=0, R001=40.0).value, n16, places=12
+        )
+
+        # Exact Step 4 A_0.01 at p = 0.01% and closed-form round-trip across [0.001, 1.0]%
+        for p_in in [0.001, 0.01, 0.1, 1.0]:
+            Ap = models.itu530.rain_attenuation(1.17, 103.51, 10, 18, 0, p_in, tau=0, R001=105.5145)
+            p_out = models.itu530.inverse_rain_attenuation(1.17, 103.51, 10, 18, 0, Ap, tau=0, R001=105.5145)
+            self.assertAlmostEqual(p_out.value, p_in, places=8)
+        A001 = models.itu530.rain_attenuation(1.17, 103.51, 10, 18, 0, 0.01, tau=0, R001=105.5145)
+        self.assertAlmostEqual(A001.value, 55.6038, places=3)
+
+        with self.assertRaises(NotImplementedError):
+            models.itu530.refractivity_increase_75m(lat, lon)
 
 
 class TestFunctionsRecommendation618(HermeticTestCase):
