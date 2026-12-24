@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 from scipy.special import erfinv
 
+from itur._typing import NumberLike
 from itur.utils import get_input_type, prepare_output_array, prepare_quantity
 
 _BUILDING_TYPE_ALIASES = {
@@ -104,7 +107,7 @@ class _ITU2109_2:
 __model = __ITU2109__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """Change the version of the ITU-R P.2109 recommendation currently being used.
 
     Parameters
@@ -119,7 +122,7 @@ def change_version(new_version):
     __model = __ITU2109__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """Obtain the version of the ITU-R P.2109 recommendation currently being used.
 
     Returns
@@ -130,7 +133,9 @@ def get_version():
     return __model.__version__
 
 
-def building_entry_loss(f, el=0.0, p=50.0, building_type="traditional"):
+def building_entry_loss(
+    f: NumberLike, el: NumberLike = 0.0, p: NumberLike = 50.0, building_type: str = "traditional"
+) -> u.Quantity:
     """Compute building entry loss not exceeded for probability ``p`` (ITU-R P.2109-2).
 
     Applicable for frequencies between about 80 MHz and 100 GHz and

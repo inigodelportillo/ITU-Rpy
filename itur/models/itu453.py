@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import warnings
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import HydrometeorType, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
@@ -322,7 +325,7 @@ class _ITU453_12_:
 __model = __ITU453__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.453 recommendation currently being used.
 
@@ -342,7 +345,7 @@ def change_version(new_version):
     __model = __ITU453__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.453 recommendation currently being used.
 
@@ -354,7 +357,7 @@ def get_version():
     return __model.__version__
 
 
-def wet_term_radio_refractivity(e, T):
+def wet_term_radio_refractivity(e: NumberLike, T: NumberLike) -> u.Quantity:
     """Determine the wet term of the radio refractivity.
 
     Parameters
@@ -380,7 +383,7 @@ def wet_term_radio_refractivity(e, T):
     return val * u.dimensionless_unscaled
 
 
-def dry_term_radio_refractivity(Pd, T):
+def dry_term_radio_refractivity(Pd: NumberLike, T: NumberLike) -> u.Quantity:
     """Determine the dry term of the radio refractivity.
 
     Parameters
@@ -406,7 +409,7 @@ def dry_term_radio_refractivity(Pd, T):
     return val * u.dimensionless_unscaled
 
 
-def radio_refractive_index(Pd, e, T):
+def radio_refractive_index(Pd: NumberLike, e: NumberLike, T: NumberLike) -> u.Quantity:
     """Compute the radio refractive index.
 
     Parameters
@@ -435,7 +438,9 @@ def radio_refractive_index(Pd, e, T):
     return val * u.dimensionless_unscaled
 
 
-def water_vapour_pressure(T, P, H, type_hydrometeor="water"):
+def water_vapour_pressure(
+    T: NumberLike, P: NumberLike, H: NumberLike, type_hydrometeor: HydrometeorType = "water"
+) -> u.Quantity:
     """Determine the water vapour pressure.
 
     Parameters
@@ -467,7 +472,7 @@ def water_vapour_pressure(T, P, H, type_hydrometeor="water"):
     return val * u.hPa
 
 
-def saturation_vapour_pressure(T, P, type_hydrometeor="water"):
+def saturation_vapour_pressure(T: NumberLike, P: NumberLike, type_hydrometeor: HydrometeorType = "water") -> u.Quantity:
     """Determine the saturation water vapour pressure.
 
     Parameters
@@ -496,7 +501,7 @@ def saturation_vapour_pressure(T, P, type_hydrometeor="water"):
     return val * u.hPa
 
 
-def map_wet_term_radio_refractivity(lat, lon, p=50):
+def map_wet_term_radio_refractivity(lat: NumberLike, lon: NumberLike, p: NumberLike = 50) -> u.Quantity:
     """Determine the wet term of the radio refractivity from digital maps.
 
     Parameters
@@ -530,7 +535,7 @@ def map_wet_term_radio_refractivity(lat, lon, p=50):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def DN65(lat, lon, p):
+def DN65(lat: NumberLike, lon: NumberLike, p: NumberLike) -> u.Quantity:
     """Determine the vertical refractivity gradient in the lowest 65 m.
 
     Computes the statistics of the vertical gradient of radio refractivity
@@ -570,7 +575,7 @@ def DN65(lat, lon, p):
     return prepare_output_array(val, type_output) * (1 / u.km)
 
 
-def DN1(lat, lon, p):
+def DN1(lat: NumberLike, lon: NumberLike, p: NumberLike) -> u.Quantity:
     """Determine the vertical refractivity gradient over a 1 km surface layer.
 
     Computes the statistics of the vertical gradient of radio refractivity
@@ -609,7 +614,7 @@ def DN1(lat, lon, p):
     return prepare_output_array(val, type_output) * (1 / u.km)
 
 
-def surface_refractivity(hs, N0=315.0, h0=7.35):
+def surface_refractivity(hs: NumberLike, N0: NumberLike = 315.0, h0: NumberLike = 7.35) -> u.Quantity:
     """Compute the surface radio refractivity Ns from sea-level refractivity N0.
 
     Implements Recommendation ITU-R P.453-14 Annex 1 §2.1 Eq. (12):
@@ -642,7 +647,7 @@ def surface_refractivity(hs, N0=315.0, h0=7.35):
     return val * u.dimensionless_unscaled
 
 
-def modified_refractivity(N, h):
+def modified_refractivity(N: NumberLike, h: NumberLike) -> u.Quantity:
     """Compute the modified refractivity M(h) used to characterize ducts.
 
     Implements Recommendation ITU-R P.453-14 Annex 1 §5 Eq. (17):

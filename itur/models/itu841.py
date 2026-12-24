@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike, ScalarLike
 from itur.utils import get_input_type, prepare_output_array, prepare_quantity
 
 # Table 1 of Recommendation ITU-R P.841-7:
@@ -220,7 +223,7 @@ class _ITU841_7:
 __model = __ITU841__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """Change the version of the ITU-R P.841 recommendation currently being used.
 
     Parameters
@@ -235,7 +238,7 @@ def change_version(new_version):
     __model = __ITU841__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """Obtain the version of the ITU-R P.841 recommendation currently being used.
 
     Returns
@@ -246,7 +249,7 @@ def get_version():
     return __model.__version__
 
 
-def get_parameters(region="global", effect="rain_slant", N_s=None):
+def get_parameters(region: str = "global", effect: str = "rain_slant", N_s: ScalarLike | None = None) -> tuple[float, float]:
     """Retrieve ``(Q_1, beta)`` parameters from Table 1 of ITU-R P.841-7.
 
     Parameters
@@ -274,7 +277,7 @@ def get_parameters(region="global", effect="rain_slant", N_s=None):
     return __model.get_parameters(region, effect, N_s)
 
 
-def conversion_factor(p, Q_1=2.85, beta=0.13):
+def conversion_factor(p: NumberLike, Q_1: NumberLike = 2.85, beta: NumberLike = 0.13) -> u.Quantity:
     """Compute the annual-to-worst-month conversion factor ``Q(p)`` (ITU-R P.841-7).
 
     Implements Annex 1 Equation (4) of Recommendation ITU-R P.841-7.
@@ -304,7 +307,9 @@ def conversion_factor(p, Q_1=2.85, beta=0.13):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def annual_to_worst_month(p, Q_1=2.85, beta=0.13, cumulative=False):
+def annual_to_worst_month(
+    p: NumberLike, Q_1: NumberLike = 2.85, beta: NumberLike = 0.13, cumulative: bool = False
+) -> u.Quantity:
     """Convert average annual probability to worst-month probability (ITU-R P.841-7).
 
     Parameters
@@ -337,7 +342,9 @@ def annual_to_worst_month(p, Q_1=2.85, beta=0.13, cumulative=False):
     return prepare_output_array(val, type_output) * u.pct
 
 
-def worst_month_to_annual(p_w, Q_1=2.85, beta=0.13, cumulative=False):
+def worst_month_to_annual(
+    p_w: NumberLike, Q_1: NumberLike = 2.85, beta: NumberLike = 0.13, cumulative: bool = False
+) -> u.Quantity:
     """Convert worst-month probability to average annual probability (ITU-R P.841-7).
 
     Inverts Annex 1 Equations (1)-(6) across all four piecewise regimes of ``Q``.

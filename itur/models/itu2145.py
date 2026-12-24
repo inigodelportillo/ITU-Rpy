@@ -1,8 +1,12 @@
+from __future__ import annotations
+
 import warnings
+from typing import Literal
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import (
     dataset_dir,
@@ -413,7 +417,7 @@ def _prepare_inputs(lat, lon, p, alt):
     return lat_arr, lon_arr, p_val, alt_arr, type_output
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.2145 recommendation currently being used.
 
@@ -432,7 +436,7 @@ def change_version(new_version):
     __model = __ITU2145(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.2145 recommendation currently being used.
 
@@ -444,7 +448,9 @@ def get_version():
     return __model.__version__
 
 
-def barometric_surface_pressure(lat, lon, p=None, alt=None):
+def barometric_surface_pressure(
+    lat: NumberLike, lon: NumberLike, p: NumberLike | Literal["mean"] | None = None, alt: NumberLike | None = None
+) -> u.Quantity:
     """
     Compute the annual surface total (barometric) pressure at a location.
 
@@ -483,7 +489,9 @@ def barometric_surface_pressure(lat, lon, p=None, alt=None):
     return prepare_output_array(val, type_output) * u.hPa
 
 
-def surface_temperature(lat, lon, p=None, alt=None):
+def surface_temperature(
+    lat: NumberLike, lon: NumberLike, p: NumberLike | Literal["mean"] | None = None, alt: NumberLike | None = None
+) -> u.Quantity:
     """
     Compute the annual surface temperature at a location.
 
@@ -522,7 +530,9 @@ def surface_temperature(lat, lon, p=None, alt=None):
     return prepare_output_array(val, type_output) * u.K
 
 
-def surface_water_vapour_density(lat, lon, p=None, alt=None):
+def surface_water_vapour_density(
+    lat: NumberLike, lon: NumberLike, p: NumberLike | Literal["mean"] | None = None, alt: NumberLike | None = None
+) -> u.Quantity:
     """
     Compute the annual surface water vapour density at a location.
 
@@ -561,7 +571,9 @@ def surface_water_vapour_density(lat, lon, p=None, alt=None):
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
 
-def total_water_vapour_content(lat, lon, p=None, alt=None):
+def total_water_vapour_content(
+    lat: NumberLike, lon: NumberLike, p: NumberLike | Literal["mean"] | None = None, alt: NumberLike | None = None
+) -> u.Quantity:
     """
     Compute the annual integrated (total columnar) water vapour content.
 

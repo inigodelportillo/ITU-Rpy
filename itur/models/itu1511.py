@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.models.itu1144 import bicubic_2D_interpolator
 from itur.utils import (
     dataset_dir,
@@ -233,7 +236,7 @@ class _ITU1511_0_:
 __model = __ITU1511()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.1511 recommendation currently being used.
 
@@ -252,7 +255,7 @@ def change_version(new_version):
     __model = __ITU1511(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.1511 recommendation currently being used.
 
@@ -264,7 +267,7 @@ def get_version():
     return __model.__version__
 
 
-def topographic_altitude(lat, lon):
+def topographic_altitude(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     Topographical height (km) above mean sea level of the surface of the Earth.
 
@@ -297,7 +300,7 @@ def topographic_altitude(lat, lon):
     return prepare_output_array(val, type_output) * u.km
 
 
-def wgs84_geoid_undulation(lat, lon):
+def wgs84_geoid_undulation(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     WGS 84 geoid undulation (km) between the WGS 84 ellipsoid and the EGM2008
     geoid.

@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import warnings
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import ApproximationMode, NumberLike
 from itur.models import itu2145
 from itur.models.itu453 import radio_refractive_index
 from itur.models.itu835 import standard_pressure, standard_temperature, standard_water_vapour_density
@@ -1481,7 +1484,7 @@ class _ITU676_9_(_ITU676_10_):
 __model = __ITU676__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.676 recommendation currently being used.
 
@@ -1503,7 +1506,7 @@ def change_version(new_version):
     __model = __ITU676__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.676 recommendation currently being used.
 
@@ -1515,7 +1518,15 @@ def get_version():
     return __model.__version__
 
 
-def gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, mode="approx"):
+def gaseous_attenuation_terrestrial_path(
+    r: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    rho: NumberLike,
+    P: NumberLike,
+    T: NumberLike,
+    mode: ApproximationMode = "approx",
+) -> u.Quantity:
     """Estimate the attenuation of atmospheric gases on terrestrial paths.
 
     This function operates in two modes, ``'approx'`` and ``'exact'``:
@@ -1567,7 +1578,19 @@ def gaseous_attenuation_terrestrial_path(r, f, el, rho, P, T, mode="approx"):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None, mode="approx", rho_mean=None, P_mean=None, T_mean=None):
+def gaseous_attenuation_slant_path(
+    f: NumberLike,
+    el: NumberLike,
+    rho: NumberLike,
+    P: NumberLike,
+    T: NumberLike,
+    V_t: NumberLike | None = None,
+    h: NumberLike | None = None,
+    mode: ApproximationMode = "approx",
+    rho_mean: NumberLike | None = None,
+    P_mean: NumberLike | None = None,
+    T_mean: NumberLike | None = None,
+) -> u.Quantity:
     """Estimate the attenuation of atmospheric gases on slant paths.
 
     This function operates in two modes, ``'approx'`` and ``'exact'``:
@@ -1646,7 +1669,16 @@ def gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None, mode="app
     return prepare_output_array(val, type_output) * u.dB
 
 
-def gaseous_attenuation_inclined_path(f, el, rho, P, T, h1, h2, mode="approx"):
+def gaseous_attenuation_inclined_path(
+    f: NumberLike,
+    el: NumberLike,
+    rho: NumberLike,
+    P: NumberLike,
+    T: NumberLike,
+    h1: NumberLike,
+    h2: NumberLike,
+    mode: ApproximationMode = "approx",
+) -> u.Quantity:
     """Estimate the attenuation of atmospheric gases on inclined paths.
 
     Estimates gaseous attenuation on inclined paths between two stations at
@@ -1703,7 +1735,9 @@ def gaseous_attenuation_inclined_path(f, el, rho, P, T, h1, h2, mode="approx"):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def slant_inclined_path_equivalent_height(f, P, rho=7.5, T=298.15):
+def slant_inclined_path_equivalent_height(
+    f: NumberLike, P: NumberLike, rho: NumberLike = 7.5, T: NumberLike = 298.15
+) -> u.Quantity:
     """Compute equivalent heights for oxygen and water vapour attenuation.
 
     Parameters
@@ -1737,7 +1771,9 @@ def slant_inclined_path_equivalent_height(f, P, rho=7.5, T=298.15):
     return prepare_output_array(val, type_output) * u.km
 
 
-def water_vapour_mass_absorption_coefficient(f, P, rho=7.5, T=288.15):
+def water_vapour_mass_absorption_coefficient(
+    f: NumberLike, P: NumberLike, rho: NumberLike = 7.5, T: NumberLike = 288.15
+) -> u.Quantity:
     """Compute the water vapour mass absorption coefficient ``K_V``.
 
     Computes ``K_V`` (dB / (kg/m^2)) per ITU-R P.676-13 Annex 2 Eqs. 39 and 41.
@@ -1772,7 +1808,17 @@ def water_vapour_mass_absorption_coefficient(f, P, rho=7.5, T=288.15):
     return prepare_output_array(val, type_output) * u.dB * u.m**2 / u.kg
 
 
-def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None, P=None, rho=None, T=None):
+def zenit_water_vapour_attenuation(
+    lat: NumberLike,
+    lon: NumberLike,
+    p: NumberLike,
+    f: NumberLike,
+    V_t: NumberLike | None = None,
+    h: NumberLike | None = None,
+    P: NumberLike | None = None,
+    rho: NumberLike | None = None,
+    T: NumberLike | None = None,
+) -> u.Quantity:
     """Compute zenith water vapour attenuation from integrated water vapour.
 
     Alternative method to compute zenith attenuation due to water vapour when
@@ -1835,7 +1881,7 @@ def zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None, P=None, rho
     return prepare_output_array(val, type_output) * u.dB
 
 
-def gammaw_approx(f, P, rho, T):
+def gammaw_approx(f: NumberLike, P: NumberLike, rho: NumberLike, T: NumberLike) -> u.Quantity:
     """Estimate specific attenuation due to water vapour (approximate method).
 
     Estimates the specific attenuation due to water vapour using the
@@ -1871,7 +1917,7 @@ def gammaw_approx(f, P, rho, T):
     return prepare_output_array(val, type_output) * u.dB / u.km
 
 
-def gamma0_approx(f, P, rho, T):
+def gamma0_approx(f: NumberLike, P: NumberLike, rho: NumberLike, T: NumberLike) -> u.Quantity:
     """Estimate specific attenuation due to dry air (approximate method).
 
     Estimates the specific attenuation due to dry atmosphere using the
@@ -1907,7 +1953,7 @@ def gamma0_approx(f, P, rho, T):
     return prepare_output_array(val, type_output) * u.dB / u.km
 
 
-def gammaw_exact(f, P, rho, T):
+def gammaw_exact(f: NumberLike, P: NumberLike, rho: NumberLike, T: NumberLike) -> u.Quantity:
     """Estimate specific attenuation due to water vapour (line-by-line method).
 
     Estimates the specific attenuation due to water vapour using the
@@ -1943,7 +1989,7 @@ def gammaw_exact(f, P, rho, T):
     return prepare_output_array(val, type_output) * u.dB / u.km
 
 
-def gamma0_exact(f, P, rho, T):
+def gamma0_exact(f: NumberLike, P: NumberLike, rho: NumberLike, T: NumberLike) -> u.Quantity:
     """Estimate specific attenuation due to dry air (line-by-line method).
 
     Estimates the specific attenuation due to dry atmosphere using the
@@ -1979,7 +2025,7 @@ def gamma0_exact(f, P, rho, T):
     return prepare_output_array(val, type_output) * u.dB / u.km
 
 
-def gamma_exact(f, P, rho, T):
+def gamma_exact(f: NumberLike, P: NumberLike, rho: NumberLike, T: NumberLike) -> u.Quantity:
     """Estimate total specific gaseous attenuation (line-by-line method).
 
     Estimates the total specific attenuation due to dry air and water vapour

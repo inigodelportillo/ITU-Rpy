@@ -43,8 +43,10 @@ extensions = [
     "sphinx_rtd_theme",
 ]
 
-# Configure autodoc member order
+# Configure autodoc member order and avoid duplicating verbose type hints
+# alongside the NumPy-style Parameters/Returns docstrings.
 autodoc_member_order = "bysource"
+autodoc_typehints = "none"
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]

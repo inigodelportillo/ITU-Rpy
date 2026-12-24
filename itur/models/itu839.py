@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
 
@@ -162,7 +165,7 @@ class _ITU839_2_:
 __model = __ITU839__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.839 recommendation currently being used.
 
@@ -183,7 +186,7 @@ def change_version(new_version):
     __model = __ITU839__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.839 recommendation currently being used.
 
@@ -195,7 +198,7 @@ def get_version():
     return __model.__version__
 
 
-def isoterm_0(lat, lon):
+def isoterm_0(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     Estimate the zero degree Celsius isotherm height for propagation prediction.
 
@@ -227,7 +230,7 @@ def isoterm_0(lat, lon):
     return prepare_output_array(val, type_output) * u.km
 
 
-def rain_height(lat, lon):
+def rain_height(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     r"""
     Estimate the annual mean rain height for propagation prediction.
 

@@ -1,8 +1,13 @@
+from __future__ import annotations
+
+from typing import Any, Literal, overload
+
 import numpy as np
 from astropy import units as u
 from scipy import stats
 from scipy.signal import lfilter
 
+from itur._typing import NumberLike, ScalarLike
 from itur.models.itu530 import rain_attenuation as terrestrial_rain_attenuation
 from itur.models.itu618 import rain_attenuation, rain_attenuation_probability, scintillation_attenuation_sigma
 from itur.models.itu676 import gamma0_exact, slant_inclined_path_equivalent_height, zenit_water_vapour_attenuation
@@ -978,7 +983,7 @@ class _ITU1853_0:
 __model = __ITU1853()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.1853 recommendation currently being used.
 
@@ -996,7 +1001,7 @@ def change_version(new_version):
     __model = __ITU1853(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.1853 recommendation currently being used.
 
@@ -1008,7 +1013,7 @@ def get_version():
     return __model.__version__
 
 
-def set_seed(seed):
+def set_seed(seed: int | np.random.SeedSequence | np.random.BitGenerator | np.random.Generator | None) -> None:
     """
     Set the seed used to generate random numbers.
 
@@ -1020,7 +1025,17 @@ def set_seed(seed):
     __model.set_seed(seed)
 
 
-def rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
+def rain_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    hs: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    tau: NumberLike = 45,
+    n: NumberLike | None = None,
+) -> u.Quantity:
     """
     A method to generate a synthetic time series of rain attenuation values.
 
@@ -1074,7 +1089,7 @@ def rain_attenuation_synthesis(lat, lon, f, el, hs, Ns, Ts=1, tau=45, n=None):
     return val * u.dB
 
 
-def scintillation_attenuation_synthesis(Ns, f_c=0.1, Ts=1):
+def scintillation_attenuation_synthesis(Ns: ScalarLike, f_c: NumberLike = 0.1, Ts: ScalarLike = 1) -> u.Quantity:
     """
     A method to generate a synthetic zero-mean, unit-variance normalized
     scintillation time series.
@@ -1108,7 +1123,9 @@ def scintillation_attenuation_synthesis(Ns, f_c=0.1, Ts=1):
     return val * u.dimensionless_unscaled
 
 
-def integrated_water_vapour_synthesis(lat, lon, Ns, Ts=1, n=None):
+def integrated_water_vapour_synthesis(
+    lat: NumberLike, lon: NumberLike, Ns: ScalarLike, Ts: ScalarLike = 1, n: NumberLike | None = None
+) -> u.Quantity:
     """The time series synthesis method generates a time series that
     reproduces the spectral characteristics and the distribution of water
     vapour content.
@@ -1148,7 +1165,9 @@ def integrated_water_vapour_synthesis(lat, lon, Ns, Ts=1, n=None):
     return val * u.kg / u.m**2
 
 
-def cloud_liquid_water_synthesis(lat, lon, Ns, Ts=1, n=None):
+def cloud_liquid_water_synthesis(
+    lat: NumberLike, lon: NumberLike, Ns: ScalarLike, Ts: ScalarLike = 1, n: NumberLike | None = None
+) -> u.Quantity:
     """The time series synthesis method generates a time series that
     reproduces the spectral characteristics, rate of change and duration
     statistics of cloud liquid content events.
@@ -1188,24 +1207,109 @@ def cloud_liquid_water_synthesis(lat, lon, Ns, Ts=1, n=None):
     return val * u.kg / u.m**2
 
 
+@overload
 def total_attenuation_synthesis(
-    lat,
-    lon,
-    f,
-    el,
-    p,
-    D,
-    Ns,
-    Ts=1,
-    hs=None,
-    tau=45,
-    eta=0.65,
-    rho=None,
-    H=None,
-    P=None,
-    hL=1000,
-    return_contributions=False,
-):
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    hs: NumberLike | None = None,
+    tau: NumberLike = 45,
+    eta: NumberLike = 0.65,
+    rho: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1000,
+    return_contributions: Literal[False] = False,
+) -> u.Quantity: ...
+
+
+@overload
+def total_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    hs: NumberLike | None = None,
+    tau: NumberLike = 45,
+    eta: NumberLike = 0.65,
+    rho: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1000,
+    *,
+    return_contributions: Literal[True],
+) -> tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]: ...
+
+
+@overload
+def total_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike,
+    hs: NumberLike | None,
+    tau: NumberLike,
+    eta: NumberLike,
+    rho: NumberLike | None,
+    H: NumberLike | None,
+    P: NumberLike | None,
+    hL: NumberLike,
+    return_contributions: Literal[True],
+) -> tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]: ...
+
+
+@overload
+def total_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    hs: NumberLike | None = None,
+    tau: NumberLike = 45,
+    eta: NumberLike = 0.65,
+    rho: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1000,
+    return_contributions: bool = False,
+) -> u.Quantity | tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]: ...
+
+
+def total_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    D: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    hs: NumberLike | None = None,
+    tau: NumberLike = 45,
+    eta: NumberLike = 0.65,
+    rho: NumberLike | None = None,
+    H: NumberLike | None = None,
+    P: NumberLike | None = None,
+    hL: NumberLike = 1000,
+    return_contributions: bool = False,
+) -> u.Quantity | tuple[u.Quantity, u.Quantity, u.Quantity, u.Quantity, u.Quantity]:
     """The time series synthesis method generates a time series that
     reproduces the spectral characteristics, rate of change and duration
     statistics of the total atmospheric attenuation events.
@@ -1316,7 +1420,7 @@ def total_attenuation_synthesis(
     return val * u.dB
 
 
-def annual_mean_surface_pressure(lat, lon):
+def annual_mean_surface_pressure(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     Annual mean surface pressure from the integral digital map in
     Recommendation ITU-R P.1853-2 (Annex 1, Section 2.1).
@@ -1346,7 +1450,7 @@ def annual_mean_surface_pressure(lat, lon):
     return prepare_output_array(val, type_output) * u.hPa
 
 
-def annual_mean_water_vapour_density(lat, lon):
+def annual_mean_water_vapour_density(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     Annual mean surface water vapour density from the integral digital map in
     Recommendation ITU-R P.1853-2 (Annex 1, Section 2.1).
@@ -1376,7 +1480,16 @@ def annual_mean_water_vapour_density(lat, lon):
     return prepare_output_array(val, type_output) * u.g / u.m**3
 
 
-def oxygen_attenuation(lat, lon, f, el, hs=None, T=None, P=None, rho=None):
+def oxygen_attenuation(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    hs: NumberLike | None = None,
+    T: NumberLike | None = None,
+    P: NumberLike | None = None,
+    rho: NumberLike | None = None,
+) -> u.Quantity:
     """
     Annual mean slant-path oxygen attenuation computed from the annual mean
     surface temperature, pressure, and water vapour density maps per
@@ -1426,7 +1539,16 @@ def oxygen_attenuation(lat, lon, f, el, hs=None, T=None, P=None, rho=None):
     return val * u.dB
 
 
-def water_vapour_attenuation_synthesis(lat, lon, f, el, Ns, Ts=1, hs=None, n=None):
+def water_vapour_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    hs: NumberLike | None = None,
+    n: NumberLike | None = None,
+) -> u.Quantity:
     """
     Synthesize a single-site slant-path water vapour attenuation time series
     using the Weibull-transformed AR(1) method in Recommendation ITU-R P.1853-2
@@ -1474,7 +1596,15 @@ def water_vapour_attenuation_synthesis(lat, lon, f, el, Ns, Ts=1, hs=None, n=Non
     return val * u.dB
 
 
-def cloud_attenuation_synthesis(lat, lon, f, el, Ns, Ts=1, n=None):
+def cloud_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    n: NumberLike | None = None,
+) -> u.Quantity:
     """
     Synthesize a single-site slant-path cloud attenuation time series using the
     conditioned log-normal dual-pole filter method in Recommendation ITU-R
@@ -1519,7 +1649,18 @@ def cloud_attenuation_synthesis(lat, lon, f, el, Ns, Ts=1, n=None):
     return val * u.dB
 
 
-def terrestrial_rain_attenuation_synthesis(lat, lon, d, f, el, Ns, Ts=1, tau=45, R001=None, n=None):
+def terrestrial_rain_attenuation_synthesis(
+    lat: NumberLike,
+    lon: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    Ns: ScalarLike,
+    Ts: ScalarLike = 1,
+    tau: NumberLike = 45,
+    R001: NumberLike | None = None,
+    n: NumberLike | None = None,
+) -> u.Quantity:
     """
     Synthesize a terrestrial single-link rain attenuation time series per
     Recommendation ITU-R P.1853-2 (Annex 3).
@@ -1573,7 +1714,9 @@ def terrestrial_rain_attenuation_synthesis(lat, lon, d, f, el, Ns, Ts=1, tau=45,
     return val * u.dB
 
 
-def multi_site_correlation_matrix(D, component="rain", Ts=1):
+def multi_site_correlation_matrix(
+    D: NumberLike, component: str = "rain", Ts: ScalarLike = 1
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
     """
     Compute the spatial noise correlation matrix ``R_n`` and its lower-triangular
     Cholesky factor ``C`` (``R_n = C @ C.T``) for multi-site time series

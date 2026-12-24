@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import warnings
 
 import numpy as np
@@ -5,6 +7,7 @@ from astropy import units as u
 from scipy.interpolate import RegularGridInterpolator
 from scipy.special import erfc
 
+from itur._typing import NumberLike
 from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
 
@@ -228,7 +231,7 @@ class _ITU678_3_:
 __model = __ITU678__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.678 recommendation currently being used.
 
@@ -243,7 +246,7 @@ def change_version(new_version):
     __model = __ITU678__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.678 recommendation currently being used.
 
@@ -255,7 +258,7 @@ def get_version():
     return __model.__version__
 
 
-def inter_annual_variability(p, lat, lon):
+def inter_annual_variability(p: NumberLike, lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     Estimate the total inter-annual variance σ²(p) at a given location.
 
@@ -310,7 +313,7 @@ def inter_annual_variability(p, lat, lon):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def risk_of_exceedance(p, pr, lat, lon):
+def risk_of_exceedance(p: NumberLike, pr: NumberLike, lat: NumberLike, lon: NumberLike) -> u.Quantity:
     r"""
     Estimate the annual exceedance risk ℜ for a given threshold ``pr``.
 

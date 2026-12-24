@@ -1,8 +1,12 @@
+from __future__ import annotations
+
 import warnings
+from typing import Any
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import (
     dataset_dir,
@@ -721,7 +725,7 @@ class _ITU840_4_:
 __model = __ITU840__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.840 recommendation currently being used.
 
@@ -742,7 +746,7 @@ def change_version(new_version):
     __model = __ITU840__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.840 recommendation currently being used.
 
@@ -754,7 +758,7 @@ def get_version():
     return __model.__version__
 
 
-def specific_attenuation_coefficients(f, T):
+def specific_attenuation_coefficients(f: NumberLike, T: NumberLike) -> Any:
     """
     Compute the specific attenuation coefficient for cloud attenuation.
 
@@ -787,7 +791,7 @@ def specific_attenuation_coefficients(f, T):
     return __model.specific_attenuation_coefficients(f, T)
 
 
-def columnar_content_reduced_liquid(lat, lon, p):
+def columnar_content_reduced_liquid(lat: NumberLike, lon: NumberLike, p: NumberLike) -> u.Quantity:
     """
     Compute the total columnar content of reduced cloud liquid water.
 
@@ -824,7 +828,9 @@ def columnar_content_reduced_liquid(lat, lon, p):
     return prepare_output_array(val, type_output) * u.kg / u.m**2
 
 
-def cloud_attenuation(lat, lon, el, f, p, Lred=None):
+def cloud_attenuation(
+    lat: NumberLike, lon: NumberLike, el: NumberLike, f: NumberLike, p: NumberLike, Lred: NumberLike | None = None
+) -> u.Quantity:
     r"""
     Compute the cloud attenuation along a slant path.
 
@@ -895,7 +901,7 @@ def cloud_attenuation(lat, lon, el, f, p, Lred=None):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def cloud_attenuation_lognormal(lat, lon, el, f, p):
+def cloud_attenuation_lognormal(lat: NumberLike, lon: NumberLike, el: NumberLike, f: NumberLike, p: NumberLike) -> u.Quantity:
     r"""
     Compute cloud attenuation using the log-normal approximation (P.840-9 §3.3).
 
@@ -948,7 +954,7 @@ def cloud_attenuation_lognormal(lat, lon, el, f, p):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def lognormal_approximation_coefficient(lat, lon):
+def lognormal_approximation_coefficient(lat: NumberLike, lon: NumberLike) -> tuple[u.Quantity, u.Quantity, u.Quantity]:
     r"""
     Total columnar content of cloud liquid water distribution coefficients.
 

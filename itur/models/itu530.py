@@ -1,8 +1,12 @@
+from __future__ import annotations
+
 import lzma
+from typing import Any
 
 import numpy as np
 from astropy import units as u
 
+from itur._typing import NumberLike
 from itur.data_manager import resolve_data_path
 from itur.models.itu453 import DN65
 from itur.models.itu837 import rainfall_rate
@@ -318,7 +322,7 @@ class _ITU530_19(_ITU530_18):
 
 
 class _ITU530_17_:
-    _s_a = {}
+    _s_a: Any = {}
 
     def __init__(self):
         self.__version__ = 17
@@ -683,7 +687,7 @@ class _ITU530_16:
 __model = __ITU530__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.530 recommendation currently being used.
 
@@ -704,7 +708,7 @@ def change_version(new_version):
     __model = __ITU530__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.530 recommendation currently being used.
 
@@ -716,7 +720,7 @@ def get_version():
     return __model.__version__
 
 
-def fresnel_ellipse_radius(d1, d2, f):
+def fresnel_ellipse_radius(d1: NumberLike, d2: NumberLike, f: NumberLike) -> u.Quantity:
     """Compute the radius of the first Fresnel ellipsoid.
 
     Parameters
@@ -747,7 +751,7 @@ def fresnel_ellipse_radius(d1, d2, f):
     return prepare_output_array(val, type_output) * u.m
 
 
-def diffraction_loss(d1, d2, h, f):
+def diffraction_loss(d1: NumberLike, d2: NumberLike, h: NumberLike, f: NumberLike) -> u.Quantity:
     """Estimate the diffraction loss over average terrain.
 
     Computes the diffraction loss over average terrain. This value is valid
@@ -786,7 +790,7 @@ def diffraction_loss(d1, d2, h, f):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def geoclimatic_factor(lat, lon):
+def geoclimatic_factor(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """Return the geoclimatic factor ``K`` for the average worst month.
 
     In ITU-R P.530-18 and P.530-19 (§2.3.1 Step 1), ``K`` is obtained as the
@@ -821,7 +825,7 @@ def geoclimatic_factor(lat, lon):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def refractivity_increase_75m(lat, lon):
+def refractivity_increase_75m(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """Return the 0.1 % worst-month refractivity increase ``dN75`` over the lowest 75 m.
 
     Available in ITU-R P.530-18 and P.530-19 (§2.3.1 Step 3) via bilinear
@@ -855,7 +859,16 @@ def refractivity_increase_75m(lat, lon):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A, h_t=0):
+def multipath_loss_for_A(
+    lat: NumberLike,
+    lon: NumberLike,
+    h_e: NumberLike,
+    h_r: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    A: NumberLike,
+    h_t: NumberLike = 0,
+) -> u.Quantity:
     """Estimate the single-frequency (or narrow-band) fading distribution.
 
     Method for predicting the single-frequency (or narrow-band) fading
@@ -918,7 +931,16 @@ def multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A, h_t=0):
     return prepare_output_array(val, type_output) * u.percent
 
 
-def multipath_loss(lat, lon, h_e, h_r, d, f, A, h_t=0):
+def multipath_loss(
+    lat: NumberLike,
+    lon: NumberLike,
+    h_e: NumberLike,
+    h_r: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    A: NumberLike,
+    h_t: NumberLike = 0,
+) -> u.Quantity:
     """Estimate the percentage of time that any fade depth is exceeded.
 
     Method for predicting the percentage of time that any fade depth is
@@ -979,7 +1001,16 @@ def multipath_loss(lat, lon, h_e, h_r, d, f, A, h_t=0):
     return prepare_output_array(val, type_output) * u.percent
 
 
-def multipath_enhancement(lat, lon, h_e, h_r, d, f, E, h_t=0):
+def multipath_enhancement(
+    lat: NumberLike,
+    lon: NumberLike,
+    h_e: NumberLike,
+    h_r: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    E: NumberLike,
+    h_t: NumberLike = 0,
+) -> u.Quantity:
     """Estimate the percentage of time that enhancement ``E`` is not exceeded.
 
     Implements Section 2.3.3 (Eqs. 19-23) of Recommendation ITU-R P.530 for
@@ -1034,7 +1065,16 @@ def multipath_enhancement(lat, lon, h_e, h_r, d, f, E, h_t=0):
     return prepare_output_array(val, type_output) * u.percent
 
 
-def rain_attenuation(lat, lon, d, f, el, p, tau=45, R001=None):
+def rain_attenuation(
+    lat: NumberLike,
+    lon: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    tau: NumberLike = 45,
+    R001: NumberLike | None = None,
+) -> u.Quantity:
     """Estimate long-term statistics of rain attenuation.
 
     Attenuation occurs as a result of absorption and scattering by hydrometeors
@@ -1098,7 +1138,16 @@ def rain_attenuation(lat, lon, d, f, el, p, tau=45, R001=None):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau=45, R001=None):
+def inverse_rain_attenuation(
+    lat: NumberLike,
+    lon: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    Ap: NumberLike,
+    tau: NumberLike = 45,
+    R001: NumberLike | None = None,
+) -> u.Quantity:
     """Estimate the percentage of time a given attenuation is exceeded.
 
     Estimates the percentage of time a given attenuation ``Ap`` is exceeded
@@ -1160,7 +1209,16 @@ def inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau=45, R001=None):
     return prepare_output_array(val, type_output) * u.percent
 
 
-def rain_event_count(lat, lon, d, f, el, A, tau=45, R001=None):
+def rain_event_count(
+    lat: NumberLike,
+    lon: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    A: NumberLike,
+    tau: NumberLike = 45,
+    R001: NumberLike | None = None,
+) -> u.Quantity:
     """Estimate the number of fade events exceeding attenuation ``A``.
 
     Estimates the number of fade events exceeding attenuation ``A``
@@ -1223,7 +1281,18 @@ def rain_event_count(lat, lon, d, f, el, A, tau=45, R001=None):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0, h_t=0):
+def XPD_outage_clear_air(
+    lat: NumberLike,
+    lon: NumberLike,
+    h_e: NumberLike,
+    h_r: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    XPD_g: NumberLike,
+    C0_I: NumberLike,
+    XPIF: NumberLike = 0,
+    h_t: NumberLike = 0,
+) -> u.Quantity:
     """Estimate the probability of outage due to clear-air XPD reduction.
 
     Estimates the probability of outage caused by cross-polar discrimination
@@ -1288,7 +1357,18 @@ def XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0, h_t=0):
     return prepare_output_array(val * 100.0, type_output) * u.percent
 
 
-def XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau=45, U0=15, XPIF=0, R001=None):
+def XPD_outage_precipitation(
+    lat: NumberLike,
+    lon: NumberLike,
+    d: NumberLike,
+    f: NumberLike,
+    el: NumberLike,
+    C0_I: NumberLike,
+    tau: NumberLike = 45,
+    U0: NumberLike = 15,
+    XPIF: NumberLike = 0,
+    R001: NumberLike | None = None,
+) -> u.Quantity:
     """Estimate the probability of outage due to precipitation XPD reduction.
 
     Estimates the probability of outage caused by cross-polar discrimination

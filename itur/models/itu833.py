@@ -1,10 +1,14 @@
+from __future__ import annotations
+
 import math
+from typing import Any
 
 import numpy as np
 from astropy import units as u
 from scipy.optimize import brentq
 from scipy.special import erf
 
+from itur._typing import NumberLike, ScalarLike, Season
 from itur.utils import get_input_type, prepare_output_array, prepare_quantity
 
 # Table 1 of Recommendation ITU-R P.833-10 (St. Petersburg mixed forest, 105.9 - 2117.5 MHz)
@@ -609,7 +613,7 @@ class _ITU833_10:
 __model = __ITU833__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.833 recommendation currently being used.
 
@@ -625,7 +629,7 @@ def change_version(new_version):
     __model = __ITU833__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.833 recommendation currently being used.
 
@@ -637,7 +641,9 @@ def get_version():
     return __model.__version__
 
 
-def maximum_woodland_attenuation(f, environment="st_petersburg", A1=None, alpha=None):
+def maximum_woodland_attenuation(
+    f: NumberLike, environment: str = "st_petersburg", A1: NumberLike | None = None, alpha: NumberLike | None = None
+) -> u.Quantity:
     """Compute maximum woodland attenuation ``A_m`` per ITU-R P.833-10 Section 2.1, Eq. (2).
 
     Evaluates ``A_m = A1 * f ** alpha`` with frequency ``f`` in MHz. Built-in
@@ -672,7 +678,7 @@ def maximum_woodland_attenuation(f, environment="st_petersburg", A1=None, alpha=
     return prepare_output_array(val, type_output) * u.dB
 
 
-def woodland_attenuation(d, gamma, A_m):
+def woodland_attenuation(d: NumberLike, gamma: NumberLike, A_m: NumberLike) -> u.Quantity:
     """Compute excess attenuation for a terrestrial path with one terminal in woodland.
 
     Implements Equation (1) of Recommendation ITU-R P.833-10 (Section 2.1):
@@ -706,18 +712,18 @@ def woodland_attenuation(d, gamma, A_m):
 
 
 def slant_woodland_attenuation_site_specific(
-    f,
-    d,
-    el,
-    tree_type="austria_pine",
-    month=None,
-    hemisphere="north",
-    A=None,
-    B=None,
-    C=None,
-    E=None,
-    G=None,
-):
+    f: NumberLike,
+    d: NumberLike,
+    el: NumberLike,
+    tree_type: str = "austria_pine",
+    month: NumberLike | None = None,
+    hemisphere: str = "north",
+    A: NumberLike | None = None,
+    B: NumberLike | None = None,
+    C: NumberLike | None = None,
+    E: NumberLike | None = None,
+    G: NumberLike | None = None,
+) -> u.Quantity:
     """Compute site-specific slant-path woodland attenuation per ITU-R P.833-10 Section 2.2.1.
 
     Implements Equations (3)-(4) with Table 2 (Austria pine) when ``month`` is
@@ -772,7 +778,15 @@ def slant_woodland_attenuation_site_specific(
     return prepare_output_array(val, type_output) * u.dB
 
 
-def slant_woodland_attenuation_site_general(f, el, p, tree_type="japan_cedar", A=None, E=None, G=None):
+def slant_woodland_attenuation_site_general(
+    f: NumberLike,
+    el: NumberLike,
+    p: NumberLike,
+    tree_type: str = "japan_cedar",
+    A: NumberLike | None = None,
+    E: NumberLike | None = None,
+    G: NumberLike | None = None,
+) -> u.Quantity:
     """Compute site-general statistical slant-path woodland attenuation per ITU-R P.833-10 Section 2.2.2.
 
     Implements Equation (6) using Table 3 empirical parameters.
@@ -809,7 +823,7 @@ def slant_woodland_attenuation_site_general(f, el, p, tree_type="japan_cedar", A
     return prepare_output_array(val, type_output) * u.dB
 
 
-def single_tree_attenuation_below_1ghz(d, gamma, A_max=None):
+def single_tree_attenuation_below_1ghz(d: NumberLike, gamma: NumberLike, A_max: NumberLike | None = None) -> u.Quantity:
     """Compute excess attenuation through a single vegetative obstruction at or below 1 GHz.
 
     Implements Equation (7) of Recommendation ITU-R P.833-10 (Section 3.1):
@@ -843,7 +857,7 @@ def single_tree_attenuation_below_1ghz(d, gamma, A_max=None):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def ret_vegetation_parameters(species, f, in_leaf=True):
+def ret_vegetation_parameters(species: str, f: ScalarLike, in_leaf: bool = True) -> dict[str, Any]:
     """Look up Radiative Energy Transfer (RET) parameters from ITU-R P.833-10 Tables 4 to 8.
 
     Selects the exact or nearest tabulated frequency for the requested tree
@@ -879,7 +893,16 @@ def ret_vegetation_parameters(species, f, in_leaf=True):
     return __model.ret_vegetation_parameters(species, f_ghz, in_leaf=in_leaf)
 
 
-def ret_scattered_attenuation(d, alpha, beta, albedo, sigma_tau, bw_3db, N=11, M=10):
+def ret_scattered_attenuation(
+    d: NumberLike,
+    alpha: NumberLike,
+    beta: NumberLike,
+    albedo: NumberLike,
+    sigma_tau: NumberLike,
+    bw_3db: NumberLike,
+    N: int = 11,
+    M: int = 10,
+) -> u.Quantity:
     """Compute the RET through-vegetation scattered attenuation ``L_scat``.
 
     Implements the Radiative Energy Transfer (RET) model in Recommendation
@@ -923,7 +946,9 @@ def ret_scattered_attenuation(d, alpha, beta, albedo, sigma_tau, bw_3db, N=11, M
     return prepare_output_array(val, type_output) * u.dB
 
 
-def combine_single_tree_losses(L_sidea, L_sideb, L_top, L_ground, L_scat):
+def combine_single_tree_losses(
+    L_sidea: NumberLike, L_sideb: NumberLike, L_top: NumberLike, L_ground: NumberLike, L_scat: NumberLike
+) -> u.Quantity:
     """Combine diffracted, ground-reflected, and RET scattered loss components.
 
     Implements Equation (16) of Recommendation ITU-R P.833-10 (Section 3.2.1.5).
@@ -961,7 +986,7 @@ def combine_single_tree_losses(L_sidea, L_sideb, L_top, L_ground, L_scat):
     return prepare_output_array(out, type_output) * u.dB
 
 
-def seasonal_60ghz_attenuation_cdf(x, tree_type, season="summer"):
+def seasonal_60ghz_attenuation_cdf(x: NumberLike, tree_type: str, season: Season = "summer") -> Any:
     """Evaluate the Weibull attenuation CDF for single trees at 60.5 GHz.
 
     Implements Equation (55) and Table 11 of Recommendation ITU-R P.833-10
@@ -995,7 +1020,7 @@ def seasonal_60ghz_attenuation_cdf(x, tree_type, season="summer"):
     return prepare_output_array(val, type_output)
 
 
-def seasonal_60ghz_angle_of_arrival_cdf(x, tree_type, season="summer"):
+def seasonal_60ghz_angle_of_arrival_cdf(x: NumberLike, tree_type: str, season: Season = "summer") -> Any:
     """Evaluate the Normal CDF of scattered angle-of-arrival through single trees at 60.5 GHz.
 
     Implements Equation (56) and Table 12 of Recommendation ITU-R P.833-10
@@ -1026,7 +1051,7 @@ def seasonal_60ghz_angle_of_arrival_cdf(x, tree_type, season="summer"):
     return prepare_output_array(val, type_output)
 
 
-def wind_fade_std(v):
+def wind_fade_std(v: NumberLike) -> u.Quantity:
     """Compute standard deviation of wind-induced signal fades through vegetation.
 
     Implements Equation (57) of Recommendation ITU-R P.833-10 (Section 5):
@@ -1053,7 +1078,7 @@ def wind_fade_std(v):
     return prepare_output_array(val, type_output) * u.dB
 
 
-def vegetation_delay_spread(species):
+def vegetation_delay_spread(species: str) -> tuple[u.Quantity, u.Quantity]:
     """Return measured 3.5 GHz vegetation depth and delay spread from ITU-R P.833-10 Table 14.
 
     Parameters
