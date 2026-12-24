@@ -134,7 +134,7 @@ class TestVersions(HermeticTestCase):
         for i in (0, 1, 11):
             self.assertRaises(ValueError, models.itu833.change_version, i)
 
-        for i in range(1, 4):
+        for i in range(1, 3):
             self.assertRaises(ValueError, models.itu835.change_version, i)
 
         for i in range(1, 4):
@@ -3182,7 +3182,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [4, 5, 6, 7]
+        self.versions = [3, 4, 5, 6, 7]
 
     @staticmethod
     def test_all_functions_835():
@@ -3648,6 +3648,39 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         np.testing.assert_allclose(
             reg_v4[3], models.itu835.water_vapour_density(60.0, h_grid, season="summer").value, rtol=1e-12
         )
+
+    def test_v3_annex1_parity_with_v4(self):
+        # P.835-3 Annex 1 equations are mathematically identical to P.835-4.
+        h_std = np.array([0.0, 5.0, 11.0, 20.0, 32.0, 47.0, 51.0, 71.0, 85.0])
+        h_reg = np.array([0.0, 5.0, 10.0, 12.0, 15.0, 30.0, 50.0, 72.0, 90.0])
+
+        models.itu835.change_version(3)
+        std_v3 = [
+            models.itu835.standard_temperature(h_std).value,
+            models.itu835.standard_pressure(h_std).value,
+            models.itu835.standard_water_vapour_density(h_std).value,
+            models.itu835.standard_water_vapour_pressure(h_std).value,
+        ]
+        reg_v3 = {}
+        for lat in (10.0, 35.0, 60.0):
+            for season in ("summer", "winter"):
+                reg_v3[(lat, season)] = (
+                    models.itu835.temperature(lat, h_reg, season=season).value,
+                    models.itu835.pressure(lat, h_reg, season=season).value,
+                    models.itu835.water_vapour_density(lat, h_reg, season=season).value,
+                )
+
+        models.itu835.change_version(4)
+        np.testing.assert_allclose(std_v3[0], models.itu835.standard_temperature(h_std).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v3[1], models.itu835.standard_pressure(h_std).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v3[2], models.itu835.standard_water_vapour_density(h_std).value, rtol=1e-12)
+        np.testing.assert_allclose(std_v3[3], models.itu835.standard_water_vapour_pressure(h_std).value, rtol=1e-12)
+        for (lat, season), vals in reg_v3.items():
+            np.testing.assert_allclose(vals[0], models.itu835.temperature(lat, h_reg, season=season).value, rtol=1e-12)
+            np.testing.assert_allclose(vals[1], models.itu835.pressure(lat, h_reg, season=season).value, rtol=1e-12)
+            np.testing.assert_allclose(
+                vals[2], models.itu835.water_vapour_density(lat, h_reg, season=season).value, rtol=1e-12
+            )
 
 
 class TestFunctionsRecommendation836(HermeticTestCase):

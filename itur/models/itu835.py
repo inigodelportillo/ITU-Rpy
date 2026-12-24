@@ -191,12 +191,12 @@ class __ITU835__:
        * P.835-6 (12/17) (Superseded)
        * P.835-5 (02/12) (Superseded)
        * P.835-4 (03/05) (Superseded)
+       * P.835-3 (10/99) (Superseded)
 
     Not available versions:
 
        * P.835-1 (08/94) (Superseded)
        * P.835-2 (08/97) (Superseded)
-       * P.835-3 (10/99) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -211,6 +211,8 @@ class __ITU835__:
             self.instance = _ITU835_5()
         elif version == 4:
             self.instance = _ITU835_4()
+        elif version == 3:
+            self.instance = _ITU835_3()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.835 model.")
 
@@ -1278,6 +1280,17 @@ class _ITU835_4(_ITU835_5):
         )
 
 
+class _ITU835_3(_ITU835_4):
+    """Implementation of Recommendation ITU-R P.835-3 (10/1999), Annex 1."""
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 3
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.835-3-199910-S/en"
+
+
 __model = __ITU835__()
 
 
@@ -1298,6 +1311,7 @@ def change_version(new_version: int) -> None:
           * 6: Activates Recommendation ITU-R P.835-6 (12/17) (Superseded)
           * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
           * 4: Activates Recommendation ITU-R P.835-4 (03/05) (Superseded)
+          * 3: Activates Recommendation ITU-R P.835-3 (10/99) (Superseded)
     """
     global __model
     __model = __ITU835__(new_version)
