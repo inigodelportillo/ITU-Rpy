@@ -113,7 +113,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu453.change_version, i)
         self.assertRaises(ValueError, models.itu453.change_version, 15)
 
-        self.assertRaises(ValueError, models.itu525.change_version, 4)
+        self.assertRaises(ValueError, models.itu525.change_version, 3)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
         for i in range(1, 16):
@@ -4712,7 +4712,7 @@ class TestFunctionsRecommendation525(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [5]
+        self.versions = [5, 4]
 
     @staticmethod
     def test_all_functions_525():
@@ -4787,6 +4787,33 @@ class TestFunctionsRecommendation525(HermeticTestCase):
             models.itu525.free_space_power_flux_density(-1.0, 1.0)
         with self.assertRaises(ValueError):
             models.itu525.free_space_received_power(-1.0, 1.0, 1.0)
+
+    def test_historical_versions_parity_and_constants(self):
+        f = np.array([0.3, 1.0, 12.0]) * u.GHz
+        d = 10.0 * u.km
+        eirp = 500.0 * u.W
+        sigma = 5.0 * u.m**2
+
+        models.itu525.change_version(5)
+        ref_lbf = models.itu525.free_space_basic_transmission_loss(f, d).value
+        ref_lbr = models.itu525.free_space_radar_loss(f, d, sigma).value
+        ref_e = models.itu525.free_space_field_strength(eirp, d).value
+        ref_s = models.itu525.free_space_power_flux_density(eirp, d).value
+        ref_pr = models.itu525.free_space_received_power(eirp, f, d).value
+
+        # P.525-4 (08/2019): exact mathematical parity with P.525-5
+        models.itu525.change_version(4)
+        self.assertEqual(models.itu525.get_version(), 4)
+        np.testing.assert_allclose(models.itu525.free_space_basic_transmission_loss(f, d).value, ref_lbf, rtol=0, atol=1e-14)
+        np.testing.assert_allclose(models.itu525.free_space_radar_loss(f, d, sigma).value, ref_lbr, rtol=0, atol=1e-14)
+        np.testing.assert_allclose(models.itu525.free_space_field_strength(eirp, d).value, ref_e, rtol=0, atol=1e-14)
+        np.testing.assert_allclose(models.itu525.free_space_power_flux_density(eirp, d).value, ref_s, rtol=0, atol=1e-14)
+        np.testing.assert_allclose(models.itu525.free_space_received_power(eirp, f, d).value, ref_pr, rtol=0, atol=1e-14)
+        # Eq. (4) printed constant 32.4 and Eq. (6) constant 103.4
+        lbf_1_1 = models.itu525.free_space_basic_transmission_loss(1.0 * u.GHz, 1.0 * u.km).value
+        self.assertAlmostEqual(lbf_1_1, 32.4 + 20.0 * np.log10(1000.0), delta=0.05)
+        lbr_1_10 = models.itu525.free_space_radar_loss(1.0 * u.GHz, 10.0 * u.km, 1.0 * u.m**2).value
+        self.assertAlmostEqual(lbr_1_10, 103.4 + 20.0 * np.log10(1000.0) + 40.0 * np.log10(10.0), delta=0.05)
 
 
 class TestFunctionsRecommendation2108(HermeticTestCase):
