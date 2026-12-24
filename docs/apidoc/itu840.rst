@@ -29,6 +29,12 @@ At frequencies of the order of 100 GHz and above, attenuation due to fog may be 
 The liquid water density in fog is typically about 0.05 g/m3 for medium fog (visibility of the order
 of 300 m) and 0.5 g/m3 for thick fog (visibility of the order of 50 m).
 
+Recommendations ITU-R P.840-4 and P.840-5 use the original double-Debye dielectric permittivity
+parameters (:math:`\varepsilon_0 = 77.6 + 103.3(\theta - 1)`, :math:`\varepsilon_1 = 5.48`,
+:math:`\varepsilon_2 = 3.51`), which were updated in ITU-R P.840-6 and later revisions
+(:math:`\varepsilon_0 = 77.66 + 103.3(\theta - 1)`, :math:`\varepsilon_1 = 0.0671\varepsilon_0`,
+:math:`\varepsilon_2 = 3.52`).
+
 Module description
 ******************
 

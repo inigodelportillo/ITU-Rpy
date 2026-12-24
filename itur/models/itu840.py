@@ -692,7 +692,7 @@ class _ITU840_4_:
         theta = 300.0 / T_kelvin  # Eq. 9
 
         # Compute the values of the epsilons
-        epsilon0 = 77.66 + 103.3 * (theta - 1)  # Eq. 6
+        epsilon0 = 77.6 + 103.3 * (theta - 1)  # Eq. 6
         epsilon1 = 5.48  # Eq. 7
         epsilon2 = 3.51  # Eq. 8
 
@@ -759,7 +759,7 @@ def get_version() -> int:
 
 
 def specific_attenuation_coefficients(f: NumberLike, T: NumberLike) -> Any:
-    """
+    r"""
     Compute the specific attenuation coefficient for cloud attenuation.
 
     A method to compute the specific attenuation coefficient. The method is
@@ -767,7 +767,13 @@ def specific_attenuation_coefficients(f: NumberLike, T: NumberLike) -> Any:
     dielectric permittivity of water.
 
     This model can be used to calculate the value of the specific attenuation
-    coefficient for frequencies up to 1000 GHz.
+    coefficient for frequencies up to 1000 GHz. Recommendations ITU-R P.840-4
+    and P.840-5 use :math:`\varepsilon_0 = 77.6 + 103.3(\theta - 1)`,
+    :math:`\varepsilon_1 = 5.48`, and :math:`\varepsilon_2 = 3.51`; starting
+    with ITU-R P.840-6, these were updated to
+    :math:`\varepsilon_0 = 77.66 + 103.3(\theta - 1)`,
+    :math:`\varepsilon_1 = 0.0671 \varepsilon_0`, and
+    :math:`\varepsilon_2 = 3.52`.
 
     Parameters
     ----------
