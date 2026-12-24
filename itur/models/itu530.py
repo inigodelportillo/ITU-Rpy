@@ -44,6 +44,7 @@ class __ITU530__:
        * P.530-11 (03/05) (Superseded)
        * P.530-10 (11/01) (Superseded)
        * P.530-9 (02/01) (Superseded)
+       * P.530-8 (10/99) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -80,6 +81,8 @@ class __ITU530__:
             self.instance = _ITU530_10()
         elif version == 9:
             self.instance = _ITU530_9()
+        elif version == 8:
+            self.instance = _ITU530_8()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -864,6 +867,42 @@ class _ITU530_9(_ITU530_10):
         self.link = "https://www.itu.int/rec/R-REC-P.530-9-200102-S/en"
 
 
+class _ITU530_8(_ITU530_9):
+    """Implementation of Recommendation ITU-R P.530-8 (10/1999)."""
+
+    _PL_BLOCKED_MSG = (
+        "Multipath fading and clear-air XPD in ITU-R P.530-5 through P.530-8 require the "
+        "discontinued ITU-R P.453 Figs. 7-10 seasonal contour maps (p_L) and terrain/coastal "
+        "link classification."
+    )
+
+    def __init__(self):
+        self.__version__ = 8
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.530-8-199910-S/en"
+
+    @classmethod
+    def geoclimatic_factor(cls, lat, lon):
+        raise NotImplementedError(cls._PL_BLOCKED_MSG)
+
+    @classmethod
+    def multipath_loss_for_A(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
+        raise NotImplementedError(cls._PL_BLOCKED_MSG)
+
+    @classmethod
+    def multipath_loss(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
+        raise NotImplementedError(cls._PL_BLOCKED_MSG)
+
+    @classmethod
+    def multipath_enhancement(cls, lat, lon, h_e, h_r, d, f, E, h_t=0):
+        raise NotImplementedError(cls._PL_BLOCKED_MSG)
+
+    @classmethod
+    def XPD_outage_clear_air(cls, lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0, h_t=0):
+        raise NotImplementedError(cls._PL_BLOCKED_MSG)
+
+
 __model = __ITU530__()
 
 
@@ -890,6 +929,7 @@ def change_version(new_version: int) -> None:
           * 11: Activates Recommendation ITU-R P.530-11 (03/05) (Superseded)
           * 10: Activates Recommendation ITU-R P.530-10 (11/01) (Superseded)
           * 9: Activates Recommendation ITU-R P.530-9 (02/01) (Superseded)
+          * 8: Activates Recommendation ITU-R P.530-8 (10/99) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)
@@ -984,7 +1024,9 @@ def geoclimatic_factor(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     antilog (base 10) of bilinearly interpolated values from the integral
     ``LogK.csv`` (0.25° x 0.25°) digital map. In ITU-R P.530-13 through
     P.530-17 and P.530-9 through P.530-12, ``K`` is computed from ``dN1``
-    (ITU-R P.453) and terrain roughness ``s_a`` (Eq. 4).
+    (ITU-R P.453) and terrain roughness ``s_a`` (Eq. 4). In ITU-R P.530-5
+    through P.530-8, ``NotImplementedError`` is raised because the discontinued
+    ITU-R P.453 Figs. 7-10 ``p_L`` contour maps are unavailable.
 
     Parameters
     ----------
