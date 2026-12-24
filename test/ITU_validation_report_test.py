@@ -97,6 +97,7 @@ def create_ITU_suite():
     * ITU-R P.676-12 / P.676-13
     * ITU-R P.618-13 / P.618-14
     * ITU-R P.453-14
+    * ITU-R P.530-19
     * ITU-R P.836-6
     * ITU-R P.837-7 / P.837-8
     * ITU-R P.838-3
@@ -111,6 +112,12 @@ def create_ITU_suite():
 
     # ITU-R P.453 tests (Gaseous attenuation)
     suite.add_test(ITUR453_14TestCase("test_wet_term_radio_refractivity"))
+
+    # ITU-R P.530-19 (Terrestrial line-of-sight)
+    suite.add_test(ITUR530_19TestCase("test_rain_attenuation"))
+    suite.add_test(ITUR530_19TestCase("test_xpd_outage_precipitation"))
+    suite.add_test(ITUR530_19TestCase("test_multipath_small_percentages"))
+    suite.add_test(ITUR530_19TestCase("test_multipath_all_percentages"))
 
     # ITU-R P.618
     suite.add_test(ITUR618_13TestCase("test_rain_attenuation"))
@@ -542,6 +549,72 @@ class ITUR453_14TestCase(ITU_TestCase):
             df=df,
             attributes=["lat", "lon", "p"],
             result_value="Nwet",
+            n_places=5,
+        )
+
+
+class ITUR530_19TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.530-19"
+    itu_description = "Propagation data and prediction methods required for the design of terrestrial line-of-sight systems"
+    MODEL_VERSIONS = {"itu530": 19, "itu838": 3}
+
+    def test_rain_attenuation(self):
+        models.itu530.change_version(19)
+        df = self.read_csv(
+            test_data / "530/ITURP530-19_rain_attenuation.csv",
+            columns=["lat", "lon", "d", "f", "el", "p", "tau", "R001", "A_rain"],
+        )
+        self.__run__(
+            "itur530_19_rain_attenuation",
+            test_fcn="models.itu530.rain_attenuation",
+            df=df,
+            attributes=["lat", "lon", "d", "f", "el", "p", "tau", "R001"],
+            result_value="A_rain",
+            n_places=3,
+        )
+
+    def test_xpd_outage_precipitation(self):
+        models.itu530.change_version(19)
+        df = self.read_csv(
+            test_data / "530/ITURP530-19_xpd_outage_precipitation.csv",
+            columns=["lat", "lon", "d", "f", "el", "C0_I", "tau", "U0", "XPIF", "R001", "P_XPR"],
+        )
+        self.__run__(
+            "itur530_19_xpd_outage_precipitation",
+            test_fcn="models.itu530.XPD_outage_precipitation",
+            df=df,
+            attributes=["lat", "lon", "d", "f", "el", "C0_I", "tau", "U0", "XPIF", "R001"],
+            result_value="P_XPR",
+            n_places=5,
+        )
+
+    def test_multipath_small_percentages(self):
+        models.itu530.change_version(19)
+        df = self.read_csv(
+            test_data / "530/ITURP530-19_multipath_small_percentages.csv",
+            columns=["lat", "lon", "h_e", "h_r", "d", "f", "A", "h_t", "p_w"],
+        )
+        self.__run__(
+            "itur530_19_multipath_small_percentages",
+            test_fcn="models.itu530.multipath_loss_for_A",
+            df=df,
+            attributes=["lat", "lon", "h_e", "h_r", "d", "f", "A", "h_t"],
+            result_value="p_w",
+            n_places=5,
+        )
+
+    def test_multipath_all_percentages(self):
+        models.itu530.change_version(19)
+        df = self.read_csv(
+            test_data / "530/ITURP530-19_multipath_all_percentages.csv",
+            columns=["lat", "lon", "h_e", "h_r", "d", "f", "A", "h_t", "p_w"],
+        )
+        self.__run__(
+            "itur530_19_multipath_all_percentages",
+            test_fcn="models.itu530.multipath_loss",
+            df=df,
+            attributes=["lat", "lon", "h_e", "h_r", "d", "f", "A", "h_t"],
+            result_value="p_w",
             n_places=5,
         )
 
@@ -2066,6 +2139,17 @@ class TestValidationReports(HermeticTestCase):
 
     def test_validation_report_itu453_14(self):
         self._assert_recommendation_report(ITUR453_14TestCase, ["test_wet_term_radio_refractivity"])
+
+    def test_validation_report_itu530_19(self):
+        self._assert_recommendation_report(
+            ITUR530_19TestCase,
+            [
+                "test_rain_attenuation",
+                "test_xpd_outage_precipitation",
+                "test_multipath_small_percentages",
+                "test_multipath_all_percentages",
+            ],
+        )
 
     def test_validation_report_itu618_13(self):
         self._assert_recommendation_report(

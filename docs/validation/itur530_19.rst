@@ -1,0 +1,181 @@
+Validation results ITU-R P.530-19
+=================================
+
+This page contains the validation examples for Recommendation ITU-R P.530-19: Propagation data and prediction methods required for the design of terrestrial line-of-sight systems.
+
+All test cases were extracted from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+
+.. contents:: Functions tested
+    :depth: 2
+
+
+Function rain_attenuation
+-------------------------
+
+The table below contains the results of testing function ``rain_attenuation``.
+The test cases were extracted from spreadsheet ``ITURP530-19_rain_attenuation.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    lat = -22.5  # (deg N)
+    lon = 317.0  # (deg E)
+    d = 20.0  # (km)
+    f = 13.0  # (GHz)
+    el = 0.0  # (deg)
+    p = 0.001  # (%)
+    tau = 90.0  # (deg)
+    R001 = 53.7662  # (mm/h)
+
+    # Make call to test-function rain_attenuation
+    itur_val = itur.models.itu530.rain_attenuation(lat=lat, lon=lon, d=d, f=f, el=el, p=p, tau=tau, R001=R001)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 51.8956  # (dB)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur530_19_rain_attenuation_table.html
+
+
+Function XPD_outage_precipitation
+---------------------------------
+
+The table below contains the results of testing function ``XPD_outage_precipitation``.
+The test cases were extracted from spreadsheet ``ITURP530-19_xpd_outage_precipitation.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    lat = -22.5  # (deg N)
+    lon = 317.0  # (deg E)
+    d = 20.0  # (km)
+    f = 13.0  # (GHz)
+    el = 0.0  # (deg)
+    C0_I = 15.0  # (dB)
+    tau = 90.0  # (deg)
+    U0 = 15.0  # (dB)
+    XPIF = 12.0  # (dB)
+    R001 = 53.7662  # (mm/h)
+
+    # Make call to test-function XPD_outage_precipitation
+    itur_val = itur.models.itu530.XPD_outage_precipitation(lat=lat, lon=lon, d=d, f=f, el=el, C0_I=C0_I, tau=tau, U0=U0, XPIF=XPIF, R001=R001)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 4.6169e-06  # (%)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur530_19_xpd_outage_precipitation_table.html
+
+
+Function multipath_loss_for_A
+-----------------------------
+
+The table below contains the results of testing function ``multipath_loss_for_A``.
+The test cases were extracted from spreadsheet ``ITURP530-19_multipath_small_percentages.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    lat = 51.458333  # (deg N)
+    lon = 1.0059  # (deg E)
+    h_e = 90.0  # (m)
+    h_r = 82.0  # (m)
+    d = 60.395272  # (km)
+    f = 3.86  # (GHz)
+    A = 10.0  # (dB)
+    h_t = 9.291849  # (m)
+
+    # Make call to test-function multipath_loss_for_A
+    itur_val = itur.models.itu530.multipath_loss_for_A(lat=lat, lon=lon, h_e=h_e, h_r=h_r, d=d, f=f, A=A, h_t=h_t)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 23.32787435  # (%)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur530_19_multipath_small_percentages_table.html
+
+
+Function multipath_loss
+-----------------------
+
+The table below contains the results of testing function ``multipath_loss``.
+The test cases were extracted from spreadsheet ``ITURP530-19_multipath_all_percentages.csv`` from the
+`ITU-R Study Group 3 validation examples <https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Pages/digprod.aspx>`__.
+In addition to the input arguments, expected result (``ITU Validation``), and
+ITU-Rpy computed result (``ITUR-py Result``), the absolute and relative errors
+are shown. Each test case is color-coded depending on the magnitude of the
+errors (green = pass, errors are negligible; red = fail, relative error is
+above 0.01%).
+
+In addition, the code snippet below shows an example of how to generate the
+first row of the results in the table:
+
+.. code-block:: python
+
+    import itur
+
+    # Define input attributes
+    lat = 51.458333  # (deg N)
+    lon = 1.0059  # (deg E)
+    h_e = 90.0  # (m)
+    h_r = 82.0  # (m)
+    d = 60.395272  # (km)
+    f = 3.86  # (GHz)
+    A = 5.0  # (dB)
+    h_t = 9.291849  # (m)
+
+    # Make call to test-function multipath_loss
+    itur_val = itur.models.itu530.multipath_loss(lat=lat, lon=lon, h_e=h_e, h_r=h_r, d=d, f=f, A=A, h_t=h_t)
+
+    # Compute error with respect to value in ITU example file
+    ITU_example_val = 13.51408433  # (%)
+    error = ITU_example_val - itur_val.value
+    error_rel = error / ITU_example_val * 100  # (%)
+
+
+.. raw:: html
+    :file: itur530_19_multipath_all_percentages_table.html
+
