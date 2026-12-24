@@ -147,7 +147,7 @@ class TestVersions(HermeticTestCase):
         for i in (0, 10):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
-        self.assertRaises(ValueError, models.itu841.change_version, 0)
+        self.assertRaises(ValueError, models.itu841.change_version, -1)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
         for i in range(3):
@@ -6125,7 +6125,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [1, 2, 3, 4, 5, 6, 7]
+        self.versions = list(range(8))
 
     @staticmethod
     def test_all_functions_841():
@@ -6353,6 +6353,64 @@ class TestFunctionsRecommendation841(HermeticTestCase):
             models.itu841.get_parameters("europe_uk_40_50ghz", "rain_slant")
         with self.assertRaises(ValueError):
             models.itu841.get_parameters("south_korea", "rain_rate")
+
+    def test_version_0_table_1_and_all_versions_roundtrip(self):
+        # P.841-0 (03/1992): 28 entries; no rain_rate column; unsplit NW Europe sea trans-horizon (5.0, 0.11)
+        models.itu841.change_version(0)
+        self.assertEqual(models.itu841.get_version(), 0)
+        self.assertEqual(len(models.itu841._ITU841_0._table_1), 28)
+
+        self.assertEqual(models.itu841.get_parameters("europe_north_west", "trans_horizon_sea"), (5.0, 0.11))
+        self.assertEqual(models.itu841.get_parameters("global", "trans_horizon_land"), (2.85, 0.13))
+        self.assertEqual(models.itu841.get_parameters("global", "trans_horizon_sea"), (2.85, 0.13))
+
+        # No rain_rate column or split NW Europe sea entries in P.841-0
+        for reg, eff in (
+            ("global", "rain_rate"),
+            ("australia_temperate_coastal", "rain_rate"),
+            ("europe_north_west_1.3ghz", "trans_horizon_sea"),
+            ("europe_north_west_11ghz", "trans_horizon_sea"),
+        ):
+            with self.assertRaises(ValueError):
+                models.itu841.get_parameters(reg, eff)
+
+        # Verify P.841-0 continuous Eq. (2) matching Fig. 1 and Eq. (5)
+        self.assertAlmostEqual(models.itu841.conversion_factor(30.0).value, 2.85 * (3.0 ** (-0.13)), places=12)
+        self.assertAlmostEqual(models.itu841.conversion_factor(100.0).value, 1.0, places=12)
+        self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0).value, 0.30, places=2)
+
+        # Verify metadata, Table 1 counts, and exact roundtrip across all 8 versions (0..7)
+        expected_meta = {
+            0: (1992, 3, 28),
+            1: (1999, 10, 33),
+            2: (2001, 2, 35),
+            3: (2003, 4, 46),
+            4: (2005, 3, 53),
+            5: (2016, 9, 51),
+            6: (2019, 8, 51),
+            7: (2022, 8, 51),
+        }
+        p_test = np.array([1e-6, 0.01, 1.0, 3.0, 10.0])
+        for version, (year, month, n_static) in expected_meta.items():
+            models.itu841.change_version(version)
+            inst = getattr(models.itu841, "__model").instance
+            self.assertEqual((inst.__version__, inst.year, inst.month), (version, year, month))
+            self.assertEqual(len(inst._table_1), n_static)
+            for (reg, eff), (q1_exp, beta_exp) in inst._table_1.items():
+                q1, beta = models.itu841.get_parameters(reg, eff)
+                self.assertEqual((q1, beta), (q1_exp, beta_exp))
+                pw = models.itu841.annual_to_worst_month(p_test, Q_1=q1, beta=beta)
+                p_back = models.itu841.worst_month_to_annual(pw, Q_1=q1, beta=beta)
+                # Only assert roundtrip where pw did not saturate at 100%
+                unsat = pw.value < 100.0
+                np.testing.assert_allclose(p_back.value[unsat], p_test[unsat], atol=1e-10, rtol=1e-10)
+
+        # Input type preservation (scalar, list, Quantity)
+        models.itu841.change_version(0)
+        self.assertEqual(models.itu841.conversion_factor(1.0 * u.pct).value, 2.85)
+        res_list = models.itu841.annual_to_worst_month([0.1, 1.0])
+        self.assertEqual(res_list.shape, (2,))
+        self.assertEqual(res_list.unit, u.pct)
 
 
 class TestFunctionsRecommendation525(HermeticTestCase):

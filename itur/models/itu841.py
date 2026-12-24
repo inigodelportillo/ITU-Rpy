@@ -128,6 +128,22 @@ _V2_ADDED_KEYS = {
 # Introduces rain_rate column (global + Australia) and splits NW Europe sea trans-horizon into 1.3 GHz / 11 GHz.
 _TABLE_1_V1 = {k: v for k, v in _TABLE_1_V2.items() if k not in _V2_ADDED_KEYS}
 
+_V1_ADDED_KEYS = {
+    ("global", "rain_rate"),
+    ("europe_north_west_1.3ghz", "trans_horizon_sea"),
+    ("europe_north_west_11ghz", "trans_horizon_sea"),
+    ("australia_temperate_coastal", "rain_rate"),
+    ("australia_subtropical_coastal", "rain_rate"),
+    ("australia_tropical_arid", "rain_rate"),
+}
+
+# Table 1 of CCIR Recommendation 841 / ITU-R P.841-0 (03/1992):
+# Five propagation columns (no rain_rate); single unsplit Europe North West trans-horizon sea entry.
+_TABLE_1_V0 = {
+    **{k: v for k, v in _TABLE_1_V1.items() if k not in _V1_ADDED_KEYS},
+    ("europe_north_west", "trans_horizon_sea"): (5.0, 0.11),
+}
+
 
 def _validate_params(Q_1, beta):
     Q_1 = float(Q_1)
@@ -146,6 +162,7 @@ class __ITU841__:
 
     Available versions:
 
+       * P.841-0 (03/92) (Superseded)
        * P.841-1 (10/99) (Superseded)
        * P.841-2 (02/01) (Superseded)
        * P.841-3 (04/03) (Superseded)
@@ -153,10 +170,6 @@ class __ITU841__:
        * P.841-5 (09/16) (Superseded)
        * P.841-6 (08/19) (Superseded)
        * P.841-7 (08/22) (Current version)
-
-    Not available versions:
-
-       * P.841-0 (03/92) (Superseded)
     """
 
     def __init__(self, version=7):
@@ -174,6 +187,8 @@ class __ITU841__:
             self.instance = _ITU841_2()
         elif version == 1:
             self.instance = _ITU841_1()
+        elif version == 0:
+            self.instance = _ITU841_0()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
 
@@ -396,6 +411,27 @@ class _ITU841_1(_ITU841_2):
         self.link = "https://www.itu.int/rec/R-REC-P.841-1-199910-S/en"
 
 
+class _ITU841_0(_ITU841_1):
+    """Implementation of CCIR Recommendation 841 / ITU-R P.841-0 (03/1992).
+
+    Table 1 has 5 columns (no ``rain_rate`` column) and a single unsplit Europe
+    North West sea trans-horizon entry ``(Q_1=5.0, beta=0.11)``. Uses the
+    mathematically consistent continuous equations matching P.841-0 Figure 1 and
+    Equation (5) (the printed P.841-0 PDF contained typesetting typos omitting
+    ``3^(-beta)`` in Equation (2) branch 4 and ``/`` in Equation (4)'s exponent
+    ``-beta / (1 - beta)``, both corrected in P.841-1).
+    """
+
+    _table_1 = _TABLE_1_V0
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 0
+        self.year = 1992
+        self.month = 3
+        self.link = "https://www.itu.int/rec/R-REC-P.841-0-199203-S/en"
+
+
 __model = __ITU841__()
 
 
@@ -415,6 +451,7 @@ def change_version(new_version: int) -> None:
           * 3: Activates Recommendation ITU-R P.841-3 (04/03) (Superseded)
           * 2: Activates Recommendation ITU-R P.841-2 (02/01) (Superseded)
           * 1: Activates Recommendation ITU-R P.841-1 (10/99) (Superseded)
+          * 0: Activates Recommendation ITU-R P.841-0 (03/92) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)
