@@ -83,8 +83,8 @@ first row of the results in the table:
     :file: itur837_8_rainfall_rate_probability_table.html
 
 
-Function rainfall_rate
-----------------------
+Function rainfall_rate (R0.01)
+------------------------------
 
 The table below contains the results of testing function ``rainfall_rate``.
 The test cases were extracted from spreadsheet ``ITURP837-7_rainfall_rate_R001.csv`` from the

@@ -394,7 +394,7 @@ def clutter_loss_terrestrial(f, d, p):
     Returns
     -------
     L_ctt : Quantity
-        Clutter loss not exceeded for ``p``% of locations (dB).
+        Clutter loss not exceeded for ``p`` % of locations (dB).
 
     References
     ----------
@@ -517,7 +517,7 @@ def clutter_loss_earth_space(f, el, p, h=1.5, h_m=15.0):
     Returns
     -------
     L_ces : Quantity
-        Clutter loss not exceeded for ``p``% of locations (dB).
+        Clutter loss not exceeded for ``p`` % of locations (dB).
 
     References
     ----------
