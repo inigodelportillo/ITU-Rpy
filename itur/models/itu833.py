@@ -254,6 +254,7 @@ class __ITU833__:
        * P.833-9 (09/16) (Superseded)
        * P.833-8 (09/13) (Superseded)
        * P.833-7 (02/12) (Superseded)
+       * P.833-6 (02/07) (Superseded)
 
     Not available versions:
 
@@ -269,6 +270,8 @@ class __ITU833__:
             self.instance = _ITU833_8()
         elif version == 7:
             self.instance = _ITU833_7()
+        elif version == 6:
+            self.instance = _ITU833_6()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
 
@@ -276,7 +279,7 @@ class __ITU833__:
     def __version__(self):
         return self.instance.__version__
 
-    def maximum_woodland_attenuation(self, f_mhz, environment="st_petersburg", A1=None, alpha=None):
+    def maximum_woodland_attenuation(self, f_mhz, environment=None, A1=None, alpha=None):
         return self.instance.maximum_woodland_attenuation(f_mhz, environment=environment, A1=A1, alpha=alpha)
 
     def woodland_attenuation(self, d, gamma, A_m):
@@ -320,23 +323,25 @@ class __ITU833__:
 class _ITU833_10:
     """Implementation of Recommendation ITU-R P.833-10 (09/2021)."""
 
+    _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro", "mulhouse", "st_petersburg")
+    _DEFAULT_AM_ENVIRONMENT = "st_petersburg"
+
     def __init__(self):
         self.__version__ = 10
         self.year = 2021
         self.month = 9
         self.link = "https://www.itu.int/rec/R-REC-P.833-10-202109-I/en"
 
-    @staticmethod
-    def maximum_woodland_attenuation(f_mhz, environment="st_petersburg", A1=None, alpha=None):
+    def maximum_woodland_attenuation(self, f_mhz, environment=None, A1=None, alpha=None):
         f_arr = np.asarray(f_mhz, dtype=np.float64)
         if np.any(f_arr <= 0):
             raise ValueError("Frequency must be strictly positive.")
         if A1 is None or alpha is None:
-            env_key = _normalize_key(environment)
-            if env_key not in _AM_ENVIRONMENTS:
+            env_key = self._DEFAULT_AM_ENVIRONMENT if environment is None else _normalize_key(environment)
+            if env_key not in self._AM_VALID_ENVIRONMENTS:
                 raise ValueError(
-                    f"Unknown environment {environment!r}; expected one of {sorted(_AM_ENVIRONMENTS)} "
-                    "or explicit A1 and alpha."
+                    f"Unknown environment {environment!r} for ITU-R P.833-{self.__version__}; "
+                    f"expected one of {sorted(self._AM_VALID_ENVIRONMENTS)} or explicit A1 and alpha."
                 )
             env_a1, env_alpha = _AM_ENVIRONMENTS[env_key]
             A1 = env_a1 if A1 is None else A1
@@ -705,6 +710,38 @@ class _ITU833_7(_ITU833_8):
         self.link = "https://www.itu.int/rec/R-REC-P.833-7-201202-S/en"
 
 
+class _ITU833_6(_ITU833_7):
+    """Implementation of Recommendation ITU-R P.833-6 (02/2007)."""
+
+    _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro", "mulhouse")
+    _DEFAULT_AM_ENVIRONMENT = "mulhouse"
+
+    def __init__(self):
+        self.__version__ = 6
+        self.year = 2007
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.833-6-200702-S/en"
+
+    @classmethod
+    def slant_woodland_attenuation_site_specific(
+        cls,
+        f_mhz,
+        d,
+        el,
+        tree_type="austria_pine",
+        month=None,
+        hemisphere="north",
+        A=None,
+        B=None,
+        C=None,
+        E=None,
+        G=None,
+    ):
+        raise NotImplementedError(
+            "Slant-path woodland attenuation (Section 2.2) is only available in ITU-R P.833-7 and later."
+        )
+
+
 __model = __ITU833__()
 
 
@@ -722,6 +759,7 @@ def change_version(new_version: int) -> None:
           * 9: Activates Recommendation ITU-R P.833-9 (09/16) (Superseded)
           * 8: Activates Recommendation ITU-R P.833-8 (09/13) (Superseded)
           * 7: Activates Recommendation ITU-R P.833-7 (02/12) (Superseded)
+          * 6: Activates Recommendation ITU-R P.833-6 (02/07) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)
@@ -740,20 +778,23 @@ def get_version() -> int:
 
 
 def maximum_woodland_attenuation(
-    f: NumberLike, environment: str = "st_petersburg", A1: NumberLike | None = None, alpha: NumberLike | None = None
+    f: NumberLike, environment: str | None = None, A1: NumberLike | None = None, alpha: NumberLike | None = None
 ) -> u.Quantity:
-    """Compute maximum woodland attenuation ``A_m`` per ITU-R P.833-10 Section 2.1, Eq. (2).
+    """Compute maximum woodland attenuation ``A_m`` per ITU-R P.833 Section 2.1, Eq. (2).
 
     Evaluates ``A_m = A1 * f ** alpha`` with frequency ``f`` in MHz. Built-in
-    empirical presets are provided for Rio de Janeiro (900-1800 MHz), Mulhouse
-    (900-2200 MHz), and St. Petersburg (105.9-2117.5 MHz).
+    empirical presets depend on the active Recommendation version: Rio de
+    Janeiro (900-1800 MHz, P.833-2+), Mulhouse (900-2200 MHz, P.833-4+), and
+    St. Petersburg (105.9-2117.5 MHz, P.833-7+).
 
     Parameters
     ----------
     f : number, sequence, numpy.ndarray, or Quantity
         Frequency (GHz if plain number, or astropy Quantity with frequency units).
     environment : {'st_petersburg', 'mulhouse', 'rio_de_janeiro'}, optional
-        Empirical woodland preset from Section 2.1. Default is ``'st_petersburg'``.
+        Empirical woodland preset from Section 2.1. When ``None`` (default),
+        selects ``'st_petersburg'`` for P.833-7+, ``'mulhouse'`` for
+        P.833-4..6, and ``'rio_de_janeiro'`` for P.833-2..3.
     A1 : float, optional
         Override for coefficient ``A1`` (dB).
     alpha : float, optional
@@ -766,7 +807,7 @@ def maximum_woodland_attenuation(
 
     References
     ----------
-    [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
     type_output = get_input_type(f)
