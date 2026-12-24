@@ -460,7 +460,7 @@ class ITU_TestCase(HermeticTestCase):
 
             # Create HTML table for this test
             test_fcn_name = report["test_fcn"].split(".")[-1]
-            test_case_name = f"Function {test_fcn_name}"
+            test_case_name = report.get("section_title", f"Function {test_fcn_name}")
             ret.append(test_case_name)
             ret.append("-" * len(test_case_name))
             ret.append("")
@@ -1106,6 +1106,9 @@ class ITUR837_8TestCase(ITU_TestCase):
             attributes=["lat", "lon", "p"],
             result_value="Rp",
             n_places=5,
+        )
+        self.report[self.__class__.__name__]["itur837_8_rainfall_rate_R001"]["section_title"] = (
+            "Function rainfall_rate (R0.01)"
         )
 
     def test_rainfall_rate_probability(self):
