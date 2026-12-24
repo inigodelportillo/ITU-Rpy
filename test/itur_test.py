@@ -116,7 +116,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, 4)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 13):
+        for i in range(1, 12):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1000,7 +1000,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [13, 14, 15, 16, 17, 18, 19]
+        self.versions = [12, 13, 14, 15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1391,6 +1391,48 @@ class TestFunctionsRecommendation530(HermeticTestCase):
             models.itu530.rain_event_count(40.4, -3.7, 10, 18, 0, 15.0, R001=40.0)
         with self.assertRaises(NotImplementedError):
             models.itu530.refractivity_increase_75m(40.4, -3.7)
+
+    def test_v12_multipath_and_geoclimatic_eqs4_7(self):
+        # P.530-12 (and P.530-9..11) uses K = 10^(-3.9 - 0.003*dN1) * max(s_a, 1)^(-0.42)
+        # and pw = K * d^3.2 * (1 + |e_p|)^(-0.97) * 10^(0.032*f - 0.00085*h_L - A/10).
+        lat, lon = 40.4, -3.7
+        h_e, h_r, d, f, A = 100.0, 160.0, 30.0, 12.0, 25.0
+
+        models.itu530.change_version(12)
+        self.assertEqual(models.itu530.get_version(), 12)
+
+        sa = float(np.maximum(models.itu530._ITU530_17_.s_a(np.array([[lat]]), np.array([[lon % 360.0]])), 1.0).item())
+        dn1 = models.itu453.DN65(lat, lon, 1).value
+        exp_k = 10.0 ** (-3.9 - 0.003 * dn1) * sa ** (-0.42)
+        got_k = models.itu530.geoclimatic_factor(lat, lon).value
+        self.assertAlmostEqual(got_k, exp_k, places=12)
+
+        e_p = abs(h_r - h_e) / d
+        h_l = min(h_e, h_r)
+        exp_pw = exp_k * d**3.2 * (1.0 + e_p) ** (-0.97) * 10.0 ** (0.032 * f - 0.00085 * h_l - A / 10.0)
+        got_pw = models.itu530.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A).value
+        self.assertAlmostEqual(got_pw, exp_pw, places=12)
+        self.assertEqual(models.itu530.multipath_loss_for_A(lat, lon, h_e, h_r, 0.0, f, A).value, 0.0)
+
+        # Shallow fading, enhancement, and clear-air XPD dispatch through v12 multipath_loss_for_A
+        mp_all = models.itu530.multipath_loss(lat, lon, h_e, h_r, d, f, 5.0).value
+        enh = models.itu530.multipath_enhancement(lat, lon, h_e, h_r, d, f, 8.0).value
+        xpd_ca = models.itu530.XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, 30.0, 20.0).value
+        self.assertTrue(0.0 < mp_all < 100.0)
+        self.assertTrue(0.0 < enh < 100.0)
+        self.assertTrue(0.0 < xpd_ca < 100.0)
+
+        # Rain matches P.530-13 identically, while geoclimatic factor differs from P.530-13
+        rain12 = models.itu530.rain_attenuation(lat, lon, 15.0, 18.0, 0.0, 0.05, R001=40.0).value
+        models.itu530.change_version(13)
+        self.assertNotAlmostEqual(got_k, models.itu530.geoclimatic_factor(lat, lon).value, places=6)
+        self.assertAlmostEqual(
+            rain12, models.itu530.rain_attenuation(lat, lon, 15.0, 18.0, 0.0, 0.05, R001=40.0).value, places=12
+        )
+
+        models.itu530.change_version(12)
+        with self.assertRaises(NotImplementedError):
+            models.itu530.rain_event_count(lat, lon, 15.0, 18.0, 0.0, 15.0, R001=40.0)
 
 
 class TestFunctionsRecommendation618(HermeticTestCase):

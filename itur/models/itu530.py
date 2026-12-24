@@ -40,6 +40,7 @@ class __ITU530__:
        * P.530-15 (09/13) (Superseded)
        * P.530-14 (02/12) (Superseded)
        * P.530-13 (10/09) (Superseded)
+       * P.530-12 (02/07) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -68,6 +69,8 @@ class __ITU530__:
             self.instance = _ITU530_14()
         elif version == 13:
             self.instance = _ITU530_13()
+        elif version == 12:
+            self.instance = _ITU530_12()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -792,6 +795,36 @@ class _ITU530_13(_ITU530_14):
         raise NotImplementedError("Rain fade event count N_10s is only defined in ITU-R P.530-14 and later.")
 
 
+class _ITU530_12(_ITU530_13):
+    """Implementation of Recommendation ITU-R P.530-12 (02/2007)."""
+
+    def __init__(self):
+        self.__version__ = 12
+        self.year = 2007
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.530-12-200702-S/en"
+
+    @classmethod
+    def geoclimatic_factor(cls, lat, lon):
+        """Geoclimatic factor K per ITU-R P.530-9..12 Eq. (4)."""
+        s_a = np.maximum(cls.s_a(lat, lon), 1.0)
+        dN1 = DN65(lat, lon, 1).value
+        return 10 ** (-3.9 - 0.003 * dN1) * s_a ** (-0.42)
+
+    @classmethod
+    def multipath_loss_for_A(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
+        """Deep-fading exceedance percentage pw (%) per ITU-R P.530-9..12 §2.3.1 Eq. (7)."""
+        K = cls.geoclimatic_factor(lat, lon)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            e_p = np.where(d > 0, np.abs(h_r - h_e) / d, 0.0)
+        h_L = np.minimum(h_e, h_r)
+        return np.where(
+            d > 0,
+            K * d**3.2 * (1 + e_p) ** -0.97 * 10 ** (0.032 * f - 0.00085 * h_L - A / 10),
+            0.0,
+        )
+
+
 __model = __ITU530__()
 
 
@@ -814,6 +847,7 @@ def change_version(new_version: int) -> None:
           * 15: Activates Recommendation ITU-R P.530-15 (09/13) (Superseded)
           * 14: Activates Recommendation ITU-R P.530-14 (02/12) (Superseded)
           * 13: Activates Recommendation ITU-R P.530-13 (10/09) (Superseded)
+          * 12: Activates Recommendation ITU-R P.530-12 (02/07) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)
@@ -906,8 +940,9 @@ def geoclimatic_factor(lat: NumberLike, lon: NumberLike) -> u.Quantity:
 
     In ITU-R P.530-18 and P.530-19 (§2.3.1 Step 1), ``K`` is obtained as the
     antilog (base 10) of bilinearly interpolated values from the integral
-    ``LogK.csv`` (0.25° x 0.25°) digital map. In ITU-R P.530-16/17, ``K`` is
-    computed from ``dN1`` (ITU-R P.453) and terrain roughness ``s_a`` (Eq. 4).
+    ``LogK.csv`` (0.25° x 0.25°) digital map. In ITU-R P.530-13 through
+    P.530-17 and P.530-9 through P.530-12, ``K`` is computed from ``dN1``
+    (ITU-R P.453) and terrain roughness ``s_a`` (Eq. 4).
 
     Parameters
     ----------
