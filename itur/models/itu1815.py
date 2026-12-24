@@ -1,7 +1,12 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+
 import numpy as np
 from astropy import units as u
 from scipy import optimize, stats
 
+from itur._typing import NumberLike, ScalarLike
 from itur.models.itu618 import rain_attenuation
 from itur.models.itu837 import rainfall_probability
 from itur.models.itu841 import annual_to_worst_month
@@ -532,7 +537,7 @@ class _ITU1815_1:
 __model = __ITU1815__()
 
 
-def change_version(new_version):
+def change_version(new_version: int) -> None:
     """
     Change the version of the ITU-R P.1815 recommendation currently being used.
 
@@ -548,7 +553,7 @@ def change_version(new_version):
     __model = __ITU1815__(new_version)
 
 
-def get_version():
+def get_version() -> int:
     """
     Obtain the version of the ITU-R P.1815 recommendation currently being used.
 
@@ -560,7 +565,7 @@ def get_version():
     return __model.__version__
 
 
-def rain_correlation(d):
+def rain_correlation(d: NumberLike) -> u.Quantity:
     """Compute spatial correlation coefficient of rain intensity ``rho_r``.
 
     Implements Equation (3) of Recommendation ITU-R P.1815-1 Annex 2:
@@ -587,7 +592,7 @@ def rain_correlation(d):
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
 
-def attenuation_correlation(d):
+def attenuation_correlation(d: NumberLike) -> u.Quantity:
     """Compute spatial correlation coefficient of rain attenuation ``rho_a``.
 
     Implements Equation (5) of Recommendation ITU-R P.1815-1 Annex 2:
@@ -615,17 +620,17 @@ def attenuation_correlation(d):
 
 
 def lognormal_rain_parameters(
-    lat=None,
-    lon=None,
-    f=None,
-    el=None,
-    hs=None,
-    tau=45,
-    P_rain=None,
-    P_dist=None,
-    A_dist=None,
-    worst_month=False,
-):
+    lat: ScalarLike | None = None,
+    lon: ScalarLike | None = None,
+    f: ScalarLike | None = None,
+    el: ScalarLike | None = None,
+    hs: ScalarLike | None = None,
+    tau: ScalarLike = 45,
+    P_rain: ScalarLike | None = None,
+    P_dist: NumberLike | None = None,
+    A_dist: NumberLike | None = None,
+    worst_month: bool = False,
+) -> tuple[float, float, u.Quantity, float]:
     """Fit conditioned log-normal single-site rain attenuation parameters.
 
     Implements Steps 1 to 4 and Equations (7)-(8) of Recommendation
@@ -701,24 +706,24 @@ def lognormal_rain_parameters(
 
 
 def joint_rain_attenuation_probability(
-    a1,
-    a2,
-    d=None,
-    lat1=None,
-    lon1=None,
-    el1=None,
-    hs1=None,
-    lat2=None,
-    lon2=None,
-    el2=None,
-    hs2=None,
-    f=None,
-    tau1=45,
-    tau2=45,
-    params1=None,
-    params2=None,
-    worst_month=False,
-):
+    a1: NumberLike,
+    a2: NumberLike,
+    d: ScalarLike | None = None,
+    lat1: ScalarLike | None = None,
+    lon1: ScalarLike | None = None,
+    el1: ScalarLike | None = None,
+    hs1: ScalarLike | None = None,
+    lat2: ScalarLike | None = None,
+    lon2: ScalarLike | None = None,
+    el2: ScalarLike | None = None,
+    hs2: ScalarLike | None = None,
+    f: ScalarLike | None = None,
+    tau1: ScalarLike = 45,
+    tau2: ScalarLike = 45,
+    params1: Sequence[ScalarLike] | None = None,
+    params2: Sequence[ScalarLike] | None = None,
+    worst_month: bool = False,
+) -> u.Quantity:
     """Compute the joint exceedance probability ``Pr(A1 >= a1, A2 >= a2)``.
 
     Implements Equations (1) to (8) of Recommendation ITU-R P.1815-1 Annex 2.
@@ -799,35 +804,35 @@ def joint_rain_attenuation_probability(
 
 
 def differential_rain_attenuation_probability(
-    a,
-    b,
-    c=None,
-    d_threshold=None,
-    d=None,
-    lat1=None,
-    lon1=None,
-    el1=None,
-    hs1=None,
-    lat2=None,
-    lon2=None,
-    el2=None,
-    hs2=None,
-    f=None,
-    tau1=45,
-    tau2=45,
-    params1=None,
-    params2=None,
-    P_dist1=None,
-    A_dist1=None,
-    P_dist2=None,
-    A_dist2=None,
-    P0_1=None,
-    P0_2=None,
-    Pr_a=None,
-    Pr_b=None,
-    delta=0.01,
-    worst_month=False,
-):
+    a: ScalarLike,
+    b: ScalarLike,
+    c: ScalarLike | None = None,
+    d_threshold: ScalarLike | None = None,
+    d: ScalarLike | None = None,
+    lat1: ScalarLike | None = None,
+    lon1: ScalarLike | None = None,
+    el1: ScalarLike | None = None,
+    hs1: ScalarLike | None = None,
+    lat2: ScalarLike | None = None,
+    lon2: ScalarLike | None = None,
+    el2: ScalarLike | None = None,
+    hs2: ScalarLike | None = None,
+    f: ScalarLike | None = None,
+    tau1: ScalarLike = 45,
+    tau2: ScalarLike = 45,
+    params1: Sequence[ScalarLike] | None = None,
+    params2: Sequence[ScalarLike] | None = None,
+    P_dist1: NumberLike | None = None,
+    A_dist1: NumberLike | None = None,
+    P_dist2: NumberLike | None = None,
+    A_dist2: NumberLike | None = None,
+    P0_1: ScalarLike | None = None,
+    P0_2: ScalarLike | None = None,
+    Pr_a: ScalarLike | None = None,
+    Pr_b: ScalarLike | None = None,
+    delta: ScalarLike = 0.01,
+    worst_month: bool = False,
+) -> u.Quantity:
     """Compute differential rain attenuation joint probability between two satellite paths.
 
     Implements Annex 1 of Recommendation ITU-R P.1815-1:
