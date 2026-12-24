@@ -1691,6 +1691,7 @@ class ITUR1144_13TestCase(ITU_TestCase):
         "Guidelines for the application of numerical methods used in propagation methods of "
         "Radiocommunication Study Group 3 (Gaussian quadrature nodes and weights)"
     )
+    MODEL_VERSIONS = {"itu1144": 13}
     _NODE_COUNTS = (16, 32, 64, 128, 256)
 
     def _run_quadrature_report(self, test_name, quantity_label, ref_col, out_idx):

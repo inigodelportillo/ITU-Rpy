@@ -66,6 +66,7 @@ def suite():
     suite.addTest(TestImportModules("test_import_itur_models_1623"))
     suite.addTest(TestImportModules("test_import_itur_models_1511"))
     suite.addTest(TestImportModules("test_import_itur_models_1510"))
+    suite.addTest(TestImportModules("test_import_itur_models_1144"))
     suite.addTest(TestImportModules("test_import_itur_models_453"))
     suite.addTest(TestImportModules("test_import_itur_models_525"))
     suite.addTest(TestImportModules("test_import_itur_models_530"))
@@ -148,6 +149,11 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu841.change_version, 6)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
+        for i in range(12):
+            self.assertRaises(ValueError, models.itu1144.change_version, i)
+        self.assertRaises(ValueError, models.itu1144.change_version, -1)
+        self.assertRaises(ValueError, models.itu1144.change_version, 14)
+
         self.assertRaises(ValueError, models.itu678.change_version, 1)
         self.assertRaises(ValueError, models.itu678.change_version, 4)
         self.assertRaises(ValueError, models.itu1510.change_version, 2)
@@ -218,6 +224,11 @@ class TestImportModules(HermeticTestCase):
     @staticmethod
     def test_import_itur_models():
         mod = importlib.import_module("itur.models")
+        assert mod is not None
+
+    @staticmethod
+    def test_import_itur_models_1144():
+        mod = importlib.import_module("itur.models.itu1144")
         assert mod is not None
 
     @staticmethod
@@ -3611,7 +3622,55 @@ class TestFunctionsRecommendation1511(HermeticTestCase):
 
 
 class TestFunctionsRecommendation1144(HermeticTestCase):
-    MODEL_VERSIONS = {"itu1510": 1}
+    MODEL_VERSIONS = {"itu1144": 13, "itu1510": 1}
+
+    def setUp(self):
+        super().setUp()
+        self.versions = [12, 13]
+
+    def test_versioning_and_parity(self):
+        lat_1d = np.linspace(-2.0, 5.0, 8)
+        lon_1d = np.linspace(0.0, 7.0, 8)
+        lons, lats = np.meshgrid(lon_1d, lat_1d)
+        vals = 2.0 * lats - 3.0 * lons + 5.0
+        pts = np.array([[1.25, 3.75], [0.0, 2.0], [4.5, 6.25]])
+
+        models.itu1144.change_version(13)
+        self.assertEqual(models.itu1144.get_version(), 13)
+        ref_near = models.itu1144.nearest_2D_interpolator(lats, lons, vals)(pts)
+        ref_lin = models.itu1144.bilinear_2D_interpolator(lats, lons, vals)(pts)
+        ref_cub = models.itu1144.bicubic_2D_interpolator(lats, lons, vals)(pts)
+        ref_trap = models.itu1144.bilinear_trapezoidal_interpolation(
+            1.0, 2.0, 0.0, 2.0, 0.0, 4.0, 1.0, 3.0, 7.0, -1.0, 11.0, 7.0
+        )
+        ref_X32, ref_W32 = models.itu1144.gaussian_quadrature_nodes_weights(32)
+        ref_1d = float(models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=32))
+        ref_2d = float(models.itu1144.gaussian_quadrature_2d(lambda x, y: (x**2) * (y**3), 0.0, 1.0, 0.0, 2.0, n=32))
+
+        for version in self.versions:
+            models.itu1144.change_version(version)
+            self.assertEqual(models.itu1144.get_version(), version)
+            np.testing.assert_allclose(models.itu1144.nearest_2D_interpolator(lats, lons, vals)(pts), ref_near, atol=1e-14)
+            np.testing.assert_allclose(models.itu1144.bilinear_2D_interpolator(lats, lons, vals)(pts), ref_lin, atol=1e-14)
+            np.testing.assert_allclose(models.itu1144.bicubic_2D_interpolator(lats, lons, vals)(pts), ref_cub, atol=1e-14)
+
+            trap_val = models.itu1144.bilinear_trapezoidal_interpolation(
+                1.0, 2.0, 0.0, 2.0, 0.0, 4.0, 1.0, 3.0, 7.0, -1.0, 11.0, 7.0
+            )
+            self.assertAlmostEqual(trap_val, ref_trap, places=12)
+
+            X32, W32 = models.itu1144.gaussian_quadrature_nodes_weights(32)
+            np.testing.assert_allclose(X32, ref_X32, atol=1e-14, rtol=1e-14)
+            np.testing.assert_allclose(W32, ref_W32, atol=1e-14, rtol=1e-14)
+            self.assertAlmostEqual(float(models.itu1144.gaussian_quadrature_1d(np.sin, 0.0, np.pi, n=32)), ref_1d, places=14)
+            self.assertAlmostEqual(
+                float(models.itu1144.gaussian_quadrature_2d(lambda x, y: (x**2) * (y**3), 0.0, 1.0, 0.0, 2.0, n=32)),
+                ref_2d,
+                places=12,
+            )
+            X5, W5 = models.itu1144.gaussian_quadrature_nodes_weights(5)
+            self.assertEqual(len(X5), 5)
+            self.assertEqual(len(W5), 5)
 
     def test_is_regular_grid_small_and_sheared(self):
         # Small 4x4 regular grid must not crash with IndexError

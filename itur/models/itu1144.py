@@ -1,7 +1,7 @@
 """
 Numerical methods (spatial interpolation and Gaussian quadrature integration)
 for the geophysical properties used to compute propagation effects. These
-methods are based on Recommendation ITU-R P.1144-13 (11/2025).
+methods are based on Recommendation ITU-R P.1144 (default P.1144-13, 11/2025).
 
 References
 ----------
@@ -19,6 +19,69 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator, griddata
 
 from itur._typing import NumberLike, ScalarLike
+
+
+class __ITU1144__:
+    """Class to model the ITU-R P.1144 recommendation.
+
+    Guidelines for the application of numerical methods used in propagation
+    methods of Radiocommunication Study Group 3.
+
+    Available versions:
+
+       * P.1144-13 (11/25) (Current version)
+       * P.1144-12 (08/23) (Superseded)
+
+    Not available versions:
+
+       * P.1144-11 (09/21) (Superseded)
+       * P.1144-10 (08/19) (Superseded)
+       * P.1144-9 (12/17) (Superseded)
+       * P.1144-8 (06/17) (Superseded)
+       * P.1144-7 (07/15) (Superseded)
+       * P.1144-6 (02/12) (Superseded)
+       * P.1144-5 (10/09) (Superseded)
+       * P.1144-4 (02/07) (Superseded)
+       * P.1144-3 (11/01) (Superseded)
+       * P.1144-2 (02/01) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
+       * P.1144-1 (10/99) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
+       * P.1144-0 (10/95) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
+    """
+
+    def __init__(self, version=13):
+        if version == 13:
+            self.instance = _ITU1144_13_()
+        elif version == 12:
+            self.instance = _ITU1144_12_()
+        else:
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
+
+    @property
+    def __version__(self):
+        return self.instance.__version__
+
+    def nearest_2D_interpolator(self, lats_o, lons_o, values):
+        return self.instance.nearest_2D_interpolator(lats_o, lons_o, values)
+
+    def bilinear_2D_interpolator(self, lats_o, lons_o, values):
+        return self.instance.bilinear_2D_interpolator(lats_o, lons_o, values)
+
+    def bicubic_2D_interpolator(self, lats_o, lons_o, values):
+        return self.instance.bicubic_2D_interpolator(lats_o, lons_o, values)
+
+    def bilinear_trapezoidal_interpolation(self, lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d):
+        return self.instance.bilinear_trapezoidal_interpolation(
+            lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d
+        )
+
+    def gaussian_quadrature_nodes_weights(self, n):
+        return self.instance.gaussian_quadrature_nodes_weights(n)
+
+    def gaussian_quadrature_1d(self, func, a, b, n=32):
+        return self.instance.gaussian_quadrature_1d(func, a, b, n=n)
+
+    def gaussian_quadrature_2d(self, func, a, b, c, d, n=32):
+        return self.instance.gaussian_quadrature_2d(func, a, b, c, d, n=n)
 
 
 def is_regular_grid(lats_o: NumberLike, lons_o: NumberLike) -> bool:
@@ -82,48 +145,6 @@ def _prepare_ascending_regular_grid(lats_o, lons_o, values):
     return np.ascontiguousarray(lat_axis), np.ascontiguousarray(lon_axis), np.ascontiguousarray(vals)
 
 
-###############################################################################
-#                       Nearest Neighbour Interpolation                       #
-###############################################################################
-
-
-def nearest_2D_interpolator(
-    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
-) -> Callable[[Any], np.ndarray[Any, Any]]:
-    """
-    Produce a 2D interpolator function using nearest-neighbour interpolation.
-
-    If the grids are regular, this uses
-    ``scipy.interpolate.RegularGridInterpolator``; otherwise, it uses
-    ``scipy.interpolate.griddata``.
-
-    Values can be interpolated from the returned function as follows:
-
-    .. code-block:: python
-
-      f = nearest_2D_interpolator(lat_origin, lon_origin, values_origin)
-      interp_values = f(points)
-
-    Parameters
-    ----------
-    lats_o : numpy.ndarray
-        Latitude coordinates of the values used by the interpolator.
-    lons_o : numpy.ndarray
-        Longitude coordinates of the values used by the interpolator.
-    values : numpy.ndarray
-        Values used by the interpolator.
-
-    Returns
-    -------
-    interpolator : callable
-        Nearest-neighbour interpolator function.
-    """
-    # Determine if we are dealing with a regular grid
-    if _check_regular_grid(lats_o, lons_o):
-        return _nearest_2D_interpolator_reg(lats_o, lons_o, values)
-    return _nearest_2D_interpolator_arb(lats_o, lons_o, values)
-
-
 def _nearest_2D_interpolator_reg(lats_o, lons_o, values):
     lat_axis, lon_axis, vals = _prepare_ascending_regular_grid(lats_o, lons_o, values)
     f = RegularGridInterpolator(
@@ -144,47 +165,6 @@ def _nearest_2D_interpolator_arb(lats_o, lons_o, values):
     )
 
 
-###############################################################################
-#                            Bilinear Interpolation                           #
-###############################################################################
-
-
-def bilinear_2D_interpolator(
-    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
-) -> Callable[[Any], np.ndarray[Any, Any]]:
-    """
-    Produce a 2D interpolator function using bilinear interpolation.
-
-    If the grids are regular, this uses
-    ``scipy.interpolate.RegularGridInterpolator``; otherwise, it uses
-    ``scipy.interpolate.griddata``.
-
-    Values can be interpolated from the returned function as follows:
-
-    .. code-block:: python
-
-      f = bilinear_2D_interpolator(lat_origin, lon_origin, values_origin)
-      interp_values = f(points)
-
-    Parameters
-    ----------
-    lats_o : numpy.ndarray
-        Latitude coordinates of the values used by the interpolator.
-    lons_o : numpy.ndarray
-        Longitude coordinates of the values used by the interpolator.
-    values : numpy.ndarray
-        Values used by the interpolator.
-
-    Returns
-    -------
-    interpolator : callable
-        Bilinear interpolator function.
-    """
-    if _check_regular_grid(lats_o, lons_o):
-        return _bilinear_2D_interpolator_reg(lats_o, lons_o, values)
-    return _bilinear_2D_interpolator_arb(lats_o, lons_o, values)
-
-
 def _bilinear_2D_interpolator_reg(lats_o, lons_o, values):
     lat_axis, lon_axis, vals = _prepare_ascending_regular_grid(lats_o, lons_o, values)
     f = RegularGridInterpolator(
@@ -203,43 +183,6 @@ def _bilinear_2D_interpolator_arb(lats_o, lons_o, values):
         (x[:, 0], x[:, 1]),
         "linear",
     )
-
-
-###############################################################################
-#                            Bicubic Interpolation                            #
-###############################################################################
-
-
-def bicubic_2D_interpolator(
-    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
-) -> Callable[[Any], np.ndarray[Any, Any]]:
-    """
-    Produce a 2D interpolator function using bicubic interpolation.
-
-    Values can be interpolated from the returned function as follows:
-
-    .. code-block:: python
-
-      f = bicubic_2D_interpolator(lat_origin, lon_origin, values_origin)
-      interp_values = f(points)
-
-    Parameters
-    ----------
-    lats_o : numpy.ndarray
-        Latitude coordinates of the values used by the interpolator.
-    lons_o : numpy.ndarray
-        Longitude coordinates of the values used by the interpolator.
-    values : numpy.ndarray
-        Values used by the interpolator.
-
-    Returns
-    -------
-    interpolator : callable
-        Bicubic interpolator function.
-    """
-    if _check_regular_grid(lats_o, lons_o) and lats_o.shape[0] >= 4 and lats_o.shape[1] >= 4:
-        return _bicubic_2D_interpolator_reg(lats_o, lons_o, values)
-    return _bicubic_2D_interpolator_arb(lats_o, lons_o, values)
 
 
 def _bicubic_2D_interpolator_arb(lats_o, lons_o, values):
@@ -329,6 +272,265 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
     return interpolator
 
 
+class _ITU1144_13_:
+    """Implementation of Recommendation ITU-R P.1144-13 (11/2025)."""
+
+    def __init__(self):
+        self.__version__ = 13
+        self.year = 2025
+        self.month = 11
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-13-202511-I/en"
+
+    @staticmethod
+    def nearest_2D_interpolator(lats_o, lons_o, values):
+        if _check_regular_grid(lats_o, lons_o):
+            return _nearest_2D_interpolator_reg(lats_o, lons_o, values)
+        return _nearest_2D_interpolator_arb(lats_o, lons_o, values)
+
+    @staticmethod
+    def bilinear_2D_interpolator(lats_o, lons_o, values):
+        if _check_regular_grid(lats_o, lons_o):
+            return _bilinear_2D_interpolator_reg(lats_o, lons_o, values)
+        return _bilinear_2D_interpolator_arb(lats_o, lons_o, values)
+
+    @staticmethod
+    def bicubic_2D_interpolator(lats_o, lons_o, values):
+        if _check_regular_grid(lats_o, lons_o) and lats_o.shape[0] >= 4 and lats_o.shape[1] >= 4:
+            return _bicubic_2D_interpolator_reg(lats_o, lons_o, values)
+        return _bicubic_2D_interpolator_arb(lats_o, lons_o, values)
+
+    @staticmethod
+    def bilinear_trapezoidal_interpolation(lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d):
+        t = (lat - lat0) / (lat1 - lat0)
+        s = (lon - lon_a + t * (lon_a - lon_c)) / (lon_b - lon_a + t * (lon_a - lon_c + lon_d - lon_b))
+        return (1.0 - s) * (1.0 - t) * x_a + (1.0 - s) * t * x_c + s * (1.0 - t) * x_b + t * s * x_d
+
+    def gaussian_quadrature_nodes_weights(self, n):
+        if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or int(n) < 1:
+            raise ValueError("Number of Gaussian quadrature nodes 'n' must be an integer >= 1.")
+        n = int(n)
+        if n == 1:
+            return np.array([0.0], dtype=float), np.array([2.0], dtype=float)
+
+        eps = np.finfo(float).eps
+        m = (n + 1) // 2
+        X = np.empty(n, dtype=float)
+        W = np.empty(n, dtype=float)
+
+        for i in range(1, m + 1):
+            xi = np.cos((4 * i - 1) / (4 * n + 2) * np.pi)
+            while True:
+                pm1 = 1.0
+                p = xi
+                pm2 = 0.0
+                for j in range(2, n + 1):
+                    pm2 = pm1
+                    pm1 = p
+                    p = (2.0 - 1.0 / j) * xi * pm1 - (1.0 - 1.0 / j) * pm2
+                dp = n * (xi * p - pm1) / (xi * xi - 1.0)
+                delta = p / dp
+                xi = xi - delta
+                if abs(delta) <= eps:
+                    break
+            xlast = xi + delta
+            dpm1 = (n - 1) * (xlast * pm1 - pm2) / (xlast * xlast - 1.0)
+            pm1 = pm1 - delta * dpm1
+            wi = 2.0 * (1.0 - xi * xi) / ((n * pm1) ** 2)
+            X[i - 1] = xi
+            W[i - 1] = wi
+
+        for i in range(m + 1, n + 1):
+            idx = (n // 2) + m + 1 - i
+            X[i - 1] = -X[idx - 1]
+            W[i - 1] = W[idx - 1]
+
+        order = np.argsort(X)
+        return X[order], W[order]
+
+    def gaussian_quadrature_1d(self, func, a, b, n=32):
+        X, W = self.gaussian_quadrature_nodes_weights(n)
+        half_len = 0.5 * (b - a)
+        mid = 0.5 * (a + b)
+        X_prime = mid + half_len * X
+        W_prime = half_len * W
+        values = np.asarray(func(X_prime))
+        if values.ndim == 0:
+            values = np.broadcast_to(values, X_prime.shape)
+        return np.tensordot(W_prime, values, axes=([0], [0]))
+
+    def gaussian_quadrature_2d(self, func, a, b, c, d, n=32):
+        X, W = self.gaussian_quadrature_nodes_weights(n)
+        W_prime = 0.5 * (b - a) * W
+        X_prime = 0.5 * (a + b) + 0.5 * (b - a) * X
+        Y_prime = 0.5 * (d - c) * W
+        Z_prime = 0.5 * (c + d) + 0.5 * (d - c) * X
+        xx, zz = np.meshgrid(X_prime, Z_prime, indexing="ij")
+        values = np.asarray(func(xx, zz))
+        if values.ndim == 0:
+            values = np.broadcast_to(values, xx.shape)
+        weights_2d = np.outer(W_prime, Y_prime)
+        return np.tensordot(weights_2d, values, axes=([0, 1], [0, 1]))
+
+
+class _ITU1144_12_(_ITU1144_13_):
+    """Implementation of Recommendation ITU-R P.1144-12 (08/2023).
+
+    Annex 1 numerical methods (§1a trapezoidal bi-linear, §1b square bi-linear,
+    §2 bi-cubic, §3.1–§3.3 Gaussian quadrature integration) are identical to
+    ITU-R P.1144-13.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 12
+        self.year = 2023
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-12-202308-S/en"
+
+
+__model = __ITU1144__()
+
+
+def change_version(new_version: int) -> None:
+    """Change the version of the ITU-R P.1144 recommendation currently being used.
+
+    Parameters
+    ----------
+    new_version : int
+        Number of the version to use.
+        Valid values are:
+
+          * 13: Activates Recommendation ITU-R P.1144-13 (11/25) (Current version)
+          * 12: Activates Recommendation ITU-R P.1144-12 (08/23) (Superseded)
+    """
+    global __model
+    __model = __ITU1144__(new_version)
+
+
+def get_version() -> int:
+    """Obtain the version of the ITU-R P.1144 recommendation currently being used.
+
+    Returns
+    -------
+    version : int
+        The version of the ITU-R P.1144 recommendation being used.
+    """
+    return __model.__version__
+
+
+###############################################################################
+#                       Nearest Neighbour Interpolation                       #
+###############################################################################
+
+
+def nearest_2D_interpolator(
+    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
+) -> Callable[[Any], np.ndarray[Any, Any]]:
+    """
+    Produce a 2D interpolator function using nearest-neighbour interpolation.
+
+    If the grids are regular, this uses
+    ``scipy.interpolate.RegularGridInterpolator``; otherwise, it uses
+    ``scipy.interpolate.griddata``.
+
+    Values can be interpolated from the returned function as follows:
+
+    .. code-block:: python
+
+      f = nearest_2D_interpolator(lat_origin, lon_origin, values_origin)
+      interp_values = f(points)
+
+    Parameters
+    ----------
+    lats_o : numpy.ndarray
+        Latitude coordinates of the values used by the interpolator.
+    lons_o : numpy.ndarray
+        Longitude coordinates of the values used by the interpolator.
+    values : numpy.ndarray
+        Values used by the interpolator.
+
+    Returns
+    -------
+    interpolator : callable
+        Nearest-neighbour interpolator function.
+    """
+    return __model.nearest_2D_interpolator(lats_o, lons_o, values)
+
+
+###############################################################################
+#                            Bilinear Interpolation                           #
+###############################################################################
+
+
+def bilinear_2D_interpolator(
+    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
+) -> Callable[[Any], np.ndarray[Any, Any]]:
+    """
+    Produce a 2D interpolator function using bilinear interpolation.
+
+    If the grids are regular, this uses
+    ``scipy.interpolate.RegularGridInterpolator``; otherwise, it uses
+    ``scipy.interpolate.griddata``.
+
+    Values can be interpolated from the returned function as follows:
+
+    .. code-block:: python
+
+      f = bilinear_2D_interpolator(lat_origin, lon_origin, values_origin)
+      interp_values = f(points)
+
+    Parameters
+    ----------
+    lats_o : numpy.ndarray
+        Latitude coordinates of the values used by the interpolator.
+    lons_o : numpy.ndarray
+        Longitude coordinates of the values used by the interpolator.
+    values : numpy.ndarray
+        Values used by the interpolator.
+
+    Returns
+    -------
+    interpolator : callable
+        Bilinear interpolator function.
+    """
+    return __model.bilinear_2D_interpolator(lats_o, lons_o, values)
+
+
+###############################################################################
+#                            Bicubic Interpolation                            #
+###############################################################################
+
+
+def bicubic_2D_interpolator(
+    lats_o: np.ndarray[Any, Any], lons_o: np.ndarray[Any, Any], values: np.ndarray[Any, Any]
+) -> Callable[[Any], np.ndarray[Any, Any]]:
+    """
+    Produce a 2D interpolator function using bicubic interpolation.
+
+    Values can be interpolated from the returned function as follows:
+
+    .. code-block:: python
+
+      f = bicubic_2D_interpolator(lat_origin, lon_origin, values_origin)
+      interp_values = f(points)
+
+    Parameters
+    ----------
+    lats_o : numpy.ndarray
+        Latitude coordinates of the values used by the interpolator.
+    lons_o : numpy.ndarray
+        Longitude coordinates of the values used by the interpolator.
+    values : numpy.ndarray
+        Values used by the interpolator.
+
+    Returns
+    -------
+    interpolator : callable
+        Bicubic interpolator function.
+    """
+    return __model.bicubic_2D_interpolator(lats_o, lons_o, values)
+
+
 ###############################################################################
 #              Bilinear Interpolation on a Trapezoidal Grid (§1a)             #
 ###############################################################################
@@ -348,11 +550,12 @@ def bilinear_trapezoidal_interpolation(
     x_c: ScalarLike | np.ndarray[Any, Any],
     x_d: ScalarLike | np.ndarray[Any, Any],
 ) -> Any:
-    """Bi-linear interpolation on a trapezoidal grid (ITU-R P.1144-13 Annex §1a).
+    """Bi-linear interpolation on a trapezoidal grid (ITU-R P.1144 Annex §1a).
 
     Given values at four surrounding grid points ``(lat0, lon_a)``,
     ``(lat0, lon_b)``, ``(lat1, lon_c)``, and ``(lat1, lon_d)``, computes
-    the interpolated value at ``(lat, lon)``.
+    the interpolated value at ``(lat, lon)``. Available in ITU-R P.1144-7
+    and later.
 
     Parameters
     ----------
@@ -375,9 +578,7 @@ def bilinear_trapezoidal_interpolation(
     val : float or numpy.ndarray
         Bi-linearly interpolated value(s) at ``(lat, lon)``.
     """
-    t = (lat - lat0) / (lat1 - lat0)
-    s = (lon - lon_a + t * (lon_a - lon_c)) / (lon_b - lon_a + t * (lon_a - lon_c + lon_d - lon_b))
-    return (1.0 - s) * (1.0 - t) * x_a + (1.0 - s) * t * x_c + s * (1.0 - t) * x_b + t * s * x_d
+    return __model.bilinear_trapezoidal_interpolation(lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d)
 
 
 ###############################################################################
@@ -386,12 +587,13 @@ def bilinear_trapezoidal_interpolation(
 
 
 def gaussian_quadrature_nodes_weights(n: int) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
-    """Compute Gauss-Legendre quadrature nodes and weights (ITU-R P.1144-13 §3.3).
+    """Compute Gauss-Legendre quadrature nodes and weights (ITU-R P.1144 §3.3).
 
     Implements the 14-step algorithm in Annex §3.3 of Recommendation
-    ITU-R P.1144-13 to compute the ``n`` quadrature points ``X_i`` in
-    ``[-1, 1]`` and corresponding weights ``W_i``, sorted in ascending
-    order of ``X_i`` (matching the official ITU-R supplemental tables).
+    ITU-R P.1144-11 through P.1144-13 to compute the ``n`` quadrature points
+    ``X_i`` in ``[-1, 1]`` and corresponding weights ``W_i``, sorted in
+    ascending order of ``X_i`` (matching the official ITU-R supplemental
+    tables).
 
     Parameters
     ----------
@@ -405,53 +607,14 @@ def gaussian_quadrature_nodes_weights(n: int) -> tuple[np.ndarray[Any, Any], np.
     W : numpy.ndarray
         1D array of ``n`` corresponding quadrature weights.
     """
-    if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or int(n) < 1:
-        raise ValueError("Number of Gaussian quadrature nodes 'n' must be an integer >= 1.")
-    n = int(n)
-    if n == 1:
-        return np.array([0.0], dtype=float), np.array([2.0], dtype=float)
-
-    eps = np.finfo(float).eps
-    m = (n + 1) // 2
-    X = np.empty(n, dtype=float)
-    W = np.empty(n, dtype=float)
-
-    for i in range(1, m + 1):
-        xi = np.cos((4 * i - 1) / (4 * n + 2) * np.pi)
-        while True:
-            pm1 = 1.0
-            p = xi
-            pm2 = 0.0
-            for j in range(2, n + 1):
-                pm2 = pm1
-                pm1 = p
-                p = (2.0 - 1.0 / j) * xi * pm1 - (1.0 - 1.0 / j) * pm2
-            dp = n * (xi * p - pm1) / (xi * xi - 1.0)
-            delta = p / dp
-            xi = xi - delta
-            if abs(delta) <= eps:
-                break
-        xlast = xi + delta
-        dpm1 = (n - 1) * (xlast * pm1 - pm2) / (xlast * xlast - 1.0)
-        pm1 = pm1 - delta * dpm1
-        wi = 2.0 * (1.0 - xi * xi) / ((n * pm1) ** 2)
-        X[i - 1] = xi
-        W[i - 1] = wi
-
-    for i in range(m + 1, n + 1):
-        idx = (n // 2) + m + 1 - i
-        X[i - 1] = -X[idx - 1]
-        W[i - 1] = W[idx - 1]
-
-    order = np.argsort(X)
-    return X[order], W[order]
+    return __model.gaussian_quadrature_nodes_weights(n)
 
 
 def gaussian_quadrature_1d(func: Callable[[np.ndarray[Any, Any]], Any], a: float, b: float, n: int = 32) -> Any:
     """Approximate a definite single integral using Gaussian quadrature (§3.1).
 
     Computes ``integral_a^b func(x) dx`` using ``n``-point Gauss-Legendre
-    quadrature per Recommendation ITU-R P.1144-13 Annex §3.1.
+    quadrature per Recommendation ITU-R P.1144 Annex §3.1.
 
     Parameters
     ----------
@@ -469,15 +632,7 @@ def gaussian_quadrature_1d(func: Callable[[np.ndarray[Any, Any]], Any], a: float
     integral : float or numpy.ndarray
         Approximation of the definite integral.
     """
-    X, W = gaussian_quadrature_nodes_weights(n)
-    half_len = 0.5 * (b - a)
-    mid = 0.5 * (a + b)
-    X_prime = mid + half_len * X
-    W_prime = half_len * W
-    values = np.asarray(func(X_prime))
-    if values.ndim == 0:
-        values = np.broadcast_to(values, X_prime.shape)
-    return np.tensordot(W_prime, values, axes=([0], [0]))
+    return __model.gaussian_quadrature_1d(func, a, b, n=n)
 
 
 def gaussian_quadrature_2d(
@@ -487,7 +642,7 @@ def gaussian_quadrature_2d(
 
     Computes ``integral_c^d integral_a^b func(x, y) dx dy`` using ``n``-point
     Gauss-Legendre quadrature in each dimension per Recommendation
-    ITU-R P.1144-13 Annex §3.2.
+    ITU-R P.1144 Annex §3.2.
 
     Parameters
     ----------
@@ -505,14 +660,4 @@ def gaussian_quadrature_2d(
     integral : float or numpy.ndarray
         Approximation of the definite double integral.
     """
-    X, W = gaussian_quadrature_nodes_weights(n)
-    W_prime = 0.5 * (b - a) * W
-    X_prime = 0.5 * (a + b) + 0.5 * (b - a) * X
-    Y_prime = 0.5 * (d - c) * W
-    Z_prime = 0.5 * (c + d) + 0.5 * (d - c) * X
-    xx, zz = np.meshgrid(X_prime, Z_prime, indexing="ij")
-    values = np.asarray(func(xx, zz))
-    if values.ndim == 0:
-        values = np.broadcast_to(values, xx.shape)
-    weights_2d = np.outer(W_prime, Y_prime)
-    return np.tensordot(weights_2d, values, axes=([0, 1], [0, 1]))
+    return __model.gaussian_quadrature_2d(func, a, b, c, d, n=n)

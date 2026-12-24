@@ -2,16 +2,23 @@
 Recommendation ITU-R P.1144
 ---------------------------
 
-This Recommendation provides a guide to the Recommendations of Radiocommunication Study Group 3
-which contain propagation prediction methods. It advises users on the most appropriate methods for
-particular applications as well as the limits, required input information, and output for each of these methods.
+This Recommendation provides guidelines for the application of numerical methods used within the
+Recommendations of Radiocommunication Study Group 3. Earlier revisions (P.1144-0 through P.1144-12)
+also served as a guide to Study Group 3 propagation prediction methods and their geophysical digital maps.
 
 .. include:: itu1144_table.rst
 
 Introduction
 ************
 
-Recommendation ITU-R P.1144 provides guidelines for the application of numerical and interpolation methods used in ITU-R Study Group 3 propagation recommendations. In particular, the recommendation describes how to perform bilinear and bicubic interpolation over the geophysical maps included in other recommendations.
+Recommendation ITU-R P.1144 provides guidelines for the application of numerical and interpolation
+methods used in ITU-R Study Group 3 propagation recommendations. In particular, the recommendation
+describes bi-linear interpolation on square and trapezoidal grids, bi-cubic interpolation over
+geophysical maps, and Gaussian quadrature numerical integration.
+
+Revisions P.1144-0 (10/1995), P.1144-1 (10/1999), and P.1144-2 (02/2001) contained only the
+Table 1 summary guide to Study Group 3 Recommendations with no Annex 1 numerical methods and are
+therefore not implemented.
 
 Module description
 ******************
@@ -20,4 +27,3 @@ Module description
     :members:
     :undoc-members:
     :show-inheritance:
-	
