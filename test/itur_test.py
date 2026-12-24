@@ -131,7 +131,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
 
-        self.assertRaises(ValueError, models.itu833.change_version, 6)
+        self.assertRaises(ValueError, models.itu833.change_version, 5)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
         for i in range(1, 5):
@@ -2377,13 +2377,17 @@ class TestFunctionsRecommendation833(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [7, 8, 9, 10]
+        self.versions = [6, 7, 8, 9, 10]
 
     def test_all_functions_833(self, version=None):
         v = models.itu833.get_version() if version is None else version
         models.itu833.maximum_woodland_attenuation(1.0 * itur.u.GHz)
         models.itu833.woodland_attenuation(20.0 * itur.u.m, 0.17, 26.5)
-        models.itu833.slant_woodland_attenuation_site_specific(2.0, 15.0, 30.0)
+        if v >= 7:
+            models.itu833.slant_woodland_attenuation_site_specific(2.0, 15.0, 30.0)
+        else:
+            with self.assertRaises(NotImplementedError):
+                models.itu833.slant_woodland_attenuation_site_specific(2.0, 15.0, 30.0)
         if v >= 10:
             models.itu833.slant_woodland_attenuation_site_specific(2.0, 15.0, 30.0, tree_type="japan_cedar", month=7)
             models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 50.0)
@@ -2412,6 +2416,41 @@ class TestFunctionsRecommendation833(HermeticTestCase):
             models.itu833.change_version(version)
             self.test_all_functions_833(version)
             self.assertEqual(models.itu833.get_version(), version)
+
+    def test_version_6_environments_and_gating(self):
+        models.itu833.change_version(6)
+        # Default environment resolves to Mulhouse on P.833-6; St. Petersburg is unavailable
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0).value,
+            1.15 * (1000.0**0.43),
+            places=10,
+        )
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0, environment="rio_de_janeiro").value,
+            0.18 * (1000.0**0.752),
+            places=10,
+        )
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0, A1=1.37, alpha=0.42).value,
+            1.37 * (1000.0**0.42),
+            places=10,
+        )
+        with self.assertRaises(ValueError):
+            models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg")
+
+        # Slant-path woodland models were added in P.833-7 / P.833-10
+        with self.assertRaises(NotImplementedError):
+            models.itu833.slant_woodland_attenuation_site_specific(2.0, 10.0, 25.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 50.0)
+
+        # P.833-6 includes all 12 RET species (including Korean species) and delay spread
+        gk = models.itu833.ret_vegetation_parameters("ginkgo", 3.5, in_leaf=True)
+        self.assertAlmostEqual(gk["alpha"], 0.30)
+        depth, ds = models.itu833.vegetation_delay_spread("ginkgo")
+        self.assertAlmostEqual(depth.value, 5.4, places=6)
+        self.assertAlmostEqual(ds.value, 7.27, places=6)
+        self.assertAlmostEqual(models.itu833.wind_fade_std(12.0).value, 3.0, places=12)
 
     def test_version_9_parity_and_gating(self):
         # Reference values on P.833-10
