@@ -123,8 +123,9 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 2):
             self.assertRaises(ValueError, models.itu839.change_version, i)
 
-        for i in range(1, 9):
+        for i in range(1, 8):
             self.assertRaises(ValueError, models.itu676.change_version, i)
+        self.assertRaises(ValueError, models.itu676.change_version, 14)
 
         self.assertRaises(ValueError, models.itu833.change_version, 9)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
@@ -1367,7 +1368,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [9, 10, 11, 12, 13]
+        self.versions = [8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -1554,6 +1555,33 @@ class TestFunctionsRecommendation676(HermeticTestCase):
             self.assertGreater(a_2, a_5)
             self.assertGreater(a_5, 0.0)
             self.assertEqual(a_105, 0.0)
+
+    def test_v8_debye_and_118ghz_cutoff(self):
+        # P.676-8 Eq. (9) uses dry pressure p only (vs p+e in P.676-9):
+        # identical when rho=0, slightly smaller at 1-10 GHz when rho>0
+        models.itu676.change_version(9)
+        g0_v9_dry = models.itu676.gamma0_exact(10.0, 1013.0, 0.0, 288.15).value
+        g0_v9_wet = models.itu676.gamma0_exact(10.0, 1003.0, 7.5, 288.15).value
+        g0_v9_150 = models.itu676.gamma0_exact(150.0, 1003.0, 7.5, 288.15).value
+        gw_v9_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+
+        models.itu676.change_version(8)
+        g0_v8_dry = models.itu676.gamma0_exact(10.0, 1013.0, 0.0, 288.15).value
+        g0_v8_wet = models.itu676.gamma0_exact(10.0, 1003.0, 7.5, 288.15).value
+        g0_v8_150 = models.itu676.gamma0_exact(150.0, 1003.0, 7.5, 288.15).value
+        gw_v8_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+
+        self.assertAlmostEqual(g0_v8_dry, g0_v9_dry, places=12)
+        self.assertLess(g0_v8_wet, g0_v9_wet)
+        self.assertAlmostEqual((g0_v8_wet - g0_v9_wet) / g0_v9_wet, -0.00856, places=4)
+        # Water vapour exact is identical to v9
+        self.assertAlmostEqual(gw_v8_22, gw_v9_22, places=12)
+        # Above 118.75 GHz, omitting 60 GHz complex avoids negative Rosenkranz wings
+        self.assertGreater(g0_v8_150, g0_v9_150 * 1.5)
+        # Eq. (25c) uses 2.12*rp at 118.75 GHz
+        h0_v8, hw_v8 = models.itu676.slant_inclined_path_equivalent_height(118.75, 1013.0).value
+        self.assertGreater(h0_v8, 25.0)
+        self.assertGreater(hw_v8, 1.6)
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):
