@@ -132,7 +132,8 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu833.change_version, 9)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
-        self.assertRaises(ValueError, models.itu835.change_version, 1)
+        self.assertRaises(ValueError, models.itu835.change_version, 0)
+        self.assertRaises(ValueError, models.itu835.change_version, 8)
 
         for i in range(1, 4):
             self.assertRaises(ValueError, models.itu836.change_version, i)
@@ -2120,7 +2121,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [2, 3, 4, 5, 6, 7]
+        self.versions = [1, 2, 3, 4, 5, 6, 7]
 
     @staticmethod
     def test_all_functions_835():
@@ -2141,20 +2142,21 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         models.itu835.standard_temperature(h, T_0)
         models.itu835.standard_temperature([h, h], T_0)
 
-        models.itu835.water_vapour_density(lat, h, season="summer")
-        models.itu835.water_vapour_density(lat, h, season="winter")
-        models.itu835.water_vapour_density([lat, lat], [h, h], season="summer")
-        models.itu835.water_vapour_density([lat, lat], [h, h], season="winter")
+        if models.itu835.get_version() >= 2:
+            models.itu835.water_vapour_density(lat, h, season="summer")
+            models.itu835.water_vapour_density(lat, h, season="winter")
+            models.itu835.water_vapour_density([lat, lat], [h, h], season="summer")
+            models.itu835.water_vapour_density([lat, lat], [h, h], season="winter")
 
-        models.itu835.pressure(lat, h, season="summer")
-        models.itu835.pressure(lat, h, season="winter")
-        models.itu835.pressure([lat, lat], [h, h], season="summer")
-        models.itu835.pressure([lat, lat], [h, h], season="winter")
+            models.itu835.pressure(lat, h, season="summer")
+            models.itu835.pressure(lat, h, season="winter")
+            models.itu835.pressure([lat, lat], [h, h], season="summer")
+            models.itu835.pressure([lat, lat], [h, h], season="winter")
 
-        models.itu835.temperature(lat, h, season="summer")
-        models.itu835.temperature(lat, h, season="winter")
-        models.itu835.temperature([lat, lat], [h, h], season="summer")
-        models.itu835.temperature([lat, lat], [h, h], season="winter")
+            models.itu835.temperature(lat, h, season="summer")
+            models.itu835.temperature(lat, h, season="winter")
+            models.itu835.temperature([lat, lat], [h, h], season="summer")
+            models.itu835.temperature([lat, lat], [h, h], season="winter")
 
     def test_835(self):
 
@@ -2232,19 +2234,20 @@ class TestFunctionsRecommendation835(HermeticTestCase):
     def test_bounds_quantity_lat_and_season_validation(self):
         for version in self.versions:
             models.itu835.change_version(version)
-            # Low-latitude temperature must return NaN outside [0, 100] km
-            self.assertTrue(np.isnan(models.itu835.temperature(10.0, -1.0).value))
-            self.assertTrue(np.isnan(models.itu835.temperature(10.0, 105.0).value))
+            if version >= 2:
+                # Low-latitude temperature must return NaN outside [0, 100] km
+                self.assertTrue(np.isnan(models.itu835.temperature(10.0, -1.0).value))
+                self.assertTrue(np.isnan(models.itu835.temperature(10.0, 105.0).value))
 
-            # Invalid season raises ValueError in both v5 and v6
-            for fn in (models.itu835.temperature, models.itu835.pressure, models.itu835.water_vapour_density):
-                with self.assertRaises(ValueError):
-                    fn(40.0, 1.0, season="autumn")
+                # Invalid season raises ValueError in versions with seasonal profiles
+                for fn in (models.itu835.temperature, models.itu835.pressure, models.itu835.water_vapour_density):
+                    with self.assertRaises(ValueError):
+                        fn(40.0, 1.0, season="autumn")
 
-            # Quantity latitude in radians matches degrees
-            T_deg = models.itu835.temperature(51.0, 2.0, season="summer")
-            T_rad = models.itu835.temperature(np.deg2rad(51.0) * itur.u.rad, 2.0, season="summer")
-            self.assertAlmostEqual(T_deg.value, T_rad.value, places=12)
+                # Quantity latitude in radians matches degrees
+                T_deg = models.itu835.temperature(51.0, 2.0, season="summer")
+                T_rad = models.itu835.temperature(np.deg2rad(51.0) * itur.u.rad, 2.0, season="summer")
+                self.assertAlmostEqual(T_deg.value, T_rad.value, places=12)
 
             # Scalar h returns scalar Quantity on all standard_* wrappers
             for fn in (
@@ -2274,7 +2277,7 @@ class TestFunctionsRecommendation835(HermeticTestCase):
 
         # Regional water_vapour_density emits no exp overflow warnings on valid [78, 100] km
         # and returns 0.0 inside (15, 100] km, NaN outside [0, 100] km
-        for version in self.versions:
+        for version in (v for v in self.versions if v >= 2):
             models.itu835.change_version(version)
             with warnings.catch_warnings(record=True) as w:
                 warnings.simplefilter("always")
@@ -2663,6 +2666,37 @@ class TestFunctionsRecommendation835(HermeticTestCase):
         np.testing.assert_allclose(
             shared_v2[4], models.itu835.water_vapour_density(60.0, h_grid, season="summer").value, rtol=1e-12
         )
+
+    def test_v1_global_atmosphere_and_regional_not_implemented(self):
+        # P.835-1 (PN.835-1) defines only the 7-layer global standard atmosphere (Annex 1 §§1-3),
+        # identical to P.835-5 §1; latitude-dependent seasonal profiles were introduced in P.835-2.
+        H = np.array([0.0, 5.0, 11.0, 20.0, 32.0, 47.0, 51.0, 71.0, 85.0])
+        expected_T = np.array([288.15, 255.65, 216.65, 216.65, 228.65, 270.65, 270.65, 214.65, 186.65])
+
+        models.itu835.change_version(1)
+        T_v1 = models.itu835.standard_temperature(H).value
+        P_v1 = models.itu835.standard_pressure(H).value
+        rho_v1 = models.itu835.standard_water_vapour_density(H).value
+        e_v1 = models.itu835.standard_water_vapour_pressure(H).value
+
+        np.testing.assert_allclose(T_v1, expected_T, rtol=1e-12)
+        self.assertAlmostEqual(P_v1[3] / P_v1[2], np.exp(-34.163 * 9.0 / 216.65), places=12)
+        # Quantity inputs & custom surface values
+        T_custom = models.itu835.standard_temperature(5000.0 * itur.u.m, T_0=20.0 * itur.u.deg_C)
+        self.assertAlmostEqual(T_custom.to(itur.u.K).value, 293.15 - 6.5 * 5.0, places=12)
+
+        # Regional seasonal functions must raise NotImplementedError on P.835-1
+        for fn in (models.itu835.temperature, models.itu835.pressure, models.itu835.water_vapour_density):
+            for season in ("summer", "winter"):
+                with self.assertRaises(NotImplementedError):
+                    fn(45.0, 2.0, season=season)
+
+        # Verify exact parity of all 4 global standard_* functions with P.835-5
+        models.itu835.change_version(5)
+        np.testing.assert_allclose(T_v1, models.itu835.standard_temperature(H).value, rtol=1e-12)
+        np.testing.assert_allclose(P_v1, models.itu835.standard_pressure(H).value, rtol=1e-12)
+        np.testing.assert_allclose(rho_v1, models.itu835.standard_water_vapour_density(H).value, rtol=1e-12)
+        np.testing.assert_allclose(e_v1, models.itu835.standard_water_vapour_pressure(H).value, rtol=1e-12)
 
 
 class TestFunctionsRecommendation836(HermeticTestCase):

@@ -11,6 +11,8 @@ Introduction
 
 This recommendation provides the equations to determine the temperature, pressure, and water-vapour pressure as a function of altitude, as described in the `U.S. Standard Atmosphere 1976 <https://ntrs.nasa.gov/api/citations/19770009539/downloads/19770009539.pdf?attachment=true>`_. These values should be used for calculating gaseous attenuation when more reliable local data are not available.
 
+ITU-Rpy implements all online revisions from Recommendation ITU-R P.835-1 through P.835-7 (global and latitude-dependent seasonal analytical profiles; P.835-1 defines the global reference atmosphere only).
+
 Recommendation ITU-R P.835-7 Annex 3 additionally specifies 0.25 deg global mean annual and monthly 138-level vertical profiles derived from ERA5 reanalysis data (``P.bin``, ``T.bin``, ``WV.bin``, ``Z.bin``; ~2.3 GB uncompressed per part). Once staged locally from the ITU-R P.835-7 page, these binary maps can be queried directly with ``era5_vertical_profile`` and ``era5_atmosphere``.
 
 
