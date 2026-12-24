@@ -38,10 +38,10 @@ class __ITU1144__:
        * P.1144-7 (07/15) (Superseded)
        * P.1144-6 (02/12) (Superseded)
        * P.1144-5 (10/09) (Superseded)
+       * P.1144-4 (02/07) (Superseded)
 
     Not available versions:
 
-       * P.1144-4 (02/07) (Superseded)
        * P.1144-3 (11/01) (Superseded)
        * P.1144-2 (02/01) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
        * P.1144-1 (10/99) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
@@ -67,6 +67,8 @@ class __ITU1144__:
             self.instance = _ITU1144_6_()
         elif version == 5:
             self.instance = _ITU1144_5_()
+        elif version == 4:
+            self.instance = _ITU1144_4_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
 
@@ -532,6 +534,21 @@ class _ITU1144_5_(_ITU1144_6_):
         self.link = "https://www.itu.int/rec/R-REC-P.1144-5-200910-S/en"
 
 
+class _ITU1144_4_(_ITU1144_5_):
+    """Implementation of Recommendation ITU-R P.1144-4 (02/2007).
+
+    Annex 1 numerical methods (§1 bi-linear, §2 bi-cubic) are identical to
+    ITU-R P.1144-5 and P.1144-6.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 4
+        self.year = 2007
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.1144-4-200702-S/en"
+
+
 __model = __ITU1144__()
 
 
@@ -553,6 +570,7 @@ def change_version(new_version: int) -> None:
           * 7: Activates Recommendation ITU-R P.1144-7 (07/15) (Superseded)
           * 6: Activates Recommendation ITU-R P.1144-6 (02/12) (Superseded)
           * 5: Activates Recommendation ITU-R P.1144-5 (10/09) (Superseded)
+          * 4: Activates Recommendation ITU-R P.1144-4 (02/07) (Superseded)
     """
     global __model
     __model = __ITU1144__(new_version)
