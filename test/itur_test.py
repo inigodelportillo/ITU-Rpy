@@ -128,7 +128,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
 
-        for i in range(1, 8):
+        for i in range(1, 7):
             self.assertRaises(ValueError, models.itu676.change_version, i)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
@@ -2005,7 +2005,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [8, 9, 10, 11, 12, 13]
+        self.versions = [7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -2219,6 +2219,21 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         h0_v8, hw_v8 = models.itu676.slant_inclined_path_equivalent_height(118.75, 1013.0).value
         self.assertGreater(h0_v8, 25.0)
         self.assertGreater(hw_v8, 1.6)
+
+    def test_v7_all_oxygen_lines(self):
+        # P.676-7 uses dry pressure p in Debye width (same as v8 for f <= 118.75 GHz),
+        # but sums all 44 oxygen lines at all frequencies (no >118.75 GHz cutoff)
+        models.itu676.change_version(8)
+        g0_v8_60 = models.itu676.gamma0_exact(60.0, 1003.0, 7.5, 288.15).value
+        g0_v8_150 = models.itu676.gamma0_exact(150.0, 1003.0, 7.5, 288.15).value
+
+        models.itu676.change_version(7)
+        g0_v7_60 = models.itu676.gamma0_exact(60.0, 1003.0, 7.5, 288.15).value
+        g0_v7_150 = models.itu676.gamma0_exact(150.0, 1003.0, 7.5, 288.15).value
+
+        self.assertAlmostEqual(g0_v7_60, g0_v8_60, places=12)
+        self.assertLess(g0_v7_150, g0_v8_150)
+        self.assertAlmostEqual(g0_v7_150, 0.009504440, places=5)
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):
