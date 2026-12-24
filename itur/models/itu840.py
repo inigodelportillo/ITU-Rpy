@@ -76,6 +76,7 @@ class __ITU840__:
 
     Available versions include:
 
+       * P.840-3 (10/99) (Superseded)
        * P.840-4 (10/09) (Superseded)
        * P.840-5 (02/12) (Superseded)
        * P.840-6 (09/13) (Superseded)
@@ -85,9 +86,8 @@ class __ITU840__:
 
     Not available versions include:
 
-       * P.840-1 (08/94) (Superseded) - Tentative similar to P.840-4
-       * P.840-2 (08/97) (Superseded) - Tentative similar to P.840-4
-       * P.840-3 (10/99) (Superseded) - Tentative similar to P.840-4
+       * P.840-1 (08/94) (Superseded)
+       * P.840-2 (08/97) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -106,6 +106,8 @@ class __ITU840__:
             self.instance = _ITU840_5_()
         elif version == 4:
             self.instance = _ITU840_4_()
+        elif version == 3:
+            self.instance = _ITU840_3_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.840 model.")
 
@@ -120,6 +122,8 @@ class __ITU840__:
 
     def columnar_content_reduced_liquid(self, lat, lon, p):
         # Abstract method to compute the columnar content of reduced liquid
+        if hasattr(self.instance, "columnar_content_reduced_liquid"):
+            return self.instance.columnar_content_reduced_liquid(lat, lon, p)
         available_p = getattr(self.instance, "available_p", None)
         fcn = np.vectorize(__fcn_columnar_content_reduced_liquid__, excluded=[0, 1, 2, 4], otypes=[np.ndarray])
         return np.array(fcn(self.instance.Lred, lat, lon, p, available_p).tolist())
@@ -144,6 +148,8 @@ class __ITU840__:
 
     def cloud_attenuation_lognormal(self, lat, lon, el, f, p):
         # Compute cloud attenuation using the log-normal approximation (Eq. 15)
+        if hasattr(self.instance, "cloud_attenuation_lognormal"):
+            return self.instance.cloud_attenuation_lognormal(lat, lon, el, f, p)
         from scipy.stats import norm
 
         if np.any(np.asarray(el) <= 0):
@@ -722,6 +728,36 @@ class _ITU840_4_:
         return m, sigma, Pclw
 
 
+class _ITU840_3_:
+    def __init__(self):
+        self.__version__ = 3
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.840-3-199910-S/en"
+
+    @staticmethod
+    def specific_attenuation_coefficients(f, T):
+        """ """
+        return _ITU840_4_.specific_attenuation_coefficients(f, T)
+
+    def columnar_content_reduced_liquid(self, lat, lon, p):
+        raise NotImplementedError(
+            f"The 1.5 deg x 1.5 deg digital map files (WREDPxx.TXT) for ITU-R P.840-{self.__version__} "
+            "are no longer publicly distributed by the ITU Radiocommunication Bureau. "
+            "Provide local measured Lred directly via cloud_attenuation(..., Lred=...)."
+        )
+
+    def lognormal_approximation_coefficient(self, lat, lon):
+        raise NotImplementedError(
+            "The log-normal approximation of cloud liquid water content is only available in ITU-R P.840-4 and later."
+        )
+
+    def cloud_attenuation_lognormal(self, lat, lon, el, f, p):
+        raise NotImplementedError(
+            "The log-normal approximation of cloud liquid water content is only available in ITU-R P.840-4 and later."
+        )
+
+
 __model = __ITU840__()
 
 
@@ -741,6 +777,7 @@ def change_version(new_version: int) -> None:
           * 6: Activates Recommendation ITU-R P.840-6 (09/13) (Superseded)
           * 5: Activates Recommendation ITU-R P.840-5 (02/12) (Superseded)
           * 4: Activates Recommendation ITU-R P.840-4 (10/09) (Superseded)
+          * 3: Activates Recommendation ITU-R P.840-3 (10/99) (Superseded)
     """
     global __model
     __model = __ITU840__(new_version)
@@ -767,8 +804,8 @@ def specific_attenuation_coefficients(f: NumberLike, T: NumberLike) -> Any:
     dielectric permittivity of water.
 
     This model can be used to calculate the value of the specific attenuation
-    coefficient for frequencies up to 1000 GHz. Recommendations ITU-R P.840-4
-    and P.840-5 use :math:`\varepsilon_0 = 77.6 + 103.3(\theta - 1)`,
+    coefficient for frequencies up to 1000 GHz. Recommendations ITU-R P.840-3
+    through P.840-5 use :math:`\varepsilon_0 = 77.6 + 103.3(\theta - 1)`,
     :math:`\varepsilon_1 = 5.48`, and :math:`\varepsilon_2 = 3.51`; starting
     with ITU-R P.840-6, these were updated to
     :math:`\varepsilon_0 = 77.66 + 103.3(\theta - 1)`,
