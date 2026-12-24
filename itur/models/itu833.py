@@ -251,11 +251,18 @@ class __ITU833__:
     Available versions:
 
        * P.833-10 (09/21) (Current version)
+       * P.833-9 (09/16) (Superseded)
+
+    Not available versions:
+
+       * P.833-1 (08/94) (Graphical-only Figure 1; no analytical equations or tables)
     """
 
     def __init__(self, version=10):
         if version == 10:
             self.instance = _ITU833_10()
+        elif version == 9:
+            self.instance = _ITU833_9()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
 
@@ -610,6 +617,68 @@ class _ITU833_10:
         return _TABLE14_DELAY_SPREAD[key]
 
 
+class _ITU833_9(_ITU833_10):
+    """Implementation of Recommendation ITU-R P.833-9 (09/2016)."""
+
+    def __init__(self):
+        self.__version__ = 9
+        self.year = 2016
+        self.month = 9
+        self.link = "https://www.itu.int/rec/R-REC-P.833-9-201609-S/en"
+
+    @classmethod
+    def slant_woodland_attenuation_site_specific(
+        cls,
+        f_mhz,
+        d,
+        el,
+        tree_type="austria_pine",
+        month=None,
+        hemisphere="north",
+        A=None,
+        B=None,
+        C=None,
+        E=None,
+        G=None,
+    ):
+        key = _normalize_key(tree_type)
+        if month is not None or key in _TABLE3_SEASONAL:
+            raise NotImplementedError(
+                "Seasonal slant-path woodland attenuation (Eq. 5 / Table 3) is only available in ITU-R P.833-10 and later."
+            )
+        return super().slant_woodland_attenuation_site_specific(
+            f_mhz,
+            d,
+            el,
+            tree_type=tree_type,
+            month=None,
+            hemisphere=hemisphere,
+            A=A,
+            B=B,
+            C=C,
+            E=E,
+            G=G,
+        )
+
+    @classmethod
+    def slant_woodland_attenuation_site_general(cls, f_mhz, el, p, tree_type="japan_cedar", A=None, E=None, G=None):
+        raise NotImplementedError(
+            "Site-general statistical slant-path woodland attenuation is only available in ITU-R P.833-10 and later."
+        )
+
+    @staticmethod
+    def seasonal_60ghz_attenuation_cdf(x, tree_type, season="summer"):
+        raise NotImplementedError(
+            "Seasonal 60.5 GHz single-tree attenuation CDF is only available in ITU-R P.833-10 and later."
+        )
+
+    @staticmethod
+    def seasonal_60ghz_angle_of_arrival_cdf(x, tree_type, season="summer"):
+        raise NotImplementedError(
+            "Seasonal 60.5 GHz single-tree angle-of-arrival CDF is only available in ITU-R P.833-10 and later."
+        )
+
+
 __model = __ITU833__()
 
 
@@ -624,6 +693,7 @@ def change_version(new_version: int) -> None:
         Valid values are:
 
           * 10: Activates Recommendation ITU-R P.833-10 (09/21) (Current version)
+          * 9: Activates Recommendation ITU-R P.833-9 (09/16) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)
