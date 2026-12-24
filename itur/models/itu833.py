@@ -61,6 +61,12 @@ _RET_SPECIES_V5 = frozenset(
     }
 )
 
+# Table 1 of ITU-R P.833-3 and P.833-4 (Section 3.2 above 5 GHz): in_leaf -> (a, b, c, k0, Rf, A0)
+_DUAL_SLOPE_V3_V4_PARAMS = {
+    True: (0.2, 1.27, 0.63, 6.57, 0.0002, 10.0),
+    False: (0.16, 2.59, 0.85, 12.6, 2.1, 10.0),
+}
+
 # Tables 5 to 8 RET fitted parameters: (species, in_leaf) -> {freq_GHz: (alpha, beta_deg, albedo, sigma_tau)}
 _RET_TABLES = {
     ("horse_chestnut", True): {
@@ -267,6 +273,7 @@ class __ITU833__:
        * P.833-7 (02/12) (Superseded)
        * P.833-6 (02/07) (Superseded)
        * P.833-5 (08/05) (Superseded)
+       * P.833-4 (04/03) (Superseded)
 
     Not available versions:
 
@@ -286,6 +293,8 @@ class __ITU833__:
             self.instance = _ITU833_6()
         elif version == 5:
             self.instance = _ITU833_5()
+        elif version == 4:
+            self.instance = _ITU833_4()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
 
@@ -311,6 +320,12 @@ class __ITU833__:
 
     def single_tree_attenuation_below_1ghz(self, d, gamma, A_max=None):
         return self.instance.single_tree_attenuation_below_1ghz(d, gamma, A_max=A_max)
+
+    def single_tree_attenuation_empirical(self, f_ghz, d, in_leaf=True, W=None, A_min=None):
+        return self.instance.single_tree_attenuation_empirical(f_ghz, d, in_leaf=in_leaf, W=W, A_min=A_min)
+
+    def minimum_illumination_area(self, r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
+        return self.instance.minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v)
 
     def ret_vegetation_parameters(self, species, f_ghz, in_leaf=True):
         return self.instance.ret_vegetation_parameters(species, f_ghz, in_leaf=in_leaf)
@@ -641,6 +656,17 @@ class _ITU833_10:
             raise ValueError(f"No Table 14 entry for species={species!r}. Available species: {sorted(_TABLE14_DELAY_SPREAD)}.")
         return _TABLE14_DELAY_SPREAD[key]
 
+    @staticmethod
+    def single_tree_attenuation_empirical(f_ghz, d, in_leaf=True, W=None, A_min=None):
+        raise NotImplementedError(
+            "Empirical dual-slope single-tree attenuation is only available in ITU-R P.833-2 through P.833-4; "
+            "use ret_scattered_attenuation() in P.833-5 and later."
+        )
+
+    @staticmethod
+    def minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
+        raise NotImplementedError("Minimum illumination area A_min (Eq. 8) is only available in ITU-R P.833-3 and P.833-4.")
+
 
 class _ITU833_9(_ITU833_10):
     """Implementation of Recommendation ITU-R P.833-9 (09/2016)."""
@@ -790,6 +816,79 @@ class _ITU833_5(_ITU833_6):
         )
 
 
+class _ITU833_4(_ITU833_5):
+    """Implementation of Recommendation ITU-R P.833-4 (04/2003)."""
+
+    def __init__(self):
+        self.__version__ = 4
+        self.year = 2003
+        self.month = 4
+        self.link = "https://www.itu.int/rec/R-REC-P.833-4-200304-S/en"
+
+    @staticmethod
+    def ret_vegetation_parameters(species, f_ghz, in_leaf=True):
+        raise NotImplementedError("RET vegetation parameter tables are only available in ITU-R P.833-5 and later.")
+
+    @staticmethod
+    def ret_scattered_attenuation(d, alpha, beta_deg, albedo, sigma_tau, bw_3db_deg, N=11, M=10):
+        raise NotImplementedError(
+            "RET scattered attenuation is only available in ITU-R P.833-5 and later; "
+            "use single_tree_attenuation_empirical() in P.833-2 through P.833-4."
+        )
+
+    @staticmethod
+    def combine_single_tree_losses(L_sidea, L_sideb, L_top, L_ground, L_scat):
+        raise NotImplementedError("Single-tree power combination is only available in ITU-R P.833-5 and later.")
+
+    @staticmethod
+    def wind_fade_std(v):
+        raise NotImplementedError("Wind-induced dynamic fading (Section 5) is only available in ITU-R P.833-5 and later.")
+
+    @staticmethod
+    def single_tree_attenuation_empirical(f_ghz, d, in_leaf=True, W=None, A_min=None):
+        if W is not None:
+            raise ValueError("Illumination width W is only used in ITU-R P.833-2; pass A_min for P.833-3 and P.833-4.")
+        if A_min is None:
+            raise ValueError("Minimum illumination area A_min is required for ITU-R P.833-3 and P.833-4.")
+        f_arr = np.asarray(f_ghz, dtype=np.float64)
+        d_arr = np.asarray(d, dtype=np.float64)
+        amin_arr = np.asarray(A_min, dtype=np.float64)
+        if np.any(f_arr <= 0):
+            raise ValueError("Frequency must be strictly positive.")
+        if np.any(d_arr < 0):
+            raise ValueError("Vegetation depth d must be non-negative.")
+        if np.any(amin_arr <= 0):
+            raise ValueError("Minimum illumination area A_min must be strictly positive.")
+
+        a, b, c, k0, r_f, a0 = _DUAL_SLOPE_V3_V4_PARAMS[bool(in_leaf)]
+        r0 = a * f_arr
+        r_inf = b / (f_arr**c)
+        k = k0 - 10.0 * np.log10(a0 * (1.0 - np.exp(-amin_arr / a0)) * (1.0 - np.exp(-r_f * f_arr)))
+        return r_inf * d_arr + k * (1.0 - np.exp(-(r0 - r_inf) * d_arr / k))
+
+    @staticmethod
+    def minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
+        r1_arr = np.asarray(r1, dtype=np.float64)
+        r2_arr = np.asarray(r2, dtype=np.float64)
+        phi_t = np.asarray(phi_T_deg, dtype=np.float64)
+        phi_r = np.asarray(phi_R_deg, dtype=np.float64)
+        theta_t = np.asarray(theta_T_deg, dtype=np.float64)
+        theta_r = np.asarray(theta_R_deg, dtype=np.float64)
+        hv_arr = np.asarray(h_v, dtype=np.float64)
+        wv_arr = np.asarray(w_v, dtype=np.float64)
+        if np.any(r1_arr <= 0) or np.any(r2_arr <= 0) or np.any(hv_arr <= 0) or np.any(wv_arr <= 0):
+            raise ValueError("Distances r1, r2 and vegetation dimensions h_v, w_v must be strictly positive.")
+        for ang in (phi_t, phi_r, theta_t, theta_r):
+            if np.any((ang <= 0) | (ang >= 180)):
+                raise ValueError("Antenna 3 dB beamwidths must be in (0, 180) degrees.")
+
+        h1 = 2.0 * r1_arr * np.tan(np.deg2rad(phi_t) / 2.0)
+        h2 = 2.0 * r2_arr * np.tan(np.deg2rad(phi_r) / 2.0)
+        w1 = 2.0 * r1_arr * np.tan(np.deg2rad(theta_t) / 2.0)
+        w2 = 2.0 * r2_arr * np.tan(np.deg2rad(theta_r) / 2.0)
+        return np.minimum(np.minimum(h1, h2), hv_arr) * np.minimum(np.minimum(w1, w2), wv_arr)
+
+
 __model = __ITU833__()
 
 
@@ -809,6 +908,7 @@ def change_version(new_version: int) -> None:
           * 7: Activates Recommendation ITU-R P.833-7 (02/12) (Superseded)
           * 6: Activates Recommendation ITU-R P.833-6 (02/07) (Superseded)
           * 5: Activates Recommendation ITU-R P.833-5 (08/05) (Superseded)
+          * 4: Activates Recommendation ITU-R P.833-4 (04/03) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)
@@ -1043,6 +1143,125 @@ def single_tree_attenuation_below_1ghz(d: NumberLike, gamma: NumberLike, A_max: 
     amax_db = prepare_quantity(A_max, u.dB, "Maximum excess attenuation")
     val = __model.single_tree_attenuation_below_1ghz(d_m, g_dbm, A_max=amax_db)
     return prepare_output_array(val, type_output) * u.dB
+
+
+def single_tree_attenuation_empirical(
+    f: NumberLike,
+    d: NumberLike,
+    in_leaf: bool = True,
+    W: NumberLike | None = None,
+    A_min: NumberLike | None = None,
+) -> u.Quantity:
+    """Compute dual-slope empirical single-tree attenuation per ITU-R P.833-2 through P.833-4.
+
+    Implements Section 3.2 of ITU-R P.833-2 (above 3 GHz, Eq. 4, parameterized
+    by illumination width ``W``) and Section 3.2 of ITU-R P.833-3 / P.833-4
+    (above 5 GHz, Eqs. 4-7, parameterized by minimum illumination area
+    ``A_min``). Replaced by the Radiative Energy Transfer (RET) model in
+    ITU-R P.833-5 and later.
+
+    Parameters
+    ----------
+    f : number, sequence, numpy.ndarray, or Quantity
+        Frequency (GHz if plain number, or astropy Quantity with frequency units).
+    d : number, sequence, numpy.ndarray, or Quantity
+        Vegetation depth (m).
+    in_leaf : bool, optional
+        Foliage state (``True`` for in leaf, ``False`` for out of leaf).
+        Default is ``True``.
+    W : number, sequence, numpy.ndarray, or Quantity, optional
+        Maximum horizontal illumination width within the vegetation (m),
+        required for ITU-R P.833-2 (empirical validity ``1 m < W < 50 m``).
+    A_min : number, sequence, numpy.ndarray, or Quantity, optional
+        Minimum illuminated vegetation area (m^2), required for ITU-R P.833-3
+        and P.833-4.
+
+    Returns
+    -------
+    A_scat : Quantity
+        Excess attenuation through vegetation (dB).
+
+    References
+    ----------
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833):
+    https://www.itu.int/rec/R-REC-P.833/en
+    """
+    ref_arg = d
+    if np.ndim(ref_arg) == 0:
+        for cand in (f, W, A_min):
+            if cand is not None and np.ndim(cand) > 0:
+                ref_arg = cand
+                break
+    type_output = get_input_type(ref_arg)
+    f_ghz = prepare_quantity(f, u.GHz, "Frequency")
+    d_m = prepare_quantity(d, u.m, "Vegetation depth")
+    w_m = None if W is None else prepare_quantity(W, u.m, "Illumination width")
+    amin_m2 = None if A_min is None else prepare_quantity(A_min, u.m**2, "Minimum illumination area")
+    val = __model.single_tree_attenuation_empirical(f_ghz, d_m, in_leaf=in_leaf, W=w_m, A_min=amin_m2)
+    return prepare_output_array(val, type_output) * u.dB
+
+
+def minimum_illumination_area(
+    r1: NumberLike,
+    r2: NumberLike,
+    phi_T: NumberLike,
+    phi_R: NumberLike,
+    theta_T: NumberLike,
+    theta_R: NumberLike,
+    h_v: NumberLike,
+    w_v: NumberLike,
+) -> u.Quantity:
+    """Compute the minimum illuminated vegetation area ``A_min`` per ITU-R P.833-3 and P.833-4.
+
+    Implements Equation (8) of Recommendation ITU-R P.833-3 and P.833-4
+    (Section 3.2):
+    ``A_min = min(2*r1*tan(phi_T/2), 2*r2*tan(phi_R/2), h_v) * min(2*r1*tan(theta_T/2), 2*r2*tan(theta_R/2), w_v)``.
+
+    Parameters
+    ----------
+    r1 : number, sequence, numpy.ndarray, or Quantity
+        Distance from the transmit antenna to the front face of the vegetation (m).
+    r2 : number, sequence, numpy.ndarray, or Quantity
+        Distance from the rear face of the vegetation to the receive antenna (m).
+    phi_T : number, sequence, numpy.ndarray, or Quantity
+        Transmit antenna elevational 3 dB beamwidth (deg).
+    phi_R : number, sequence, numpy.ndarray, or Quantity
+        Receive antenna elevational 3 dB beamwidth (deg).
+    theta_T : number, sequence, numpy.ndarray, or Quantity
+        Transmit antenna azimuthal 3 dB beamwidth (deg).
+    theta_R : number, sequence, numpy.ndarray, or Quantity
+        Receive antenna azimuthal 3 dB beamwidth (deg).
+    h_v : number, sequence, numpy.ndarray, or Quantity
+        Physical height of the vegetation block (m).
+    w_v : number, sequence, numpy.ndarray, or Quantity
+        Physical width of the vegetation block (m).
+
+    Returns
+    -------
+    A_min : Quantity
+        Minimum illuminated vegetation area (m^2).
+
+    References
+    ----------
+    [1] Attenuation in vegetation (Recommendation ITU-R P.833-3 / P.833-4):
+    https://www.itu.int/rec/R-REC-P.833/en
+    """
+    ref_arg = r1
+    for cand in (r1, r2, phi_T, phi_R, theta_T, theta_R, h_v, w_v):
+        if np.ndim(cand) > 0:
+            ref_arg = cand
+            break
+    type_output = get_input_type(ref_arg)
+    r1_m = prepare_quantity(r1, u.m, "Transmit distance r1")
+    r2_m = prepare_quantity(r2, u.m, "Receive distance r2")
+    phi_t_deg = prepare_quantity(phi_T, u.deg, "Transmit elevation beamwidth")
+    phi_r_deg = prepare_quantity(phi_R, u.deg, "Receive elevation beamwidth")
+    theta_t_deg = prepare_quantity(theta_T, u.deg, "Transmit azimuth beamwidth")
+    theta_r_deg = prepare_quantity(theta_R, u.deg, "Receive azimuth beamwidth")
+    hv_m = prepare_quantity(h_v, u.m, "Vegetation height")
+    wv_m = prepare_quantity(w_v, u.m, "Vegetation width")
+    val = __model.minimum_illumination_area(r1_m, r2_m, phi_t_deg, phi_r_deg, theta_t_deg, theta_r_deg, hv_m, wv_m)
+    return prepare_output_array(val, type_output) * (u.m**2)
 
 
 def ret_vegetation_parameters(species: str, f: ScalarLike, in_leaf: bool = True) -> dict[str, Any]:
