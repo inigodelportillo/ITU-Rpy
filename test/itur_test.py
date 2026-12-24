@@ -129,7 +129,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
 
-        self.assertRaises(ValueError, models.itu833.change_version, 5)
+        self.assertRaises(ValueError, models.itu833.change_version, 4)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
         for i in range(1, 5):
@@ -1934,7 +1934,7 @@ class TestFunctionsRecommendation833(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7, 8, 9, 10]
+        self.versions = [5, 6, 7, 8, 9, 10]
 
     def test_all_functions_833(self, version=None):
         v = models.itu833.get_version() if version is None else version
@@ -1966,13 +1966,55 @@ class TestFunctionsRecommendation833(HermeticTestCase):
             with self.assertRaises(NotImplementedError):
                 models.itu833.seasonal_60ghz_angle_of_arrival_cdf(0.0, "birch", season="summer")
         models.itu833.wind_fade_std(10.0)
-        models.itu833.vegetation_delay_spread("ginkgo")
+        if v >= 6:
+            models.itu833.vegetation_delay_spread("ginkgo")
+        else:
+            with self.assertRaises(NotImplementedError):
+                models.itu833.vegetation_delay_spread("ginkgo")
 
     def test_833(self):
         for version in self.versions:
             models.itu833.change_version(version)
             self.test_all_functions_833(version)
             self.assertEqual(models.itu833.get_version(), version)
+
+    def test_version_5_ret_species_and_gating(self):
+        models.itu833.change_version(5)
+        # All 5 European species from P.833-5 Tables 1-4 are supported
+        for sp in ("horse_chestnut", "silver_maple", "london_plane", "common_lime", "sycamore_maple"):
+            params = models.itu833.ret_vegetation_parameters(sp, 11.0, in_leaf=True)
+            self.assertEqual(params["species"], sp)
+            l0 = models.itu833.ret_scattered_attenuation(
+                0.0, params["alpha"], params["beta"], params["albedo"], params["sigma_tau"], 10.0
+            )
+            self.assertAlmostEqual(l0.value, 0.0, places=11)
+
+        # The 7 Korean species added in P.833-6 must be rejected on P.833-5
+        for sp in (
+            "ginkgo",
+            "japanese_cherry",
+            "trident_maple",
+            "korean_pine",
+            "himalayan_cedar",
+            "american_plane",
+            "dawn_redwood",
+        ):
+            with self.assertRaises(ValueError):
+                models.itu833.ret_vegetation_parameters(sp, 3.5, in_leaf=True)
+
+        # Delay spread was added in P.833-6
+        with self.assertRaises(NotImplementedError):
+            models.itu833.vegetation_delay_spread("ginkgo")
+
+        # Wind fade (Section 5) and Mulhouse/Rio presets are available
+        self.assertAlmostEqual(models.itu833.wind_fade_std(12.0).value, 3.0, places=12)
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0).value,
+            1.15 * (1000.0**0.43),
+            places=10,
+        )
+        with self.assertRaises(ValueError):
+            models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg")
 
     def test_version_6_environments_and_gating(self):
         models.itu833.change_version(6)
