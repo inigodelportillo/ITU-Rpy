@@ -131,7 +131,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 9):
             self.assertRaises(ValueError, models.itu676.change_version, i)
 
-        self.assertRaises(ValueError, models.itu833.change_version, 4)
+        self.assertRaises(ValueError, models.itu833.change_version, 3)
         self.assertRaises(ValueError, models.itu833.change_version, 11)
 
         for i in range(1, 5):
@@ -2377,7 +2377,7 @@ class TestFunctionsRecommendation833(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [5, 6, 7, 8, 9, 10]
+        self.versions = [4, 5, 6, 7, 8, 9, 10]
 
     def test_all_functions_833(self, version=None):
         v = models.itu833.get_version() if version is None else version
@@ -2397,9 +2397,25 @@ class TestFunctionsRecommendation833(HermeticTestCase):
             with self.assertRaises(NotImplementedError):
                 models.itu833.slant_woodland_attenuation_site_general(2.0, 30.0, 50.0)
         models.itu833.single_tree_attenuation_below_1ghz(10.0, 0.12, A_max=15.0)
-        p = models.itu833.ret_vegetation_parameters("london_plane", 11.0, in_leaf=True)
-        l_scat = models.itu833.ret_scattered_attenuation(10.0, p["alpha"], p["beta"], p["albedo"], p["sigma_tau"], 10.0)
-        models.itu833.combine_single_tree_losses(30.0, 30.0, 35.0, 40.0, l_scat)
+        if v in (3, 4):
+            a_min = models.itu833.minimum_illumination_area(100.0, 10.0, 15.0, 10.0, 15.0, 10.0, 8.0, 6.0)
+            models.itu833.single_tree_attenuation_empirical(10.0, 20.0, in_leaf=True, A_min=a_min)
+        else:
+            with self.assertRaises(NotImplementedError):
+                models.itu833.minimum_illumination_area(100.0, 10.0, 15.0, 10.0, 15.0, 10.0, 8.0, 6.0)
+            with self.assertRaises(NotImplementedError):
+                models.itu833.single_tree_attenuation_empirical(10.0, 20.0, in_leaf=True, A_min=1.0)
+        if v >= 5:
+            p = models.itu833.ret_vegetation_parameters("london_plane", 11.0, in_leaf=True)
+            l_scat = models.itu833.ret_scattered_attenuation(10.0, p["alpha"], p["beta"], p["albedo"], p["sigma_tau"], 10.0)
+            models.itu833.combine_single_tree_losses(30.0, 30.0, 35.0, 40.0, l_scat)
+        else:
+            with self.assertRaises(NotImplementedError):
+                models.itu833.ret_vegetation_parameters("london_plane", 11.0, in_leaf=True)
+            with self.assertRaises(NotImplementedError):
+                models.itu833.ret_scattered_attenuation(10.0, 0.7, 100.0, 0.95, 0.75, 10.0)
+            with self.assertRaises(NotImplementedError):
+                models.itu833.combine_single_tree_losses(30.0, 30.0, 35.0, 40.0, 20.0)
         if v >= 10:
             models.itu833.seasonal_60ghz_attenuation_cdf(25.0, "birch", season="summer")
             models.itu833.seasonal_60ghz_angle_of_arrival_cdf(0.0, "birch", season="summer")
@@ -2408,7 +2424,11 @@ class TestFunctionsRecommendation833(HermeticTestCase):
                 models.itu833.seasonal_60ghz_attenuation_cdf(25.0, "birch", season="summer")
             with self.assertRaises(NotImplementedError):
                 models.itu833.seasonal_60ghz_angle_of_arrival_cdf(0.0, "birch", season="summer")
-        models.itu833.wind_fade_std(10.0)
+        if v >= 5:
+            models.itu833.wind_fade_std(10.0)
+        else:
+            with self.assertRaises(NotImplementedError):
+                models.itu833.wind_fade_std(10.0)
         if v >= 6:
             models.itu833.vegetation_delay_spread("ginkgo")
         else:
@@ -2420,6 +2440,89 @@ class TestFunctionsRecommendation833(HermeticTestCase):
             models.itu833.change_version(version)
             self.test_all_functions_833(version)
             self.assertEqual(models.itu833.get_version(), version)
+
+    def test_version_4_dual_slope_and_gating(self):
+        models.itu833.change_version(4)
+        # Eq. (2): Mulhouse (default) and Rio de Janeiro available; St. Petersburg unavailable
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0).value,
+            1.15 * (1000.0**0.43),
+            places=10,
+        )
+        self.assertAlmostEqual(
+            models.itu833.maximum_woodland_attenuation(1.0, environment="rio_de_janeiro").value,
+            0.18 * (1000.0**0.752),
+            places=10,
+        )
+        with self.assertRaises(ValueError):
+            models.itu833.maximum_woodland_attenuation(1.0, environment="st_petersburg")
+
+        # Eq. (8): minimum illumination area A_min (receiver-limited, canopy-limited, and unit conversion)
+        a_min_rx = models.itu833.minimum_illumination_area(500.0, 10.0, 20.0, 10.0, 20.0, 10.0, 15.0, 15.0)
+        expected_rx = (2.0 * 10.0 * np.tan(np.deg2rad(5.0))) ** 2
+        self.assertEqual(a_min_rx.unit, itur.u.m**2)
+        self.assertAlmostEqual(a_min_rx.value, expected_rx, places=10)
+        a_min_canopy = models.itu833.minimum_illumination_area(500.0, 100.0, 30.0, 30.0, 30.0, 30.0, 3.0, 2.0)
+        self.assertAlmostEqual(a_min_canopy.value, 6.0, places=10)
+        a_min_rad = models.itu833.minimum_illumination_area(
+            0.5 * itur.u.km,
+            10.0 * itur.u.m,
+            np.deg2rad(20.0) * itur.u.rad,
+            np.deg2rad(10.0) * itur.u.rad,
+            np.deg2rad(20.0) * itur.u.rad,
+            np.deg2rad(10.0) * itur.u.rad,
+            15.0 * itur.u.m,
+            15.0 * itur.u.m,
+        )
+        self.assertAlmostEqual(a_min_rad.value, expected_rx, places=10)
+
+        # Eqs. (4)-(7) & Table 1: exact verification against P.833-4 Fig. 4 curves at d=0 and d=100 m
+        self.assertAlmostEqual(
+            models.itu833.single_tree_attenuation_empirical(10.0, 0.0, in_leaf=True, A_min=0.5).value,
+            0.0,
+            places=12,
+        )
+
+        # In leaf, 40 GHz, d=100 m: A_min=0.5 m^2 (~43.1 dB), A_min=2.0 m^2 (~37.4 dB)
+        def _expected_v4(f_ghz, d_m, a_min, in_leaf):
+            a, b, c, k0, rf, a0 = (0.2, 1.27, 0.63, 6.57, 0.0002, 10.0) if in_leaf else (0.16, 2.59, 0.85, 12.6, 2.1, 10.0)
+            r0, rinf = a * f_ghz, b / (f_ghz**c)
+            k = k0 - 10.0 * np.log10(a0 * (1.0 - np.exp(-a_min / a0)) * (1.0 - np.exp(-rf * f_ghz)))
+            return rinf * d_m + k * (1.0 - np.exp(-(r0 - rinf) * d_m / k))
+
+        a_in_05 = models.itu833.single_tree_attenuation_empirical(40.0, 100.0, in_leaf=True, A_min=0.5)
+        a_in_20 = models.itu833.single_tree_attenuation_empirical(40.0, 100.0, in_leaf=True, A_min=2.0)
+        self.assertEqual(a_in_05.unit, itur.u.dB)
+        self.assertAlmostEqual(a_in_05.value, _expected_v4(40.0, 100.0, 0.5, True), places=10)
+        self.assertAlmostEqual(a_in_20.value, _expected_v4(40.0, 100.0, 2.0, True), places=10)
+        self.assertAlmostEqual(a_in_05.value, 43.1, places=1)
+        self.assertAlmostEqual(a_in_20.value, 37.4, places=1)
+        self.assertGreater(a_in_05.value, a_in_20.value)
+
+        # Out of leaf, 40 GHz, d=100 m: A_min=0.5 m^2 (~27.0 dB), A_min=2.0 m^2 (~21.3 dB)
+        a_out_05 = models.itu833.single_tree_attenuation_empirical(40.0, 100.0, in_leaf=False, A_min=0.5)
+        a_out_20 = models.itu833.single_tree_attenuation_empirical(40.0, 100.0, in_leaf=False, A_min=2.0)
+        self.assertAlmostEqual(a_out_05.value, _expected_v4(40.0, 100.0, 0.5, False), places=10)
+        self.assertAlmostEqual(a_out_20.value, _expected_v4(40.0, 100.0, 2.0, False), places=10)
+        self.assertAlmostEqual(a_out_05.value, 27.0, places=1)
+        self.assertAlmostEqual(a_out_20.value, 21.3, places=1)
+
+        # Vectorized depth evaluation & monotonicity
+        depths = np.array([0.0, 10.0, 50.0, 100.0]) * itur.u.m
+        a_vec = models.itu833.single_tree_attenuation_empirical(10.0, depths, in_leaf=True, A_min=2.0 * itur.u.m**2)
+        self.assertEqual(a_vec.shape, (4,))
+        self.assertAlmostEqual(a_vec[0].value, 0.0, places=12)
+        self.assertTrue(np.all(np.diff(a_vec.value) > 0.0))
+
+        # Validation errors
+        with self.assertRaises(ValueError):
+            models.itu833.single_tree_attenuation_empirical(10.0, 20.0, in_leaf=True)
+        with self.assertRaises(ValueError):
+            models.itu833.single_tree_attenuation_empirical(10.0, 20.0, in_leaf=True, W=5.0)
+        with self.assertRaises(ValueError):
+            models.itu833.single_tree_attenuation_empirical(10.0, 20.0, in_leaf=True, A_min=0.0)
+        with self.assertRaises(ValueError):
+            models.itu833.minimum_illumination_area(100.0, 10.0, 180.0, 10.0, 15.0, 10.0, 8.0, 6.0)
 
     def test_version_5_ret_species_and_gating(self):
         models.itu833.change_version(5)
