@@ -117,7 +117,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, -1)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 15):
+        for i in range(1, 14):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1012,7 +1012,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [15, 16, 17, 18, 19]
+        self.versions = [14, 15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1304,6 +1304,51 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
         with self.assertRaises(NotImplementedError):
             models.itu530.refractivity_increase_75m(lat, lon)
+
+    def test_v14_wp3m_validation_examples(self):
+        # Verify P.530-14 against official WP 3M P.530-14 validation examples (Tables 2 & 4)
+        # and exact parity with P.530-15 across all implemented methods.
+        models.itu530.change_version(14)
+        self.assertEqual(models.itu530.get_version(), 14)
+
+        # Table 2: all 3 links x 4 exceedance percentages (0.001, 0.01, 0.1, 1.0%)
+        table2 = [
+            (-22.5, 317.0, 20.0, 13.0, 90.0, 53.7662, [51.8956, 25.8058, 9.7859, 2.8463]),
+            (1.17, 103.51, 10.0, 18.0, 0.0, 105.5145, [109.8449, 55.6038, 21.0394, 5.9851]),
+            (48.52, 2.2, 8.0, 30.0, 90.0, 33.7179, [55.6883, 28.9890, 10.9312, 3.0032]),
+        ]
+        for lat, lon, d, f, tau, r001, expected in table2:
+            for p_val, exp_a in zip([0.001, 0.01, 0.1, 1.0], expected, strict=True):
+                got_a = models.itu530.rain_attenuation(lat, lon, d, f, 0.0, p_val, tau=tau, R001=r001).value
+                self.assertAlmostEqual(got_a, exp_a, places=3)
+
+        # Table 4: all 3 links for precipitation XPD outage (returned in %)
+        table4 = [
+            (-22.5, 317.0, 20.0, 13.0, 90.0, 15.0, 15.0, 12.0, 53.7662, 4.6169e-6),
+            (1.17, 103.51, 10.0, 18.0, 0.0, 20.0, 15.0, 0.0, 105.5145, 4.6901e-2),
+            (48.52, 2.2, 8.0, 30.0, 90.0, 25.0, 15.0, 0.0, 33.7179, 6.9736e-3),
+        ]
+        for lat, lon, d, f, tau, c0_i, u0, xpif, r001, exp_pct in table4:
+            got_pct = models.itu530.XPD_outage_precipitation(
+                lat, lon, d, f, 0.0, c0_i, tau=tau, U0=u0, XPIF=xpif, R001=r001
+            ).value
+            self.assertAlmostEqual(got_pct, exp_pct, delta=exp_pct * 1e-4)
+
+        # Exact parity with P.530-15 on multipath, rain_event_count, clear-air XPD
+        k14 = models.itu530.geoclimatic_factor(40.4, -3.7).value
+        mp14 = models.itu530.multipath_loss(40.4, -3.7, 100, 150, 30, 12, 10).value
+        n14 = models.itu530.rain_event_count(1.17, 103.51, 10, 18, 0, 25.0, tau=0, R001=105.5145).value
+        xpd14 = models.itu530.XPD_outage_clear_air(40.4, -3.7, 100, 150, 30, 12, 40, 15).value
+
+        models.itu530.change_version(15)
+        self.assertAlmostEqual(k14, models.itu530.geoclimatic_factor(40.4, -3.7).value, places=12)
+        self.assertAlmostEqual(mp14, models.itu530.multipath_loss(40.4, -3.7, 100, 150, 30, 12, 10).value, places=12)
+        self.assertAlmostEqual(
+            n14, models.itu530.rain_event_count(1.17, 103.51, 10, 18, 0, 25.0, tau=0, R001=105.5145).value, places=12
+        )
+        self.assertAlmostEqual(
+            xpd14, models.itu530.XPD_outage_clear_air(40.4, -3.7, 100, 150, 30, 12, 40, 15).value, places=12
+        )
 
 
 class TestFunctionsRecommendation618(HermeticTestCase):

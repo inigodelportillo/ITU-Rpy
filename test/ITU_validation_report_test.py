@@ -113,6 +113,10 @@ def create_ITU_suite():
     # ITU-R P.453 tests (Gaseous attenuation)
     suite.add_test(ITUR453_14TestCase("test_wet_term_radio_refractivity"))
 
+    # ITU-R P.530-14 (Terrestrial line-of-sight)
+    suite.add_test(ITUR530_14TestCase("test_rain_attenuation"))
+    suite.add_test(ITUR530_14TestCase("test_xpd_outage_precipitation"))
+
     # ITU-R P.530-19 (Terrestrial line-of-sight)
     suite.add_test(ITUR530_19TestCase("test_rain_attenuation"))
     suite.add_test(ITUR530_19TestCase("test_xpd_outage_precipitation"))
@@ -560,6 +564,42 @@ class ITUR453_14TestCase(ITU_TestCase):
             df=df,
             attributes=["lat", "lon", "p"],
             result_value="Nwet",
+            n_places=5,
+        )
+
+
+class ITUR530_14TestCase(ITU_TestCase):
+    itu_name = "ITU-R P.530-14"
+    itu_description = "Propagation data and prediction methods required for the design of terrestrial line-of-sight systems"
+    MODEL_VERSIONS = {"itu530": 14, "itu838": 3}
+
+    def test_rain_attenuation(self):
+        models.itu530.change_version(14)
+        df = self.read_csv(
+            test_data / "530/ITURP530-14_rain_attenuation.csv",
+            columns=["lat", "lon", "d", "f", "el", "p", "tau", "R001", "A_rain"],
+        )
+        self.__run__(
+            "itur530_14_rain_attenuation",
+            test_fcn="models.itu530.rain_attenuation",
+            df=df,
+            attributes=["lat", "lon", "d", "f", "el", "p", "tau", "R001"],
+            result_value="A_rain",
+            n_places=3,
+        )
+
+    def test_xpd_outage_precipitation(self):
+        models.itu530.change_version(14)
+        df = self.read_csv(
+            test_data / "530/ITURP530-14_xpd_outage_precipitation.csv",
+            columns=["lat", "lon", "d", "f", "el", "C0_I", "tau", "U0", "XPIF", "R001", "P_XPR"],
+        )
+        self.__run__(
+            "itur530_14_xpd_outage_precipitation",
+            test_fcn="models.itu530.XPD_outage_precipitation",
+            df=df,
+            attributes=["lat", "lon", "d", "f", "el", "C0_I", "tau", "U0", "XPIF", "R001"],
+            result_value="P_XPR",
             n_places=5,
         )
 
@@ -2355,6 +2395,15 @@ class TestValidationReports(HermeticTestCase):
 
     def test_validation_report_itu453_14(self):
         self._assert_recommendation_report(ITUR453_14TestCase, ["test_wet_term_radio_refractivity"])
+
+    def test_validation_report_itu530_14(self):
+        self._assert_recommendation_report(
+            ITUR530_14TestCase,
+            [
+                "test_rain_attenuation",
+                "test_xpd_outage_precipitation",
+            ],
+        )
 
     def test_validation_report_itu530_19(self):
         self._assert_recommendation_report(
