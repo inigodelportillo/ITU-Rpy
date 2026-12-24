@@ -4706,6 +4706,23 @@ class TestFunctionsRecommendation841(HermeticTestCase):
         with self.assertRaises(ValueError):
             models.itu841.conversion_factor(1.0, beta=0.0)
 
+    def test_table_1_russian_federation_rain_rate(self):
+        # Verify Table 1 column 3 ("Rain rate") for Russian Federation regions in P.841-7
+        expected = {
+            "russia_north_european": (4.57, 0.10),
+            "russia_central_west_european": (2.38, 0.16),
+            "russia_middle_volga_south_ural": (4.27, 0.10),
+            "russia_central_steppe_south_european": (2.69, 0.15),
+            "russia_west_siberian": (3.72, 0.14),
+            "russia_middle_siberian_jakutia": (5.04, 0.11),
+            "russia_south_far_east": (3.53, 0.13),
+        }
+        for region, (q1_exp, beta_exp) in expected.items():
+            q1, beta = models.itu841.get_parameters(region, "rain_rate")
+            self.assertEqual((q1, beta), (q1_exp, beta_exp))
+            with self.assertRaises(ValueError):
+                models.itu841.get_parameters(region, "rain_slant")
+
 
 class TestFunctionsRecommendation525(HermeticTestCase):
     MODEL_VERSIONS = {"itu525": 5}
