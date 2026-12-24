@@ -11,9 +11,11 @@ Introduction
 Rainfall rate statistics with a 1-min integration time are required for the prediction of rain
 attenuation in terrestrial and satellite links. Data of long-term measurements of rainfall rate may be
 available from local sources, but only with higher integration times. This Recommendation provides
-maps of meteorological parameters that have been obtained using the European Centre for Medium-Range
-Weather Forecasts (ECMWF) ERA-40 re-analysis database, which are recommended for the prediction of
-rainfall rate statistics with a 1-min integration time when local measurements are missing.
+maps of meteorological parameters (ECMWF ERA-40 in P.837-5 and P.837-6; GPCC/ERA-Interim monthly
+maps in P.837-7 and P.837-8) for predicting rainfall rate statistics with a 1-min integration time
+when local measurements are missing. Earlier revisions P.837-2 through P.837-4 (ECMWF ERA-15
+1.5° digital maps) and P.837-1 (rain-climate zone contours / ``RAINZONE``) are not implemented because
+their official ITU digital map datasets are no longer publicly distributed.
 
 Module description
 ******************

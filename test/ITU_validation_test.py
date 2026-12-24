@@ -21,6 +21,7 @@ def suite():
     * ITU-P R-618-13
     * ITU-P R-453-12
     * ITU-P R-678-3
+    * ITU-P R-837-5
     * ITU-P R-837-6
     * ITU-P R-837-7
     * ITU-P R-838-3
@@ -75,7 +76,9 @@ def suite():
     suite.addTest(ITUR836_6TestCase("test_surface_water_vapour_density"))
     suite.addTest(ITUR836_6TestCase("test_total_water_vapour_content"))
 
-    # ITU-R P.836 tests (Rainfall rate)
+    # ITU-R P.837 tests (Rainfall rate)
+    suite.addTest(ITUR837_5TestCase("test_rainfall_rate"))
+    suite.addTest(ITUR837_5TestCase("test_worked_example"))
     suite.addTest(ITUR837_6TestCase("test_rainfall_rate"))
     suite.addTest(ITUR837_7TestCase("test_rainfall_rate"))
     suite.addTest(ITUR837_7TestCase("test_rainfall_probability"))
@@ -2841,6 +2844,40 @@ class ITUR838_3TestCase(HermeticTestCase):
         )
         self.assertAlmostEqual(
             models.itu838.rain_specific_attenuation(42.91007183, 29, 20.14348033, 90).value, 6.833646475, places=5
+        )
+
+
+class ITUR837_5TestCase(HermeticTestCase):
+    MODEL_VERSIONS = {"itu837": 5}
+
+    def test_rainfall_rate(self):
+        # P.837-5 Annex 1 is mathematically and data-identical to P.837-6 Annex 1
+        # (same ERA-40 ESARAIN_*_v5 1.125 deg maps and Eqs. 1-2).
+        self.assertAlmostEqual(models.itu837.rainfall_rate(51.500, 359.86, 0.01).value, 30.8750240, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(41.900, 12.49, 0.01).value, 56.3700090, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(33.940, 18.43, 0.01).value, 55.2316250, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(51.500, 359.86, 0.01).value, 30.8750240, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(41.900, 12.49, 0.01).value, 56.3700090, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(33.940, 18.43, 0.01).value, 55.2316250, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(22.900, 316.77, 0.01).value, 58.0942160, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(25.780, 279.78, 0.01).value, 89.1141030, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(22.900, 316.77, 0.01).value, 58.0942160, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(25.780, 279.78, 0.01).value, 89.1141030, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(28.717, 77.30, 0.01).value, 57.3962300, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(3.133, 101.70, 0.01).value, 93.6070980, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(9.050, 38.70, 0.01).value, 54.6234110, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(28.717, 77.30, 0.01).value, 57.3962300, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(3.133, 101.70, 0.01).value, 93.6070980, places=5)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(9.050, 38.70, 0.01).value, 54.6234110, places=5)
+
+    def test_worked_example(self):
+        # Official ITU SG3 P837-6_Annex1_v2.xlsx worked example (lat=50.3, lon=150.5, p=2%)
+        self.assertAlmostEqual(models.itu837.rainfall_probability(50.3, 150.5).value, 4.325181109194017, places=10)
+        self.assertAlmostEqual(models.itu837.rainfall_rate(50.3, 150.5, 2.0).value, 0.7986137611550271, places=10)
+        self.assertAlmostEqual(
+            models.itu837.unavailability_from_rainfall_rate(50.3, 150.5, 0.7986137611550271).value,
+            2.0,
+            places=10,
         )
 
 
