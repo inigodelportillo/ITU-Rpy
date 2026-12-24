@@ -88,11 +88,11 @@ class __ITU841__:
 
     Available versions:
 
+       * P.841-6 (08/19) (Superseded)
        * P.841-7 (08/22) (Current version)
 
     Not available versions:
 
-       * P.841-6 (08/19) (Superseded)
        * P.841-5 (09/16) (Superseded)
        * P.841-4 (03/05) (Superseded)
        * P.841-3 (04/03) (Superseded)
@@ -104,6 +104,8 @@ class __ITU841__:
     def __init__(self, version=7):
         if version == 7:
             self.instance = _ITU841_7()
+        elif version == 6:
+            self.instance = _ITU841_6()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
 
@@ -222,6 +224,22 @@ class _ITU841_7:
         return (100.0 - p_exc) if cumulative else p_exc
 
 
+class _ITU841_6(_ITU841_7):
+    """Implementation of Recommendation ITU-R P.841-6 (08/2019).
+
+    Numerically identical to P.841-7 (P.841-7 codified the cumulative probability
+    equations ``q = 100 - p``, ``q_w = 100 - p_w``, which remain supported via
+    ``cumulative=True`` across all versions).
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.__version__ = 6
+        self.year = 2019
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.841-6-201908-S/en"
+
+
 __model = __ITU841__()
 
 
@@ -235,6 +253,7 @@ def change_version(new_version: int) -> None:
         Valid values are:
 
           * 7: Activates Recommendation ITU-R P.841-7 (08/22) (Current version)
+          * 6: Activates Recommendation ITU-R P.841-6 (08/19) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)
@@ -252,7 +271,7 @@ def get_version() -> int:
 
 
 def get_parameters(region: str = "global", effect: str = "rain_slant", N_s: ScalarLike | None = None) -> tuple[float, float]:
-    """Retrieve ``(Q_1, beta)`` parameters from Table 1 of ITU-R P.841-7.
+    """Retrieve ``(Q_1, beta)`` parameters from Table 1 of ITU-R P.841.
 
     Parameters
     ----------
@@ -280,9 +299,10 @@ def get_parameters(region: str = "global", effect: str = "rain_slant", N_s: Scal
 
 
 def conversion_factor(p: NumberLike, Q_1: NumberLike = 2.85, beta: NumberLike = 0.13) -> u.Quantity:
-    """Compute the annual-to-worst-month conversion factor ``Q(p)`` (ITU-R P.841-7).
+    """Compute the annual-to-worst-month conversion factor ``Q(p)`` (ITU-R P.841).
 
-    Implements Annex 1 Equation (4) of Recommendation ITU-R P.841-7.
+    Implements the four-regime piecewise conversion factor in Annex 1 of
+    Recommendation ITU-R P.841.
 
     Parameters
     ----------
@@ -312,7 +332,7 @@ def conversion_factor(p: NumberLike, Q_1: NumberLike = 2.85, beta: NumberLike = 
 def annual_to_worst_month(
     p: NumberLike, Q_1: NumberLike = 2.85, beta: NumberLike = 0.13, cumulative: bool = False
 ) -> u.Quantity:
-    """Convert average annual probability to worst-month probability (ITU-R P.841-7).
+    """Convert average annual probability to worst-month probability (ITU-R P.841).
 
     Parameters
     ----------
@@ -326,7 +346,9 @@ def annual_to_worst_month(
         Exponent parameter ``beta``. Default is 0.13 (global planning).
     cumulative : bool, optional
         If ``True``, convert cumulative probability ``q`` to worst-month
-        cumulative probability ``q_w`` via Equations (2)-(3). Default is ``False``.
+        cumulative probability ``q_w`` via ``q = 100 - p`` and ``q_w = 100 - p_w``
+        (codified in P.841-7 Equations 2–3 and supported identically across all
+        versions). Default is ``False``.
 
     Returns
     -------
@@ -347,9 +369,9 @@ def annual_to_worst_month(
 def worst_month_to_annual(
     p_w: NumberLike, Q_1: NumberLike = 2.85, beta: NumberLike = 0.13, cumulative: bool = False
 ) -> u.Quantity:
-    """Convert worst-month probability to average annual probability (ITU-R P.841-7).
+    """Convert worst-month probability to average annual probability (ITU-R P.841).
 
-    Inverts Annex 1 Equations (1)-(6) across all four piecewise regimes of ``Q``.
+    Inverts the Annex 1 conversion factor across all four piecewise regimes of ``Q``.
 
     Parameters
     ----------
@@ -363,8 +385,9 @@ def worst_month_to_annual(
         Exponent parameter ``beta``. Default is 0.13 (global planning).
     cumulative : bool, optional
         If ``True``, convert worst-month cumulative probability ``q_w`` to
-        annual cumulative probability ``q`` via Equations (2)-(3). Default is
-        ``False``.
+        annual cumulative probability ``q`` via ``p_w = 100 - q_w`` and
+        ``q = 100 - p`` (codified in P.841-7 Equations 2–3 and supported
+        identically across all versions). Default is ``False``.
 
     Returns
     -------

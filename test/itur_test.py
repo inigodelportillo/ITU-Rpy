@@ -147,7 +147,7 @@ class TestVersions(HermeticTestCase):
         for i in (0, 10):
             self.assertRaises(ValueError, models.itu840.change_version, i)
 
-        self.assertRaises(ValueError, models.itu841.change_version, 6)
+        self.assertRaises(ValueError, models.itu841.change_version, 5)
         self.assertRaises(ValueError, models.itu841.change_version, 8)
 
         for i in range(3):
@@ -6125,7 +6125,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [7]
+        self.versions = [6, 7]
 
     @staticmethod
     def test_all_functions_841():
@@ -6224,6 +6224,26 @@ class TestFunctionsRecommendation841(HermeticTestCase):
             self.assertEqual((q1, beta), (q1_exp, beta_exp))
             with self.assertRaises(ValueError):
                 models.itu841.get_parameters(region, "rain_slant")
+
+    def test_version_6_parity_with_7(self):
+        # P.841-6 (08/2019) is numerically identical to P.841-7
+        p_vals = np.array([0.0, 1e-5, 0.01, 1.0, 3.0, 15.0, 30.0, 60.0, 100.0])
+        models.itu841.change_version(7)
+        q_v7 = models.itu841.conversion_factor(p_vals).value
+        pw_v7 = models.itu841.annual_to_worst_month(p_vals).value
+        qw_v7 = models.itu841.annual_to_worst_month(100.0 - p_vals, cumulative=True).value
+        th_v7 = models.itu841.get_parameters("global", "trans_horizon_sea", N_s=315.0)
+
+        models.itu841.change_version(6)
+        self.assertEqual(models.itu841.get_version(), 6)
+        np.testing.assert_allclose(models.itu841.conversion_factor(p_vals).value, q_v7, atol=0.0, rtol=0.0)
+        np.testing.assert_allclose(models.itu841.annual_to_worst_month(p_vals).value, pw_v7, atol=0.0, rtol=0.0)
+        np.testing.assert_allclose(
+            models.itu841.annual_to_worst_month(100.0 - p_vals, cumulative=True).value, qw_v7, atol=0.0, rtol=0.0
+        )
+        self.assertEqual(models.itu841.get_parameters("global", "trans_horizon_sea", N_s=315.0), th_v7)
+        with self.assertRaises(ValueError):
+            models.itu841.get_parameters("global", "trans_horizon_land")
 
 
 class TestFunctionsRecommendation525(HermeticTestCase):
