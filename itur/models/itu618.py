@@ -57,10 +57,10 @@ class _ITU618:
     * P.618-11 (09/13) (Superseded)
     * P.618-10 (10/09) (Superseded)
     * P.618-09 (08/07) (Superseded)
+    * P.618-08 (04/03) (Superseded)
 
     Versions that need to be implemented:
 
-    * P.618-08
     * P.618-07
     * P.618-06
     * P.618-05
@@ -103,8 +103,8 @@ class _ITU618:
             self.instance = _ITU618_10()
         elif version == 9:
             self.instance = _ITU618_9()
-        #        elif version == 8:
-        #            self.instance = _ITU618_8()
+        elif version == 8:
+            self.instance = _ITU618_8()
         #        elif version == 7:
         #            self.instance = _ITU618_7()
         #        elif version == 6:
@@ -773,6 +773,26 @@ class _ITU618_9(_ITU618_10):
         return XPD_p
 
 
+class _ITU618_8(_ITU618_9):
+    def __init__(self):
+        self.__version__ = 8
+        self.year = 2003
+        self.month = 4
+        self.link = "https://www.itu.int/rec/R-REC-P.618-8-200304-S/en"
+
+    @classmethod
+    def fit_rain_attenuation_to_lognormal(cls, lat, lon, f, el, hs, P_k, tau):
+        raise NotImplementedError(
+            "The log-normal site diversity outage probability method (§2.2.4.1) is only available in ITU-R P.618-9 and later."
+        )
+
+    @classmethod
+    def site_diversity_rain_outage_probability(cls, lat1, lon1, a1, el1, lat2, lon2, a2, el2, f, tau=45, hs1=None, hs2=None):
+        raise NotImplementedError(
+            "The log-normal site diversity outage probability method (§2.2.4.1) is only available in ITU-R P.618-9 and later."
+        )
+
+
 __model = _ITU618()
 
 
@@ -794,6 +814,7 @@ def change_version(new_version):
         * 11: Activates recommendation ITU-R P.618-11 (09/13) (Superseded)
         * 10: Activates recommendation ITU-R P.618-10 (10/09) (Superseded)
         * 9: Activates recommendation ITU-R P.618-9 (08/07) (Superseded)
+        * 8: Activates recommendation ITU-R P.618-8 (04/03) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
@@ -951,7 +972,8 @@ def site_diversity_rain_outage_probability(lat1, lon1, a1, el1, lat2, lon2, a2, 
     Calculates the link outage probability in a two-ground-station diversity
     scenario due to rain attenuation. This method is valid for frequencies
     below 20 GHz, as at higher frequencies other impairments might affect
-    site diversity performance.
+    site diversity performance. Available in Recommendation ITU-R P.618-9
+    and later.
 
     This method predicts ``Pr(A1 > a1, A2 > a2)``, the joint probability (%)
     that the attenuation on the path to the first site is greater than ``a1``
@@ -1215,7 +1237,8 @@ def fit_rain_attenuation_to_lognormal(lat, lon, f, el, hs, P_k, tau):
     """Compute the log-normal fit of rain attenuation vs. probability.
 
     Computes the log-normal distribution parameters of rain attenuation vs.
-    probability of occurrence.
+    probability of occurrence. Available in Recommendation ITU-R P.618-9
+    and later.
 
     Parameters
     ----------
