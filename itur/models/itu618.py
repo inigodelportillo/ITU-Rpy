@@ -22,6 +22,21 @@ from itur.utils import (
     prepare_quantity,
 )
 
+_PLACKETT_NODES, _PLACKETT_WEIGHTS = np.polynomial.legendre.leggauss(64)
+
+
+def _bvn_excess_sym(alpha, rho):
+    """Compute P(X > alpha, Y > alpha) - P(X > alpha)^2 without cancellation."""
+    if np.isnan(alpha) or np.isnan(rho):
+        return np.nan
+    theta_max = np.arcsin(np.clip(float(rho), -1.0, 1.0))
+    if theta_max == 0.0:
+        return 0.0
+    half = 0.5 * theta_max
+    t = half * (_PLACKETT_NODES + 1.0)
+    integrand = np.exp(-(float(alpha) ** 2) / (1.0 + np.sin(t)))
+    return float(half * np.dot(_PLACKETT_WEIGHTS, integrand) / (2.0 * np.pi))
+
 
 def __CDF_bivariate_normal__(alpha_x, alpha_y, rho):
     # Complementary bivariate standard normal distribution
@@ -256,7 +271,11 @@ class _ITU618_13:
         eta = np.rad2deg(np.arctan2(dh_pos, Lg * r001))
 
         Delta_h = np.where(dh <= 0, EPSILON, dh)
-        Lr = np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)), Delta_h / np.sin(np.deg2rad(el)))
+        Lr = np.where(
+            np.isnan(eta),
+            np.nan,
+            np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)), Delta_h / np.sin(np.deg2rad(el))),
+        )
 
         xi = np.where(np.abs(lat) < 36, 36 - np.abs(lat), 0)
 
@@ -306,6 +325,11 @@ class _ITU618_13:
         # rate data
         if P0 is None:
             P0 = rainfall_probability(lat, lon).to(u.dimensionless_unscaled).value
+        else:
+            P0_arr = np.asarray(P0, dtype=float)
+            invalid_p0 = (~np.isnan(P0_arr)) & ((P0_arr < 0.0) | (P0_arr > 1.0) | ~np.isfinite(P0_arr))
+            if np.any(invalid_p0):
+                raise ValueError("P0 must be between 0 and 1.")
 
         # Step 2: Calculate the parameter alpha using the inverse of the
         # Q-function alpha = Q^{-1}(P0)  -> Q(alpha) = P0
@@ -326,21 +350,30 @@ class _ITU618_13:
         d = Ls * np.cos(np.deg2rad(el))
         rho = 0.59 * np.exp(-abs(d) / 31) + 0.41 * np.exp(-abs(d) / 800)
 
-        # Step 4: Calculate the complementary bivariate normal distribution
-        biva_fcn = np.vectorize(__CDF_bivariate_normal__)
-        c_B = biva_fcn(alpha, alpha, rho)
+        # Step 4: Calculate c_B - P0**2 directly via Plackett's integral to
+        # avoid catastrophic cancellation and far-tail underflow for small P0.
+        excess_fcn = np.vectorize(_bvn_excess_sym)
+        c_B_minus_p0_sq = excess_fcn(alpha, rho)
 
         # Step 5: Calculate the probability of rain attenuation on the slant
         # path (for el == 90 deg, P(A > 0) = P0 per P.618-14 Section 2.2.1.2):
         with np.errstate(divide="ignore", invalid="ignore"):
-            P_calc = 1 - (1 - P0) * ((c_B - P0**2) / (P0 * (1 - P0))) ** P0
-            P = np.where((P0 <= 0) | (hr - hs <= 0), 0.0, np.where(P0 >= 1, 1.0, np.where(el >= 90, P0, P_calc)))
+            P_calc = 1 - (1 - P0) * (c_B_minus_p0_sq / (P0 * (1 - P0))) ** P0
+            P = np.where(
+                np.isnan(P0) | np.isnan(hr - hs) | np.isnan(el),
+                np.nan,
+                np.where((P0 <= 0) | (hr - hs <= 0), 0.0, np.where(P0 >= 1, 1.0, np.where(el >= 90, P0, P_calc))),
+            )
         return P
 
     @classmethod
     def fit_rain_attenuation_to_lognormal(cls, lat, lon, f, el, hs, P_k, tau):
         # Performs the log-normal fit of rain attenuation vs. probability of
         # occurrence for a particular path
+        if any(np.isnan(np.asarray(v, dtype=float)).any() for v in (lat, lon, f, el, P_k, tau) if v is not None) or (
+            hs is not None and np.isnan(np.asarray(hs, dtype=float)).any()
+        ):
+            return np.nan, np.nan
 
         # Step 1: Construct the set of pairs [Pi, Ai] where Pi (% of time) is
         # the probability the attenuation Ai (dB) is exceeded where Pi < P_k
@@ -353,6 +386,9 @@ class _ITU618_13:
 
         for i, p in enumerate(Pi):
             Ai[i] = cls.rain_attenuation(lat, lon, f, el, hs, p, tau=tau)
+
+        if np.any(np.isnan(Ai)):
+            return np.nan, np.nan
 
         valid = np.isfinite(Ai) & (Ai > 0)
         if np.count_nonzero(valid) < 2:
@@ -386,6 +422,9 @@ class _ITU618_13:
 
         P_2 = rainfall_probability(lat2, lon2).to(u.dimensionless_unscaled).value
 
+        if np.isnan(P_1) or np.isnan(P_2) or np.isnan(el1) or np.isnan(el2) or np.isnan(f):
+            return np.nan
+
         if P_1 <= 0 or P_2 <= 0:
             return 0.0
 
@@ -397,6 +436,9 @@ class _ITU618_13:
         sigma_lna1, m_lna1 = cls.fit_rain_attenuation_to_lognormal(lat1, lon1, f, el1, hs1, P_1 * 100, tau)
 
         sigma_lna2, m_lna2 = cls.fit_rain_attenuation_to_lognormal(lat2, lon2, f, el2, hs2, P_2 * 100, tau)
+
+        if np.isnan(sigma_lna1) or np.isnan(sigma_lna2) or np.isnan(m_lna1) or np.isnan(m_lna2):
+            return np.nan
 
         if sigma_lna1 <= 0 or sigma_lna2 <= 0:
             return 0.0
@@ -421,6 +463,8 @@ class _ITU618_13:
         # The method described below to calculate cross-polarization
         # discrimination (XPD) statistics from rain attenuation statistics for
         # the same path is valid for 6 < f < 55 GHz and el < 60°.
+        if np.isnan(f):
+            return np.nan
         if f < 4 or f > 55:
             warnings.warn(
                 "The method to compute the cross "
@@ -603,7 +647,7 @@ class _ITU618_12:
         # Obtain the rainfall rate, exceeded for 0.01% of an average year,
         # if not provided, as described in ITU-R P.837.
         if R001 is None:
-            R001 = rainfall_rate(lat, lon, 0.01, mode=rain_rate_mode).to(u.mm / u.hr).value + EPSILON
+            R001 = rainfall_rate(lat, lon, 0.01, mode=rain_rate_mode).to(u.mm / u.hr).value
 
         # Step 5: Obtain the specific attenuation gammar using the frequency
         # dependent coefficients as given in ITU-R P.838
@@ -618,7 +662,11 @@ class _ITU618_12:
         eta = np.rad2deg(np.arctan2(hr - hs, Lg * r001))
 
         Delta_h = np.where(hr - hs <= 0, EPSILON, (hr - hs))
-        Lr = np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)), Delta_h / np.sin(np.deg2rad(el)))
+        Lr = np.where(
+            np.isnan(eta),
+            np.nan,
+            np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)), Delta_h / np.sin(np.deg2rad(el))),
+        )
 
         xi = np.where(np.abs(lat) < 36, 36 - np.abs(lat), 0)
 
@@ -835,12 +883,16 @@ class _ITU618_5(_ITU618_6):
         # P.618-5 §2.2.1.1 Step 1 Eq. (4): latitude-dependent effective rain height (km)
         lat_arr = np.asarray(lat, dtype=float)
         return np.where(
-            lat_arr > 23.0,
-            5.0 - 0.075 * (lat_arr - 23.0),
+            np.isnan(lat_arr),
+            np.nan,
             np.where(
-                lat_arr >= -21.0,
-                5.0,
-                np.where(lat_arr >= -71.0, 5.0 + 0.1 * (lat_arr + 21.0), 0.0),
+                lat_arr > 23.0,
+                5.0 - 0.075 * (lat_arr - 23.0),
+                np.where(
+                    lat_arr >= -21.0,
+                    5.0,
+                    np.where(lat_arr >= -71.0, 5.0 + 0.1 * (lat_arr + 21.0), 0.0),
+                ),
             ),
         )
 
