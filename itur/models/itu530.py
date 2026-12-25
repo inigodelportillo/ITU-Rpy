@@ -203,7 +203,8 @@ class _ITU530_18:
             vsr_exp = np.where(d > 0, ((dN75 / 50.0) ** 1.8) * np.exp(-h_c / (2.5 * np.sqrt(np.maximum(d, 1e-12)))), 0.0)
             vsr = np.minimum(vsr_exp, vsr_limit)
             exponent = -0.376 * np.tanh((h_c - 147.0) / 125.0) - 0.334 * (e_p**0.39) - 0.00027 * h_L + 17.85 * vsr - A / 10.0
-            p_W = np.where(d > 0, K * (d**3.51) * ((f**2 + 13.0) ** 0.447) * (10.0**exponent), 0.0)
+            log10_p_w = np.log10(K) + 3.51 * np.log10(d) + 0.447 * np.log10(f**2 + 13.0) + exponent
+            p_W = np.where((d > 0) & (K > 0), 10.0 ** np.minimum(log10_p_w, 300.0), 0.0)
         return p_W
 
     @classmethod
@@ -228,7 +229,11 @@ class _ITU530_18:
         p_W = np.where(
             p0 <= 0,
             0.0,
-            np.where(A >= At, p0 * 10.0 ** (-A / 10.0), step_3b(p0, At, A)),
+            np.where(
+                np.isposinf(p0),
+                100.0,
+                np.where(A >= At, p0 * 10.0 ** (-A / 10.0), step_3b(p0, At, A)),
+            ),
         )
         return np.clip(p_W, 0.0, 100.0)
 
@@ -278,7 +283,9 @@ class _ITU530_18:
         """Long-term rain attenuation Ap (dB) per ITU-R P.530-18/19 §2.4.1 Eqs. (32)-(36)."""
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
         C1, C2, C3 = cls._rain_C_params(f)
-        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        Ap = np.where(p == 0, np.where(A001 > 0, np.inf, 0.0), Ap)
         # Step 4 gives A_0.01 directly; Step 5 Eq. (34) applies for p other than 0.01%
         return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
 
@@ -531,8 +538,10 @@ class _ITU530_17_:
         C1 = (0.07**C0) * (0.12 ** (1 - C0))
         C2 = 0.855 * C0 + 0.546 * (1 - C0)
         C3 = 0.139 * C0 + 0.043 * (1 - C0)
-        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))  # Eq. 34 [dB]
-        return Ap
+        with np.errstate(divide="ignore", invalid="ignore"):
+            Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))  # Eq. 34 [dB]
+        Ap = np.where(p == 0, np.where(A001 > 0, np.inf, 0.0), Ap)
+        return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
 
     @classmethod
     def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
@@ -559,6 +568,7 @@ class _ITU530_17_:
             disc = C2**2 - 4.0 * C3 * log_ratio
             x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
             p_val = np.clip(10.0**x, 0.0, 100.0)
+            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
             p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
             p_val = np.where(Ap <= 0, 100.0, p_val)
 
@@ -731,7 +741,9 @@ class _ITU530_15(_ITU530_17_):
         """Long-term rain attenuation Ap (dB) per ITU-R P.530-14/15 §2.4.1 Eqs. (32)-(36)."""
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
         C1, C2, C3 = _ITU530_18._rain_C_params(f)
-        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        Ap = np.where(p == 0, np.where(A001 > 0, np.inf, 0.0), Ap)
         # Step 4 gives A_0.01 directly; Step 5 Eq. (34) applies for p other than 0.01%
         return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
 
@@ -793,7 +805,9 @@ class _ITU530_13(_ITU530_14):
         """Long-term rain attenuation Ap (dB) per ITU-R P.530-5..13 §2.4.1."""
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
         C1, C2, C3 = cls._rain_scaling_params(lat)
-        Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            Ap = A001 * C1 * p ** (-(C2 + C3 * np.log10(p)))
+        Ap = np.where(p == 0, np.where(A001 > 0, np.inf, 0.0), Ap)
         return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
 
     @classmethod
