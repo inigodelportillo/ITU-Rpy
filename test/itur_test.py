@@ -128,7 +128,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
 
-        self.assertRaises(ValueError, models.itu676.change_version, 0)
+        self.assertRaises(ValueError, models.itu676.change_version, -1)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
         for i in (0, 1, 11):
@@ -2004,7 +2004,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        self.versions = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -2433,6 +2433,25 @@ class TestFunctionsRecommendation676(HermeticTestCase):
             warnings.simplefilter("always")
             models.itu676.gamma0_exact(400.0, 1003.0, 7.5, 288.15)
         self.assertGreater(len(w_hi), 0)
+
+    def test_v0_ccir_report_719_3(self):
+        # CCIR Rec. 676 (05/1990) / Report 719-3 matches P.676-1 except Table 1 row 1 a4=5.60e-4 vs 6.60e-4
+        models.itu676.change_version(1)
+        g0_v1_51 = models.itu676.gamma0_exact(51.0, 1003.0, 7.5, 288.15).value
+        gw_v1_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+        g0_v1_ap = models.itu676.gamma0_approx(30.0, 1013.0, 7.5, 288.15).value
+
+        models.itu676.change_version(0)
+        self.assertEqual(models.itu676.get_version(), 0)
+        g0_v0_51 = models.itu676.gamma0_exact(51.0, 1003.0, 7.5, 288.15).value
+        gw_v0_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+        g0_v0_ap = models.itu676.gamma0_approx(30.0, 1013.0, 7.5, 288.15).value
+
+        self.assertAlmostEqual(gw_v0_22, gw_v1_22, places=12)
+        self.assertAlmostEqual(g0_v0_ap, g0_v1_ap, places=12)
+        # Smaller a4 (5.60e-4 vs 6.60e-4) changes interference term near the 51.5034 GHz line
+        self.assertNotAlmostEqual(g0_v0_51, g0_v1_51, places=5)
+        self.assertGreater(g0_v0_51, g0_v1_51)
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):
