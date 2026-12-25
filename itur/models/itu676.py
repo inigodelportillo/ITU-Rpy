@@ -106,6 +106,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-1 (03/92) (Superseded)
        * P.676-2 (10/95) (Superseded)
        * P.676-3 (08/97) (Superseded)
        * P.676-4 (10/99) (Superseded)
@@ -118,10 +119,6 @@ class __ITU676__:
        * P.676-11 (09/16) (Superseded)
        * P.676-12 (08/19) (Superseded)
        * P.676-13 (08/22) (Current version)
-
-    Not available versions:
-
-       * P.676-1 (03/92) (Superseded)
 
     """
 
@@ -153,8 +150,8 @@ class __ITU676__:
             self.instance = _ITU676_3_()
         elif version == 2:
             self.instance = _ITU676_2_()
-        #        elif version == 1:
-        #            self.instance = _ITU676_1()
+        elif version == 1:
+            self.instance = _ITU676_1_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.676 model.")
 
@@ -2139,6 +2136,96 @@ class _ITU676_2_(_ITU676_3_):
         raise NotImplementedError("zenit_water_vapour_attenuation is only available in ITU-R P.676-3 and later.")
 
 
+class _ITU676_1_(_ITU676_2_):
+    # CCIR Rec. 676-1 (03/1992) Annex 1: Liebe (1985) reduced line base (34 O2 + 3 H2O lines, <= 350 GHz)
+    _ox = load_data(dataset_dir / "676/v1_lines_oxygen.txt", skip_header=1)
+    f_ox = _ox[:, 0]
+    a1 = _ox[:, 1]
+    a2 = _ox[:, 2]
+    a3 = _ox[:, 3]
+    a4 = _ox[:, 4]
+    a5 = _ox[:, 5]
+
+    _wv = load_data(dataset_dir / "676/v1_lines_water_vapour.txt", skip_header=1)
+    f_wv = _wv[:, 0]
+    b1 = _wv[:, 1]
+    b2 = _wv[:, 2]
+    b3 = _wv[:, 3]
+    del _ox, _wv
+
+    _ver_label = "P.676-1"
+
+    def __init__(self):
+        self.__version__ = 1
+        self.year = 1992
+        self.month = 3
+        self.link = "https://www.itu.int/rec/R-REC-P.676-1-199203-S/en"
+
+    @classmethod
+    def gamma0_exact(cls, f, p, rho, T):
+        # P.676-1 Annex 1 Eqs. (14)-(21)
+        if np.any(f > 350):
+            warnings.warn(
+                f"The reduced line-by-line model in Recommendation ITU-R {cls._ver_label} "
+                "Annex 1 is only recommended for frequencies up to 350 GHz.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        theta = 300.0 / T
+        e = rho * T / 216.7
+        f_ox = cls.f_ox
+
+        Si_ox = cls.a1 * p * theta**3 * np.exp(cls.a2 * (1 - theta))
+        D_f_ox = cls.a3 * (p * theta**0.8 + 1.1 * e * theta)
+        delta_ox = cls.a4 * p * (theta**cls.a5)
+
+        F_i_ox = (
+            f
+            / f_ox
+            * (
+                (D_f_ox - delta_ox * (f_ox - f)) / ((f_ox - f) ** 2 + D_f_ox**2)
+                + (D_f_ox - delta_ox * (f_ox + f)) / ((f_ox + f) ** 2 + D_f_ox**2)
+            )
+        )
+        N_pp_ox = Si_ox * F_i_ox
+
+        d = 5.6e-4 * (p + 1.1 * e) * theta**0.8
+        N_d_pp = (
+            f
+            * p
+            * theta**2
+            * (
+                6.14e-5 / (d * (1.0 + (f / d) ** 2) * (1.0 + (f / 60.0) ** 2))
+                + 1.4e-12 * (1.0 - 1.2e-5 * f**1.5) * p * theta**1.5
+            )
+        )
+        return 0.1820 * f * (N_pp_ox.sum() + N_d_pp)
+
+    @classmethod
+    def gammaw_exact(cls, f, p, rho, T):
+        # P.676-1 Annex 1 Eqs. (14)-(18) and (22)
+        if np.any(f > 350):
+            warnings.warn(
+                f"The reduced line-by-line model in Recommendation ITU-R {cls._ver_label} "
+                "Annex 1 is only recommended for frequencies up to 350 GHz.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        theta = 300.0 / T
+        e = rho * T / 216.7
+        f_wv = cls.f_wv
+
+        Si_wv = cls.b1 * e * theta**3.5 * np.exp(cls.b2 * (1 - theta))
+        D_f_wv = cls.b3 * (p * theta**0.6 + 4.80 * e * theta**1.1)
+        F_i_wv = f / f_wv * (D_f_wv / ((f_wv - f) ** 2 + D_f_wv**2) + D_f_wv / ((f_wv + f) ** 2 + D_f_wv**2))
+        N_pp_wv = Si_wv * F_i_wv
+
+        N_w_pp = 1.18e-8 * (p + 30.3 * e * theta**6.2) * f * e * theta**3.0 + 2.3e-10 * p * (e**1.1) * theta**2 * f**1.5
+        return 0.1820 * f * (N_pp_wv.sum() + N_w_pp)
+
+
 __model = __ITU676__()
 
 
@@ -2166,6 +2253,7 @@ def change_version(new_version):
         * 4: Activates recommendation ITU-R P.676-4 (10/99) (Superseded)
         * 3: Activates recommendation ITU-R P.676-3 (08/97) (Superseded)
         * 2: Activates recommendation ITU-R P.676-2 (10/95) (Superseded)
+        * 1: Activates recommendation ITU-R P.676-1 (03/92) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
