@@ -117,7 +117,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
-        for i in range(1, 6):
+        for i in range(1, 5):
             self.assertRaises(ValueError, models.itu618.change_version, i)
         self.assertRaises(ValueError, models.itu618.change_version, 15)
 
@@ -1068,7 +1068,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7, 8, 9, 10, 11, 12, 13, 14]
+        self.versions = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
     def test_all_functions_618(self, version=14):
 
@@ -1624,6 +1624,80 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         )
         self.assertRaises(
             NotImplementedError, models.itu618.fit_rain_attenuation_to_lognormal, 40.4, -3.7, 20.0, 35.0, 0.1, 5.0, 45.0
+        )
+
+    def test_p618_5(self):
+        # P.618-5 (05/1997): pre-1999 rain attenuation model (§2.2.1.1 Eqs. 4-11),
+        # with 5-piece asymmetric N/S h_R, L0 = 35 exp(-0.015 min(R001, 100)),
+        # no vertical adjustment factor, and Ap/A001 = 0.12 p^(-(0.546 + 0.043 log10 p)).
+        models.itu618.change_version(6)
+        s6 = models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value
+        x6 = models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value
+
+        models.itu618.change_version(5)
+        self.assertEqual(models.itu618.get_version(), 5)
+
+        # Verify all latitude branches of Eq. (4) against manual formula
+        test_cases = [
+            (45.0, 5.0 - 0.075 * (45.0 - 23.0), 30.0, 0.2, 40.0),  # phi > 23 (Northern)
+            (10.0, 5.0, 25.0, 0.1, 60.0),  # 0 <= phi <= 23
+            (-15.0, 5.0, 35.0, 0.1, 50.0),  # -21 <= phi <= 0
+            (-40.0, 5.0 + 0.1 * (-40.0 + 21.0), 20.0, 0.1, 35.0),  # -71 <= phi < -21
+            (35.0, 5.0 - 0.075 * (35.0 - 23.0), 3.0, 0.1, 120.0),  # el < 5 deg & R001 > 100 cap
+        ]
+        for lat, hr_exp, el, hs, r001 in test_cases:
+            dh = hr_exp - hs
+            if el >= 5.0:
+                ls_exp = dh / np.sin(np.deg2rad(el))
+            else:
+                ls_exp = 2.0 * dh / (np.sqrt(np.sin(np.deg2rad(el)) ** 2 + 2.0 * dh / 8500.0) + np.sin(np.deg2rad(el)))
+            lg_exp = ls_exp * np.cos(np.deg2rad(el))
+            l0_exp = 35.0 * np.exp(-0.015 * min(r001, 100.0))
+            r_fac = 1.0 / (1.0 + lg_exp / l0_exp)
+            gamma_r = models.itu838.rain_specific_attenuation(r001, 14.25, el, 45.0).value
+            a001_exp = gamma_r * ls_exp * r_fac
+            got = models.itu618.rain_attenuation(lat, 0.0, 14.25, el, hs=hs, p=0.01, R001=r001, tau=45.0).value
+            self.assertAlmostEqual(got, a001_exp, places=10)
+
+        # Verify phi < -71 -> h_R = 0 -> A = 0 for hs >= 0, and R001 = 0 -> A = 0
+        self.assertEqual(models.itu618.rain_attenuation(-75.0, 0.0, 14.25, 30.0, hs=0.1, p=0.01, R001=20.0).value, 0.0)
+        self.assertEqual(models.itu618.rain_attenuation(45.0, 0.0, 14.25, 30.0, hs=0.1, p=0.01, R001=0.0).value, 0.0)
+
+        # Verify Eq. (11) scaling factors: 0.12, ~0.38, 1.0, ~2.14 for 1%, 0.1%, 0.01%, 0.001%
+        a001 = models.itu618.rain_attenuation(45.0, 0.0, 14.25, 30.0, hs=0.1, p=0.01, R001=40.0).value
+        a1 = models.itu618.rain_attenuation(45.0, 0.0, 14.25, 30.0, hs=0.1, p=1.0, R001=40.0).value
+        a01 = models.itu618.rain_attenuation(45.0, 0.0, 14.25, 30.0, hs=0.1, p=0.1, R001=40.0).value
+        a0001 = models.itu618.rain_attenuation(45.0, 0.0, 14.25, 30.0, hs=0.1, p=0.001, R001=40.0).value
+        self.assertAlmostEqual(a1 / a001, 0.12, places=10)
+        self.assertAlmostEqual(a01 / a001, 0.12 * 0.1 ** (-(0.546 + 0.043 * (-1.0))), places=10)
+        self.assertAlmostEqual(a0001 / a001, 0.12 * 0.001 ** (-(0.546 + 0.043 * (-3.0))), places=10)
+        self.assertAlmostEqual(a01 / a001, 0.38, places=2)
+        self.assertAlmostEqual(a0001 / a001, 2.14, places=2)
+
+        # Warning when p > 1% or p < 0.001%
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            _ = models.itu618.rain_attenuation(45.0, 0.0, 14.25, 30.0, hs=0.1, p=2.0, R001=40.0)
+            self.assertTrue(any("0.001% and 1%" in str(x.message) for x in w))
+
+        # Scintillation & XPD parity with v6, and NotImplementedError on newer methods
+        self.assertAlmostEqual(models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value, s6, places=12)
+        self.assertAlmostEqual(
+            models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value, x6, places=12
+        )
+        self.assertRaises(NotImplementedError, models.itu618.rain_attenuation_probability, 40.4, -3.7, 35.0)
+        self.assertRaises(
+            NotImplementedError,
+            models.itu618.site_diversity_rain_outage_probability,
+            25.768,
+            -80.205,
+            9.0,
+            52.4,
+            25.463,
+            -80.486,
+            3.0,
+            52.5,
+            14.5,
         )
 
 
