@@ -123,8 +123,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 2):
             self.assertRaises(ValueError, models.itu839.change_version, i)
 
-        for i in range(1, 3):
-            self.assertRaises(ValueError, models.itu676.change_version, i)
+        self.assertRaises(ValueError, models.itu676.change_version, 1)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
         self.assertRaises(ValueError, models.itu833.change_version, 9)
@@ -1368,7 +1367,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        self.versions = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -1427,19 +1426,21 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         models.itu676.gaseous_attenuation_slant_path(
             [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=None, h=None, mode="exact"
         )
-        models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=V_t, h=h, mode="approx")
         models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=V_t, h=h, mode="exact")
-        models.itu676.gaseous_attenuation_slant_path(
-            [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=[V_t, V_t], h=[h, h], mode="approx"
-        )
         models.itu676.gaseous_attenuation_slant_path(
             [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=[V_t, V_t], h=[h, h], mode="exact"
         )
 
-        models.itu676.zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None)
-        models.itu676.zenit_water_vapour_attenuation([lat, lat], [lon, lon], [p, p], [f, f], V_t=None, h=None)
-        models.itu676.zenit_water_vapour_attenuation(lat, lon, p, f, V_t=V_t, h=h)
-        models.itu676.zenit_water_vapour_attenuation([lat, lat], [lon, lon], [p, p], [f, f], V_t=[V_t, V_t], h=[h, h])
+        if models.itu676.get_version() >= 3:
+            models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=V_t, h=h, mode="approx")
+            models.itu676.gaseous_attenuation_slant_path(
+                [f, f], [el, el], [rho, rho], [P, P], [T, T], V_t=[V_t, V_t], h=[h, h], mode="approx"
+            )
+
+            models.itu676.zenit_water_vapour_attenuation(lat, lon, p, f, V_t=None, h=None)
+            models.itu676.zenit_water_vapour_attenuation([lat, lat], [lon, lon], [p, p], [f, f], V_t=None, h=None)
+            models.itu676.zenit_water_vapour_attenuation(lat, lon, p, f, V_t=V_t, h=h)
+            models.itu676.zenit_water_vapour_attenuation([lat, lat], [lon, lon], [p, p], [f, f], V_t=[V_t, V_t], h=[h, h])
 
         models.itu676.gammaw_approx(f, P, rho, T)
         models.itu676.gammaw_approx([f, f], [P, P], [rho, rho], [T, T])
@@ -1718,6 +1719,57 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         self.assertGreater(len(w_gap), 0)
         self.assertTrue(np.isnan(h0_60))
         self.assertTrue(np.isfinite(hw_60))
+
+    def test_v2_gibbins_inclined_and_1km_exact(self):
+        models.itu676.change_version(2)
+        # Gibbins (1986) approx agrees with Annex 1 exact in window regions
+        for f in (10.0, 30.0, 90.0, 150.0, 220.0):
+            g0_ex = models.itu676.gamma0_exact(f, 1003.0, 7.5, 288.15).value
+            g0_ap = models.itu676.gamma0_approx(f, 1013.0, 7.5, 288.15).value
+            gw_ex = models.itu676.gammaw_exact(f, 1003.0, 7.5, 288.15).value
+            gw_ap = models.itu676.gammaw_approx(f, 1013.0, 7.5, 288.15).value
+            self.assertAlmostEqual(g0_ap, g0_ex, delta=max(0.25 * g0_ex, 0.01))
+            self.assertAlmostEqual(gw_ap, gw_ex, delta=max(0.25 * gw_ex, 0.01))
+
+        # Temperature corrections: -1%/degC (dry air), -0.6%/degC (water vapour) from 15 degC
+        g0_15 = models.itu676.gamma0_approx(30.0, 1013.0, 7.5, 288.15).value
+        g0_25 = models.itu676.gamma0_approx(30.0, 1013.0, 7.5, 298.15).value
+        self.assertAlmostEqual(g0_25 / g0_15, 0.90, places=10)
+        gw_15 = models.itu676.gammaw_approx(30.0, 1013.0, 7.5, 288.15).value
+        gw_25 = models.itu676.gammaw_approx(30.0, 1013.0, 7.5, 298.15).value
+        self.assertAlmostEqual(gw_25 / gw_15, 0.94, places=10)
+
+        # 57-63 GHz gap returns NaN + RuntimeWarning for both gamma0_approx and h0
+        with warnings.catch_warnings(record=True) as w_gap:
+            warnings.simplefilter("always")
+            g0_60 = models.itu676.gamma0_approx(60.0, 1013.0, 7.5, 288.15).value
+            h0_60, _ = models.itu676.slant_inclined_path_equivalent_height(60.0, 1013.0).value
+        self.assertGreaterEqual(len(w_gap), 2)
+        self.assertTrue(np.isnan(g0_60))
+        self.assertTrue(np.isnan(h0_60))
+
+        # 1 km exact slant path: both >=10 deg (Eq. 23) and <10 deg (Eqs. 24-25) are finite & monotonic in h
+        a_30 = models.itu676.gaseous_attenuation_slant_path(22.235, 30.0, 7.5, 1003.0, 288.15, h=0.0, mode="exact").value
+        a_30_h2 = models.itu676.gaseous_attenuation_slant_path(22.235, 30.0, 7.5, 1003.0, 288.15, h=2.0, mode="exact").value
+        a_3 = models.itu676.gaseous_attenuation_slant_path(22.235, 3.0, 7.5, 1003.0, 288.15, h=0.0, mode="exact").value
+        self.assertGreater(a_30, a_30_h2)
+        self.assertGreater(a_3, a_30)
+
+        # Inclined path low elevation (Eqs. 12-13b) is positive & symmetric in h1/h2
+        a_inc_up = models.itu676.gaseous_attenuation_inclined_path(
+            22.235, 3.0, 7.5, 1013.0, 288.15, 0.5, 2.0, mode="approx"
+        ).value
+        a_inc_dn = models.itu676.gaseous_attenuation_inclined_path(
+            22.235, 3.0, 7.5, 1013.0, 288.15, 2.0, 0.5, mode="approx"
+        ).value
+        self.assertGreater(a_inc_up, 0.0)
+        self.assertAlmostEqual(a_inc_up, a_inc_dn, places=12)
+
+        # zenit_water_vapour_attenuation and V_t slant approx raise NotImplementedError on v2
+        with self.assertRaises(NotImplementedError):
+            models.itu676.zenit_water_vapour_attenuation(40.0, -3.0, 50.0, 22.235, V_t=20.0, h=0.0)
+        with self.assertRaises(NotImplementedError):
+            models.itu676.gaseous_attenuation_slant_path(22.235, 30.0, 7.5, 1013.0, 288.15, V_t=20.0, mode="approx")
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):

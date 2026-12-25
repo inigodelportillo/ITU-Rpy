@@ -211,7 +211,7 @@ class ITUR676_3TestCase(HermeticTestCase):
             (183.31, 538.820258421781, 1.0, 255.65, 6.998927793035e-03, 8.419561073656e00),
             (30.0, 981.559760036917, 20.0, 308.15, 1.625496779029e-02, 1.962122958164e-01),
         ]
-        for ver in (3, 4, 5):
+        for ver in (2, 3, 4, 5):
             models.itu676.change_version(ver)
             for f, p_dry, rho, T, exp_g0, exp_gw in cases:
                 g0 = models.itu676.gamma0_exact(f, p_dry, rho, T).value
