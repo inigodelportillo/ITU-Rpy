@@ -26,14 +26,16 @@ def _bvn_ccdf(h1, h2, rho):
     """
     h1_arr, h2_arr = np.broadcast_arrays(np.asarray(h1, dtype=np.float64), np.asarray(h2, dtype=np.float64))
     rho_f = float(np.clip(rho, -1.0, 1.0))
+    if np.isnan(rho_f):
+        return np.full(h1_arr.shape, np.nan, dtype=np.float64)
 
-    if rho_f >= 1.0 - 1e-15:
+    if rho_f >= 1.0 - 1e-9:
         return stats.norm.sf(np.maximum(h1_arr, h2_arr))
-    if rho_f <= -1.0 + 1e-15:
+    if rho_f <= -1.0 + 1e-9:
         return np.maximum(stats.norm.sf(h1_arr) - stats.norm.cdf(h2_arr), 0.0)
 
     out = np.zeros(h1_arr.shape, dtype=np.float64)
-    # Boundary cases where either threshold is +/-inf
+    # Boundary cases where either threshold is +/-inf or NaN
     both_fin = np.isfinite(h1_arr) & np.isfinite(h2_arr)
     out = np.where(np.isneginf(h1_arr) & np.isneginf(h2_arr), 1.0, out)
     out = np.where(np.isneginf(h1_arr) & np.isfinite(h2_arr), stats.norm.sf(h2_arr), out)
@@ -44,6 +46,7 @@ def _bvn_ccdf(h1, h2, rho):
         rv = stats.multivariate_normal(mean=[0.0, 0.0], cov=[[1.0, rho_f], [rho_f, 1.0]])
         vals = rv.cdf(pts)
         out[both_fin] = np.clip(np.asarray(vals, dtype=np.float64), 0.0, 1.0)
+    out = np.where(np.isnan(h1_arr) | np.isnan(h2_arr), np.nan, out)
     return out
 
 
@@ -272,7 +275,9 @@ class _ITU1815_1:
         else:
             P_rain = float(P_rain)
 
-        if P_rain <= 0.0:
+        if P_rain < 0.0:
+            raise ValueError(f"Rain probability P_rain must be in [0, 100) %, got {P_rain}.")
+        if P_rain == 0.0:
             return np.nan, np.nan, 0.0, np.inf
         if P_rain >= 100.0:
             raise ValueError(f"Rain probability P_rain must be in (0, 100) %, got {P_rain}.")
@@ -368,8 +373,18 @@ class _ITU1815_1:
         with np.errstate(divide="ignore", invalid="ignore"):
             z1 = np.where(a1_arr > 0.0, (np.log(np.where(a1_arr > 0.0, a1_arr, 1.0)) - m1) / s1, -np.inf)
             z2 = np.where(a2_arr > 0.0, (np.log(np.where(a2_arr > 0.0, a2_arr, 1.0)) - m2) / s2, -np.inf)
+            z1 = np.where(np.isnan(a1_arr), np.nan, z1)
+            z2 = np.where(np.isnan(a2_arr), np.nan, z2)
         Pa = _bvn_ccdf(z1, z2, rho_a)
-        return 100.0 * Pr * Pa
+        res = 100.0 * Pr * Pa
+        # Strictly negative threshold {A >= a_neg} has probability 1 even when dry.
+        neg1 = a1_arr < 0.0
+        neg2 = a2_arr < 0.0
+        if np.any(neg1 | neg2):
+            m_prob1 = p0_1 * stats.norm.sf(z1)
+            m_prob2 = p0_2 * stats.norm.sf(z2)
+            res = np.where(neg1 & neg2, 100.0, np.where(neg1, m_prob2, np.where(neg2, m_prob1, res)))
+        return np.where(np.isnan(a1_arr) | np.isnan(a2_arr), np.nan, res)
 
     @classmethod
     def joint_rain_attenuation_probability(
@@ -486,6 +501,8 @@ class _ITU1815_1:
         """Differential rain attenuation joint probability (%) per Annex 1 §§1-3."""
         a_f = float(a)
         b_f = float(b)
+        if np.isnan(a_f) or np.isnan(b_f):
+            return np.nan
         if b_f < a_f:
             raise ValueError(f"Upper threshold b ({b_f} dB) must be >= lower threshold a ({a_f} dB).")
         if (c is None) == (d_threshold is None):
@@ -511,6 +528,10 @@ class _ITU1815_1:
         # Case B: Fig. 6 — Pr(a < A1 <= b, A2 <= d_threshold)
         if d_threshold is not None:
             dt_f = float(d_threshold)
+            if np.isnan(dt_f):
+                return np.nan
+            if dt_f < 0.0:
+                return 0.0
             j_ad = float(cls._joint_prob_from_params(a_f, dt_f, d_km, p1, p2))
             j_bd = float(cls._joint_prob_from_params(b_f, dt_f, d_km, p1, p2))
             return max(0.0, (pr_a_val - pr_b_val) - (j_ad - j_bd))
@@ -518,6 +539,8 @@ class _ITU1815_1:
         # Case A: Figs. 2-5 — Pr(a < A1 <= b, A2 <= A1 - c)
         c_f = float(c)
         delta_f = float(delta)
+        if np.isnan(c_f) or np.isnan(delta_f):
+            return np.nan
         if delta_f <= 0.0:
             raise ValueError(f"Integration step size delta must be strictly positive, got {delta_f}.")
         n = max(1, int(round((b_f - a_f) / delta_f)))
@@ -778,8 +801,18 @@ def joint_rain_attenuation_probability(
     tau1_v = prepare_quantity(tau1, u.deg, "Polarization tilt angle 1")
     tau2_v = prepare_quantity(tau2, u.deg, "Polarization tilt angle 2")
 
-    p1 = tuple(getattr(x, "value", x) for x in params1) if params1 is not None else None
-    p2 = tuple(getattr(x, "value", x) for x in params2) if params2 is not None else None
+    def _normalize_params(params):
+        items = list(params)
+        out = []
+        for idx, x in enumerate(items):
+            if idx == 2:
+                out.append(float(prepare_quantity(x, u.percent, "Rain probability")))
+            else:
+                out.append(float(getattr(x, "value", x)))
+        return tuple(out)
+
+    p1 = _normalize_params(params1) if params1 is not None else None
+    p2 = _normalize_params(params2) if params2 is not None else None
 
     val = __model.joint_rain_attenuation_probability(
         a1_v,
@@ -913,8 +946,18 @@ def differential_rain_attenuation_probability(
     pr_b_v = prepare_quantity(Pr_b, u.percent, "Single-site exceedance Pr(A1 >= b)")
     delta_v = prepare_quantity(delta, u.dB, "Integration step size delta")
 
-    p1 = tuple(getattr(x, "value", x) for x in params1) if params1 is not None else None
-    p2 = tuple(getattr(x, "value", x) for x in params2) if params2 is not None else None
+    def _normalize_params(params):
+        items = list(params)
+        out = []
+        for idx, x in enumerate(items):
+            if idx == 2:
+                out.append(float(prepare_quantity(x, u.percent, "Rain probability")))
+            else:
+                out.append(float(getattr(x, "value", x)))
+        return tuple(out)
+
+    p1 = _normalize_params(params1) if params1 is not None else None
+    p2 = _normalize_params(params2) if params2 is not None else None
 
     val = __model.differential_rain_attenuation_probability(
         a_v,
