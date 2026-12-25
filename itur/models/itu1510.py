@@ -13,8 +13,8 @@ class __ITU1510__:
 
     Available versions include:
 
-       * P.1510-1 (06/17) (Current version)
-       * P.1510-0 (02/01) (Superseded)
+       * P.1510-1 (2017-06) (Current version)
+       * P.1510-0 (2001-02) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -134,8 +134,8 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-        * 1: Activates Recommendation ITU-R P.1510-1 (06/17) (Current version)
-        * 0: Activates Recommendation ITU-R P.1510-0 (02/01) (Superseded)
+        * 1: Activates Recommendation ITU-R P.1510-1 (2017-06) (Current version)
+        * 0: Activates Recommendation ITU-R P.1510-0 (2001-02) (Superseded)
     """
     global __model
     __model = __ITU1510__(new_version)

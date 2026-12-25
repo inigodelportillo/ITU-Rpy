@@ -199,7 +199,7 @@ class ITUR453_13TestCase(HermeticTestCase):
 
 
 class ITUR676_3TestCase(HermeticTestCase):
-    """Validation tests for ITU-R P.676-3 (08/1997) against the official ITU-R
+    """Validation tests for ITU-R P.676-3 (1997-08) against the official ITU-R
     deprecated MATLAB reference implementation (P.676-3_Atmospheric_gaseous_absorption.zip:
     ``itu676a.txt``, ``oxy676.mat``, ``wat676.mat``).
     """
@@ -2248,7 +2248,7 @@ class ITUR676_11TestCase(HermeticTestCase):
 
 
 class ITUR676_13TestCase(HermeticTestCase):
-    """Validation tests for ITU-R P.676-13 (08/2022).
+    """Validation tests for ITU-R P.676-13 (2022-08).
 
     Test data sourced from CG-3M3J-13-ValEx-Rev8.3.0.xlsx.
     Sheets used:
@@ -7624,7 +7624,7 @@ class ITURP678_3TestCase(HermeticTestCase):
 
 class ITURP678_2TestCase(HermeticTestCase):
     """
-    Validation tests for ITU-R P.678-2 (09/2013, inter-annual variability and risk).
+    Validation tests for ITU-R P.678-2 (2013-09, inter-annual variability and risk).
 
     No official ITU validation spreadsheet exists for P.678. P.678-2 uses the
     exact same Annex 2 and Annex 3 equations as P.678-3, combined with the
@@ -7720,7 +7720,7 @@ class ITURP678_2TestCase(HermeticTestCase):
 
 
 class ITUR2145_0TestCase(HermeticTestCase):
-    """Validation tests for Recommendation ITU-R P.2145-0 (08/2022).
+    """Validation tests for Recommendation ITU-R P.2145-0 (2022-08).
 
     Validates annual CCDF and annual mean surface total barometric pressure,
     surface temperature, surface water vapour density, and integrated water
@@ -7862,7 +7862,7 @@ class TestITU2108Validation(HermeticTestCase):
         self.test_p2108_sect3_1_height_gain_official()
 
     def test_p2108_0_sect3_2_terrestrial_analytical_and_fig1(self):
-        # Analytical Eqs. (3)-(5) & Figure 1 curves from Rec. ITU-R P.2108-0 (06/2017)
+        # Analytical Eqs. (3)-(5) & Figure 1 curves from Rec. ITU-R P.2108-0 (2017-06)
         from scipy.special import erfinv
 
         models.itu2108.change_version(0)

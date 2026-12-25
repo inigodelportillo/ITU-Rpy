@@ -21,7 +21,7 @@ This module implements Recommendations ITU-R P.833-2 through P.833-10, including
 * Seasonal 60.5 GHz attenuation and angle-of-arrival distributions (P.833-10, Section 3.2.3)
 * Wind-induced dynamic fading (P.833-5+, Section 5) and 3.5 GHz delay-spread characteristics (P.833-6+, Section 6)
 
-Note that Recommendation ITU-R P.833-1 (08/1994) only provides graphical curves
+Note that Recommendation ITU-R P.833-1 (1994-08) only provides graphical curves
 (Figure 1) without analytical equations or numerical tables and is therefore not
 implemented.
 

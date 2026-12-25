@@ -18,17 +18,17 @@ class __ITU453__:
 
     Available versions:
 
-    * P.453-14 (08/19) (Current version)
-    * P.453-13 (12/17) (Superseded)
-    * P.453-12 (09/16) (Superseded)
-    * P.453-11 (07/15) (Superseded)
-    * P.453-10 (02/12) (Superseded)
-    * P.453-9 (04/03) (Superseded)
-    * P.453-8 (02/01) (Superseded)
-    * P.453-7 (10/99) (Superseded)
-    * P.453-6 (05/97) (Superseded)
-    * P.453-5 (10/95) (Superseded)
-    * P.453-4 (08/94) (Superseded)
+    * P.453-14 (2019-08) (Current version)
+    * P.453-13 (2017-12) (Superseded)
+    * P.453-12 (2016-09) (Superseded)
+    * P.453-11 (2015-07) (Superseded)
+    * P.453-10 (2012-02) (Superseded)
+    * P.453-9 (2003-04) (Superseded)
+    * P.453-8 (2001-02) (Superseded)
+    * P.453-7 (1999-10) (Superseded)
+    * P.453-6 (1997-05) (Superseded)
+    * P.453-5 (1995-10) (Superseded)
+    * P.453-4 (1994-08) (Superseded)
 
     Recommendation ITU-R P.453 provides methods to estimate the radio
     refractive index and its behaviour for locations worldwide; describes both
@@ -252,7 +252,7 @@ class _ITU453_13_:
 
 
 class _ITU453_14_(_ITU453_13_):
-    """Implementation of Recommendation ITU-R P.453-14 (08/2019)."""
+    """Implementation of Recommendation ITU-R P.453-14 (2019-08)."""
 
     def __init__(self):
         super().__init__()
@@ -263,7 +263,7 @@ class _ITU453_14_(_ITU453_13_):
 
 
 class _ITU453_12_(_ITU453_13_):
-    """Implementation of Recommendation ITU-R P.453-12 (09/2016)."""
+    """Implementation of Recommendation ITU-R P.453-12 (2016-09)."""
 
     def __init__(self):
         super().__init__()
@@ -288,7 +288,7 @@ class _ITU453_12_(_ITU453_13_):
 
 
 class _ITU453_11_(_ITU453_12_):
-    """Implementation of Recommendation ITU-R P.453-11 (07/2015)."""
+    """Implementation of Recommendation ITU-R P.453-11 (2015-07)."""
 
     def __init__(self):
         super().__init__()
@@ -319,7 +319,7 @@ class _ITU453_11_(_ITU453_12_):
 
 
 class _ITU453_10_(_ITU453_11_):
-    """Implementation of Recommendation ITU-R P.453-10 (02/2012)."""
+    """Implementation of Recommendation ITU-R P.453-10 (2012-02)."""
 
     def __init__(self):
         super().__init__()
@@ -349,7 +349,7 @@ class _ITU453_10_(_ITU453_11_):
 
 
 class _ITU453_9_(_ITU453_10_):
-    """Implementation of Recommendation ITU-R P.453-9 (04/2003)."""
+    """Implementation of Recommendation ITU-R P.453-9 (2003-04)."""
 
     def __init__(self):
         super().__init__()
@@ -378,7 +378,7 @@ class _ITU453_9_(_ITU453_10_):
 
 
 class _ITU453_8_(_ITU453_9_):
-    """Implementation of Recommendation ITU-R P.453-8 (02/2001)."""
+    """Implementation of Recommendation ITU-R P.453-8 (2001-02)."""
 
     def __init__(self):
         super().__init__()
@@ -389,7 +389,7 @@ class _ITU453_8_(_ITU453_9_):
 
 
 class _ITU453_7_(_ITU453_8_):
-    """Implementation of Recommendation ITU-R P.453-7 (10/1999)."""
+    """Implementation of Recommendation ITU-R P.453-7 (1999-10)."""
 
     def __init__(self):
         super().__init__()
@@ -413,7 +413,7 @@ class _ITU453_7_(_ITU453_8_):
 
 
 class _ITU453_6_(_ITU453_7_):
-    """Implementation of Recommendation ITU-R P.453-6 (05/1997)."""
+    """Implementation of Recommendation ITU-R P.453-6 (1997-05)."""
 
     def __init__(self):
         super().__init__()
@@ -424,7 +424,7 @@ class _ITU453_6_(_ITU453_7_):
 
 
 class _ITU453_5_(_ITU453_6_):
-    """Implementation of Recommendation ITU-R P.453-5 (10/1995)."""
+    """Implementation of Recommendation ITU-R P.453-5 (1995-10)."""
 
     def __init__(self):
         super().__init__()
@@ -435,7 +435,7 @@ class _ITU453_5_(_ITU453_6_):
 
 
 class _ITU453_4_(_ITU453_5_):
-    """Implementation of Recommendation ITU-R PN.453-4 (08/1994)."""
+    """Implementation of Recommendation ITU-R PN.453-4 (1994-08)."""
 
     def __init__(self):
         super().__init__()
@@ -460,17 +460,17 @@ def change_version(new_version: int) -> None:
     new_version : int
         Number of the version to use. Valid values are:
 
-        * 14: Activates recommendation ITU-R P.453-14 (08/19) (Current version)
-        * 13: Activates recommendation ITU-R P.453-13 (12/17) (Superseded)
-        * 12: Activates recommendation ITU-R P.453-12 (09/16) (Superseded)
-        * 11: Activates recommendation ITU-R P.453-11 (07/15) (Superseded)
-        * 10: Activates recommendation ITU-R P.453-10 (02/12) (Superseded)
-        * 9: Activates recommendation ITU-R P.453-9 (04/03) (Superseded)
-        * 8: Activates recommendation ITU-R P.453-8 (02/01) (Superseded)
-        * 7: Activates recommendation ITU-R P.453-7 (10/99) (Superseded)
-        * 6: Activates recommendation ITU-R P.453-6 (05/97) (Superseded)
-        * 5: Activates recommendation ITU-R P.453-5 (10/95) (Superseded)
-        * 4: Activates recommendation ITU-R P.453-4 (08/94) (Superseded)
+        * 14: Activates recommendation ITU-R P.453-14 (2019-08) (Current version)
+        * 13: Activates recommendation ITU-R P.453-13 (2017-12) (Superseded)
+        * 12: Activates recommendation ITU-R P.453-12 (2016-09) (Superseded)
+        * 11: Activates recommendation ITU-R P.453-11 (2015-07) (Superseded)
+        * 10: Activates recommendation ITU-R P.453-10 (2012-02) (Superseded)
+        * 9: Activates recommendation ITU-R P.453-9 (2003-04) (Superseded)
+        * 8: Activates recommendation ITU-R P.453-8 (2001-02) (Superseded)
+        * 7: Activates recommendation ITU-R P.453-7 (1999-10) (Superseded)
+        * 6: Activates recommendation ITU-R P.453-6 (1997-05) (Superseded)
+        * 5: Activates recommendation ITU-R P.453-5 (1995-10) (Superseded)
+        * 4: Activates recommendation ITU-R P.453-4 (1994-08) (Superseded)
     """
     global __model
     __model = __ITU453__(new_version)

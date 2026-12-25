@@ -1,7 +1,7 @@
 """
 Numerical methods (spatial interpolation and Gaussian quadrature integration)
 for the geophysical properties used to compute propagation effects. These
-methods are based on Recommendation ITU-R P.1144 (default P.1144-13, 11/2025).
+methods are based on Recommendation ITU-R P.1144 (default P.1144-13, 2025-11).
 
 References
 ----------
@@ -29,23 +29,23 @@ class __ITU1144__:
 
     Available versions:
 
-       * P.1144-13 (11/25) (Current version)
-       * P.1144-12 (08/23) (Superseded)
-       * P.1144-11 (09/21) (Superseded)
-       * P.1144-10 (08/19) (Superseded)
-       * P.1144-9 (12/17) (Superseded)
-       * P.1144-8 (06/17) (Superseded)
-       * P.1144-7 (07/15) (Superseded)
-       * P.1144-6 (02/12) (Superseded)
-       * P.1144-5 (10/09) (Superseded)
-       * P.1144-4 (02/07) (Superseded)
-       * P.1144-3 (11/01) (Superseded)
+       * P.1144-13 (2025-11) (Current version)
+       * P.1144-12 (2023-08) (Superseded)
+       * P.1144-11 (2021-09) (Superseded)
+       * P.1144-10 (2019-08) (Superseded)
+       * P.1144-9 (2017-12) (Superseded)
+       * P.1144-8 (2017-06) (Superseded)
+       * P.1144-7 (2015-07) (Superseded)
+       * P.1144-6 (2012-02) (Superseded)
+       * P.1144-5 (2009-10) (Superseded)
+       * P.1144-4 (2007-02) (Superseded)
+       * P.1144-3 (2001-11) (Superseded)
 
     Not available versions:
 
-       * P.1144-2 (02/01) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
-       * P.1144-1 (10/99) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
-       * P.1144-0 (10/95) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
+       * P.1144-2 (2001-02) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
+       * P.1144-1 (1999-10) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
+       * P.1144-0 (1995-10) (Superseded; Table 1 guide only, no Annex 1 numerical methods)
     """
 
     def __init__(self, version=13):
@@ -291,7 +291,7 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
 
 
 class _ITU1144_13_:
-    """Implementation of Recommendation ITU-R P.1144-13 (11/2025)."""
+    """Implementation of Recommendation ITU-R P.1144-13 (2025-11)."""
 
     def __init__(self):
         self.__version__ = 13
@@ -391,7 +391,7 @@ class _ITU1144_13_:
 
 
 class _ITU1144_12_(_ITU1144_13_):
-    """Implementation of Recommendation ITU-R P.1144-12 (08/2023).
+    """Implementation of Recommendation ITU-R P.1144-12 (2023-08).
 
     Annex 1 numerical methods (§1a trapezoidal bi-linear, §1b square bi-linear,
     §2 bi-cubic, §3.1–§3.3 Gaussian quadrature integration) are identical to
@@ -407,7 +407,7 @@ class _ITU1144_12_(_ITU1144_13_):
 
 
 class _ITU1144_11_(_ITU1144_12_):
-    """Implementation of Recommendation ITU-R P.1144-11 (09/2021).
+    """Implementation of Recommendation ITU-R P.1144-11 (2021-09).
 
     Introduced Annex 1 §3.3 (14-step algorithm to calculate Gaussian quadrature
     points and weights for arbitrary ``n >= 1``). Annex 1 numerical methods are
@@ -423,7 +423,7 @@ class _ITU1144_11_(_ITU1144_12_):
 
 
 class _ITU1144_10_(_ITU1144_11_):
-    """Implementation of Recommendation ITU-R P.1144-10 (08/2019).
+    """Implementation of Recommendation ITU-R P.1144-10 (2019-08).
 
     Introduced Annex 1 §3 Gaussian quadrature integration (§3.1 single integral,
     §3.2 double integral) with nodes and weights defined via supplemental tables
@@ -450,7 +450,7 @@ class _ITU1144_10_(_ITU1144_11_):
 
 
 class _ITU1144_9_(_ITU1144_10_):
-    """Implementation of Recommendation ITU-R P.1144-9 (12/2017).
+    """Implementation of Recommendation ITU-R P.1144-9 (2017-12).
 
     Defines Annex 1 §1a (trapezoidal bi-linear), §1b (square bi-linear), and
     §2 (bi-cubic) spatial interpolation. Gaussian quadrature integration (§3)
@@ -475,7 +475,7 @@ class _ITU1144_9_(_ITU1144_10_):
 
 
 class _ITU1144_8_(_ITU1144_9_):
-    """Implementation of Recommendation ITU-R P.1144-8 (06/2017).
+    """Implementation of Recommendation ITU-R P.1144-8 (2017-06).
 
     Annex 1 numerical methods (§1a, §1b, §2) are identical to ITU-R P.1144-9.
     """
@@ -489,7 +489,7 @@ class _ITU1144_8_(_ITU1144_9_):
 
 
 class _ITU1144_7_(_ITU1144_8_):
-    """Implementation of Recommendation ITU-R P.1144-7 (07/2015).
+    """Implementation of Recommendation ITU-R P.1144-7 (2015-07).
 
     Introduced Annex 1 §1a bi-linear interpolation on a trapezoidal grid
     alongside §1b square bi-linear and §2 bi-cubic interpolation.
@@ -504,7 +504,7 @@ class _ITU1144_7_(_ITU1144_8_):
 
 
 class _ITU1144_6_(_ITU1144_7_):
-    """Implementation of Recommendation ITU-R P.1144-6 (02/2012).
+    """Implementation of Recommendation ITU-R P.1144-6 (2012-02).
 
     Defines Annex 1 §1 bi-linear (square grid) and §2 bi-cubic interpolation.
     Trapezoidal bi-linear interpolation (§1a) was introduced in ITU-R P.1144-7.
@@ -522,7 +522,7 @@ class _ITU1144_6_(_ITU1144_7_):
 
 
 class _ITU1144_5_(_ITU1144_6_):
-    """Implementation of Recommendation ITU-R P.1144-5 (10/2009).
+    """Implementation of Recommendation ITU-R P.1144-5 (2009-10).
 
     Annex 1 numerical methods (§1 bi-linear, §2 bi-cubic) are identical to
     ITU-R P.1144-6.
@@ -537,7 +537,7 @@ class _ITU1144_5_(_ITU1144_6_):
 
 
 class _ITU1144_4_(_ITU1144_5_):
-    """Implementation of Recommendation ITU-R P.1144-4 (02/2007).
+    """Implementation of Recommendation ITU-R P.1144-4 (2007-02).
 
     Annex 1 numerical methods (§1 bi-linear, §2 bi-cubic) are identical to
     ITU-R P.1144-5 and P.1144-6.
@@ -552,7 +552,7 @@ class _ITU1144_4_(_ITU1144_5_):
 
 
 class _ITU1144_3_(_ITU1144_4_):
-    """Implementation of Recommendation ITU-R P.1144-3 (11/2001).
+    """Implementation of Recommendation ITU-R P.1144-3 (2001-11).
 
     First revision to introduce Annex 1 numerical methods (§1 bi-linear and
     §2 bi-cubic interpolation over geophysical digital maps).
@@ -578,17 +578,17 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 13: Activates Recommendation ITU-R P.1144-13 (11/25) (Current version)
-          * 12: Activates Recommendation ITU-R P.1144-12 (08/23) (Superseded)
-          * 11: Activates Recommendation ITU-R P.1144-11 (09/21) (Superseded)
-          * 10: Activates Recommendation ITU-R P.1144-10 (08/19) (Superseded)
-          * 9: Activates Recommendation ITU-R P.1144-9 (12/17) (Superseded)
-          * 8: Activates Recommendation ITU-R P.1144-8 (06/17) (Superseded)
-          * 7: Activates Recommendation ITU-R P.1144-7 (07/15) (Superseded)
-          * 6: Activates Recommendation ITU-R P.1144-6 (02/12) (Superseded)
-          * 5: Activates Recommendation ITU-R P.1144-5 (10/09) (Superseded)
-          * 4: Activates Recommendation ITU-R P.1144-4 (02/07) (Superseded)
-          * 3: Activates Recommendation ITU-R P.1144-3 (11/01) (Superseded)
+          * 13: Activates Recommendation ITU-R P.1144-13 (2025-11) (Current version)
+          * 12: Activates Recommendation ITU-R P.1144-12 (2023-08) (Superseded)
+          * 11: Activates Recommendation ITU-R P.1144-11 (2021-09) (Superseded)
+          * 10: Activates Recommendation ITU-R P.1144-10 (2019-08) (Superseded)
+          * 9: Activates Recommendation ITU-R P.1144-9 (2017-12) (Superseded)
+          * 8: Activates Recommendation ITU-R P.1144-8 (2017-06) (Superseded)
+          * 7: Activates Recommendation ITU-R P.1144-7 (2015-07) (Superseded)
+          * 6: Activates Recommendation ITU-R P.1144-6 (2012-02) (Superseded)
+          * 5: Activates Recommendation ITU-R P.1144-5 (2009-10) (Superseded)
+          * 4: Activates Recommendation ITU-R P.1144-4 (2007-02) (Superseded)
+          * 3: Activates Recommendation ITU-R P.1144-3 (2001-11) (Superseded)
     """
     global __model
     __model = __ITU1144__(new_version)

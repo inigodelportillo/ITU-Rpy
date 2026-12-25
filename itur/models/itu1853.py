@@ -52,9 +52,9 @@ class __ITU1853:
 
     Available versions include:
 
-       * P.1853-2 (08/19) (Current version)
-       * P.1853-1 (02/12) (Superseded)
-       * P.1853-0 (10/09) (Superseded)
+       * P.1853-2 (2019-08) (Current version)
+       * P.1853-1 (2012-02) (Superseded)
+       * P.1853-0 (2009-10) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -152,7 +152,7 @@ class __ITU1853:
 
 
 class _ITU1853_2:
-    """Implementation of Recommendation ITU-R P.1853-2 (08/2019)."""
+    """Implementation of Recommendation ITU-R P.1853-2 (2019-08)."""
 
     _p_annual_interp = None
     _wv_annual_interp = None
@@ -996,9 +996,9 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 2: Activates Recommendation ITU-R P.1853-2 (08/19) (Current version)
-          * 1: Activates Recommendation ITU-R P.1853-1 (02/12) (Superseded)
-          * 0: Activates Recommendation ITU-R P.1853-0 (10/09) (Superseded)
+          * 2: Activates Recommendation ITU-R P.1853-2 (2019-08) (Current version)
+          * 1: Activates Recommendation ITU-R P.1853-1 (2012-02) (Superseded)
+          * 0: Activates Recommendation ITU-R P.1853-0 (2009-10) (Superseded)
     """
     global __model
     __model = __ITU1853(new_version)

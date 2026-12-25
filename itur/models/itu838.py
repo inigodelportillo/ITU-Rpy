@@ -15,10 +15,10 @@ class __ITU838__:
 
     Available versions include:
 
-       * P.838-0 (03/92) (Superseded)
-       * P.838-1 (10/99) (Superseded)
-       * P.838-2 (04/03) (Superseded)
-       * P.838-3 (03/05) (Current version)
+       * P.838-0 (1992-03) (Superseded)
+       * P.838-1 (1999-10) (Superseded)
+       * P.838-2 (2003-04) (Superseded)
+       * P.838-3 (2005-03) (Current version)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -412,10 +412,10 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 3: Activates Recommendation ITU-R P.838-3 (03/05) (Current version)
-          * 2: Activates Recommendation ITU-R P.838-2 (04/03) (Superseded)
-          * 1: Activates Recommendation ITU-R P.838-1 (10/99) (Superseded)
-          * 0: Activates Recommendation ITU-R P.838-0 (03/92) (Superseded)
+          * 3: Activates Recommendation ITU-R P.838-3 (2005-03) (Current version)
+          * 2: Activates Recommendation ITU-R P.838-2 (2003-04) (Superseded)
+          * 1: Activates Recommendation ITU-R P.838-1 (1999-10) (Superseded)
+          * 0: Activates Recommendation ITU-R P.838-0 (1992-03) (Superseded)
     """
     global __model
     __model = __ITU838__(new_version)

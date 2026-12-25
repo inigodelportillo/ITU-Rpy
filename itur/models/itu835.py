@@ -187,13 +187,13 @@ class __ITU835__:
 
     Available versions:
 
-       * P.835-7 (08/24) (Current version, Annexes 1-3)
-       * P.835-6 (12/17) (Superseded)
-       * P.835-5 (02/12) (Superseded)
-       * P.835-4 (03/05) (Superseded)
-       * P.835-3 (10/99) (Superseded)
-       * P.835-2 (08/97) (Superseded)
-       * P.835-1 (08/94) (Superseded, global reference atmosphere only)
+       * P.835-7 (2024-08) (Current version, Annexes 1-3)
+       * P.835-6 (2017-12) (Superseded)
+       * P.835-5 (2012-02) (Superseded)
+       * P.835-4 (2005-03) (Superseded)
+       * P.835-3 (1999-10) (Superseded)
+       * P.835-2 (1997-08) (Superseded)
+       * P.835-1 (1994-08) (Superseded, global reference atmosphere only)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -697,7 +697,7 @@ class _ITU835_6:
 
 
 class _ITU835_7(_ITU835_6):
-    """Implementation of Recommendation ITU-R P.835-7 (08/2024), Annexes 1, 2, and 3."""
+    """Implementation of Recommendation ITU-R P.835-7 (2024-08), Annexes 1, 2, and 3."""
 
     def __init__(self):
         super().__init__()
@@ -1236,7 +1236,7 @@ class _ITU835_5:
 
 
 class _ITU835_4(_ITU835_5):
-    """Implementation of Recommendation ITU-R P.835-4 (03/2005), Annex 1."""
+    """Implementation of Recommendation ITU-R P.835-4 (2005-03), Annex 1."""
 
     def __init__(self):
         super().__init__()
@@ -1282,7 +1282,7 @@ class _ITU835_4(_ITU835_5):
 
 
 class _ITU835_3(_ITU835_4):
-    """Implementation of Recommendation ITU-R P.835-3 (10/1999), Annex 1."""
+    """Implementation of Recommendation ITU-R P.835-3 (1999-10), Annex 1."""
 
     def __init__(self):
         super().__init__()
@@ -1293,7 +1293,7 @@ class _ITU835_3(_ITU835_4):
 
 
 class _ITU835_2(_ITU835_3):
-    """Implementation of Recommendation ITU-R P.835-2 (08/1997), Annex 1."""
+    """Implementation of Recommendation ITU-R P.835-2 (1997-08), Annex 1."""
 
     def __init__(self):
         super().__init__()
@@ -1358,7 +1358,7 @@ class _ITU835_2(_ITU835_3):
 
 
 class _ITU835_1(_ITU835_5):
-    """Implementation of Recommendation ITU-R P.835-1 (08/1994), Annex 1.
+    """Implementation of Recommendation ITU-R P.835-1 (1994-08), Annex 1.
 
     ITU-R PN.835-1 defines only the mean annual global reference atmosphere
     (Annex 1 §§1-3). Latitude-dependent seasonal reference atmospheres were
@@ -1404,13 +1404,13 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 7: Activates Recommendation ITU-R P.835-7 (08/24) (Current version, Annexes 1-3)
-          * 6: Activates Recommendation ITU-R P.835-6 (12/17) (Superseded)
-          * 5: Activates Recommendation ITU-R P.835-5 (02/12) (Superseded)
-          * 4: Activates Recommendation ITU-R P.835-4 (03/05) (Superseded)
-          * 3: Activates Recommendation ITU-R P.835-3 (10/99) (Superseded)
-          * 2: Activates Recommendation ITU-R P.835-2 (08/97) (Superseded)
-          * 1: Activates Recommendation ITU-R P.835-1 (08/94) (Superseded, global reference atmosphere only)
+          * 7: Activates Recommendation ITU-R P.835-7 (2024-08) (Current version, Annexes 1-3)
+          * 6: Activates Recommendation ITU-R P.835-6 (2017-12) (Superseded)
+          * 5: Activates Recommendation ITU-R P.835-5 (2012-02) (Superseded)
+          * 4: Activates Recommendation ITU-R P.835-4 (2005-03) (Superseded)
+          * 3: Activates Recommendation ITU-R P.835-3 (1999-10) (Superseded)
+          * 2: Activates Recommendation ITU-R P.835-2 (1997-08) (Superseded)
+          * 1: Activates Recommendation ITU-R P.835-1 (1994-08) (Superseded, global reference atmosphere only)
     """
     global __model
     __model = __ITU835__(new_version)

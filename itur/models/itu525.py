@@ -17,12 +17,12 @@ class __ITU525__:
 
     Available versions:
 
-       * P.525-5 (11/24) (Current version)
-       * P.525-4 (08/19) (Superseded)
-       * P.525-3 (11/16) (Superseded)
-       * P.525-2 (08/94) (Superseded)
-       * P.525-1 (07/82) (Superseded)
-       * P.525-0 (07/78) (Superseded)
+       * P.525-5 (2024-11) (Current version)
+       * P.525-4 (2019-08) (Superseded)
+       * P.525-3 (2016-11) (Superseded)
+       * P.525-2 (1994-08) (Superseded)
+       * P.525-1 (1982-07) (Superseded)
+       * P.525-0 (1978-07) (Superseded)
     """
 
     def __init__(self, version=5):
@@ -62,7 +62,7 @@ class __ITU525__:
 
 
 class _ITU525_5:
-    """Implementation of Recommendation ITU-R P.525-5 (11/2024)."""
+    """Implementation of Recommendation ITU-R P.525-5 (2024-11)."""
 
     def __init__(self):
         self.__version__ = 5
@@ -159,7 +159,7 @@ class _ITU525_5:
 
 
 class _ITU525_4(_ITU525_5):
-    """Implementation of Recommendation ITU-R P.525-4 (08/2019).
+    """Implementation of Recommendation ITU-R P.525-4 (2019-08).
 
     Mathematically identical to P.525-5; differs only in editorial section
     ordering (§2.2 point-to-point Eqs. 3–4, §2.3 plane-wave Eq. 5, §3 radar
@@ -175,7 +175,7 @@ class _ITU525_4(_ITU525_5):
 
 
 class _ITU525_3(_ITU525_4):
-    """Implementation of Recommendation ITU-R P.525-3 (11/2016).
+    """Implementation of Recommendation ITU-R P.525-3 (2016-11).
 
     Mathematically identical to P.525-4 (editorial differences only: omits the
     §1 vacuum definition/footnote, uses symbols ``A_0``/``A_0r``, and cites
@@ -191,7 +191,7 @@ class _ITU525_3(_ITU525_4):
 
 
 class _ITU525_2(_ITU525_3):
-    """Implementation of Recommendation ITU-R P.525-2 (08/1994).
+    """Implementation of Recommendation ITU-R P.525-2 (1994-08).
 
     Mathematically identical to P.525-3 (editorial differences only: omits
     Scope/Keywords, uses shorter Note 2 citing ITU-R PN.368, removed earlier
@@ -208,7 +208,7 @@ class _ITU525_2(_ITU525_3):
 
 
 class _ITU525_1(_ITU525_2):
-    """Implementation of CCIR Recommendation 525-1 (07/1982).
+    """Implementation of CCIR Recommendation 525-1 (1982-07).
 
     Published in CCIR XVth Plenary Assembly (Geneva, 1982), Volume V, pp. 3–8
     (reprinted unchanged in 1986 and 1990). Introduces §3 radar free-space
@@ -227,7 +227,7 @@ class _ITU525_1(_ITU525_2):
 
 
 class _ITU525_0(_ITU525_1):
-    """Implementation of CCIR Recommendation 525 (07/1978).
+    """Implementation of CCIR Recommendation 525 (1978-07).
 
     Published in CCIR XIVth Plenary Assembly (Kyoto, 1978), Volume V, pp. 4–8.
     Defines free-space electric field strength (Eq. 1), point-to-point basic
@@ -261,12 +261,12 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 5: Activates Recommendation ITU-R P.525-5 (11/24) (Current version)
-          * 4: Activates Recommendation ITU-R P.525-4 (08/19) (Superseded)
-          * 3: Activates Recommendation ITU-R P.525-3 (11/16) (Superseded)
-          * 2: Activates Recommendation ITU-R P.525-2 (08/94) (Superseded)
-          * 1: Activates Recommendation ITU-R P.525-1 (07/82) (Superseded)
-          * 0: Activates Recommendation ITU-R P.525-0 (07/78) (Superseded)
+          * 5: Activates Recommendation ITU-R P.525-5 (2024-11) (Current version)
+          * 4: Activates Recommendation ITU-R P.525-4 (2019-08) (Superseded)
+          * 3: Activates Recommendation ITU-R P.525-3 (2016-11) (Superseded)
+          * 2: Activates Recommendation ITU-R P.525-2 (1994-08) (Superseded)
+          * 1: Activates Recommendation ITU-R P.525-1 (1982-07) (Superseded)
+          * 0: Activates Recommendation ITU-R P.525-0 (1978-07) (Superseded)
     """
     global __model
     __model = __ITU525__(new_version)

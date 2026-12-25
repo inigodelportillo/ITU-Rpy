@@ -43,8 +43,8 @@ class __ITU1623__:
 
     Available versions:
 
-       * P.1623-0 (04/03) (Superseded)
-       * P.1623-1 (03/05) (Current version)
+       * P.1623-0 (2003-04) (Superseded)
+       * P.1623-1 (2005-03) (Current version)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -301,8 +301,8 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 1: Activates Recommendation ITU-R P.1623-1 (03/2005) (Current version)
-          * 0: Activates Recommendation ITU-R P.1623-0 (04/2003) (Superseded)
+          * 1: Activates Recommendation ITU-R P.1623-1 (2005-03) (Current version)
+          * 0: Activates Recommendation ITU-R P.1623-0 (2003-04) (Superseded)
     """
     global __model
     __model = __ITU1623__(new_version)

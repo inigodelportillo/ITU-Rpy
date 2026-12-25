@@ -55,7 +55,7 @@ class __ITU1815__:
 
     Available versions:
 
-       * P.1815-1 (10/09) (Current version)
+       * P.1815-1 (2009-10) (Current version)
     """
 
     def __init__(self, version=1):
@@ -204,7 +204,7 @@ class __ITU1815__:
 
 
 class _ITU1815_1:
-    """Implementation of Recommendation ITU-R P.1815-1 (10/2009)."""
+    """Implementation of Recommendation ITU-R P.1815-1 (2009-10)."""
 
     def __init__(self):
         self.__version__ = 1
@@ -547,7 +547,7 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 1: Activates Recommendation ITU-R P.1815-1 (10/09) (Current version)
+          * 1: Activates Recommendation ITU-R P.1815-1 (2009-10) (Current version)
     """
     global __model
     __model = __ITU1815__(new_version)

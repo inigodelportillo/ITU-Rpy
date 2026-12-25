@@ -16,7 +16,7 @@ methods used in ITU-R Study Group 3 propagation recommendations. In particular, 
 describes bi-linear interpolation on square and trapezoidal grids, bi-cubic interpolation over
 geophysical maps, and Gaussian quadrature numerical integration.
 
-Revisions P.1144-0 (10/1995), P.1144-1 (10/1999), and P.1144-2 (02/2001) contained only the
+Revisions P.1144-0 (1995-10), P.1144-1 (1999-10), and P.1144-2 (2001-02) contained only the
 Table 1 summary guide to Study Group 3 Recommendations with no Annex 1 numerical methods and are
 therefore not implemented.
 
