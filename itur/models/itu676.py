@@ -106,6 +106,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-0 (05/90) (Superseded)
        * P.676-1 (03/92) (Superseded)
        * P.676-2 (10/95) (Superseded)
        * P.676-3 (08/97) (Superseded)
@@ -152,6 +153,8 @@ class __ITU676__:
             self.instance = _ITU676_2_()
         elif version == 1:
             self.instance = _ITU676_1_()
+        elif version == 0:
+            self.instance = _ITU676_0_()
         else:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.676 model.")
 
@@ -2226,6 +2229,21 @@ class _ITU676_1_(_ITU676_2_):
         return 0.1820 * f * (N_pp_wv.sum() + N_w_pp)
 
 
+class _ITU676_0_(_ITU676_1_):
+    # CCIR Rec. 676 (Düsseldorf 1990) refers directly to CCIR Report 719-3 (1990).
+    # Table 1 row 1 (51.5034 GHz) has a4 = 5.60e-4 (vs 6.60e-4 in P.676-1 .doc);
+    # Report 719-3 Eq. (A7)'s 10x kPa->hPa typo (1.4e-11) is kept corrected at 1.4e-12.
+    _ver_label = "P.676-0"
+    a4 = _ITU676_1_.a4.copy()
+    a4[0] = 5.60e-4
+
+    def __init__(self):
+        self.__version__ = 0
+        self.year = 1990
+        self.month = 5
+        self.link = "https://search.itu.int/history/HistoryDigitalCollectionDocLibrary/4.283.43.en.1011.pdf"
+
+
 __model = __ITU676__()
 
 
@@ -2254,6 +2272,7 @@ def change_version(new_version):
         * 3: Activates recommendation ITU-R P.676-3 (08/97) (Superseded)
         * 2: Activates recommendation ITU-R P.676-2 (10/95) (Superseded)
         * 1: Activates recommendation ITU-R P.676-1 (03/92) (Superseded)
+        * 0: Activates recommendation CCIR 676 / Report 719-3 (05/90) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
