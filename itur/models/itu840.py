@@ -118,7 +118,7 @@ class __ITU840__:
 
     def specific_attenuation_coefficients(self, f, T):
         # Abstract method to compute the specific attenuation coefficients
-        fcn = np.vectorize(self.instance.specific_attenuation_coefficients)
+        fcn = np.vectorize(self.instance.specific_attenuation_coefficients, otypes=[float])
         return fcn(f, T)
 
     def columnar_content_reduced_liquid(self, lat, lon, p):
@@ -131,21 +131,23 @@ class __ITU840__:
 
     def cloud_attenuation(self, lat, lon, el, f, p, Lred=None):
         # Abstract method to compute the cloud attenuation
-        if np.any(np.asarray(el) <= 0):
+        el_arr = np.asarray(el, dtype=float)
+        bad_el = (el_arr <= 0) | (el_arr > 90)
+        if np.any(bad_el):
             warnings.warn(
                 "Elevation angle el must be strictly positive (5 to 90 deg) for ITU-R P.840 cloud attenuation.",
                 RuntimeWarning,
                 stacklevel=2,
             )
         if hasattr(self.instance, "cloud_liquid_mass_absorption_coefficient"):
-            KL = np.vectorize(self.instance.cloud_liquid_mass_absorption_coefficient)(f)
+            KL = np.vectorize(self.instance.cloud_liquid_mass_absorption_coefficient, otypes=[float])(f)
         else:
             KL = self.specific_attenuation_coefficients(f, T=0)
         if Lred is None:
             Lred = self.columnar_content_reduced_liquid(lat, lon, p)
         with np.errstate(divide="ignore", invalid="ignore"):
-            A = Lred * KL / np.sin(np.deg2rad(el))
-        return np.where(np.asarray(el) <= 0, np.nan, A)
+            A = Lred * KL / np.sin(np.deg2rad(el_arr))
+        return np.where(bad_el, np.nan, A)
 
     def cloud_attenuation_lognormal(self, lat, lon, el, f, p):
         # Compute cloud attenuation using the log-normal approximation (Eq. 15)
@@ -153,27 +155,37 @@ class __ITU840__:
             return self.instance.cloud_attenuation_lognormal(lat, lon, el, f, p)
         from scipy.stats import norm
 
-        if np.any(np.asarray(el) <= 0):
+        el_arr = np.asarray(el, dtype=float)
+        if np.any((el_arr <= 0) | (el_arr > 90)):
             warnings.warn(
                 "Elevation angle el must be strictly positive (5 to 90 deg) for ITU-R P.840 cloud attenuation.",
                 RuntimeWarning,
                 stacklevel=2,
             )
         if hasattr(self.instance, "cloud_liquid_mass_absorption_coefficient"):
-            KL = np.vectorize(self.instance.cloud_liquid_mass_absorption_coefficient)(f)
+            KL = np.vectorize(self.instance.cloud_liquid_mass_absorption_coefficient, otypes=[float])(f)
         else:
             KL = self.specific_attenuation_coefficients(f, T=0)
         mL, sL, PL = self.lognormal_approximation_coefficient(lat, lon)
+        f_arr = np.asarray(f, dtype=float)
         p_arr = np.asarray(p, dtype=float)
-        el_arr = np.asarray(el, dtype=float)
+        lat_arr = np.asarray(lat, dtype=float)
+        lon_arr = np.asarray(lon, dtype=float)
+        # Match columnar_content_reduced_liquid's outer broadcasting (p.shape + lat.shape)
+        # when both p and spatial coordinates are multi-element arrays.
+        if p_arr.ndim > 0 and lat_arr.ndim > 0 and p_arr.shape != lat_arr.shape or p_arr.ndim == 1 and lat_arr.ndim >= 2:
+            p_arr = p_arr.reshape(p_arr.shape + (1,) * lat_arr.ndim)
         bad_input = (
             ~np.isfinite(p_arr)
             | (p_arr <= 0)
-            | ~np.isfinite(lat)
-            | (np.abs(lat) > 90)
-            | ~np.isfinite(lon)
+            | (p_arr > 100.0)
+            | ~np.isfinite(lat_arr)
+            | (np.abs(lat_arr) > 90)
+            | ~np.isfinite(lon_arr)
             | ~np.isfinite(el_arr)
             | (el_arr <= 0)
+            | (el_arr > 90)
+            | ~np.isfinite(f_arr)
         )
         # Q^{-1}(p/PL): inverse complementary standard normal CDF
         with np.errstate(invalid="ignore", divide="ignore"):
@@ -185,10 +197,12 @@ class __ITU840__:
         # cloud liquid water content and attenuation are 0.
         invalid_corner = False
         if hasattr(self.instance, "pclw_valid"):
-            invalid_corner = ~self.instance.pclw_valid(lat, lon)
-        # Zero where p >= PL, p >= 100, PL <= 0.02, any corner has PL <= 0.02, or dry-cell NaN
+            invalid_corner = ~self.instance.pclw_valid(lat_arr, lon_arr)
+        # Zero where p >= PL, p == 100, PL <= 0.02, any corner has PL <= 0.02, or dry-cell NaN (PL <= 0.02).
+        # Preserve NaN for missing mL/sL cells where PL > 0.02 (legacy v4-v8) or NaN from KL/f.
+        dry_nan = np.isnan(mL) & (PL <= 0.02)
         A = np.where(
-            (p_arr >= PL) | (p_arr >= 100.0) | (PL <= 0.02) | invalid_corner | np.isnan(mL) | np.isnan(A),
+            (p_arr >= PL) | (p_arr == 100.0) | (PL <= 0.02) | invalid_corner | dry_nan,
             0.0,
             A,
         )
@@ -547,6 +561,8 @@ class _ITU840_6_:
             raise ValueError("Frequency must be introduced in GHz and the maximum range is 1000 GHz")
 
         T_kelvin = T + 273.15
+        if T_kelvin <= 0:
+            raise ValueError("Temperature must be strictly above absolute zero (-273.15 deg C).")
         theta = 300.0 / T_kelvin  # Eq. 9
 
         # Compute the values of the epsilons
@@ -696,6 +712,8 @@ class _ITU840_4_:
             raise ValueError("Frequency must be introduced in GHz and the maximum range is 1000 GHz")
 
         T_kelvin = T + 273.15
+        if T_kelvin <= 0:
+            raise ValueError("Temperature must be strictly above absolute zero (-273.15 deg C).")
         theta = 300.0 / T_kelvin  # Eq. 9
 
         # Compute the values of the epsilons
@@ -706,6 +724,8 @@ class _ITU840_4_:
         # Compute the principal and secondary relaxation frequencies
         fp = 20.09 - 142 * (theta - 1) + 294.0 * (theta - 1) ** 2  # Eq. 10
         fs = 590 - 1500 * (theta - 1)  # Eq. 11
+        if abs(fs) <= 1e-12 or abs(fp) <= 1e-12:
+            return np.nan
 
         # Compute the dielectric permittivity of water
         epsilonp = (
@@ -1031,7 +1051,8 @@ def cloud_attenuation_lognormal(lat: NumberLike, lon: NumberLike, el: NumberLike
     lon_val = prepare_quantity(lon, u.deg, "Longitude")
     type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
     lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    with np.errstate(invalid="ignore"):
+        lon_arr = np.mod(lon_arr, 360)
     el = prepare_quantity(el, u.deg, "Elevation angle")
     f = prepare_quantity(f, u.GHz, "Frequency")
     p = prepare_quantity(p, u.percent, "Exceedance probability")
