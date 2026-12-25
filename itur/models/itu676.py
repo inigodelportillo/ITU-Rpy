@@ -109,6 +109,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-2 (10/95) (Superseded)
        * P.676-3 (08/97) (Superseded)
        * P.676-4 (10/99) (Superseded)
        * P.676-5 (02/01) (Superseded)
@@ -124,7 +125,6 @@ class __ITU676__:
     Not available versions:
 
        * P.676-1 (03/92) (Superseded)
-       * P.676-2 (10/95) (Superseded)
 
     """
 
@@ -154,8 +154,8 @@ class __ITU676__:
             self.instance = _ITU676_4_()
         elif version == 3:
             self.instance = _ITU676_3_()
-        #        elif version == 2:
-        #            self.instance = _ITU676_2()
+        elif version == 2:
+            self.instance = _ITU676_2_()
         #        elif version == 1:
         #            self.instance = _ITU676_1()
         else:
@@ -201,6 +201,8 @@ class __ITU676__:
     def zenit_water_vapour_attenuation(self, lat, lon, p, f, V_t=None, h=None, P=None, rho=None, T=None):
         # Abstract method to compute the water vapour attenuation over the
         # slant path
+        if self.instance.__version__ < 3:
+            raise NotImplementedError("zenit_water_vapour_attenuation is only available in ITU-R P.676-3 and later.")
         if self.instance.__version__ >= 13 or self.instance.__version__ <= 5:
             fcn = np.vectorize(
                 self.instance.zenit_water_vapour_attenuation, excluded=[0, 1, 4, 5, 6, 7, 8], otypes=[np.ndarray]
@@ -2003,6 +2005,143 @@ class _ITU676_3_(_ITU676_4_):
         return h0, hw
 
 
+class _ITU676_2_(_ITU676_3_):
+    _ver_label = "P.676-2"
+    _h0_gap_low = 57.0
+    _h0_gap_high = 63.0
+
+    def __init__(self):
+        self.__version__ = 2
+        self.year = 1995
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.676-2-199510-S/en"
+
+    @classmethod
+    def gamma0_approx(cls, f, P, rho, T):
+        # P.676-1/2 §1 Eqs. (1a)-(1b) (Gibbins 1986) + -1%/degC window temperature correction from 15 degC
+        f_arr = np.asarray(f, dtype=float)
+        in_gap = (f_arr >= 57.0) & (f_arr <= 63.0)
+        if np.any(in_gap):
+            warnings.warn(
+                f"Dry-air specific attenuation approximation in Recommendation ITU-R {cls._ver_label} "
+                "is not defined in the 57-63 GHz band; use mode='exact' (Annex 1).",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        eq1a = (7.19e-3 + 6.09 / (f_arr**2 + 0.227) + 4.81 / ((f_arr - 57.0) ** 2 + 1.50)) * (f_arr**2 * 1e-3)
+        eq1b = (3.79e-7 * f_arr + 0.265 / ((f_arr - 63.0) ** 2 + 1.59) + 0.028 / ((f_arr - 118.0) ** 2 + 1.47)) * (
+            (f_arr + 198.0) ** 2 * 1e-3
+        )
+        gamma0_15c = np.where(f_arr < 57.0, eq1a, np.where(f_arr > 63.0, eq1b, np.nan))
+        t_c = T - 273.15
+        return gamma0_15c * (1.0 - 0.01 * (t_c - 15.0))
+
+    @classmethod
+    def gammaw_approx(cls, f, P, rho, T):
+        # P.676-1/2 §1 Eq. (2) (Gibbins 1986) + -0.6%/degC window temperature correction from 15 degC
+        f_arr = np.asarray(f, dtype=float)
+        gammaw_15c = (
+            0.050
+            + 0.0021 * rho
+            + 3.6 / ((f_arr - 22.2) ** 2 + 8.5)
+            + 10.6 / ((f_arr - 183.3) ** 2 + 9.0)
+            + 8.9 / ((f_arr - 325.4) ** 2 + 26.3)
+        ) * (f_arr**2 * rho * 1e-4)
+        t_c = T - 273.15
+        return gammaw_15c * (1.0 - 0.006 * (t_c - 15.0))
+
+    @classmethod
+    def gaseous_attenuation_slant_path(cls, f, el, rho, P, T, V_t=None, h=None, mode="approx"):
+        if mode == "approx":
+            if V_t is not None:
+                raise NotImplementedError(
+                    "Slant-path water-vapour attenuation from integrated content V_t is only available "
+                    "in ITU-R P.676-3 and later."
+                )
+            return super().gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=h, mode="approx")
+
+        # P.676-1/2 Annex 1 Eqs. (23)-(25): 1 km horizontal layers (0 to 100 km)
+        h_start = 0.0 if h is None else max(0.0, float(np.asarray(h).item()))
+        if h_start >= 100.0:
+            return 0.0
+
+        h_edges = np.arange(h_start, 100.0, 1.0)
+        delta_h = np.minimum(1.0, 100.0 - h_edges)
+        h_mid = h_edges + 0.5 * delta_h
+
+        p_tot = standard_pressure(h_mid).value
+        t_layer = standard_temperature(h_mid).value
+        rho_layer = standard_water_vapour_density(h_mid).value
+        e_layer = rho_layer * t_layer / 216.7
+        p_dry = p_tot - e_layer
+
+        gamma_n = np.array(
+            [cls.gamma_exact(f, p_d, r_l, t_l) for p_d, r_l, t_l in zip(p_dry, rho_layer, t_layer, strict=True)]
+        )
+
+        if 10.0 <= el <= 90.0:
+            # Eq. (23): cosecant law
+            return float(np.sum(gamma_n * delta_h) / np.sin(np.deg2rad(el)))
+
+        # Eqs. (24)-(25): spherical refractive ray-bending extension factor (a = 6370 km)
+        a_earth = 6370.0
+        p0_tot = float(standard_pressure(h_start).value)
+        t0 = float(standard_temperature(h_start).value)
+        rho0 = float(standard_water_vapour_density(h_start).value)
+        e0 = rho0 * t0 / 216.7
+        n0 = float(radio_refractive_index(p0_tot - e0, e0, t0).value)
+        n_layers = radio_refractive_index(p_dry, e_layer, t_layer).value
+
+        cos_psi_j = (n0 * (a_earth + h_start)) / (n_layers * (a_earth + h_mid)) * np.cos(np.deg2rad(el))
+        cos_psi_j = np.clip(cos_psi_j, -1.0 + 1e-12, 1.0 - 1e-12)
+        s = (1.0 - cos_psi_j**2) ** (-0.5)
+        return float(np.sum(gamma_n * delta_h * s))
+
+    @classmethod
+    def gaseous_attenuation_inclined_path(cls, f, el, rho, P, T, h1, h2, mode="approx"):
+        # P.676-1/2 §2.2 Eqs. (8)-(9) and (12)-(13b): rho is value at altitude h1 (no exp(h1/2) scaling)
+        h_low, h_high = (h1, h2) if h1 <= h2 else (h2, h1)
+
+        if mode == "approx":
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(f, el, rho, P, T)
+        else:
+            gamma0 = cls.gamma0_exact(f, P, rho, T)
+            gammaw = cls.gammaw_exact(f, P, rho, T)
+
+        e = rho * T / 216.7
+        h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
+
+        if 10.0 <= el <= 90.0:
+            h0_p = h0 * (np.exp(-h_low / h0) - np.exp(-h_high / h0))
+            hw_p = hw * (1.0 - np.exp((h_low - h_high) / hw))
+            return (gamma0 * h0_p + gammaw * hw_p) / np.sin(np.deg2rad(el))
+
+        # Eqs. (12), (13a), (13b) for 0 <= el < 10 deg
+        Re = 8500.0
+        el_rad = np.deg2rad(el)
+        cos_el = np.cos(el_rad)
+        sin_el = np.sin(el_rad)
+        tan_el = np.tan(el_rad)
+
+        def F(x):
+            return 1.0 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
+
+        def x_i(hi, h_eq):
+            return cos_el * (
+                sin_el * (tan_el**2) * np.sqrt(Re / h_eq)
+                + np.sqrt((Re / h_eq) * (sin_el**2) + 2.0 * hi / h_eq + (hi**2) / (2.0 * Re * h_eq))
+            )
+
+        term_o = gamma0 * np.sqrt(h0) * (F(x_i(h_low, h0)) * np.exp(-h_low / h0) - F(x_i(h_high, h0)) * np.exp(-h_high / h0))
+        term_w = gammaw * np.sqrt(hw) * (F(x_i(h_low, hw)) - F(x_i(h_high, hw)) * np.exp((h_low - h_high) / hw))
+        return (np.sqrt(Re) / cos_el) * (term_o + term_w)
+
+    @classmethod
+    def zenit_water_vapour_attenuation(cls, lat, lon, p, f, V_t=None, h=None, P=None, rho=None, T=None):
+        raise NotImplementedError("zenit_water_vapour_attenuation is only available in ITU-R P.676-3 and later.")
+
+
 __model = __ITU676__()
 
 
@@ -2029,6 +2168,7 @@ def change_version(new_version: int) -> None:
         * 5: Activates recommendation ITU-R P.676-5 (02/01) (Superseded)
         * 4: Activates recommendation ITU-R P.676-4 (10/99) (Superseded)
         * 3: Activates recommendation ITU-R P.676-3 (08/97) (Superseded)
+        * 2: Activates recommendation ITU-R P.676-2 (10/95) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
@@ -2351,7 +2491,8 @@ def zenit_water_vapour_attenuation(
 
     Alternative method to compute zenith attenuation due to water vapour when
     the integrated water vapour content along the path, ``V_t``, is known or
-    estimated from Recommendation ITU-R P.836.
+    estimated from Recommendation ITU-R P.836. Available in Recommendation
+    ITU-R P.676-3 and later.
 
     Parameters
     ----------
