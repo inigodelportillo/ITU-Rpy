@@ -61,10 +61,10 @@ class _ITU618:
     * P.618-07 (02/01) (Superseded)
     * P.618-06 (10/99) (Superseded)
     * P.618-05 (05/97) (Superseded)
+    * P.618-04 (10/95) (Superseded)
 
     Versions that need to be implemented:
 
-    * P.618-04
     * P.618-03
     * P.618-02
     * P.618-01
@@ -111,8 +111,8 @@ class _ITU618:
             self.instance = _ITU618_6()
         elif version == 5:
             self.instance = _ITU618_5()
-        #        elif version == 4:
-        #            self.instance = _ITU618_4()
+        elif version == 4:
+            self.instance = _ITU618_4()
         #        elif version == 3:
         #            self.instance = _ITU618_3()
         #        elif version == 2:
@@ -901,6 +901,22 @@ class _ITU618_5(_ITU618_6):
         return A
 
 
+class _ITU618_4(_ITU618_5):
+    def __init__(self):
+        self.__version__ = 4
+        self.year = 1995
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.618-4-199510-S/en"
+
+    @classmethod
+    def _rain_height(cls, lat, lon):
+        # P.618-3 and P.618-4 §2.2.1.1 Step 1 Eq. (4):
+        # h_R(km) = 3.0 + 0.028 * |lat| for 0 <= |lat| < 36°
+        #         = 4.0 - 0.075 * (|lat| - 36) for |lat| >= 36°
+        abs_lat = np.abs(np.asarray(lat, dtype=float))
+        return np.where(abs_lat < 36.0, 3.0 + 0.028 * abs_lat, 4.0 - 0.075 * (abs_lat - 36.0))
+
+
 __model = _ITU618()
 
 
@@ -926,6 +942,7 @@ def change_version(new_version):
         * 7: Activates recommendation ITU-R P.618-7 (02/01) (Superseded)
         * 6: Activates recommendation ITU-R P.618-6 (10/99) (Superseded)
         * 5: Activates recommendation ITU-R P.618-5 (05/97) (Superseded)
+        * 4: Activates recommendation ITU-R P.618-4 (10/95) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
