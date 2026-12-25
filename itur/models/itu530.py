@@ -47,6 +47,7 @@ class __ITU530__:
        * P.530-8 (10/99) (Superseded)
        * P.530-7 (08/97) (Superseded)
        * P.530-6 (10/95) (Superseded)
+       * P.530-5 (08/94) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -89,6 +90,8 @@ class __ITU530__:
             self.instance = _ITU530_7()
         elif version == 6:
             self.instance = _ITU530_6()
+        elif version == 5:
+            self.instance = _ITU530_5()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -946,6 +949,16 @@ class _ITU530_6(_ITU530_7):
         raise NotImplementedError("Precipitation XPD outage probability is only defined in ITU-R P.530-7 and later.")
 
 
+class _ITU530_5(_ITU530_6):
+    """Implementation of Recommendation ITU-R P.530-5 (08/1994)."""
+
+    def __init__(self):
+        self.__version__ = 5
+        self.year = 1994
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.530-5-199408-S/en"
+
+
 __model = __ITU530__()
 
 
@@ -975,6 +988,7 @@ def change_version(new_version: int) -> None:
           * 8: Activates Recommendation ITU-R P.530-8 (10/99) (Superseded)
           * 7: Activates Recommendation ITU-R P.530-7 (08/97) (Superseded)
           * 6: Activates Recommendation ITU-R P.530-6 (10/95) (Superseded)
+          * 5: Activates Recommendation ITU-R P.530-5 (08/94) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)

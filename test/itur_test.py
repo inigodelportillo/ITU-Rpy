@@ -117,7 +117,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, -1)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 6):
+        for i in range(5):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1012,7 +1012,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        self.versions = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1558,7 +1558,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
         r_lo_7 = models.itu530.rain_attenuation(10.0, 0.0, 20.0, 18.0, 0.0, 0.001, tau=0, R001=50.0).value
         r_hi_7 = models.itu530.rain_attenuation(45.0, 0.0, 20.0, 18.0, 0.0, 0.1, tau=0, R001=50.0).value
 
-        for ver in [6]:
+        for ver in [5, 6]:
             models.itu530.change_version(ver)
             self.assertEqual(models.itu530.get_version(), ver)
             self.assertAlmostEqual(models.itu530.fresnel_ellipse_radius(10, 10, 18).value, f1_7, places=12)
