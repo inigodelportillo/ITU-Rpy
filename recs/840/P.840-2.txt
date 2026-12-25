@@ -1,0 +1,439 @@
+                                                             Rec. ITU-R P.840-2                                           1
+
+                                                   RECOMMENDATION ITU-R P.840-2
+
+                                            ATTENUATION DUE TO CLOUDS AND FOG
+                                                           (Question ITU-R 201/3)
+                                                                                                         (1992-1994-1997)
+Rec. ITU-R P.840-2
+
+
+
+
+The ITU Radiocommunication Assembly,
+
+                     considering
+a)       that there is a need to give guidance to engineers in the design of Earth-space telecommunication systems for
+frequencies higher than 10 GHz;
+b)      that attenuation due to clouds may be a factor of importance especially for microwave systems well above
+10 GHz or low-availability systems,
+
+                     recommends
+1        that the curves, models and maps given in Annex 1 should be used for the calculation of attenuation due to
+clouds and fog.
+
+
+
+
+                                                                  ANNEX 1
+
+
+
+1                    Introduction
+For clouds or fog consisting entirely of small droplets, generally less than 0.01 cm, the Rayleigh approximation is valid
+for frequencies below 200 GHz and it is possible to express the attenuation in terms of the total water content per unit
+volume. Thus the specific attenuation within a cloud or fog can be written as:
+
+                                                        γc = Kl M                dB/km                                  (1)
+
+where:
+          γc :       specific attenuation (dB/km) within the cloud
+          Kl : specific attenuation coefficient ((dB/km)/(g/m3))
+          M:         liquid water density in the cloud or fog (g/m3).
+At frequencies of the order of 100 GHz and above, attenuation due to fog may be significant. The liquid water density in
+fog is typically about 0.05 g/m3 for medium fog (visibility of the order of 300 m) and 0.5 g/m3 for thick fog (visibility of
+the order of 50 m).
+
+
+2                    Specific attenuation coefficient
+A mathematical model based on Rayleigh scattering, which uses a double-Debye model for the dielectric permittivity
+ε ( f ) of water, can be used to calculate the value of Kl for frequencies up to 1 000 GHz:
+
+                                                         0.819f
+                                                Kl =                         (dB/km)/(g/m3)                             (2)
+                                                       ε"(1 + η2)
+
+where f is the frequency (GHz), and:
+
+                                                                        2 + ε’
+                                                                 η =                                                    (3)
+                                                                          ε"
+2                                                                                                           Rec. ITU-R P.840-2
+
+The complex dielectric permittivity of water is given by:
+
+                                                                                                          f (ε0 – ε1)                f (ε1 – ε2)
+                                                                                          ε"( f ) =                           +                                         (4)
+                                                                                                       fp 1 + (f / fp)2       fs 1 + (f / fs)2
+
+                                                                                                         ε0 – ε1                  ε1 – ε2
+                                                                                          ε'( f ) =                      +                      + ε2                    (5)
+                                                                                                      1 + (f / f )2         1 + (f / f )2
+                                                                                                                p                     s 
+
+where:
+
+                                                                                                       ε0 = 77.6 + 103.3 (θ – 1)                                        (6)
+
+                                                                                                       ε1 = 5.48                                                        (7)
+
+                                                                                                       ε2 = 3.51                                                        (8)
+
+                                                                                                       θ = 300 / T                                                      (9)
+
+with T the temperature (K).
+The principal and secondary relaxation frequencies are:
+
+                                                                                    fp = 20.09 – 142 (θ – 1) + 294 (θ – 1)2                               GHz          (10)
+
+                                                                                    fs = 590 – 1 500 (θ – 1)                                              GHz          (11)
+
+Figure 1 shows the values of Kl at frequencies from 5 to 200 GHz and temperatures between –8° C and 20° C. For cloud
+attenuations, the curve corresponding to 0° C should be used.
+
+
+                                                                                                                        FIGURE 1
+                                                                                                  Specific attenuation by water droplets at various
+                                                                                                       temperatures as function of frequency
+
+                                                                               10
+
+                                                                               5
+                     Specific attenuation coefficient, Kl ((dB/km) / (g/m³))
+
+
+
+
+                                                                                                             20° C
+                                                                               2
+                                                                                                             10° C
+                                                                                                               0° C
+                                                                               1                             – 8° C
+
+                                                                               0.5
+
+
+                                                                                0.2
+
+
+                                                                                0.1
+
+
+                                                                               0.05
+
+                                                                               0.02
+
+                                                                               0.01
+                                                                                      5           10              20                   50           100          200
+
+                                                                                                                      Frequency (GHz)
+
+                                                                                                                                                            0840-01
+FIGURE 0840-01
+                                                   Rec. ITU-R P.840-2                                                      3
+
+3         Cloud attenuation
+To obtain the attenuation due to clouds for a given probability value, the statistics of the total columnar content of liquid
+water L (kg/m2) or, equivalently, mm of precipitable water for a given site must be known yielding:
+
+                                                       L Kl
+                                                 A =                   dB                                              (12)
+                                                       sin θ
+
+where θ is the elevation angle and Kl is read from Fig. 1. Note that Kl is identical to the mass absorption coefficient aL
+introduced in Recommendation ITU-R P.836, equation (1).
+
+Statistics of the total columnar content of liquid water may be obtained from radiometric measurements or from
+radiosonde launches.
+
+In the absence of local measurements, the total columnar content of cloud liquid water (normalized to 0°C) values shown
+in Figs. 2 to 5 should be used to derive cloud attenuation.
+
+The values shown in the figures are in kg/m2 for four different yearly exceedance probability levels (80%, 90%, 95%
+and 99%). The maps were derived from two years of data with a spatial resolution of 1.5° in latitude and longitude. Data
+files containing these data can be obtained from the ITU Radiocommunication Bureau (BR).
+FIGURE 0840-02
+
+
+
+
+                                                                                                                                                                                                                                           4
+                                                                                                                                 FIGURE 2
+                                                                             Normalized total columnar content of cloud liquid water (kg/m2) exceeded for 80% of the year
+
+
+
+
+                                      80
+                                                                                                                                  0.1                          0.1
+                                                   0.1                                                                                                                                  0.1
+                                      60                                                                                                     0.1
+                                                                 0.1
+                                                                                                                                                        0.1
+                                                                                                                                                                          0.1
+                                                                                                                                                                                                                          0.1
+
+                                      40     0.3
+                                                                                      0.1                       0.1                                                                                     0.1                        0.3
+                                                           0.1
+                                                                                                0.1
+                                                                                                                                                                                                        0.5
+
+
+
+
+                                                                                                                                                                                                                                           Rec. ITU-R P.840-2
+                                      20                                                                                                                                                                      0.3
+                                                   0.1                 0.1
+                                                                                                                                                                                                                    0.3
+                 Latitude (degrees)
+
+
+
+
+                                                                                                              0.1                                        0.1                                                               0.3    0.1
+                                                           0.3                                                                                                                              0.1
+                                                                                                                                 0.5                                                                                      0.5     0.5
+                                                                                                                                            0.5                                       0.1
+                                        0
+                                                                                                                    0.1                            0.3                    0.1
+                                                                                               0.3     0.5
+
+                                                                  0.1                                                                             0.1                      0.1
+                                                                                                0.1
+                                      -20                                                                                                                                                                                 0.1
+                                            0.3
+
+                                                                                                                             0.1                                                                                                  0.1
+
+                                      -40                                                                                                                                       0.1
+                                                                                                        0.1
+
+                                                                                                                           0.1                                            0.1
+                                      -60
+                                                                       0.1
+
+
+
+                                      -80
+
+
+                                                    -150                       -100                   -50                               0                            50                           100                 150
+
+                                                                                                                          Longitude (degrees)                                                                                    0840-02
+FIGURE 0840-03                                                                                                                  FIGURE 3
+                                                                              Normalized total columnar content of cloud liquid water (kg/m2) exceeded for 90% of the year
+
+
+
+
+                                      80
+                                                                                                                                 0.2
+                                                   0.2                                                                                                                       0.2
+                                      60
+                                                                                                                                                                                                 0.2
+
+                                                                                                                                                                                                                     0.4
+                                                           0.6
+                                                                  0.4                                                                                                                                                  0.6
+                                      40                                                         0.4
+                                                                                       0.2
+                                                                                                                                                                                                                           0.6
+                                             0.2                                                                                                                                                       0.6
+                                                                                                                                                                                           0.8                     0.4
+                                                                                                                                                                                                                     0.2
+
+
+
+
+                                                                                                                                                                                                                                     Rec. ITU-R P.840-2
+                                      20    0.2
+                                                                 0.4      0.2
+                                                                                                                                              0.2
+                                                                                                              0.2                                                            0.4
+                 Latitude (degrees)
+
+
+
+
+                                                             0.6                                                                                    0.4
+                                                                                                                    0.4                                                                            0.8
+                                                                                                                                                                                                                   0.8
+                                        0                                                                                                   0.6                                                              0.4
+                                                                                                                                                               0.2
+                                                                                                        0.8                                                                   0.2                                  0.4
+                                                                                                                                                                                     0.8                                 0.4
+                                                                                                 0.6
+                                                                        0.2                                                                                            0.2
+                                      -20
+                                                                                                                          0.2
+
+                                                                 0.4                                                  0.4
+                                                                                                                                                                     0.2
+                                      -40                                                                                                                                                          0.2
+                                                                                                                                                                                                                               0.2
+                                                                                                                    0.2
+                                                                                                                                                                 0.2                                    0.2
+                                      -60
+                                                  0.2
+
+
+
+                                      -80
+
+
+                                                    -150                        -100                   -50                             0                  50                        100                       150
+                                                                                                                      Longitude (degrees)                                                                                0840-03
+
+
+
+
+                                                                                                                                                                                                                                     5
+FIGURE 0840-04
+
+
+
+
+                                                                                                                                                                                                                                                                         6
+                                                                                                                                               FIGURE 4
+                                                                                       Normalized total columnar content of cloud liquid water (kg/m 2) exceeded for 95% of the year
+
+
+
+                                                                                                           0.2
+                                                                                                                                                                                                0.2                    0.2
+                                       80
+                                                                                                                                                     0.2         0.2
+                                                                                                                 0.2                                                                                                                                              0.2
+                                                               0.2
+                                                                                                                                                                                                                                    0.2
+                                                                   0.2
+                                       60
+                                            0.6
+                                                                                                                                                                                                0.2                                                       0.6
+
+                                                                                 0.2                                                                                                                                              0.2                         1
+                                       40
+                                            1                                                                          0.6
+                                                  0.6                                            0.6                                                                                                                                                      1
+                                                                                                                              0.2
+                                                                            0.2                                                                                                                                                                                   0.6
+                                                                                                                                                                                                                        1
+
+
+
+
+                                                                                                                                                                                                                                                                         Rec. ITU-R P.840-2
+                                       20                    0.2
+                                                                                                                                                           0.2                                       1
+                                                                           0.6                                               0.2
+                 Latitude (degrees)
+
+
+
+
+                                                                                                       0.2                                                                                                                    0.6                       0.6
+                                                                     1                                                                                                                   0.2               0.6
+                                                                                                                                                               0.6     0.6
+                                                                                               0.6                           0.6           1                                                         0.6                                1
+                                                                                                       1                                                                                                                                                  1
+                                        0                                                                                                                                    0.2                           0.2
+                                                                            0.2                                   1                                                                                                         0.6
+                                                                                                                                                                                                                  1                                                0.6
+                                                                                                                                                                                               0.6                                                      0.6
+                                                                                                                  0.6                                                              0.6
+                                      -20
+                                                                             0.6                                                               0.2
+                                                                                                0.2
+                                                         1            1                                                                                                                         0.2
+                                                                                                                                                                       0.2                                             0.2
+                                                               0.6
+                                      -40
+                                                                                                                                   0.6
+
+
+                                                                                                                                     0.2                                                   0.2
+                                      -60
+                                                                                                                                                                                                                                            0.2
+                                                                     0.2
+
+
+                                      -80
+
+
+                                                        -150                            -100                      -50                                0                       50                                  100                              150
+                                                                                                                                         Longitude (degrees)                                                                                              0840-04
+FIGURE 0840-05
+                                                                                                                                             FIGURE 5
+                                                                           Normalized total columnar content of cloud liquid water (kg/m 2) exceeded for 99% of the year
+
+
+
+
+                                                                                                                                              0.4       0.4
+                                      80
+                                                                                                            0.4
+                                                                                                                                                                                                                          0.4       0.4
+                                                                                                                                             0.8
+                                      60
+                                                                0.4                                                                                                                                                       0.8
+                                                                                                    0.8                                                                                                                                          1.2
+                                                                                                                                  1.2
+                                                         1.2                 0.4
+                                            1.6                                                                                                                                                                                           1.6
+                                      40                               0.4              0.8
+                                                                                                     1.2                   0.8
+                                                               0.8                                                                                                                                                                  2
+                                                                                                                                                                                                                                          1.6
+                                             0.8                                                                                  0.4                                                                                 2
+
+
+
+
+                                                                                                                                                                                                                                                            Rec. ITU-R P.840-2
+                                      20                                                                                                                                                             2                                  1.2
+                                              1.2                                                                                                             0.4
+                                                                                                                                                                                                                   2          1.6             0.8
+                 Latitude (degrees)
+
+
+
+
+                                                                                               0.8          0.8                                                0.8
+                                                         1.6                                                                            2
+                                                                             1.6        1.2                                                                                                                    2                2
+                                                                                                                                                              1.2                                                         2               2
+                                        0                0.4                                                              1.2                                         0.4                           0.8
+                                                                                                          1.6         2
+                                                                                                                                 0.8                                                    1.2                2
+                                                                                                                                                                                                                                                      1.2
+                                                               0.8                                                1.2                  0.4
+                                                                             0.4
+                                      -20                                                                                                                                                                                                 1.2         1.6
+                                                                                                                                                                                    0.8
+                                              1.6                                                                                                                                                                         0.8                   1.2
+                                                                                              0.4                                                       0.4
+                                                                                                                                 1.6                                   0.8
+                                                                                                                                                                                  1.2                           0.8
+                                                                           1.2
+                                      -40                                                                                   1.2
+                                                                                                                                                                                                                                              0.8
+                                                                     0.8                                                                    0.8                                               0.8
+
+                                                                                                                          0.4                                   0.4                                                0.4
+                                      -60
+                                                                     0.4                                                                                                                                                                         0.4
+
+
+
+                                      -80
+
+
+                                                  -150                           -100                           -50                                 0                        50                           100                           150
+                                                                                                                                  Longitude (degrees)                                                                                           0840-05
+
+
+
+
+                                                                                                                                                                                                                                                            7
+

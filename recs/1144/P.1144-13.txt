@@ -1,0 +1,280 @@
+                               International Telecommunication Union
+Recommendations                            Radiocommunication Sector
+
+
+
+
+    Recommendation ITU-R P.1144-13
+    (11/2025)
+    P Series: Radio-wave propagation
+
+    Guidelines for the application of
+    numerical methods used in propagation
+    methods of Radiocommunication Study
+    Group 3
+ii                                               Rec. ITU-R P.1144-13
+
+
+                                                          Foreword
+
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the radio-
+frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without limit
+of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Resolution
+ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent holders are
+available from https://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the Common Patent
+Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                   (Also available online at https://www.itu.int/publ/R-REC/en)
+
+     Series                                                           Title
+     BO          Satellite delivery
+     BR          Recording for production, archival and play-out; film for television
+     BS          Broadcasting service (sound)
+     BT          Broadcasting service (television)
+     F           Fixed service
+     M           Mobile, radiodetermination, amateur and related satellite services
+     P           Radio-wave propagation
+     RA          Radio astronomy
+     RS          Remote sensing systems
+     S           Fixed-satellite service
+     SA          Space applications and meteorology
+     SF          Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM          Spectrum management
+     SNG         Satellite news gathering
+     TF          Time signals and frequency standards emissions
+     V           Vocabulary and related subjects
+
+
+
+
+ Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2025
+
+
+                                                          © ITU 2025
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                        Rec. ITU-R P.1144-13                                           1
+
+
+
+
+                         RECOMMENDATION ITU-R P.1144-13
+     Guidelines for the application of numerical methods used in propagation
+                 methods of Radiocommunication Study Group 3
+            (1995-1999-2001-2001-2007-2009-2012-2015-06/2017-12/2017-2019-2021-2023-2025)
+
+Scope
+This Recommendation provides guidelines for the application of numerical methods used within the P-series
+Recommendations of Radiocommunication Study Group 3.
+
+
+Keywords
+Spatial interpolation, numerical integration
+                                               Glossary
+ Symbol               Description
+ n                    number of Gaussian quadrature points (nodes)
+ 𝑊𝑖                   Gaussian quadrature weights
+ 𝑋𝑖                   Gaussian quadrature points
+Other symbols not listed in the Table above are intermediate in nature and have no definition.
+
+
+
+The ITU Radiocommunication Assembly,
+        considering
+that there is a need to assist users of the ITU-R Recommendations P-series (developed by
+Radiocommunication Study Group 3),
+        recommends
+that the information contained in the Annex should be considered as guidelines for the use with the
+various digital maps of geophysical parameters necessary for the application of the propagation
+methods in the P-series Recommendations.
+
+
+
+
+                                                Annex
+
+1a      Bi-linear interpolation on a trapezoidal grid
+Given: Values of X at four surrounding points: (𝐿𝑎𝑡1 , 𝐿𝑜𝑛𝐶 ), (𝐿𝑎𝑡1 , 𝐿𝑜𝑛𝐷 ), (𝐿𝑎𝑡0 , 𝐿𝑜𝑛𝐴 ), and
+(𝐿𝑎𝑡0 , 𝐿𝑜𝑛𝐵 ); i.e. 𝑋(𝐿𝑎𝑡1 , 𝐿𝑜𝑛𝐶 ), 𝑋(𝐿𝑎𝑡1 , 𝐿𝑜𝑛𝐷 ), 𝑋(𝐿𝑎𝑡0 , 𝐿𝑜𝑛𝐴 ), and 𝑋(𝐿𝑎𝑡0 , 𝐿𝑜𝑛𝐵 ).
+Problem: Determine the value 𝑋(𝐿𝑎𝑡, 𝐿𝑜𝑛) at an intervening point (𝐿𝑎𝑡, 𝐿𝑜𝑛) using bi-linear
+interpolation.
+2                                      Rec. ITU-R P.1144-13
+
+                                              FIGURE 1
+
+
+
+
+Solution: Define two auxiliary variables, 𝑡 and 𝑠:
+                         𝐿𝑎𝑡 − 𝐿𝑎𝑡0
+                       𝑡=
+                         𝐿𝑎𝑡1 − 𝐿𝑎𝑡0
+                                 𝐿𝑜𝑛 − 𝐿𝑜𝑛𝐴 + 𝑡 (𝐿𝑜𝑛𝐴 − 𝐿𝑜𝑛𝐶 )
+                      𝑠=
+                         𝐿𝑜𝑛𝐵 − 𝐿𝑜𝑛𝐴 + 𝑡 (𝐿𝑜𝑛𝐴 − 𝐿𝑜𝑛𝐶 + 𝐿𝑜𝑛𝐷 − 𝐿𝑜𝑛𝐵 )
+and calculate:
+                            𝑋(𝐿𝑎𝑡, 𝐿𝑜𝑛) = (1 − 𝑠) (1 − 𝑡) 𝑋(𝐿𝑎𝑡0 , 𝐿𝑜𝑛𝐴 )
+                                        +(1 − 𝑠) 𝑡 𝑋(𝐿𝑎𝑡1 , 𝐿𝑜𝑛𝐶 )
+                                        +𝑠 (1 − 𝑡) 𝑋(𝐿𝑎𝑡0 , 𝐿𝑜𝑛𝐵 )
+                                        +𝑡 𝑠 𝑋(𝐿𝑎𝑡1 , 𝐿𝑜𝑛𝐷 )
+
+
+1b      Bi-linear interpolation on a square grid
+
+                                              FIGURE 2
+                                         Rec. ITU-R P.1144-13                                        3
+
+Given: Values of I at four surrounding grid points: I(R,C), I(R,C + 1), I(R + 1,C), and I(R + 1,C + 1),
+where R, R + 1, C, and C + 1 are integer row and column numbers.
+Problem: Determine I(r,c), where r is a fractional row number between R and R + 1 and c is a
+fractional column number between C and C + 1, using bi-linear interpolation.
+Solution: Calculate:
+            I(r,c) =   I(R,C) [(R + 1 – r)(C + 1 – c)]
+                       + I(R + 1,C) [(r – R)(C + 1 – c)]
+                       + I(R,C + 1) [(R + 1 – r)(c – C)]
+                       + I(R + 1,C + 1) [(r – R)(c – C)]
+
+
+2       Bi-cubic interpolation
+
+                                                 FIGURE 3
+
+
+
+
+Given: Values of I at 16 surrounding grid points:
+        I(R,C), I(R,C + 1), I(R,C + 2), I(R,C + 3),
+        I(R + 1,C), I(R + 1,C + 1), I(R + 1,C + 2), I(R + 1,C + 3),
+        I(R + 2,C), I(R + 2,C + 1), I(R + 2,C + 2), I(R + 2,C + 3),
+        I(R + 3,C), I(R + C + 1), I(R + 3,C + 2), I(R + 3,C + 3)
+where R, R + 1, etc.; and C, C + 1, etc. are integers.
+
+Problem: Calculate I(r,c), where r is a fractional row number between R + 1 and R + 2 and c is a
+fractional column number between C + 1 and C + 2, using bi-cubic interpolation.
+Solution:
+Step 1: For each row, X, where X = {R, R + 1, R + 2, R + 3}, compute the interpolated value at the
+desired fractional column c as:
+4                                            Rec. ITU-R P.1144-13
+
+                                        𝑅𝐼(𝑋, 𝑐) = ∑𝐶+3
+                                                    𝑗=𝐶 𝐼(𝑋, 𝑗) 𝐾(𝑐 − 𝑗)
+
+where:
+
+                               (𝑎 + 2)|δ|3 − (𝑎 + 3)|δ|2 + 1          for 0 ≤ |δ| ≤ 1
+                       𝐾(δ) = { 𝑎|δ|3 − 5𝑎|δ|2 + 8𝑎|δ| − 4𝑎           for 1 ≤ |δ| ≤ 2
+                                0                                     for 2 ≤ |δ|
+and
+                                                      𝑎 = −0.5
+Step 2: Calculate I(r,c) by interpolating the one-dimensional interpolations, RI(R,c), RI(R + 1,c),
+RI(R + 2,c), and RI(R + 3,c) in the same manner as the row interpolations.
+
+
+3            Gaussian quadrature integration
+Gaussian quadrature integration is accurately approximate to a definite integral if the integrand, f(x),
+is well-approximated by a polynomial of degree 2n-1 or less over the integration interval. The value
+of 𝑛 should be selected based on the desired approximation accuracy.
+
+3.1          Single integral
+A single integral can be well-approximated by Gaussian quadrature integration noting that:
+                                𝑏               1 𝑏−𝑎     𝑎+𝑏 𝑏−𝑎
+                               ∫ 𝑓(𝑥)𝑑𝑥 = ∫ (         )𝑓(    +    𝑡) 𝑑𝑡
+                               𝑎               −1  2       2   2
+                                                         𝑛
+
+                                                    ≈ ∑ 𝑊𝑖′ 𝑓(𝑋𝑖′ )
+                                                      𝑖=1
+
+where:
+                                                       𝑏−𝑎
+                                                𝑊𝑖′ = (    ) 𝑊𝑖
+                                                        2
+                                                   𝑎+𝑏 𝑏−𝑎
+                                             𝑋𝑖′ =      +       𝑋𝑖
+                                                     2      2
+
+3.2          Double integral
+A double integral can be well-approximated by Gaussian quadrature integration noting that:
+         𝑏        𝑑                 1   1 𝑏−𝑎 𝑑−𝑐      𝑎+𝑏 𝑏−𝑎 𝑐+𝑑 𝑑−𝑐
+      ∫ ∫ 𝑓(𝑥, 𝑦) 𝑑𝑥 𝑑𝑦 = ∫ ∫ (              )(   ) 𝑓(    +   𝑠,   +   𝑡) 𝑑𝑠 𝑑𝑡
+      𝑎       𝑐                     −1 −1  2    2       2   2    2   2
+                                               𝑛     𝑛
+
+                                            ≈ ∑ ∑ 𝑊𝑖′ 𝑌𝑗′ 𝑓(𝑋𝑖′ , 𝑍𝑗′ )
+                                              𝑖=1 𝑗=1
+
+where:
+                                                       𝑏−𝑎
+                                                𝑊𝑖′ = (    ) 𝑊𝑖
+                                                        2
+                                                   𝑎+𝑏 𝑏−𝑎
+                                             𝑋𝑖′ =      +       𝑋𝑖
+                                                     2      2
+                                                 Rec. ITU-R P.1144-13                                   5
+
+
+                                                          𝑑−𝑐
+                                                   𝑌𝑗′ = (    ) 𝑊𝑗
+                                                           2
+                                                       𝑐+𝑑 𝑑−𝑐
+                                                 𝑍𝑗′ =     +       𝑋𝑗
+                                                        2      2
+
+3.3       Algorithm to calculate Gaussian quadrature points (nodes) and weights
+This algorithm calculates the points (nodes), 𝑋𝑖 , and weights, 𝑊𝑖 , for 𝑖 = 1, 2, … . , 𝑛, where 𝑛 is the
+number of Gaussian quadrature points (nodes). The variable 𝑒𝑝𝑠 is the accuracy of the machine’s
+floating-point system1. On machines that support IEEE floating point arithmetic, 𝑒𝑝𝑠 is
+approximately 2.2204e-16 for double precision. The function 𝑓𝑙𝑜𝑜𝑟(𝑥) rounds x to the nearest integer
+less than or equal to 𝑥.
+                                    𝑛+1
+Step 1: Calculate 𝑚 = 𝑓𝑙𝑜𝑜𝑟 ( 2 )
+Repeat Steps 2 to 13 for 𝑖 = 1 to 𝑚
+                                    4𝑖−1
+    Step 2: Calculate 𝑋𝑖 = cos (4𝑛+2 π)
+    Step 3: Calculate 𝑃𝑚1 = 1 and 𝑃 = 𝑋𝑖
+    Repeat Steps 4 and 5 for 𝑗 = 2 to 𝑛
+      Step 4: Calculate 𝑃𝑚2 = 𝑃𝑚1 and 𝑃𝑚1 = 𝑃
+                                      1                      1
+      Step 5: Calculate 𝑃 = (2 − 𝑗 ) 𝑋𝑖 𝑃𝑚1 − (1 − 𝑗 ) 𝑃𝑚2
+                               𝑛 ∙ (𝑋𝑖 ∙ 𝑃−𝑃𝑚1 )
+    Step 6: Calculate 𝑃′ =          𝑋𝑖2 −1
+                           𝑃
+    Step 7: Calculate Δ = 𝑃′
+    Step 8: Calculate 𝑋𝑖 = 𝑋𝑖 − Δ
+    Step 9: If |Δ| > 𝑒𝑝𝑠 then go to Step 3, otherwise go to Step 10
+    Step 10: Calculate 𝑋𝑙𝑎𝑠𝑡 = 𝑋𝑖 + Δ
+                        ′        (𝑛−1) (𝑋𝑙𝑎𝑠𝑡 𝑃𝑚1 −𝑃𝑚2 )
+    Step 11: Calculate 𝑃𝑚1 =                2 −1)
+                                          (𝑋𝑙𝑎𝑠𝑡
+                                        ′
+    Step 12: Calculate 𝑃𝑚1 = 𝑃𝑚1 − Δ ∙ 𝑃𝑚1
+                                2 (1−𝑋 2 )
+    Step 13: Calculate 𝑊𝑖 = (𝑛 ∙ 𝑃 𝑖)2
+                                     𝑚1
+
+    Repeat Step 14 for 𝑖 = 𝑚 + 1 to 𝑛
+    Step 14: Calculate 𝑋𝑖 = −𝑋𝑓𝑙𝑜𝑜𝑟(𝑛)+𝑚+1−𝑖 and 𝑊𝑖 = 𝑊𝑓𝑙𝑜𝑜𝑟(𝑛)+𝑚+1−𝑖
+                                             2                          2
+
+
+
+
+1   Example values of 𝑋𝑖 , the Gaussian quadrature points, and 𝑊𝑖 , the Gaussian quadrature weights, are
+    provided in a supplemental product on the ITU-R Study Group 3 website on digital products.
+

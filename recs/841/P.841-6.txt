@@ -1,0 +1,333 @@
+     Recommendation ITU-R P.841-6
+                             (08/2019)
+
+
+
+Conversion of annual statistics to
+          worst-month statistics
+
+
+
+
+                            P Series
+              Radiowave propagation
+ii                                                 Rec. ITU-R P.841-6
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the
+radio-frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without
+limit of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Resolution
+ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent holders are
+available from http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the Common Patent
+Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                    (Also available online at http://www.itu.int/publ/R-REC/en)
+
+     Series                                                            Title
+
+     BO            Satellite delivery
+     BR            Recording for production, archival and play-out; film for television
+     BS            Broadcasting service (sound)
+     BT            Broadcasting service (television)
+     F             Fixed service
+     M             Mobile, radiodetermination, amateur and related satellite services
+     P             Radiowave propagation
+     RA            Radio astronomy
+     RS            Remote sensing systems
+     S             Fixed-satellite service
+     SA            Space applications and meteorology
+     SF            Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM            Spectrum management
+     SNG           Satellite news gathering
+     TF            Time signals and frequency standards emissions
+     V             Vocabulary and related subjects
+
+
+
+
+     Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2019
+
+
+                                                          © ITU 2019
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                       Rec. ITU-R P.841-6                                           1
+
+
+                           RECOMMENDATION ITU-R P.841-6
+
+                 Conversion of annual statistics to worst-month statistics
+                                      (Question ITU-R 201/3)
+                                                           (1992-1999-2001-2003-2005-2016-2019)
+
+Scope
+This Recommendation provides a methods for the conversion of annual percentage of excess into
+worst-month percentage of excess for propagation related parameters.
+
+
+Keywords
+Worst-month statistics, annual statistics, conversion method
+
+The ITU Radiocommunication Assembly,
+          considering
+a)       that for design of radiocommunication systems the required statistics of propagation effects
+pertain to the worst-month period of reference;
+b)        that the concept of worst-month is defined in Recommendation ITU-R P.581;
+c)     that the reference statistics for many radiometeorological data and propagation prediction
+methods is “the long-term average annual” distribution;
+d)     that consequently there is a need for a method that provides for the conversion of the
+“annual” to the “worst-month” statistics,
+          recommends
+that, when monthly statistics are not available, the method given in Annex 1 be used for the
+conversion of the average annual time percentage of excess to the average annual worst-month time
+percentage of excess.
+
+
+
+
+                                             Annex 1
+
+1       The average annual worst-month time percentage of excess, pw, is calculated from the
+average annual time percentage of excess p by use of the conversion factor Q:
+                                              pw = Q p                                            (1)
+where 1  Q  12, and both p and pw refer to the same threshold levels.
+
+
+
+
+    Radiocommunication Study Group 3 made editorial amendments to this Recommendation in the year
+     2021 in accordance with Resolution ITU-R 1.
+2                                                      Rec. ITU-R P.841-6
+
+2       Q is a two parameter (Q1, β) function of p (%):
+                                                                                               1
+
+                  12                                                                      Q 
+                                                             for                      p   1 %
+                                                                                          12 
+                 
+                 
+                                                                               1
+                                                                         Q1  
+                                                                          12       p  3%
+                         –
+                  Q1 p                                     for
+                                                                          
+        Q( p ) =                                                                                   (2)
+                  
+                   Q 3–                                    for               3%    p  30%
+                   1
+                  
+                                   log ( Q 1 3–  )
+                  
+                   Q1 3–   p 
+                                      log(0.3)
+                                                             for             30%     p
+                            30 
+3       The calculation of the average annual time percentage of excess from the given value of the
+average annual worst-month time percentage of excess is done through the inverse relationship:
+                                                           p = pw / Q                               (3)
+and the dependence of Q on pw can be easily derived from the above given dependence of Q on p.
+The resulting relationship for 12 p0  pw(%)  Q1 3(1–β) is ( p0 = (Q1/12)1/β):
+
+                                                   Q = Q11 /(1− ) p w−  /(1− )                   (4)
+
+4       For global planning purposes the following values for the parameters Q1 and β should be
+used:
+                                                       Q1 = 2.85, β = 0.13
+(see Fig. 1). This leads to the following relationship between p and pw:
+
+                                                   p(%) = 0.30 p w (%) 1.15                         (5)
+
+for 1.9  10–4  pw(%)  7.8.
+                                              Rec. ITU-R P.841-6                                                 3
+
+                                                      FIGURE 1
+            Solid line: Q vs. p with parameters Q1 = 2.85 and β = 0.13; dashed line: theoretical upper bound
+
+
+
+
+For global rain rate applications, the following values for the parameters Q1 and β should be used:
+Q1 = 2.82, β = 0.15, for tropical, subtropical and temperate climate regions with frequent rain
+Q1 = 4.48, β = 0.11, for dry temperate, polar and desert regions (see Fig. 2). This leads to the
+following relationship between p and pw:
+                                              p (%) = 0.30 pw (%)1.18                                          (6)
+
+where 7.7  10−4 < pw(%) < 7.17, for tropical, subtropical and temperate climate regions with
+frequent rain:
+                                              p (%) = 0.19 pw (%)1.12                                          (7)
+
+where 1.5  10−3 < pw(%) < 11.91, for dry temperate, polar and desert regions.
+4                                          Rec. ITU-R P.841-6
+
+                                                   FIGURE 2
+                      Example of the dependence of Q on p with global subregion parameters
+
+
+
+
+5      For more precision the values of Q1 and β for the different climatic regions and various
+propagation effects given in Table 1 should be used where appropriate.
+6        For trans-horizon paths of land or sea, the β and Q1 values are calculated from those values
+for sea and land given in Table 1, where Ns is the local surface refractivity of the Earth lying in the
+troposcatter common volume.
+7       Entries under rain rate for Australia are based on 6-min time interval measurements taken
+from 20 sites over periods lasting from 25 to 101 years. Examples of site locations for each climatic
+region in Australia are given in the first column of Table 1. Entries under rain rate for Brazil have
+been derived for measurements of rainfall rates at nine sites over a 46-year period using fast
+response rain gauges.
+                                         Rec. ITU-R P.841-6                                         5
+
+                                                TABLE 1
+                    and Q1 values for various propagation effects and locations
+                   Rain effect    Rain effect   Rain rate    Multipath    Trans-       Trans-
+                    terrestrial    slant path                             horizon      horizon
+                   attenuation    attenuation                              land          sea
+Global              0.13, 2.85    0.13, 2.85                 0.13, 2.85   0.13, 5.8-   0.13, 5.8-
+                                                                           0.03exp      0.03exp
+                                                                           (Ns/75)      (Ns/75)
+Tropical,                                       0.15, 2.82
+subtropical and
+temperate
+climate regions
+with frequent
+rain
+Dry temperate,                                  0.11, 4.48
+polar and desert
+regions
+Europe               0.13, 3.0     0.16, 3.1                 0.13, 4.0    0.18, 3.3
+North West
+Europe                                                                                 0.11, 4.9
+North West
+1.3 GHz
+Europe                                                                                 0.19, 3.7
+North West
+11 GHz
+Europe               0.14, 2.6     0.16, 3.1
+Mediterranean
+Europe               0.15, 3.0     0.16, 3.8                 0.12, 5.0
+Nordic
+Europe               0.15, 3.0     0.16, 3.8
+alpine
+Europe               0.18, 2.6
+Poland
+Europe               0.14, 3.6
+Russian
+Federation
+Europe                            0.13, 2.54
+UK
+40 and 50 GHz
+Congo                0.25, 1.5
+Canada               0.08, 4.3
+Prairie and
+North
+6                                        Rec. ITU-R P.841-6
+
+                                        TABLE 1 (continued)
+                   Rain effect    Rain effect   Rain rate    Multipath   Trans-    Trans-
+                    terrestrial    slant path                            horizon   horizon
+                   attenuation    attenuation                             land       sea
+Canada              0.10, 2.7
+Coast and Great
+Lake
+Canada              0.13, 3.0
+Central and
+Mountains
+United States of                   0.15, 2.7
+America
+Virginia
+Russian                                         0.10, 4.57
+Federation
+North European
+region
+Russian                                         0.16, 2.38
+Federation
+Central and
+West European
+region
+Russian                                         0.10, 4.27
+Federation
+Middle Volga
+region and
+South Ural
+Russian                                         0.15, 2.69
+Federation
+Central Steppe
+and South
+European region
+Russian                                         0.14, 3.72
+Federation
+West Siberian
+region
+Russian                                         0.11, 5.04
+Federation
+Middle Siberian
+Plateau and
+Jakutia
+Russian                                         0.13, 3.53
+Federation
+South Far East
+Australia                                       0.17, 2.65
+Temperate/
+coastal
+Australia                                       0.15, 3.15
+Subtropical/
+coastal
+                                       Rec. ITU-R P.841-6                                   7
+
+                                          TABLE 1 (end)
+                  Rain effect    Rain effect   Rain rate    Multipath   Trans-    Trans-
+                   terrestrial    slant path                            horizon   horizon
+                  attenuation    attenuation                             land       sea
+Australia                                      0.12, 4.35
+Tropical/arid
+Brazil                                         0.13, 2.85
+Equatorial
+Brazil                                         0.21, 2.25
+Tropical
+maritime
+Brazil                                         0.13, 3.00
+Tropical inland
+Brazil                                         0.13, 2.85
+Subtropical
+Indonesia          0.22, 1.7
+Japan              0.20, 3.0
+Tokyo
+Japan                             0.15, 4.0
+Yamaguchi
+Japan                             0.15, 2.7
+Kashima
+South Korea                                    0.12, 4.6
+Kyrgyzstan                                     0.09, 5.95
+Flat regions
+Kyrgyzstan                                     0.10, 6.70
+Mountainous
+regions
+Kyrgyzstan                                     0.14, 4.73
+Coastal region
+of Ysyk-Kol
+lake
+China                                          0.15, 3.12
+South
+China                                          0.13, 4.12
+North
+China                                          0.10, 5.40
+Desert
+

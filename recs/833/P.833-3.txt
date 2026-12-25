@@ -1,0 +1,406 @@
+                                        Rec. ITU-R P.833-3                                          1
+
+
+                          RECOMMENDATION ITU-R P.833-3
+
+                                  Attenuation in vegetation
+                                      (Question ITU-R 202/3)
+
+                                                                              (1992-1994-1999-2001)
+
+
+The ITU Radiocommunication Assembly
+
+        considering
+
+a)      that attenuation in vegetation can be important in several practical applications,
+
+        recommends
+
+1     that the content of Annex 1 be used for evaluating attenuation through vegetation between
+30 MHz and 60 GHz.
+
+
+
+
+                                            ANNEX 1
+
+
+1       Introduction
+Attenuation in vegetation can be important in some circumstances, for both terrestrial and
+Earth-space systems. However, the wide range of conditions and types of foliage makes it difficult
+to develop a generalized prediction procedure. There is also a lack of suitably collated experimental
+data.
+
+The models described in the following sections apply to particular frequency ranges and for
+different types of path geometry.
+
+
+2       Terrestrial path with one terminal in woodland
+For a terrestrial radio path where one terminal is located within woodland or similar extensive
+vegetation, the additional loss due to vegetation can be characterized on the basis of two
+parameters:
+
+–       the specific attenuation rate (dB/m) due primarily to scattering of energy out of the radio
+        path, as would be measured over a very short path;
+
+–       the maximum total additional attenuation due to vegetation in a radio path (dB) as limited
+        by the effect of other mechanisms including surface-wave propagation over the top of the
+        vegetation medium and forward scatter within it.
+2                                                             Rec. ITU-R P.833-3
+
+In Fig. 1 the transmitter is outside the woodland and the receiver is a certain distance, d, within it.
+The excess attenuation, Aev, due to the presence of the vegetation is given by:
+
+
+
+                                                   Aev = Am [ 1 – exp (– d γ / Am) ]                                 (1)
+
+where:
+
+                 d:    length of path within woodland (m)
+
+                 γ:    specific attenuation for very short vegetative paths (dB/m)
+
+                Am :   maximum attenuation for one terminal within a specific type and depth of
+                       vegetation (dB).
+
+
+                                                                     FIGURE 1
+                                                        Representative radio path in woodland
+
+           Tx                                                                                Rx
+
+
+
+
+                                                                                                  d
+
+                                                                       γ
+                                 Excess loss Aev (dB)
+
+
+
+
+                                                                                                      Am
+
+
+
+
+                                                                           Distance in woodland, d
+                                                                                                           0833-01
+
+
+
+
+It is important to note that excess attenuation, Aev, is defined as excess to all other mechanisms, not
+just free space loss. Thus if the radio path geometry in Fig. 1 were such that full Fresnel clearance
+from the terrain did not exist, then Aev would be the attenuation in excess of both free-space and
+diffraction loss. Similarly, if the frequency were high enough to make gaseous absorption
+significant, Aev would be in excess of gaseous absorption.
+
+It may also be noted that Am is equivalent to the clutter loss often quoted for a terminal obstructed
+by some form of ground cover or clutter.
+
+The value of specific attenuation due to vegetation, γ dB/m, depends on the species and density of
+the vegetation. Approximate values are given in Fig. 2 as a function of frequency.
+                                                                              Rec. ITU-R P.833-3                               3
+
+The value of maximum attenuation, Am dB, as limited by scattering from the surface wave, depends
+on the species and density of the vegetation, plus the antenna pattern of the terminal within the
+vegetation and the vertical distance between the antenna and the top of the vegetation.
+Figure 2 shows typical values for specific attenuation derived from various measurements over the
+frequency range 30 MHz to about 30 GHz in woodland. Below about 1 GHz there is a tendency for
+vertically polarized signals to experience higher attenuation than horizontally, this being thought
+due to scattering from tree-trunks.
+
+
+                                                                                      FIGURE 2
+                                                                         Specific attenuation due to woodland
+                                          10
+
+
+
+
+                                           1
+            Specific attenuation (dB/m)
+
+
+
+
+                                          10–1
+
+
+
+
+                                                        V
+                                          10–2
+
+                                                        H
+
+
+
+                                          10–3
+                                           10 MHz                100 MHz               1 GHz              10 GHz   100 GHz
+                                                                                     Frequency
+
+                                                 V: vertical polarization
+                                                 H: horizontal polarization
+                                                                                                                   0833-02
+
+
+It is stressed that attenuation due to vegetation varies widely due to the irregular nature of the
+medium and the wide range of species, densities, and water content obtained in practice. The values
+shown in Fig. 2 should be viewed as only typical.
+At frequencies of the order of 1 GHz the specific attenuation through trees in leaf appears to be
+about 20% greater (dB/m) than for leafless trees. There can also be variations of attenuation due to
+the movement of foliage, such as due to wind.
+Measurements in the frequency range 900-1 800 MHz carried out in a park with tropical trees in Rio
+de Janeiro (Brazil) showed a frequency dependence of Am:
+
+
+                                                                               Am = 0.18 f 0.752                             (2)
+where f is the frequency (MHz).
+4                                       Rec. ITU-R P.833-3
+
+The mean tree height was 15 m and the receiving antenna height was 2.4 m.
+
+
+
+3        Single vegetative obstruction
+
+3.1      At or below 3 GHz
+
+Equation (1) does not apply for a radio path obstructed by a single vegetative obstruction where
+both terminals are outside the vegetative medium, such as a path passing through the canopy of a
+single tree. At VHF and UHF, where the specific attenuation has relatively low values, and
+particularly where the vegetative part of the radio path is relatively short, this situation can be
+modelled on an approximate basis in terms of the specific attenuation and a maximum limit to the
+total excess loss:
+
+
+
+                                              Aet = d γ                                             (3)
+
+where:
+
+                d:   length of path within the tree canopy (m)
+
+                γ:   specific attenuation for very short vegetative paths (dB/m)
+
+and         Aet ≤    lowest excess attenuation for other paths (dB).
+
+The restriction of a maximum value for Aet is necessary since, if the specific attenuation is
+sufficiently high, a lower-loss path will exist around the vegetation. An approximate value for the
+minimum attenuation for other paths can be calculated as though the tree canopy were a thin finite-
+width diffraction screen using the method of Recommendation ITU-R P.526, § 4.2.
+
+It is stressed that equation (3), with the accompanying maximum limit on Aet, is only an
+approximation. In general it will tend to overestimate the excess loss due to the vegetation. It is thus
+most useful for an approximate evaluation of additional loss when planning a wanted service. If
+used for an unwanted signal it may significantly underestimate the resulting interference.
+
+
+3.2      Above 5 GHz
+
+Attenuation through vegetation is important for broadband wireless access systems. These systems
+are typically based on a star network, with a well positioned hub (or base station) serving many
+individual users with rooftop antennas. In many cases, signals will be obscured by vegetation close
+to the user antenna. For simplicity, the hub antenna will be referred to as the transmitter and the user
+antenna as the receiver.
+
+An empirical model of propagation through vegetation has been developed for frequencies above
+5 GHz. The model gives the attenuation through vegetation as a function of vegetation depth, taking
+into account the dual slope nature of the measured attenuation versus depth curves.
+                                              Rec. ITU-R P.833-3                                      5
+
+The model predicts the excess loss due to the presence of a volume of vegetative foliage which will
+be experienced by the signal passing through it. In practical situations the signal beyond such a
+volume will receive contributions due to propagation both through the vegetation and diffracting
+around it. The diffracted signal can be estimated using the method given in Recommendation
+ITU-R P.526, § 4.2. The dominant form of these two propagation mechanisms will then limit the
+total vegetation loss.
+
+The model was derived from a database of measured data over a range of frequencies 9.6-57.6 GHz,
+but also takes into account the site geometry in terms of the extent of illumination of the vegetation,
+defined by the minimum illumination area, Amin. The attenuation for a vegetation depth, d (m), (in
+addition to free space loss) is given by:
+
+                                                    æ       ì − ( R0 − R∞ ) ü ö÷
+                                   Ascat = R∞ d + k ç1 − expí              dý                      (4)
+                                                    ç       î       k       þ ÷ø
+                                                    è
+
+Here, the initial slope is:
+
+                                                     R0 = af                                       (5)
+
+and the final slope is:
+
+                                                             b
+                                                    R∞ =                                           (6)
+                                                             fc
+
+where f is the frequency (GHz) and the turnover value of attenuation, at which the scattered
+component of the received field becomes of the same order as the attenuated coherent component,
+
+                                             æ æ          ìï − A üï ö                      ö
+                                                                     (      {
+                          k = k0 − 10 log10 çç A0 ç1 − expí min ý ÷ 1 − exp − R f f
+                                             ç çè          ïî A0 ïþ ÷ø
+                                                                                         })÷÷÷     (7)
+                                             è                                             ø
+
+and the parameters a, b, c, k0, Rf and A0 are given in Table 1.
+
+
+                                                   TABLE 1
+
+                       Parameter                      In leaf               Out of leaf
+                              a                       0.2                          0.16
+                              b                       1.27                         2.59
+                              c                       0.63                         0.85
+                              k0                      6.57                      12.6
+                              Rf                      0.0002                       2.1
+                              A0                     10                         10
+
+
+
+
+Amin, is the minimum illumination area defined as the product of the minimum width of illuminated
+vegetation, min(w1,w2,wv) and the minimum height, min(h1,h2,hv) which corresponds to the smaller
+of the two antenna spot areas on the front and rear faces of the vegetation. These heights and widths
+are determined by the elevational and azimuthal 3 dB beamwidths of the transmit antennas and the
+6                                          Rec. ITU-R P.833-3
+
+physical width, wv, and height of the vegetation, hv, shown in Fig. 3, where the vegetation is
+assumed to be a rectangular block. If the transmit antenna has elevational beamwidth, φT, and
+azimuthal beamwidth, θT, and the receive antenna φR and θR then the minimum illumination area is
+defined as:
+
+
+         Amin = min (h1, h2 , hv ) × min (w1, w2 , wv )
+                    æ         æϕ ö            æϕ ö ö             æ         æθ ö            æθ ö       ö   (8)
+         Amin = min ç 2r1 tançç T ÷÷, 2r2 tançç R ÷÷, hv ÷ × min ç 2r1 tançç T ÷÷, 2r2 tançç R ÷÷, wv ÷
+                    ç         è 2 ø           è 2 ø ÷ø           ç         è 2 ø           è 2 ø      ÷
+                    è                                            è                                    ø
+
+
+
+                                                    FIGURE 3
+                      Geometry to determine the minimum illuminated vegetation area, Amin
+                                                 (see equation (8))
+
+                                                                             w2
+
+                Tx                                                  h2                      Rx
+                             r1                                                      r2
+
+                                                       h1
+                                                               hv
+                                             w1
+                                                                         d
+                                            wv
+
+                                                                                            0833-03
+
+
+
+
+In practice r1>>r2 and the beamwidth of the receiver, Brx, is expected to be only a few degrees.
+Under these conditions the parts of equation (8) containing r1 will not normally be required.
+The diffraction loss for double isolated knife-edges Adifw due to diffraction around the sides of the
+vegetation and Adifh due to diffraction over the top of the vegetation is calculated as in
+Recommendation ITU-R P.526, § 4. The vegetation loss, A, which is then found as the minimum
+value of Adifw, Adifh and Ascat.
+Figure 4 shows an example of the model for two cases of minimum illumination area (0.5 m2 and
+2 m2) and three frequencies 5, 10 and 40 GHz for vegetation in and out of leaf.
+This model for the attenuation due to vegetation as a function of depth through the vegetation can
+be incorporated into deterministic models (such as ray-based tools using a 3D database of the local
+building and tree locations) to give a more realistic prediction of the extent of coverage for a given
+transmitter location.
+
+
+4       Depolarization
+Previous measurements at 38 GHz suggest that depolarization through vegetation may well be
+large, i.e. the transmitted cross-polar signal may be of a similar order to the co-polar signal through
+the vegetation. However, for the larger vegetation depths required for this to occur, the attenuation
+would be so high that both the co-polar and cross-polar components would be below the dynamic
+range of the receiver.
+                                                   Rec. ITU-R P.833-3                                             7
+
+                                                              FIGURE 4
+                        Attenuation for 0.5 m and 2 m illumination area, a) in leaf, b) out of leaf)*
+                                              2           2
+
+
+
+                                                                                           10 GHz
+                   60
+
+
+                   50
+                                                                                                         40 GHz
+
+                   40
+Attenuation (dB)
+
+
+
+
+                   30
+
+
+                   20
+
+                                                  5 GHz
+                   10
+
+
+                    0
+                        0     10      20      30      40         50      60   70     80      90        100
+
+                                                     Vegetation depth (m)
+
+                                                                 a)
+                                                                                           5 GHz
+
+                   60
+                                                                                                         10 GHz
+                   50
+
+
+                   40
+Attenuation (dB)
+
+
+
+
+                   30                                                                                    40 GHz
+
+
+                   20
+
+
+                   10
+
+
+                    0
+                        0     10      20      30      40         50      60   70     80      90        100
+
+                                                     Vegetation depth (m)
+
+                                                                 b)
+
+                                      5 GHz, 0.5 m2                                10 GHz, 2 m 2
+                                      5 GHz, 2 m 2                                 40 GHz, 0.5 m 2
+                                     10 GHz, 0.5 m2                                40 GHz, 2 m 2
+
+                        * The curves show the excess loss due to the presence of a volume of foliage
+                          which will be experienced by the signal passing through it. In practical
+                          situations the signal beyond such a volume will receive contributions due
+                          to propagation both through the vegetation and diffracting around it. The
+                          dominant propagation mechanism will then limit the total vegetation loss.
+
+                                                                                           0833-04
+

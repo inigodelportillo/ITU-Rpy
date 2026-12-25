@@ -1,0 +1,114 @@
+                                        Rec. ITU-R P.1510                                           1
+
+
+                           RECOMMENDATION ITU-R P.1510
+
+                      ANNUAL MEAN SURFACE TEMPERATURE
+
+                                      (Question ITU-R 201/3)
+
+                                                                                              (2001)
+
+
+
+
+The ITU Radiocommunication Assembly,
+
+        considering
+
+a)     that information on annual mean surface temperature is needed for propagation modelling
+purposes;
+
+b)      that the information is needed for all locations of the globe, especially when regional or
+continental calculations are necessary,
+
+        recommends
+
+1        that the data in Annex 1 be used to obtain the annual mean surface temperature when no
+local data are available. For easy reference the data are also shown in Fig. 1.
+
+
+
+
+                                           ANNEX 1
+
+
+1       Surface mean annual temperature
+
+The data file ESATEMP.TXT contains the annual mean surface temperature (°C) at 2 m above the
+surface of the Earth with a resolution of 1.5° in both latitude and longitude. The companion data
+files ESALAT.TXT and ESALON.TXT contain respectively the latitudes and longitudes of the
+corresponding entries (gridpoints) in data file ESATEMP.TXT.
+
+The data are from 0° to 360° in longitude and from +90° to –90° in latitude. For a location different
+from the gridpoints, the temperature at the desired location can be derived by performing a bi-linear
+interpolation on the values at the four closest grid points.
+
+The data files can be obtained from the ITU Radiocommunication Bureau (BR).
+                                                                                                                                                                                                                                2
+                                                                                                                   FIGURE 1
+                                                                                              Annual mean surface temperature (°C)
+
+
+
+                      80                                                                                                      -10
+                                                                                                                                              0
+                                                              -10                       -10                                                                                   -10
+                                                                                                               0                            0 0                                                                           -10
+                           0                                                                  0
+                      60                                0 0
+                                                                                                                                                                              0       0                              0
+                                                       0 0                                              10
+                                                                                                                              0                                                                      0
+                                10                            0                                                                                                                            0
+                                                               0                                                       10              10                         0               0                                       10
+                      40                                        10                                                                                               10 -10                    10
+                                                                                                        20                                              10
+                                                                                                                              20                                                                         20
+                                                                                                                                             20                         20
+                                             20                                                                                                             25
+                                                                                                                                                                                                                     25
+                                                                  2025                                                             25             25
+
+
+
+
+                                                                                                                                                                                                                                Rec. ITU-R P.1510
+                      20             25                                    25                                                                                     25                25
+                                                                      20                                                                           20                                           25
+                                                                                                   25                                                              25
+Latitude (degrees)
+
+
+
+
+                                                                       25                                                                                                                         25
+                                                                                                                         25                       20
+                                                                25           25                                                                                                     25         25
+                       0                                                 25
+                                                                        20                    25               25                  25         20                                    25          25 2520
+                                                                                                                                                                                          25                  2025
+                                                                                        25                                                   2025
+                                                                                                                                  20                                25                                    25
+                                                  25                                                                                        20         20
+                     –20                                                         0
+                                                                                                                                   20                                                                           20
+                                             20                                 01020                                                                                   20
+                                                                               0                         20
+                                                                               10
+
+                     –40                                                                                            10                                                 10
+                                          10                                                                                                                                                                              10
+                                                                               0
+                                                                                                                   0                                                   0
+                     –60                                             0                                                                                                                                                     0
+                                                                                                                                                                        -10
+                               -10                                                                                  -10
+                                                                         -10
+
+                     –80
+
+
+                                      –150                     –100                     –50                              0                             50                      100                            150
+                                                                                                             Longitude (degrees)                                                                                     1510-01
+

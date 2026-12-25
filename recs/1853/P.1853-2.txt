@@ -1,0 +1,1224 @@
+Recommendation ITU-R P.1853-2
+                        (08/2019)
+
+
+
+    Time series synthesis of
+  tropospheric impairments
+
+
+
+
+                       P Series
+         Radiowave propagation
+ii                                                Rec. ITU-R P.1853-2
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the radio-
+frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without limit
+of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Resolution
+ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent holders are
+available from http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the Common Patent
+Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                             Series of ITU-R Recommendations
+                                      (Also available online at http://www.itu.int/publ/R-REC/en)
+
+      Series                                                            Title
+
+      BO             Satellite delivery
+      BR             Recording for production, archival and play-out; film for television
+      BS             Broadcasting service (sound)
+      BT             Broadcasting service (television)
+      F              Fixed service
+      M              Mobile, radiodetermination, amateur and related satellite services
+      P              Radiowave propagation
+      RA             Radio astronomy
+      RS             Remote sensing systems
+      S              Fixed-satellite service
+      SA             Space applications and meteorology
+      SF             Frequency sharing and coordination between fixed-satellite and fixed service systems
+      SM             Spectrum management
+      SNG            Satellite news gathering
+      TF             Time signals and frequency standards emissions
+      V              Vocabulary and related subjects
+
+
+
+
+     Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2019
+
+
+                                                          © ITU 2019
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                          Rec. ITU-R P.1853-2                                              1
+
+
+                           RECOMMENDATION ITU-R P.1853-2
+
+                    Time series synthesis of tropospheric impairments
+                                                                                         (2009-2011-2019)
+
+Scope
+This Recommendation provides methods to synthesize time series of single-site and multi-site tropospheric
+impairments (gaseous, cloud, rain attenuation, and scintillation fading and enhancement) on Earth-space paths
+and a method to synthesize time series of rain attenuation on single terrestrial paths.
+
+
+Keywords
+Oxygen attenuation, water vapour attenuation, cloud attenuation, rain attenuation, scintillation, single
+slant path attenuation, multi-site, slant path attenuation, terrestrial single link rain attenuation total,
+attenuation, time series synthesizer, multi-link
+
+The ITU Radiocommunication Assembly,
+        considering
+a)      that for the proper planning of terrestrial and Earth-space systems it is necessary to have
+appropriate methods to synthesize the spatial variation and time dynamics of the propagation channel;
+b)      that methods have been developed to synthesize the spatial variation and time dynamics of
+the propagation channel with sufficient accuracy,
+        recommends
+1       that the methods given in Annex 1 should be used to synthesize the time series of the single-
+site and multi-site individual tropospheric attenuation components and of the unit-variance
+tropospheric scintillation on Earth-space paths. In particular:
+a)      Sections 2.2 and 2.3 should be used to synthesize the time series of oxygen gaseous
+        attenuation for single-site and multi-site paths, respectively;
+b)      Sections 3.1 and 3.2 should be used to synthesize the time series of water vapour attenuation
+        for single-site and multi-site paths, respectively;
+c)      Sections 4.1 and 4.2 should be used to synthesize the time series of cloud attenuation for
+        single-site and multi-site paths, respectively;
+d)      Sections 5.1 and 5.2 should be used to synthesize the time series of rain attenuation for single-
+        site and multi-site paths, respectively;
+e)      Section 6 should be used to synthesize the unit-variance tropospheric scintillation,
+2        that the methods given in Annex 2 should be used to synthesize the time series of the single-
+site and multi-site total tropospheric impairments on Earth-space paths. In particular:
+a)       Section 2 should be used to synthesize single-site total impairments time series;
+b)       Section 3 should be used to synthesize multi-site total impairments time series;
+3        that the method given in Annex 3 should be used to synthesize the time series of rain
+attenuation on single terrestrial paths.
+2                                          Rec. ITU-R P.1853-2
+
+
+                                                   Annex 1
+
+      Time series synthesis of single-site and multi-site individual tropospheric
+                        impairments for Earth-space paths
+
+1       Introduction
+The methodology presented in this Annex provides techniques to synthesize single-site and multi-site
+individual and composite tropospheric impairments (gaseous, cloud, and rain attenuation, and unit-
+variance tropospheric scintillation fading and enhancement) on Earth-space paths.
+
+
+2       Oxygen attenuation
+The methods described below should be used to synthesize a constant value of oxygen gaseous
+attenuation.
+
+2.1     Digital maps
+The annual mean surface pressure data, Pannual (hPa), and the annual mean surface water vapour
+density data, WVannual (g/m3) are integral parts of this Recommendation and are available as digital
+maps in the zip file R-REC-P.1853-2-201908-I!!ZIP-E.zip. The latitude grid is from −90° N to
++90° N in 0.75° steps, and the longitude grid is from −180° E to +180° E in 0.75° steps.
+The annual mean surface pressure and the annual mean surface water vapour density at any desired
+location at the surface of the Earth can be derived according to the following steps:
+a)      determine the four grid points (Lat1, Lon1), (Lat2, Lon2), (Lat3, Lon3) and (Lat4, Lon4)
+        surrounding the desired location (Lat, Lon);
+b)      determine the annual mean surface pressures, P1 , P2 , P3 , and P4 , or the annual mean surface
+        water vapour densities, WV1 , WV2 , WV 3 , and WV4 at the surface of the Earth at the four
+        surrounding grid points;
+c)      determine P or WV at the desired location (Lat, Lon) by performing a bi-linear interpolation
+        using the four surrounding grid points as described in Recommendation ITU-R P.1144.
+The annual mean surface pressure and the annual mean surface water vapour density maps have been
+derived from 36 years (1979-2014) of European Centre of Medium-range Weather Forecast
+(ECMWF) ERA Interim data.
+
+2.2     Single-site configuration
+
+                                                    FIGURE 1
+                  Block diagram of single-site oxygen gaseous attenuation time series synthesizer
+                                           Rec. ITU-R P.1853-2                                           3
+
+Step SS_OX_1: Calculate the annual mean surface temperature T for the location of interest using
+local data. If local data is not available, the method provided in Recommendation ITU-R P.1510 can
+be used to predict T.
+Step SS_OX_2: Calculate the annual mean surface pressure P for the location of interest using local
+data. If local data is not available, the method provided in § 2.1 can be used to predict P.
+Step SS_OX_3: Calculate the annual mean surface water vapour density WV for the location of
+interest using local data. If local data is not available, the method provided in § 2.1 of this Annex can
+be used to predict WV.
+Step SS_OX_4: Convert the annual mean temperature T, the annual mean surface pressure P, and the
+                                                                                           ℎ γ
+annual mean surface water vapour density WV into annual mean oxygen attenuation 𝐴𝑂 = 𝑂 𝑂
+                                                                                                    sin φ
+according to the method “Approximate estimation of gaseous attenuation in the frequency
+range 1-350 GHz” described in Recommendation ITU-R P.676 for the frequency, elevation angle,
+and altitude of interest.
+
+2.3     Multi-site configuration
+
+                                                    FIGURE 2
+                   Block diagram of multi-site oxygen gaseous attenuation time series synthesizer
+
+
+
+
+Step MS_OX_1: Calculate the annual mean surface temperatures Ti , where i = {1, 2, … M}, for the
+M locations of interest using local data. If local data is not available, the method provided in
+Recommendation ITU-R P.1510 can be used to predict Ti.
+Step MS_OX_2: Calculate the annual mean surface pressures Pi , where i = {1, 2, … M}, for the M
+locations of interest using local data. If local data is not available, the method provided in § 2.1 of
+this Annex can be used to predict Pi.
+Step MS_OX_3: Calculate the annual mean surface water vapour densities WVi , where i = {1, 2, …
+M}, for the M locations of interest using local data. If local data is not available, the method provided
+in § 2.1 of this Annex can be used to predict WVi.
+Step MS_OX_4: Convert the annual mean temperature Ti , the annual mean surface pressure Pi, and
+                                                                                          ℎ γ
+the annual mean surface water vapour density WVi into annual mean oxygen attenuation 𝐴𝑂𝑖 = 𝑂𝑖 𝑂𝑖
+                                                                                                    sin 𝑖
+according to the method “Approximate estimation of gaseous attenuation in the frequency range
+1-350 GHz” described in Recommendation ITU-R P.676 for the frequency, elevation angles, and
+altitudes of interest.
+4                                              Rec. ITU-R P.1853-2
+
+3       Water vapour attenuation
+
+3.1     Single-site configuration
+3.1.1   Overview
+The single-site time series synthesis method assumes that the long-term statistics of water vapour
+attenuation (AWV) is a Weibull distribution.
+The single-site time series synthesis method synthesizes a time series that reproduces the spectral
+characteristics and probability distribution of water vapour attenuation.
+As shown in Fig. 3, the water vapour attenuation discrete time series, AWV(t)=AWV(kTs), where Ts is
+the desired sampling time, is synthesized from the discrete white Gaussian noise process, n(t)=n(kTs).
+For convenience, in the Figure, kTs is only denoted k. The white Gaussian noise is low-pass filtered
+and transformed from a normal distribution to a Weibull distribution in a memoryless non-linearity.
+
+                                                        FIGURE 3
+                     Block diagram of the single-site water vapour attenuation time series synthesizer
+
+
+
+
+The time series synthesizer is defined by three parameters:
+             kWV: shape parameter of the Weibull water vapour attenuation distribution
+              WV:      scale parameter of the Weibull water vapour attenuation distribution
+              WV:      parameter that describes the time dynamics (s–1).
+3.1.2   Step-by-step method
+The following step-by-step method is used to synthesize the single-site water vapour attenuation time
+series AWV(kTs), k = 1, 2, 3, ...., where Ts is the time interval between samples, and k is the index of
+each sample.
+A       Estimation of kWV and WV
+The parameters kWV and WV are determined from the cumulative distribution of water vapour
+attenuation, vs. probability of occurrence. Water vapour attenuation statistics can be determined from
+local measured data, or, in the absence of measured data, the water vapour attenuation prediction
+method based on integrated water vapour content in Recommendation ITU-R P.676 can be used.
+For the location of interest, perform a Weibull fit of water vapour attenuation vs. probability of
+occurrence as follows:
+Step SS_WV_1: Construct the set of pairs [Pi, AWVi] where Pi (% of time) is the probability the water
+vapour attenuation AWVi (dB) is exceeded. The specific values of Pi should consider the probability
+range of interest; however, a suggested set of time percentages is 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20,
+30 and 50%.
+                                                               P           
+Step SS_WV_2: Transform the set of pairs [Pi, AWVi] to ln − ln i , ln AWVi  .
+                                                              100          
+                                             Rec. ITU-R P.1853-2                                                           5
+
+Step SS_WV_3: Determine the variables a and b by performing a least squares fit to the linear function
+for the n set of pairs:
+                                                              P 
+                                          ln AWVi = a ln − ln i  + b                                                   (1)
+                                                             100 
+as follows:
+                                n
+                                                          Pi  n              n
+                                                                                            P 
+                           n     ln A  WVi ln 
+                                                
+                                                  −    ln      − 
+                                                          100  i=1
+                                                                    ln  AWVi     ln − ln i 
+                                                                                           100 
+                       a = i=1                                              i =1
+
+                       
+                                                                2                         2
+                                        n
+                                                        P        n
+                                                                                  P 
+                                  n  ln − ln i  −  ln − ln i 
+                                     i =1             100   i=1            100                                  (2)
+                             n                     n
+                                                                 P 
+                       
+                                ln( AWVi ) − a  ln − ln i 
+                                                              100 
+                       b =
+                            i =1                  i =1
+
+                                               n
+Step SS_WV_4: Calculate the parameters kWV and WV as follows:
+                                                        1
+                                                  kWV =
+                                                        a                                                               (3)
+                                                  WV = exp ( b )
+                                                  
+B        Low-pass filter parameter
+Step SS_WV_5: Set WV = 3.65  10–6 (s–1).
+C        Time series synthesis
+The time series, AWV(kTs), k = 1, 2, 3, ... is synthesized as follows:
+Step SS_WV_6: Synthesize a white Gaussian noise time series, n(kTs), where k = 1, 2, 3, ... with zero
+mean and unit variance at a sampling period, Ts, of 1 s.
+Step SS_WV_7: Set GWV(0) = 0
+Step SS_WV_8: Filter the noise time series, n(kTs), with a recursive low-pass filter defined by:
+
+          GWV ( kTs ) = WV  GWV ( ( k −1) Ts ) + 1−WV 2  n ( kTs )                              for k = 1, 2, 3, .... (4)
+
+where:
+                                                             −WV Ts
+                                                 WV = e                                                                 (5)
+Step SS_WV_9: Calculate AWV(kTs), for k = 1, 2, 3, ... as follows:
+
+                                                      (                           )
+                                                                                   1/ kWV
+                              AWV ( kTs ) = WV − log Q ( GWV (kTs ) )                                               (6)
+
+where (see Recommendation ITU-R P.1057):
+                                                                    t2
+                                                                  −
+                                             Q (x ) =
+                                                          1
+                                                          2 x
+                                                                e   2 dt                                                 (7)
+
+Step SS_WV_10: Discard the first 5 000 000 samples from the synthesized time series.
+6                                           Rec. ITU-R P.1853-2
+
+3.2     Multi-site configuration
+3.2.1   Overview
+The multi-site time series synthesis method assumes that the long-term statistics of water vapour
+attenuation for each site (AWVi), where i = {1, 2, … M} (M is the total number of sites), is a Weibull
+distribution.
+The time series synthesis method synthesizes M correlated time series that reproduce the spatial
+variation, spectral characteristics and probability distribution of water vapour attenuation.
+As shown in Fig. 4, the multi-site water vapour attenuation time series, AWVi(t)=AWVi(kTs), where Ts
+is the sampling time, are synthesized from the discrete white Gaussian noise processes, ni(t)=ni(kTs).
+For convenience, in the Figure, kTs is only denoted k. The white Gaussian noises are low-pass filtered
+and transformed from a normal distribution to a Weibull distribution in a memoryless non-linearity.
+
+                                                     FIGURE 4
+                   Block diagram of the multi-site water vapour attenuation time series synthesizer
+
+
+
+
+The time series synthesizer is defined by the following parameters for site i:
+             kWVi: shape parameter of the Weibull water vapour attenuation distribution
+              WVi: scale parameter of the Weibull water vapour attenuation distribution
+              WVi: parameter that describes the time dynamics (s–1)
+              Dij:  distance between site i and site j (km)
+3.2.2   Step-by-step method
+The following step-by-step method is used to synthesize the multi-site water vapour attenuation time
+series AWVi(kTs), k = 1, 2, 3, ...., where Ts is the time interval between samples, k is the index of each
+sample, and i=1,2,…, M (M being the total number of sites).
+                                               Rec. ITU-R P.1853-2                                7
+
+A        Estimation of kWVi and WVi
+Step MS_WV_1: For each site number i = {1, 2, … M}, perform the steps of Paragraph A of the
+single-site water vapour attenuation time series synthesizer specified in § 3.1.2.
+B        Low-pass filter parameters
+Step MS_WV_2: For each site number i = {1, 2, … M}, set WVi = 3.65  10–6 (s–1)
+C        Time series synthesis
+
+Step MS_WV_3: For each site number i = {1, 2, … M}, synthesize a white Gaussian noise time series,
+~ (kT ) where k = 1, 2, 3, ... with zero mean and unit variance at a sampling period, Ts, of 1 s.
+n i   s
+
+
+
+Step MS_WV_4: Calculate the M x M matrix Rn=[ rnij ] for i = {1, 2, … M} and j = {1, 2, … M}as:
+
+                                                     1−WVi WV j
+                                          rnij =                         rGWV                    (8)
+                                                       2     2
+                                                    1−WV 1−WV
+                                                                            ij
+                                                          i          j
+
+
+                  −WVi Ts                    −WV j Ts
+where  WVi = e              and WV j = e
+
+and
+                                                                Dij                D 
+                             rGWVij = rGWV (Dij ) = 0.29  exp −    + 0.71 exp − ij 
+                                                                38                 900       (9)
+
+Step MS_WV_5: Calculate the Cholesky factorization1 of the matrix Rn to determine the lower
+triangular matrix CWV =[ cWVij ]; i.e.:
+
+                                                     Rn=CWVCWVT                                 (10)
+
+Step MS_WV_6: For each time step kTs calculate n(kTs) = [n1(kTs) n2(kTs) … nM(kTs)]T where:
+                                                   n(kTs)=CWV  ñ(kTs)                          (11)
+and ñ(kTs) = [ñ1(kTs) ñ2(kTs) … ñM(kTs)]
+For reference:
+                      n1 (kTs ) = ñ1 (kTs )
+                      n (kTs ) = c ñ (kTs ) + c ñ (kTs )
+                       2           WV 21 1         WV 22 2
+                      
+                      
+                      n M (kTs ) = cWV ñ1 (kTs ) + cWV ñ 2 (kTs ) +  + cWV ñ M (kTs )
+                                       M1               M2                 MM
+                                                                                                (12)
+
+Step MS_WV_7: For each site number i = {1, 2, … M} and each time step, perform Steps SS_WV_7
+to SS_WV_10 of Paragraph C of the single-site water vapour attenuation time series synthesizer
+specified in § 3.1.2.
+
+
+
+
+1   Matlab, Octave, and Python have Cholesky factorization functions.
+8                                          Rec. ITU-R P.1853-2
+
+4        Cloud attenuation
+
+4.1      Single-site configuration
+4.1.1    Overview
+As suggested in Recommendation ITU-R P.840, the statistics of the long-term integrated liquid water
+content (ILWC) can be approximated by a log-normal distribution conditioned on the probability of
+non-zero cloud attenuation. Since the relationship between cloud attenuation (AC) and ILWC is linear
+(see Recommendation ITU-R P.840), the statistics of the long-term cloud attenuation (AC) can
+similarly be approximated by a conditioned log-normal distribution.
+Consequently, the single-site time series synthesis method approximates the statistics of the long-
+term cloud attenuation (AC) by a conditioned log-normal distribution.
+The single-site time series synthesis method synthesizes a time series that reproduces the spectral
+characteristics and the probability distribution of cloud attenuation.
+As shown in Fig. 5, the single-site cloud attenuation time series, AC(t)=AC(kTs), where Ts is the
+sampling time, is synthesized from the discrete white Gaussian noise process, n(t)=n(kTs). For
+convenience, in the Figure, kTs is only denoted k. The white Gaussian noise is low-pass filtered,
+truncated to match the desired cloud probability of occurrence, and transformed from a truncated
+normal distribution to a conditioned log-normal distribution in a memoryless non-linearity.
+
+                                                    FIGURE 5
+                           Block diagram of the cloud attenuation time series synthesizer
+
+
+
+
+The time series synthesizer is defined by eight parameters:
+      mC: mean of the conditioned log-normal cloud attenuation distribution
+         C:   standard deviation of the conditioned log-normal cloud attenuation distribution
+        PC:    probability of cloud attenuation (%)
+        C:    truncation threshold of the correlated Gaussian noise
+        C1:   parameter that describes the time dynamics of the process fast component (s–1)
+        C2:   parameter that describes the time dynamics of the process slow component (s–1)
+        C1:   parameter that describes the weight of the process fast component
+        C2:   parameter that describes the weight of the process slow component
+4.1.2    Step-by-step method
+The following step-by-step method is used to synthesize the cloud attenuation time series AC(kTs),
+k = 1, 2, 3, ...., where Ts is the time interval between samples, and k is the index of each sample.
+                                         Rec. ITU-R P.1853-2                                           9
+
+A       Estimation of μC, C and PC
+The mean, mC, standard deviation, C, and probability of non-zero cloud attenuation, PC, parameters
+of the conditioned log-normal distribution can be calculated from local data. If local data is not
+available, these parameters can be determined from the digital maps of integrated liquid water content
+reduced to 0 °C in Recommendation ITU-R P.840.
+If no local measured data are available for the location of interest, determine the conditional log-
+normal parameters as follows:
+Step SS_CL_1: Determine the parameters, mILWC1, mILWC2, mILWC3, mILWC4, ILWC1, ILWC2,  ILWC3,
+ILWC4, PILWC1, PILWC2, PILWC3 and PILWC4 at the four closest grid points of the digital maps provided in
+Recommendation ITU-R P.840.
+Step SS_CL_2: Determine the mILWC, ILWC and PILWC parameters value at the desired location by
+performing a bi-linear interpolation of the four values of each parameter at the four grid points as
+described in Recommendation ITU-R P.1144.
+Step SS_CL_3: Calculate the cloud liquid water specific attenuation coefficient Kl(f,T) from the
+method described in Recommendation ITU-R P.840 for f, the frequency of interest, and T=273.15 K.
+Step SS_CL_4: Set
+                                                         Kl 
+                                        mC = mILWC + ln        
+                                                         sin  
+                                        
+                                        C =  ILWC                                                (13)
+                                        P = P
+                                         C ILWC
+                                        
+
+Where φ is the elevation angle of the slant path of interest.
+B       Low-pass filter parameters
+Step SS_CL_5: Set:
+                      C1 = 5.7643  10–4 (s–1)
+                      C2 = 1.7663  10–5 (s–1)
+                      C1 = 0.4394
+                      C2 = 0.7613
+C       Truncation threshold
+Step SS_CL_6: The truncation threshold C is:
+                                                        P 
+                                              C = Q −1  C                                        (14)
+                                                         100 
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+D       Time series synthesis
+The time series, AC(kTs), k = 1, 2, 3, ... is synthesized as follows:
+Step SS_CL_7: Synthesize a white Gaussian noise time series, n(kTs), where k = 1, 2, 3, ... with zero
+mean and unit variance at a sampling period, Ts, of 1 s.
+Step SS_CL_8: Set XC1(0) = 0; XC2(0) = 0
+10                                          Rec. ITU-R P.1853-2
+
+Step SS_CL_9: Filter the noise time series, n(kTs), with two recursive low-pass filters defined by:
+
+          X (kT ) =   X ((k − 1)T ) + 1 −  2  n (kT )
+          C1       s       C1      C1            s           C1         s
+                                                                                        for k = 1, 2, 3,   (15)
+          X C 2 (kT s ) =  C 2  X C 2 ((k − 1)T s ) + 1 −  C 2  n (kT s )
+                                                              2
+
+
+
+
+where:
+                                                = e−C1Ts
+                                                   C1
+                                                                                                           (16)
+                                                C 2 = e−C 2Ts
+
+Step SS_CL_10: Calculate GC(kTs), for k = 1, 2, 3, ... as follows:
+
+                                 GC (kTs ) =  C1  X C1 (kTs ) +  C 2  X C 2 (kTs )                      (17)
+
+Step SS_CL_11: Calculate AC(kTs) (dB), for k = 1, 2, 3, ... as follows:
+
+                                 −1 100                           
+                           exp  Q      Q ( GC (kTs ) )  C + mC  for GC (kTs )  C
+              AC ( kTs ) =           PC                 
+                                                                      
+                                                                                                           (18)
+                           
+                           0                                        for GC (kTs )  C
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+
+Step SS_CL_12: Discard the first 5 000 000 samples from the synthesized time series. Cloud
+attenuation events are represented by sequences whose values are greater than 0 dB for a consecutive
+number of samples.
+
+4.2      Multi-site configuration
+4.2.1    Overview
+The multi-site time series synthesis method assumes that the long-term statistics of cloud attenuation
+for each site (ACi), where i = {1, 2, … M} (M is the total number of sites), is a conditioned log-normal
+distribution.
+The time series synthesis method synthesizes a time series that reproduces the spatial variation,
+spectral characteristics and the probability distribution of cloud attenuation.
+As shown in Fig. 6, the multi-site cloud attenuation time series, ACi(t)=ACi(kTs), where Ts is the
+sampling time, are synthesized from the discrete white Gaussian noise processes, ni(t)=ni(kTs). For
+convenience, in the Figure, kTs is only denoted k. The white Gaussian noises are low-pass filtered,
+truncated to match the desired cloud probability of occurrence, and transformed from a truncated
+normal distribution to a conditioned log-normal distribution in a memoryless non-linearity.
+                       Rec. ITU-R P.1853-2                                  11
+
+
+                               FIGURE 6
+Block diagram of the multi-site cloud attenuation time series synthesizer
+12                                      Rec. ITU-R P.1853-2
+
+
+The time series synthesizer is defined by the following parameters for site i:
+             mCi: mean of the conditioned log-normal cloud attenuation distribution
+              Ci:    standard deviation of the conditioned log-normal cloud attenuation distribution
+              PCi:    probability of cloud attenuation (%)
+              Ci:    truncation threshold of the correlated Gaussian noise
+              C1i:   parameter that describes the time dynamics of the process fast component (s–1)
+              C2i:   parameter that describes the time dynamics of the process slow component (s–1)
+              C1i:   parameter that describes the weight of the process fast component
+              C2i:   parameter that describes the weight of the process slow component
+              Dij:    distance between site i and site j (km)
+4.2.2   Step-by-step method
+The following step-by-step method is used to synthesize the multi-site cloud attenuation time series
+ACi(kTs), k = 1, 2, 3, ...., where Ts is the time interval between samples, k is the index of each sample,
+and i=1,2,…, M (M being the total number of sites).
+A       Estimation of mCi, Ci and PCi
+Step MS_CL_1: For each site number i = {1, 2, … M}, calculate mCi, Ci and PCi by performing the
+steps in Paragraph A of the single-site cloud attenuation time series synthesizer specified in § 4.1.2.
+B       Low-pass filter parameters
+Step MS_CL_2: For each site number i = {1, 2, … M}, Set:
+                      C1i = 5.7643  10–4 (s–1)
+                      C2i = 1.7663  10–5 (s–1)
+                      C1i = 0.4394
+                      C2i = 0.7613
+C       Truncation thresholds
+Step MS_CL_3: The truncation thresholds Ci are:
+
+                                                        PC 
+                                            Ci = Q −1  i                                          (19)
+                                                        100 
+                                                            
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+D       Time series synthesis
+
+Step MS_CL_4: For each site number i = {1, 2, … M}, synthesize a white Gaussian noise time series,
+~ (kT ) where k = 1, 2, 3, ... with zero mean and unit variance at a sampling period, Ts, of 1 s.
+n i   s
+
+
+
+Step MS_CL_5: Calculate the M x M matrix Rn=[ rnij ] for i = {1, 2, … M} and j = {1, 2, … M}as:
+                                                                                    Rec. ITU-R P.1853-2                                                                                             13
+
+                                                                                                         1
+rnij =                                                                                                                                                                                      rGC
+                        1−  2
+                             C1i   1−      2
+                                            C1 j                          1−    2
+                                                                                 C 2i   1−     2
+                                                                                                C2j                     1 − C2 1i 1 − C2 2 j                     1 − C2 2i 1 − C2 1 j     ij
+
+
+          C1i  C1 j                              +  C 2i  C 2 j                                   +  C1i  C 2 j                            +  C 2i  C1 j
+                         1 −  C1i  C1 j                                  1 −  C 2i  C 2 j                             1 −  C1i  C 2 j                          1 −  C 2i  C1 j
+
+                                                                                                                                                                                                   (20)
+                             −                              −                             −C 1 j Ts                          −C 2 j Ts
+where  C1i = e C1i s , C 2i = e C 2i s ,  C1 j = e                                                    , and C 2 j = e
+                                   T                                  T
+
+
+
+                                   Dij                 D 
+and rGC = rGC (Dij ) = 0.55  exp −    + 0.45  exp − ij                                                                                                                                   (21)
+                                   24                  700 
+       ij
+
+
+
+
+Step MS_CL_6: Calculate the Cholesky1 factorization of the matrix Rn to determine the lower
+        triangular matrix CC =[ cCij ] where:
+
+                                                                                                Rn=CCCCT                                                                                           (22)
+
+Step MS_CL_7: Calculate n(kTs) = [n1(kTs) n2(kTs) … nM(kTs)]T as:
+                                                                                        n(kTs)=CC  ñ(kTs)                                                                                         (23)
+where ñ(kTs) = [ñ1(kTs) ñ 2(kTs) … ñ M(kTs)]T
+For reference:
+                                        n 1 (kTs ) = ñ 1 (kTs )
+                                        n (kTs ) = c ñ (kTs ) + c ñ (kTs )
+                                         2             C21 1         C22 2
+                                        
+                                        
+                                        n M (kTs ) = cC ñ 1 (kTs ) + cC ñ 2 (kTs ) +  + cC ñ M (kTs )
+                                                          M1            M2                 MM
+                                                                                                                                                                                                   (24)
+
+Step MS_CL_8: For each site number i = {1, 2, … M}, perform Steps SS_CL_8 to SS_CL_12 of
+Section D of the single-site cloud attenuation time series synthesizer given in § 4.1.2.
+
+
+5                Rain attenuation
+
+5.1              Single-site configuration
+5.1.1            Overview
+The single-site rain attenuation time series synthesis method assumes the long-term statistics of rain
+attenuation is a log-normal distribution conditioned on the probability of non-zero rain attenuation.
+The ITU-R rain attenuation prediction method in Recommendation ITU-R P.618 is
+well-approximated by a conditioned log-normal distribution over the most significant range of
+exceedance probabilities. Since the Earth-space rain attenuation prediction method predicts non-zero
+rain attenuation for exceedance probabilities greater than the probability of rain attenuation, the time
+series synthesis method adjusts the attenuation time series so the rain attenuation corresponding to
+exceedance probabilities greater than the probability of rain attenuation is 0 dB.
+This method is valid for frequencies between 4 GHz and 55 GHz and elevation angles between 5º
+and 90º.
+The single-site rain attenuation time series synthesis method synthesizes a time series that reproduces
+the spectral characteristics, fade slope and fade duration statistics, and probability distribution of rain
+14                                         Rec. ITU-R P.1853-2
+
+attenuation events. Interfade duration statistics are also reproduced, but only within individual
+attenuation events.
+As shown in Fig. 7, the single-site rain attenuation time series, AR(t)=AR(kTs), where Ts is the sampling
+time, is synthesized from the discrete white Gaussian noise process, n(t)=n(kTs). For convenience, in
+the Figure, kTs is only denoted k. The white Gaussian noise is low-pass filtered, truncated to match
+the desired rain attenuation probability of occurrence, and transformed from a truncated normal
+distribution to a conditioned log-normal distribution in a memoryless non-linearity.
+
+                                                    FIGURE 7
+                           Block diagram of the rain attenuation time series synthesizer
+
+
+
+
+The time series synthesizer is defined by eight parameters:
+      mR: mean of the conditioned log-normal rain attenuation distribution
+        R:    standard deviation of the conditioned log-normal rain attenuation distribution
+        PR:    probability of rain attenuation (%)
+        R:    truncation threshold of the correlated Gaussian noise
+        R1:   parameter that describes the time dynamics of the process fast component (s–1)
+        R2:   parameter that describes the time dynamics of the process slow component (s–1)
+        R1:   parameter that describes the weight of the process fast component
+        R2:   parameter that describes the weight of the process slow component
+5.1.2    Step-by-step method
+The following step-by-step method is used to synthesize the rain attenuation time series AR(kTs),
+k = 1, 2, 3, ...., where Ts is the time interval between samples, and k is the index of each sample.
+
+A        Estimation of mR, R and PR
+The parameters mR and R are determined from the cumulative distribution of rain attenuation vs.
+probability of occurrence. These parameters can be determined from local data. If local data is not
+available, mR and R can be determined from the rain attenuation prediction method in
+Recommendation ITU-R P.618.
+For the Earth-space elevation angle and frequency of interest, perform a log-normal fit of rain
+attenuation vs. probability of occurrence as follows:
+Step SS_RA_1: Determine PR (% of time), the probability of rain attenuation on the path from local
+measured data, or, in the absence of measured data, the prediction method “Probability of rain
+attenuation on a slant path” of Recommendation ITU-R P.618 can be used.
+                                              Rec. ITU-R P.1853-2                                               15
+
+Step SS_RA_2: Construct the set of pairs [Pi / PR, ARi] where Pi (% of time) is the probability the rain
+attenuation ARi (dB) is exceeded where Pi  PR. The specific values of Pi should consider the
+probability range of interest; however, a suggested set of time percentages is 0.01, 0.02, 0.03, 0.05,
+0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, and 10%, with the constraint that Pi  PR.
+                                                            P                 
+Step SS_RA_3: Transform the set of pairs [Pi / PR, ARi] to Q −1  i , ln ARi  ,
+                                                             PR               
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+Step SS_RA_4: Determine the variables mR and R by performing a least-squares fit to
+                   P 
+ln ARi = σ R Q −1  i  + m R for all i. The least-squares fit can be determined using the “Step-by-step
+                    PR 
+procedure to approximate a complementary cumulative distribution by a log-normal complementary
+cumulative distribution” described in Recommendation ITU-R P.1057.
+B        Low-pass filter parameters
+Step SS_RA_5: Set:
+                       R1 = 9.0186  10–4 (s–1)
+                       R2 = 5.0990  10–5 (s–1)
+                       R1 = 0.3746
+                       R2 = 0.7738
+C        Truncation threshold
+Step SS_RA_6: The truncation threshold αR is:
+                                                              P 
+                                                    R = Q −1  R                                             (25)
+                                                               100 
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+D        Time series synthesis
+The rain attenuation time series, AR(kTs), k = 1, 2, 3, ... is synthesized as follows:
+Step SS_RA_7: Synthesize a white Gaussian noise time series, n(kTs), where k = 1, 2, 3, ... with zero
+mean and unit variance at a sampling period, Ts, of 1 s.
+Step SS_RA_8: Set XR1(0) = 0; XR2(0) = 0
+Step SS_RA_9: Filter the noise time series, n(kTs), with two recursive low-pass filters defined by:
+
+           X ( kT ) =   X ( ( k − 1) T ) + 1 − 2  n ( kT )
+           R1        s      R1      R1              s          R1           s
+                                                                                      for k = 1, 2, 3, ....   (26)
+           X R 2 ( kTs ) =  R 2  X R 2 ( ( k − 1) Ts ) + 1 −  R 2  n ( kTs )
+                                                                 2
+
+
+
+
+                                                    R1 = e R1 s
+                                                               − T
+
+where:                                                        − T                                            (27)
+                                                     R 2 = e R 2 s
+16                                          Rec. ITU-R P.1853-2
+
+Step SS_RA_10: Calculate GR(kTs), for k = 1, 2, 3, ... as follows:
+
+                               G R ( kTs ) =  R1  X R1 ( kTs ) +  R 2  X R 2 ( kTs )             (28)
+
+Step SS_CL_11: Calculate AR(kTs) (dB), for k = 1, 2, 3, ... as follows:
+
+                                  −1 100                              
+                            exp  Q      Q ( GR (kTs ) )    R + mR  for GR (kTs )   R
+               AR ( kTs ) =           PR                                                        (29)
+                            
+                            0                                              for GR (kTs )   R
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+
+Step SS_CL_12: Discard the first 5 000 000 samples from the synthesized time series. Rain
+attenuation events are represented by sequences whose values are above 0 dB for a consecutive
+number of samples.
+
+5.2     Multi-site configuration
+5.2.1   Overview
+The multi-site rain attenuation time series synthesis method assumes that the long-term statistics of
+rain attenuation for each site (ARi), where i = {1, 2, … M} (M is the total number of sites), is a
+conditioned log-normal distribution.
+The multi-site rain attenuation time series synthesis method synthesizes M time series that reproduce
+the spatial variation, spectral characteristics and probability distribution of rain attenuation.
+As shown in Fig. 8, the multi-site rain attenuation time series, ARi(t)=ARi(kTs), where Ts is the sampling
+time, are synthesized from the discrete white Gaussian noise processes, ni(t)=ni(kTs). For
+convenience, in the Figure, kTs is only denoted k. The white Gaussian noises are low-pass filtered,
+truncated to match the desired cloud probability of occurrence, and transformed from a truncated
+normal distribution to a conditioned log-normal distribution in a memoryless non-linearity.
+                      Rec. ITU-R P.1853-2                                  17
+
+
+                              FIGURE 8
+Block diagram of the multi-site rain attenuation time series synthesizer
+18                                                                                 Rec. ITU-R P.1853-2
+
+
+The time series synthesizer is defined by the following parameters for site i:
+       mRi: mean of the conditioned log-normal rain attenuation distribution
+                 Ri:          standard deviation of the conditioned log-normal rain attenuation distribution
+                 PRi:          probability of rain attenuation (%)
+                 Ri:          truncation threshold of the correlated Gaussian noise
+                 R1i:         parameter that describes the time dynamics of the process fast component (s–1)
+                 R2i:         parameter that describes the time dynamics of the process slow component (s–1)
+                 R1i:         parameter that describes the weight of the process fast component
+                 R2i:         parameter that describes the weight of the process slow component
+                 Dij:          distance between site i and site j (km)
+5.2.2              Step-by-step method
+The following step-by-step method is used to synthesize the multi-site rain attenuation time series
+ACi(kTs), k = 1, 2, 3, ...., where Ts is the time interval between samples, k is the index of each sample,
+and i=1,2,…, M (M being the total number of sites).
+A                  Estimation of mRi, Ri and PRi
+Step MS_RA_1: For each site number i = {1, 2, … M}, perform the steps specified in Paragraph A of
+the single-site rain attenuation time series synthesizer given in § 5.1.2.
+B                  Low-pass filter parameters
+Step MS_RA_2: For each site number i = {1, 2, … M}, Set:
+                                            R1i = 9.0186  10–4 (s–1)
+                                            R2i = 5.0990  10–5 (s–1)
+                                            R1i = 0.3746
+                                            R2i = 0.7738
+C                  Truncation thresholds
+Step MS_RA_3: The truncation thresholds  Ri are:
+
+                                                                                                      PR 
+                                                                                          Ri = Q −1  i                                                                              (30)
+                                                                                                      100 
+                                                                                                          
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+D                  Time series synthesis
+
+Step MS_RA_4: For each site number i = {1, 2, … M}, synthesize a white Gaussian noise time series,
+~ (kT ) where k = 1, 2, 3, ... with zero mean and unit variance at a sampling period, Ts, of 1 s.
+n i   s
+
+
+
+Step MS_RA_5: Calculate the matrix Rn=[ rnij ] for i = {1, 2, … M} and j = {1, 2, … M}as:
+
+                                                                                            1
+                                                                                                                                                                                       (31)
+rnij =                                                                                                                                                                          rGR
+                        1 − 2R1i 1 − 2R1 j                      1 − 2R 2i 1 − 2R 2 j                     1 − 2R1i 1 − 2R 2 j                     1 − 2R 2i 1 −  2R1 j     ij
+
+
+          R1i  R1 j                          +  R 2i  R 2 j                            +  R1i  R 2 j                           +  R 2i  R1 j
+                         1 −  R1i  R1 j                           1 −  R 2i  R 2 j                         1 −  R1i  R 2 j                         1 −  R 2i  R1 j
+                                                Rec. ITU-R P.1853-2                                      19
+
+                  −                −                   − R1 j Ts                       − R 2 j Ts
+where  R1i = e R1i s ,  R 2i = e R 2i s ,  R1 j = e                , and  R 2 j = e
+                       T                 T
+
+
+
+                                   Dij                 D 
+and rGR = rGR (Dij ) = 0.59  exp −    + 0.41  exp − ij 
+                                   31                  800 
+       ij
+
+
+
+
+Step MS_RA_6: Use the Cholesky1 factorization of the matrix Rn to define the lower triangular matrix
+        CR =[ cRij ] where:
+
+                                                             Rn=CRCRT                                   (32)
+
+Step MS_RA_7: Calculate n(kTs) = [n1(kTs) n2(kTs) … nM(kTs)]T as:
+                                                   n(kTs)=CR  ñ(kTs)                                   (33)
+where ñ(kTs) = [ñ1(kTs) ñ 2(kTs) … ñ M(kTs)]T
+For reference:
+                           n1 (kTs ) = ñ1 (kTs )
+                           n (kTs ) = c ñ (kTs ) + c ñ (kTs )
+                            2           R21 1          R22 2
+                           
+                           
+                           n M (kTs ) = cR ñ1 (kTs ) + cR ñ 2 (kTs ) +  + cR ñ M (kTs )
+                                           M1             M2                 MM
+                                                                                                        (34)
+
+Step MS_RA_8: For each site number i = {1, 2, … M}, perform Steps SS_RA_8 to SS_RA_12 of
+Section D of the single-site rain attenuation time series synthesizer given in § 5.1.2.
+
+
+6         Unit-variance tropospheric scintillation
+As shown in Fig. 9, a scintillation time series, sci(t ) , can be generated by filtering white Gaussian
+noise, n(t), such that the asymptotic power spectrum of the filtered time series has an f–8/3 roll-off and
+a cut-off frequency, fc, of 0.1 Hz. Note that the standard deviation of the scintillation increases as the
+rain attenuation increases.
+
+                                                                FIGURE 9
+                           Block diagram of the unit-variance scintillation time series synthesizer
+20                                      Rec. ITU-R P.1853-2
+
+
+                                              Annex 2
+
+        Time series synthesis of single-site and multi-site total tropospheric
+                        impairments for Earth-space paths
+
+1       Introduction
+The methodology presented in this Annex provides a technique to synthesize single-site and multi-
+site total tropospheric impairments (gaseous, cloud, and rain attenuation; and scintillation fading and
+enhancement) and is applicable to Earth-space paths.
+
+
+2       Single-site configuration
+
+2.1     Overview
+The time series due to the combination of single-site gaseous attenuation, cloud attenuation, rain
+attenuation and scintillation fading and enhancement are synthesized using the method illustrated in
+Fig. 10 using the methods described in the Annex 1. An appropriate correlation between cloud
+attenuation and rain attenuation has been introduced using the same temporal correlation and
+underlying Gaussian process. The temporal correlation of rain attenuation has been favoured as the
+rain attenuation is the dominant impairment.
+Cloud attenuation is interpolated if: a) a rain event is synthesized with a value of attenuation greater
+                                                                         K
+than 0 dB, and b) the cloud attenuation exceeds a threshold ACthresh = l where φ is the elevation
+                                                                        sin 
+angle and Kl is given by Step SS_CL_3 of Annex 1.
+For Earth-space paths, the time series synthesis method is valid for frequencies between 4 GHz and
+55 GHz and elevation angles between 5º and 90º. For low frequencies, moderate to high elevation
+angles, and temperate regions, total attenuation may be well-approximated with sufficient accuracy
+by rain attenuation only.
+This time series synthesis method synthesizes a time series that reproduces the spectral
+characteristics, fade slope and fade duration statistics of total attenuation events. Interfade duration
+statistics are also reproduced, but only within individual attenuation events.
+                                Rec. ITU-R P.1853-2                                            21
+
+
+                                        FIGURE 10
+Block diagram of the single-site total attenuation and scintillation time series synthesizer
+22                                          Rec. ITU-R P.1853-2
+
+
+2.2     Step-by-step method
+The following step-by-step method synthesizes the time series of single-site total tropospheric
+impairments (gaseous attenuation, cloud attenuation, rain attenuation, and scintillation fading and
+enhancement) ATOT(kTs), with k = 1, 2, 3, ...., where Ts is the time interval between samples, and k is
+the index of each sample.
+Step SS_TOT_1: Synthesize a white Gaussian noise time series, n(kTs), where k = 1, 2, 3, ... with zero
+mean and unit variance at a sampling period, Ts, of 1 s.
+Step SS_TOT_2: Calculate the annual mean oxygen gaseous attenuation time series AO following the
+procedure in § 2.2 of Annex 1.
+Step SS_TOT_3: Calculate the water vapour attenuation time series AWV(kTs) starting from the
+Gaussian noise time series, n(kTs), following the procedure in § 3.1.2 of Annex 1.
+Step SS_TOT_4: Calculate the cloud attenuation time series AC(kTs) starting from the Gaussian noise
+time series, n(kTs), following the procedure in § 4.1.2 of Annex 1 and replace Step SS_CL_5 by:
+Set:
+                         C1 = R1 = RC1 = 9.0186  10–4 (s–1)
+                         C2 = R2 = RC2 = 5.0990  10–5 (s–1)
+                         C1 = R1 = RC1 = 0.3746
+                         C2 = R2 = RC2 = 0.7738
+Step SS_TOT_5: Calculate the rain attenuation time series AR(kTs) starting from the Gaussian noise
+time series, n(kTs), following the procedure recommended in § 5.1.2 of Annex 1 and replace
+Step SS_RA_5 by:
+Set:
+                         R1 = RC1 = 9.0186  10–4 (s–1)
+                         R2 = RC2 = 5.0990  10–5 (s–1)
+                         R1 = RC1 = 0.3746
+                         R2 = RC2 = 0.7738
+                                                                                                       Kl
+Step SS_TOT_6: For each time step kTs: if AR(kTs) > 0 and AC(kTs) > ACthresh =                              , then
+                                                                                                      sin 
+                Kl
+set AC(kTs)=         .
+               sin 
+Step SS_TOT_7: Define the scintillation fading and enhancement polynomials as:
+
+        a Fade ( P ) = −0.061  (log10 ( P ) ) + 0.072  (log10 ( P ) ) − 1.71  log10 ( P ) + 3.0
+                                            3                        2
+
+
+        a Enhance ( P ) = −0.0597  (log10 ( P ) ) − 0.0835  (log10 ( P ) ) − 1.258  log10 ( P ) + 2.672
+                                                3                          2
+
+
+
+Step SS_TOT_8: Synthesize the unit variance scintillation time series Sci0(kTs) following the method
+recommended in § 6 of Annex 1.
+Step SS_TOT_9: Calculate the correction coefficient time series Cx(kTs) in order to distinguish
+between scintillation fades and scintillation enhancements:
+                                                 Rec. ITU-R P.1853-2                                                23
+
+
+                                    a Fade (100  Q[ Sci0 ( kTs )])
+                                                                       for Sci0 ( kTs )  0
+                    C x ( k .Ts) =  a Enhance (100  Q[ Sci0 ( kTs )])                                            (35)
+                                   1                                    for Sci0 ( kTs )  0
+                                   
+
+where the Q function is defined in § 3.1.2 of Annex 1 of this Recommendation and specified in
+Recommendation ITU-R P.1057.
+Step SS_TOT_10: If C x ( kT s )  1 or, 100  QSci 0 (kTs )  45 then set C x ( kT s ) = 1
+
+Step SS_TOT_11: Calculate the scintillation standard deviation S according to the method
+“Calculation of monthly and long-term statistics of amplitude scintillations at elevation angles greater
+than 5 degrees” of Recommendation ITU-R P.618 (for information, S is named  in
+Recommendation ITU-R P.618).
+Step SS_TOT_12: Transform the intermediate underlying Gaussian process GWV(kTs) from step
+SS_TOT_3 into the Gamma2 distributed time series Z(kTs) as follows:
+
+                                                                              
+                                     Z (kTs ) = Gam −1 Q ( GWV ( kTs ) ) ,10, S                                  (36)
+                                                                             10 
+where the function Gam is the Gamma complementary cumulative distribution function specified in
+Recommendation ITU-R P.1057 and defined as:
+
+                                                               k −1
+                                                                      exp(− x )
+                                         Gam(x, k , ) = 
+                                                                  x
+                                                                                 dt                                (37)
+                                                              x
+                                                                      (k )k
+
+                                 A (kT )  kWV 
+Note that Q (GWV (kT s )) = exp −        
+                                      WV s
+                                 WV  
+                                                
+Step SS_TOT_13: Calculate the scintillation time series Sci(kTs) as follows:
+
+                                    (     )                   (     )       (     )           AR (kT s )  1
+                                                                                        5
+
+               Sci (kT s ) =   Sci 0  kT s   C x ( kT s )  Z  kT s      AR  kT s
+                                                                                       12   for
+                                                                                                                   (38)
+                              Sci 0 (kT s ) C x (kT s )  Z (kT s )                      for   AR (kT s )  1
+
+Step SS_TOT_14: Calculate total tropospheric impairments time series ATOT(kTs) as follows:
+
+          ATOT (kTs ) = AR (kTs ) + AC (kTs ) + AV (kTs ) + AO + Sci(kTs )                                         (39)
+
+
+3        Multi-site configuration
+
+3.1      Overview
+The time series of multi-site total attenuation and scintillation fading and enhancement are
+synthesized using the method illustrated in Fig. 11 using the methods described in the previous
+sections. The appropriate correlation between cloud attenuation and rain attenuation are introduced
+
+
+2   Matlab, Octave, and Python have Gamma and inverse Gamma distribution functions.
+24                                       Rec. ITU-R P.1853-2
+
+by using the same temporal correlation and the same underlying Gaussian process. The temporal
+correlation of rain attenuation has been favoured as the rain attenuation is the dominant impairment.
+For the same reason, the spatial correlation of rain attenuation has been favoured.
+If: a) a rain event is generated (synthetic rain attenuation is greater than 0 dB) and b) cloud attenuation
+                               K
+exceeds threshold ACthresh = l where φ is the elevation angle and Kl is given in Step SS_CL_3,
+                              sin 
+then cloud attenuation is interpolated.
+For Earth-space paths, the time series synthesis method is valid for frequencies between 4 GHz and
+55 GHz and elevation angles between 5º and 90º. For some circumstances (e.g. low frequencies,
+moderate to high elevation angles, temperate areas), the total attenuation may be approximated by
+only the rain attenuation with sufficient accuracy.
+The time series synthesis method generates a time series that reproduces spatial variation, spectral
+characteristics, fade slope and fade duration statistics of total attenuation events. The interfade
+duration statistics are also reproduced but only within individual attenuation events.
+                              Rec. ITU-R P.1853-2                                             25
+
+                                       FIGURE 11
+Block diagram of the multi-site total attenuation and scintillation time series synthesizer
+26                                          Rec. ITU-R P.1853-2
+
+3.2     Step-by-step method
+The following step-by-step method is used to synthesize the time series of multi-site total tropospheric
+impairments (gaseous attenuation, cloud attenuation, rain attenuation, and tropospheric scintillation
+fading and enhancement) ATOTi(kTs), with k = 1, 2, 3, ...., where Ts is the time interval between
+samples, k is the index of each sample, and i=1,2,…, M (M being the total number of sites).
+
+Step MS_TOT_1: For each site number i = {1, 2, … M}, synthesize a white Gaussian noise time
+series, n~i (kT s ) where k = 1, 2, 3, ... with zero mean and unit variance at a sampling period, Ts, of 1 s.
+Step MS_TOT_2: Calculate the oxygen gaseous attenuation time series AOi following the procedure
+recommended in § 2.3 of Annex 1.
+Step MS_TOT_3: Calculate the water vapour attenuation time series AWVi(kTs) starting from the
+Gaussian noise time series, n~i (kT s ) , following the procedure recommended in § 3.2 of Annex 1.
+Step MS_TOT_4: Calculate the cloud attenuation time series ACi(kTs) starting from the Gaussian noise
+time series, n~i (kT s ) , following the procedure recommended in § 4.2 of Annex 1, and replace
+Step MS_CL_2 by:
+Set:
+                       C1i = R1i = RC1i = 9.0186  10–4 (s–1)
+                       C2i = R2i = RC2i = 5.0990  10–5 (s–1)
+                       C1i = R1i = RC1i = 0.3746
+                       C2i = R2i = RC2i = 0.7738
+and replace the computation of rGCij in MS_CL_5 by:
+
+                                              Dij                D 
+         rGCij = rGRij = rGRCij = 0.59  exp −    + 0.41 exp − ij 
+                                              31                 800                                (40)
+Step MS_TOT_5: Calculate the rain attenuation time series ARi(kTs) starting from the Gaussian noise
+time series, n~i (kT s ) , following the procedure recommended in § 5.2.2 of Annex 1, and replace
+Step MS_RA_2 by:
+Set:
+                       R1i = RC1i = 9.0186  10–4 (s–1)
+                       R2i = RC2i = 5.0990  10–5 (s–1)
+                       R1i = RC1i = 0.3746
+                       R2i = RC2i = 0.7738
+and replace the computation of rGRij in MS_RA_5 by:
+
+                                                         Dij                D 
+                            rGRij = rGRCij = 0.59  exp −    + 0.41 exp − ij 
+                                                         31                 800                     (41)
+
+Step MS_TOT_6: For each site number i = {1, 2, … M}, and for each time stamp kiTs, if ARi(kTs) > 0
+                             Kl                          Kl
+and ACi(kTs) > ACithresh =        , then set ACi(kTs)=        .
+                           sin i                      sin i
+Step MS_TOT_7: Define the scintillation fading and enhancement polynomials as:
+                                                Rec. ITU-R P.1853-2                                                        27
+
+
+
+         a Fade ( P ) = −0.061  (log10 ( P ) ) + 0.072  (log10 ( P ) ) − 1.71  log10 ( P ) + 3.0
+                                                3                                 2
+
+
+         a Enhance ( P ) = −0.0597  (log10 ( P ) ) − 0.0835  (log10 ( P ) ) − 1.258  log10 ( P ) + 2.672
+                                                     3                                    2
+
+
+
+Step MS_TOT_8: For each site number i = {1, 2, … M}, synthesize unit variance scintillation time
+series Sci0i(kTs) following the method recommended in § 6 of Annex 1.
+Step MS_TOT_9: For each site number i = {1, 2, … M}, calculate the correction coefficient time
+series Cxi(kTs) in order to distinguish between scintillation fades and enhancements:
+
+                                            (
+                                   a Fade 100  Q[ Sci 0i ( kT s )]      )
+                                                                          for Sci 0i ( kT s )  0
+                  C xi ( kT s ) =  a Enhance (100  Q[ Sci 0 i ( kT s )])                                                (42)
+                                  1                                       for Sci 0i (kT s )  0
+                                  
+
+where the Q function is defined in § 3.1.2 of Annex 1 of this Recommendation and specified in
+Recommendation ITU-R P.1057.
+                                                                     
+Step MS_TOT_10: If C xi (kTs )  1 or 100  Q Sci0i (kTs )  45 then C xi (kTs ) = 1                                      (43)
+
+Step MS_TOT_11: For each site number i = {1, 2, … M}, calculate the scintillation standard deviation
+Si according to the method “Calculation of monthly and long-term statistics of amplitude
+scintillations at elevation angles greater than 5 degrees” Recommendation ITU-R P.618.
+Step MS_TOT_12: For each site number i = {1, 2, … M}, transform the intermediate underlying
+Gaussian process GWVi(kTs) from step MS_TOT_3 into the Gamma distributed time series Zi(kTs) as
+follows:
+
+                                                                         S 
+                                                      
+                                                                 (
+                                   Zi (kTs ) = Gam −1 Q GWVi ( kTs ) ,10, i 
+                                                                          10 
+                                                                                      )                                   (44)
+
+
+where the function Gam is the Gamma complementary cumulative distribution function specified in
+Recommendation ITU-R P.1057 and defined as:
+
+                                                              k −1
+                                                                     exp(− x )
+                                        Gam(x, k , ) = 
+                                                                 x
+                                                                                dt                                        (45)
+                                                             x
+                                                                     (k )k
+
+                                A ( kT )  kWVi 
+             (            )
+Note that Q GWVi (kT s ) = exp − 
+                                
+                                    WVi     s
+                                              
+                                              
+                                                  .
+                                                  
+                                      WVi      
+Step MS_TOT_13: For each site number i = {1, 2, … M}, calculate the scintillation time series
+Scii (kTs ) as follows:
+
+                                                                             
+                            Sci 0i (kT s ) C xi ( kT s )  Z i (kT s )  ARi (kT s ) 12              ARi (kT s )  1
+                                                                                        5
+
+            Sci i (kT s ) = 
+                                                                                                  for
+                                                                                                                          (46)
+                            Sci 0i (kT s ) C xi ( kT s )  Z i (kT s )                         for   ARi (kT s )  1
+28                                           Rec. ITU-R P.1853-2
+
+Step MS_TOT_14: For each site number i = {1, 2, … M}, calculate total tropospheric impairments
+time series ATOTi(kTs) as follows:
+
+         ATOTi (kTs ) = ARi (kTs ) + ACi (kTs ) + AVi (kTs ) + AOi + Scii (kTs )                    (47)
+
+
+
+
+                                                     Annex 3
+
+         Time series synthesis of rain attenuation on single terrestrial paths
+
+The following method should be used to synthesize time series of rain attenuation on single
+terrestrial paths. The method to synthesize single-site rain attenuation time series on Earth-space
+paths described in § 5 of Annex 1 can be used for a single terrestrial path with the following
+changes.
+Similar to Earth-space paths:
+•       It is also assumed that the long-term statistics of rain attenuation on terrestrial paths is a
+        conditioned log-normal distribution.
+•       The ITU-R rain attenuation prediction method in Recommendation ITU-R P.530 is well-
+        approximated by a conditioned log-normal distribution over the most significant range of
+        exceedance probabilities.
+•       Since the terrestrial rain attenuation prediction method predicts non-zero rain attenuation for
+        exceedance probabilities greater than the probability of rain, the time series synthesis method
+        adjusts the attenuation time series so the rain attenuation corresponding to exceedance
+        probabilities greater than the probability of rain is 0 dB.
+•       The time series synthesis method for terrestrial paths is valid for frequencies between 4 GHz
+        and 40 GHz and path lengths between 2 km and 60 km.
+To synthesize single-site rain attenuation time series on terrestrial paths, perform all of the steps in
+§ 5.1.2 but replace paragraph A, by the following paragraph A’:
+A       Estimation of mR, R and PR
+The parameters mR and R are determined from the cumulative distribution of rain attenuation vs.
+probability of occurrence. Rain attenuation statistics can be determined from local data, or, if local
+data is not available, the rain attenuation prediction method in Recommendation ITU-R P.530 can be
+used.
+For the path and frequency of interest, perform a log-normal fit to the rain attenuation vs. probability
+of occurrence as follows:
+Step SS_RA_1’: Determine PR (% of time), the probability of rain attenuation on the path from local
+measured data, or, in the absence of measured data, the probability of rain, 𝑃0𝑎𝑛𝑛𝑢𝑎𝑙 , given in
+Recommendation ITU-R P.837 can be used..
+Step SS_RA_2’: Construct the set of pairs [Pi / PR, ARi] where Pi (% of time) is the probability the rain
+attenuation ARi (dB) is exceeded where Pi  PR. The specific values of Pi should consider the
+probability range of interest; however, a suggested set of time percentages is 0.01, 0.02, 0.03, 0.05,
+0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, and 10%, with the constraint that Pi  PR.
+                                          Rec. ITU-R P.1853-2                                          29
+
+
+                                                             P                 
+Step SS_RA_3’: Transform the set of pairs [Pi / PR, ARi] to Q −1  i , ln ARi  ,
+                                                              PR               
+where the Q function is defined in § 3.1.2 and specified in Recommendation ITU-R P.1057.
+Step SS_RA_4: Determine the variables mR and R by performing a least-squares fit to
+                   P 
+ln ARi = σ R Q −1  i  + m R for all i. The least-squares fit can be determined using the “Step-by-step
+                    PR 
+procedure to approximate a complementary cumulative distribution by a log-normal complementary
+cumulative distribution” described in Recommendation ITU-R P.1057.
+

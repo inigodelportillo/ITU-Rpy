@@ -1,0 +1,1413 @@
+Recommendation ITU-R P.833-10
+                        (09/2021)
+
+
+
+   Attenuation in vegetation
+
+
+
+
+                       P Series
+         Radiowave propagation
+ii                                                Rec. ITU-R P.833-10
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the radio-
+frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without limit
+of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Resolution ITU-R 1.
+Forms to be used for the submission of patent statements and licensing declarations by patent holders are available from
+http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the Common Patent Policy for
+ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                             Series of ITU-R Recommendations
+                                      (Also available online at http://www.itu.int/publ/R-REC/en)
+
+      Series                                                            Title
+
+      BO             Satellite delivery
+      BR             Recording for production, archival and play-out; film for television
+      BS             Broadcasting service (sound)
+      BT             Broadcasting service (television)
+      F              Fixed service
+      M              Mobile, radiodetermination, amateur and related satellite services
+      P              Radiowave propagation
+      RA             Radio astronomy
+      RS             Remote sensing systems
+      S              Fixed-satellite service
+      SA             Space applications and meteorology
+      SF             Frequency sharing and coordination between fixed-satellite and fixed service systems
+      SM             Spectrum management
+      SNG            Satellite news gathering
+      TF             Time signals and frequency standards emissions
+      V              Vocabulary and related subjects
+
+
+
+
+     Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2021
+
+
+                                                          © ITU 2021
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                        Rec. ITU-R P.833-10                                             1
+
+
+                          RECOMMENDATION ITU-R P.833-10
+
+                                    Attenuation in vegetation
+                                        (Question ITU-R 202/3)
+                                     (1992-1994-1999-2001-2003-2005-2007-2012-2013-2016-2021)
+
+Scope
+This Recommendation presents several models to enable the reader to evaluate the effect of vegetation on
+radiowave signals. Models are presented that are applicable to a variety of vegetation types for various path
+geometries suitable for calculating the attenuation of signals passing through vegetation. The Recommendation
+also contains measured data of vegetation fade dynamics and delay spread characteristics.
+
+
+Keywords
+Vegetation, attenuation, fade dynamics, delay spread, terrestrial systems, Earth-space systems
+
+The ITU Radiocommunication Assembly,
+        considering
+that attenuation in vegetation can be important in several practical applications,
+        recommends
+that the content of Annex 1 be used for evaluating attenuation through vegetation with various models
+addressing a frequency range from 30 MHz to 100 GHz.
+
+
+
+
+                                               Annex 1
+
+1       Introduction
+Attenuation in vegetation can be important in some circumstances, for both terrestrial and Earth-space
+systems. However, the wide range of conditions and types of foliage makes it difficult to develop a
+generalized prediction procedure. There is also a lack of suitably collated experimental data.
+The models described in the following sections apply to particular frequency ranges and for different
+types of path geometry.
+
+2       Obstruction by woodland
+2.1     Terrestrial path with one terminal in woodland
+For a terrestrial radio path where one terminal is located within woodland or similar extensive
+vegetation, the additional loss due to vegetation can be characterized on the basis of two parameters:
+–       the specific attenuation rate (dB/m) due primarily to scattering of energy out of the radio
+        path, as would be measured over a very short path;
+–       the maximum total additional attenuation due to vegetation in a radio path (dB) as limited by
+        the effect of other mechanisms including surface-wave propagation over the top of the
+        vegetation medium and forward scatter within it.
+2                                       Rec. ITU-R P.833-10
+
+In Fig. 1, the transmitter is outside the woodland and the receiver is a certain distance, d, within it.
+The excess attenuation, Aev, due to the presence of the vegetation is given by:
+
+                                   Aev = Am [ 1 – exp (– d γ / Am) ]                                 (1)
+
+where:
+               d:    length of path within woodland (m)
+               γ:    specific attenuation for very short vegetative paths (dB/m)
+              Am :   maximum attenuation for one terminal within a specific type and depth of
+                     vegetation (dB).
+
+                                                 FIGURE 1
+                                    Representative radio path in woodland
+
+
+
+
+It is important to note that excess attenuation, Aev, is defined as excess to all other mechanisms,
+not just free space loss. Thus if the radio path geometry in Fig. 1 were such that full Fresnel clearance
+from the terrain did not exist, then Aev would be the attenuation in excess of both free-space and
+diffraction loss. Similarly, if the frequency were high enough to make gaseous absorption significant,
+Aev would be in excess of gaseous absorption.
+It may also be noted that Am is equivalent to the clutter loss often quoted for a terminal obstructed by
+some form of ground cover or clutter.
+The value of specific attenuation due to vegetation, γ dB/m, depends on the species and density of
+the vegetation. Approximate values are given in Fig. 2 as a function of frequency.
+Figure 2 shows typical values for specific attenuation derived from various measurements over the
+frequency range 30 MHz to about 30 GHz in woodland. Below about 1 GHz there is a tendency for
+vertically polarized signals to experience higher attenuation than horizontally, this being thought due
+to scattering from tree-trunks.
+                                         Rec. ITU-R P.833-10                                           3
+
+                                                   FIGURE 2
+                                     Specific attenuation due to woodland
+
+
+
+
+It is stressed that attenuation due to vegetation varies widely due to the irregular nature of the medium
+and the wide range of species, densities, and water content obtained in practice. The values shown in
+Fig. 2 should be viewed as only typical.
+At frequencies of the order of 1 GHz the specific attenuation through trees in leaf appears to be about
+20% greater (dB/m) than for leafless trees. There can also be variations of attenuation due to the
+movement of foliage, such as due to wind.
+The maximum attenuation, Am, as limited by scattering from the surface wave, depends on the species
+and density of the vegetation, plus the antenna pattern of the terminal within the vegetation and the
+vertical distance between the antenna and the top of the vegetation.
+Measurements in the frequency range 105-2 200 MHz carried out in mixed coniferous-deciduous
+vegetation (mixed forest) near St. Petersburg (Russia) on paths varying in length from a few hundred
+meters to 7 km with various species of trees of mean height 16 m.
+These were found to agree on average with equation (1) with constants for specific and maximum
+attenuation as given in Table 1.
+
+                                                TABLE 1
+    Parameter                                Frequency (MHz) and polarization
+ Frequency (MHz)         105.9            466.475               949.0        1852.2          2117.5
+                       Horizontal          Slant                Slant         Slant           Slant
+ γ (dB/m)                 0.04              0.12                 0.17         0.30             0.34
+ Аm (dB)                   9.4              18.0                 26.5         29.0             34.1
+4                                     Rec. ITU-R P.833-10
+
+A frequency dependence of Am (dB) of the form:
+
+                                            Am = A1 f                                           (2)
+
+where f is the frequency (MHz) has been derived from various experiments:
+–       Measurements in the frequency range 900-1 800 MHz carried out in a park with tropical trees
+        in Rio de Janeiro (Brazil) with a mean tree height of 15 m have yielded A1 = 0.18 dB and
+         = 0.752. The receiving antenna height was 2.4 m.
+–       Measurements in the frequency range 900-2 200 MHz carried out in a forest near Mulhouse
+        (France) on paths varying in length from a few hundred metres to 6 km with various species
+        of trees of mean height 15 m have yielded A1 = 1.15 dB and  = 0.43. The receiving antenna
+        in woodland was a λ/4 monopole mounted on a vehicle at a height of 1.6 m and the
+        transmitting antenna was a λ/2 dipole at a height of 25 m. The standard deviation of the
+        measurements was 8.7 dB. Seasonal variations of 2 dB at 900 MHz and 8.5 dB at 2 200 MHz
+        were observed.
+–       Measurements in the frequency range 105.9-2 117.5 MHz carried out in two forest-park areas
+        with coniferous-deciduous vegetation (mixed forest) in St. Petersburg (Russia) with a tree
+        height of 12 to 16 m and average distance between them was approximately 2 to 3 m, that
+        corresponds to the density of 20-10 tree/100 m2 have yielded A1 = 1.37 dB and  = 0.42. To
+        receive the signal, a quarter-wave length dipole antenna at 1.5 m above the ground level was
+        used. The distance between the receiver and the transmitter antenna was 0.4 to 7 km, and
+        paths for measurement were chosen so as to have line-of-sight between these antennas
+        without any obstacles but only the woodland to be measured. Different phases of the
+        experiment were performed in similar weather conditions: dry weather, wind speed 0 to
+        7 m/s.
+–       Measurements made in southern England to a depth of 200 m through mixed coniferous-
+        deciduous woodland gave a value for Am of 46 dB at a frequency of 3 605 MHz. The
+        measurements were made with directional antennas at 2 m and 10 m above ground. Multipath
+        effects were averaged over hundreds of individual measurements made over five paths.
+        Measurements were carried out in summer and winter, but no significant seasonal variation
+        was seen.
+
+2.2     A satellite, aeroplane, or other platform above the surface of the Earth slant paths
+2.2.1   Site specific model
+Representative radio path in woodland:
+In Fig. 3, Transmitter (Tx) and Receiver (Rx) are outside the woodland. The relevant parameters are:
+−        vegetation path length, d;
+−        average tree height, hv;
+−        height of the Rx antenna over ground, ha;
+−        radio path elevation, θ;
+−        distance of the antenna to the roadside woodland, dw.
+                                                Rec. ITU-R P.833-10                                                         5
+
+                                                        FIGURE 3
+  Representative radio path in woodland with vegetation path length, d, average tree height, hv, height of the Rx antenna
+           over ground, ha, radio path elevation, θ, and distance of the antenna to the roadside woodland, dw
+
+
+
+
+To describe the attenuation loss, L along both, horizontal and slant foliage path propagation, the
+following model is proposed:
+                                               L(dB) = A f B d C (θ + E)G                                               (3)
+where:
+                f:      frequency (MHz)
+                d:      vegetation depth (m)
+                θ:      elevation (degrees)
+A, B, C, E, and G:      empirical found parameters.
+A fit to measurements made in pine woodland in Austria gave:
+                                           L(dB) = 0.25 f 0.39 d 0.25 θ 0.05                                            (4)
+
+                                                       TABLE 2
+                  Tree type              A              B              C              E             G
+               Austria pine             0.25          0.39           0.25             0            0.05
+
+Vegetation is different for seasons. The following model is the vegetation loss considering seasonal
+characteristics.
+                                     Lveg(dB) = A f B log10(d) (θ + E)G – 4                                             (5)
+where:
+                 f:     frequency (MHz)
+                 d:     vegetation depth (m)
+                 θ:     elevation (degrees)
+                kh:     |Month – 6.5| (In the southern hemisphere, kh = 6 – |Month – 6.5| is used instead
+                        of left formula.)
+          Month:        month (1,2,3,…,12)
+               B:       (0.302 81 – 0.003624kh)(f / 1 000)(0.001 311 8 – 0.026 236kh)
+     A, E, and G:       empirical found parameters.
+6                                          Rec. ITU-R P.833-10
+
+                                                   TABLE 3
+                             Tree type                 A              E              G
+                        Japan cedar                   1.87          0.01          −0.12
+                        Kenya juniperus               1.5           0.01          −0.12
+
+
+Figure 4 shows an example of the vegetation loss considering seasonal characteristics against
+different months for 2 GHz.
+
+                                                    FIGURE 4
+                         The vegetation loss considering seasonal characteristics for 2 GHz
+
+
+
+
+2.2.2     Site general model
+The following statistical model can be used as a site general model:
+                       L(dB) = A・f B・log10(d)・( +E)G – 4・(p / 100) + 0.4                         (6)
+where:
+                 f:   frequency (MHz)
+                 θ:   elevation angle (degrees)
+                 d:   243(p / 100)(θ + 1) –0.930 47 + 1
+                kh:   5.5 – 5p / 100 [Note: The function is determined by the type of vegetation such
+                      as deciduous broadleaf forest.]
+                 B:   (0.302 81 – 0.003 624kh)(f / 1 000)(0.001 311 8 – 0.026 236kh)
+        A, E and G:   empirical parameters.
+A, E and G are determined for each area. For example, the values of the Japanese cedar in Table 3
+can be used for a deciduous broadleaf forest such as Japan.
+Figure 5 shows an example of the vegetation loss calculated by the statistical model at varying
+elevation angles for 2 GHz.
+                                          Rec. ITU-R P.833-10                                           7
+
+                                                    FIGURE 5
+                         The vegetation loss calculated by the statistical model for 2 GHz
+
+
+
+
+3        Single vegetative obstruction
+
+3.1      At or below 1 GHz
+Equation (1) does not apply for a radio path obstructed by a single vegetative obstruction where both
+terminals are outside the vegetative medium, such as a path passing through the canopy of a single
+tree. At VHF and UHF, where the specific attenuation has relatively low values, and particularly
+where the vegetative part of the radio path is relatively short, this situation can be modelled on an
+approximate basis in terms of the specific attenuation and a maximum limit to the total excess loss:
+
+                                                   𝐴𝑒𝑡 = 𝑑γ                                           (7)
+
+where:
+                d:    length of path within the tree canopy (m)
+                :    specific attenuation for very short vegetative paths (dB/m)
+            Aet ≤ :   lowest excess attenuation for other paths (dB).
+The restriction of a maximum value for Aet is necessary since, if the specific attenuation is sufficiently
+high, a lower-loss path will exist around the vegetation. An approximate value for the minimum
+attenuation for other paths can be calculated as though the tree canopy were a thin finite-width
+diffraction screen using the method of Recommendation ITU-R P.526.
+It is stressed that equation (7), with the accompanying maximum limit on Aet, is only
+an approximation. In general it will tend to overestimate the excess loss due to the vegetation. It is
+thus most useful for an approximate evaluation of additional loss when planning a wanted service.
+If used for an unwanted signal it may significantly underestimate the resulting interference.
+
+3.2      Above 1 GHz
+For terrestrial paths, the method based on RET described in § 3.2.1 should be applied to compute the
+effect of a single tree.
+For slant paths, the method based on multiple scattering theory described in § 3.2.2 should be applied
+to compute the effect of a single tree.
+8                                         Rec. ITU-R P.833-10
+
+3.2.1     Terrestrial path
+In order to estimate the total field, the diffracted, ground reflected and through-vegetation scattering
+components are first calculated and then combined.
+The diffracted components consist of those over the top of the vegetation and those around the sides
+of the vegetation. These components and the ground reflected component are calculated using ITU-R
+Recommendations. The through or scattered component is calculated using a model based upon the
+theory of radiative energy transfer (RET).
+3.2.1.1    Calculation of the top diffracted component
+The diffraction loss, Ltop, experienced by the signal path diffracted over the vegetation, may be treated
+as double isolated knife-edge diffraction for the geometry defined in Fig. 6.
+
+                                                   FIGURE 6
+                                   Component diffracted over top of vegetation
+
+
+
+
+This is calculated as follows:
+
+                                 Ltop = Ltop_ diff + GTx () + GRx ()                               (8)
+
+where GTx(φ) and GRx(φ) are the losses due to angles of the diffracted wave leaving the transmit
+antenna and coming into the receive antenna, respectively. Ltop_diff is the total diffraction loss as
+calculated using the method of Recommendation ITU-R P.526 for double isolated edges.
+3.2.1.2    Calculation of the side diffracted component
+The diffraction loss, Lsidea and Lsideb, experienced by the signal diffracted around the vegetation, may
+again be treated as double isolated knife-edge diffraction, for the geometry defined in Fig. 7.
+                                          Rec. ITU-R P.833-10                                              9
+
+                                                  FIGURE 7
+                                  Components diffracted around the vegetation
+
+
+
+
+The losses are calculated using equations (9) and (10).
+
+                            Lsidea = Ldiff _ sidea + GTx (a ) + GRx (a )                               (9)
+
+and
+
+                             Lsideb = Ldiff _ sideb + GTx (b ) + GRx (b )                             (10)
+
+where GTx(φa,b) and GRx(φa,b) are the losses due to angles of the diffracted wave leaving the transmit
+antenna and coming into the receive antenna, for sides a and b, respectively. Ldiff_sidea and Ldiff_sideb are
+the total diffraction loss around each side found using the method of Recommendation ITU-R P.526
+for double isolated edges.
+3.2.1.3    Calculation of the ground reflected component
+It is assumed that the path is sufficiently short that the ground reflected wave may be modelled by the
+geometry shown in Fig. 8.
+10                                        Rec. ITU-R P.833-10
+
+                                                 FIGURE 8
+                                         Ground reflected component
+
+
+
+
+To calculate the loss experienced by the ground reflected wave at the receiver, the reflection
+coefficient, R0, of the ground reflected signal may be calculated with a given grazing angle, g. This is
+a standard method and is described in Recommendation ITU-R P.1238. The values for the
+permittivity and conductance are obtained from Recommendation ITU-R P.527.
+The loss experienced by the ground reflected wave, Lground, is then given by:
+
+                                         d +d 
+                     Lground = 20 log10  1 2  − 20 log10 ( R0 ) + GTx () + GRx ()             (11)
+                                          d0 
+
+where GRx() and GTx() are the losses due to angles of the reflected wave leaving the transmit
+antenna and coming into the receive antenna, respectively.
+3.2.1.4   Calculation of the “through” or scattered component
+In order to make accurate predictions of the excess attenuation to vegetation the user needs to input
+the following parameters into the RET equation (equation (12)):
+                :     ratio of the forward scattered power to the total scattered power
+                :     beamwidth of the phase function (degrees)
+               :     combined absorption and scatter coefficient
+               W:      albedo
+             γR:      beamwidth of the receiving antenna (degrees)
+               d:      distance into the vegetation (m).
+Given the input parameters: frequency (GHz), the typical leaf size of the vegetation to be modelled
+and the leaf area index (LAI) of the tree species, one can obtain the nearest value of α, β, W and 
+from the RET parameter tables (Tables 5 to 8). Should these parameters be unavailable, one should
+assume the nearest match from the species listed to the Tables.
+                                            Rec. ITU-R P.833-10                                          11
+
+These four tabled parameters, together with the frequency, and 3dB, the 3 dB beamwidth of the
+receive antenna, are then used in the RET model.
+The attenuation due to scatter through the vegetation, Lscat, is then given by:
+                                  −  2R                          M
+                                                                          1                     
+                                 e +       {[e − e ]  qM + e  
+                                                 −ˆ −        −
+                                                                             (W) m [qm − qM ]}
+                                        4                          m =1 m!                     
+                                                                                               
+              Lscat = −10 log 10                               −
+                                                                  ˆ
+                                                                                                      (12)
+                                     2
+                                                   1    N
+                                                                          1
+                                  + R {−e −ˆ  +  [ Ak e sk               ]}               
+                                  2             PN     N +1              N                    
+                                                    k=                1−                       
+                                                         2                s k                  
+where:
+γ R = 0.6  γ3dB : 3 dB beamwidth of the receiving antenna
+                 m:      order of the first term I1 will not change significantly for m > 10 (hence for most
+                         cases, M = 10)
+  = (a + s )  z :    optical density  as function of distance z.
+
+                                                                     4
+                                                qm =
+                                                               2R + m2S
+
+                                                      S = 0.6  
+                                                                
+                                                   PN = sin 2                                        (13)
+                                                               2N 
+
+                                                    ˆ = (1 − W )
+The attenuation coefficients, sk, are determined by the characteristic equation:
+                                            Wˆ   N
+                                                        Pn
+                                                           =1
+                                             2 n = 0 1 − n
+                                                           s
+where:
+                                       n                           (1 − )W
+                        Pn = sin   sin   , (n = 1, …, N-1), and Wˆ =                               (14)
+                                 N     N                              1 − W
+where N is an odd integer chosen as a compromise for computing time. Large values of N will
+dramatically increase computation time. Reasonable values have been determined as 11 ≤ N ≤ 21.
+The left hand side of equation (12) will be equal to 1 for values of s, which represent the roots of this
+equation. It will yield N + 1 roots, for which the following applies:
+
+                                            S             N   = −S             N +1
+                                                0, ...,              N ,...,
+                                                          2                     2
+12                                             Rec. ITU-R P.833-10
+
+The amplitude factors, Ak, are determined by a system of linear equations given by:
+
+                                  N
+                                        Ak                                    N +1
+                                        
+                                             = n
+                                              PN
+                                                                     for n =
+                                                                                2
+                                                                                    .... N                           (15)
+                                 N + 1 1− n
+                              k=         s
+                                  2        k
+where:
+                                     n
+                        n = − cos  
+                                    N
+                        δn = 0        for n  N
+and
+                        δn = 1        for n = N
+
+3.2.1.5     Combination of the individual components
+The total loss, Ltotal, experienced by a signal propagating through trees is then given by the
+combination of loss terms:
+
+                                − Lsidea       − Lsideb       − Ltop 
+                                                                         
+                                                                                   − Lground 
+                                                                                                  − Lscat  
+                                10                                                            
+                                                                                                + 10 10  
+                                                                                                               
+                                             + 10           + 10          + 10
+                                                                     10                10
+          Ltotal = − 10 log10 10                     10
+                                                                                                                    (16)
+                                                                                                                
+                                                                                                                
+                                                                           Rec. ITU-R P.833-10                                                         13
+
+                                                                                 TABLE 4
+                                                                           Vegetation parameters
+                   Horse
+                                        Silver maple                 London plane                    Common lime                Sycamore maple
+                  chestnut
+
+                   In leaf         In leaf      Out of leaf      In leaf       Out of leaf       In leaf      Out of leaf    In leaf     Out of leaf
+ LAI                               1.691                         1.930                           1.475                       1.631         0.483
+ Leaf size (m)      0.300          0.150                         0.250                           0.100                       0.150
+
+
+                                   Cherry,        Trident                       Himalayan      Plane tree,      Dawn-
+                   Ginkgo                                      Korean pine
+                                  Japanese        maple                           cedar        American        redwood
+
+                   In leaf         In leaf       Out of leaf     In leaf          In leaf        In leaf        In leaf
+ LAI                2.08            1.45               1.95
+ Leaf size (m)   0.1 × 0.055     0.05 × 0.08    0.07 × 0.085   0.001 × 0.1     0.001 × 0.046   0.22 × 0.16   0.035 × 0.078
+
+
+Cherry, Japanese:       Prunus serrulata var. spontanea
+Common lime:            Tilia x. Europaea
+Dawn redwood:           Metasequoia glyptostroboides
+Ginkgo:                 Ginkgo biloba
+Horse chestnut:         Aesculus hippocastanum L
+Himalayan cedar:        Cedrus deodara
+London plane:           Plantanus hispanica muenchh
+Korean pine:            Pinus Koraiensis
+Plane tree, American:   Platanus occidentalis
+Silver maple:           Acer saccharinum L
+Sycamore maple:         Acer pseudoplatanus L
+Trident maple:          Acer buergerianum
+14                                                                         Rec. ITU-R P.833-10
+                                                                                 TABLE 5
+                                                               Fitted values of  with frequency/species
+                      Horse
+     Frequency                            Silver maple               London plane                 Common lime              Sycamore maple
+                     chestnut
+       (GHz)
+                       In leaf     In leaf       Out of leaf     In leaf      Out of leaf     In leaf     Out of leaf   In leaf     Out of leaf
+        1.3             0.90        0.95            0.90          0.95           0.90          0.90          0.95                      0.95
+         2              0.75                        0.95          0.95                                       0.95                      0.95
+        2.2                                         0.95          0.50
+        11              0.85        0.90                          0.70           0.95          0.95          0.95                      0.95
+        37                                                        0.95
+       61.5                         0.80                          0.25                                                   0.90
+
+
+
+
+                                  Cherry,         Trident                     Himalayan     Plane tree,    Dawn-
+ Frequency          Ginkgo                                     Korean pine
+                                 Japanese         maple                         cedar       american      redwood
+   (GHz)
+                     In leaf      In leaf          In leaf       In leaf        In leaf       In leaf      In leaf
+       1.5            0.90         0.95             0.95          0.70           0.48          0.95         0.93
+       2.5            0.90         0.93             0.95          0.82           0.74          0.74         0.82
+       3.5            0.30         0.90             0.95          0.74           0.92          0.85         0.85
+       4.5            0.40         0.90             0.90          0.72           0.91          0.75         0.89
+       5.5            0.40         0.95             0.90          0.73           0.96          0.70         0.82
+       12.5           0.20         0.16             0.25          0.23           0.27          0.71         0.21
+Note – Leaf size in metres.
+                                                                           Rec. ITU-R P.833-10                                                                     15
+                                                                                       TABLE 6
+                                                                   Fitted values of β with frequency/species
+                               Horse
+     Frequency                                    Silver maple                      London plane                   Common lime              Sycamore maple
+                              chestnut
+       (GHz)
+                              In leaf     In leaf          Out of leaf       In leaf        Out of leaf    In leaf         Out of leaf   In leaf     Out of leaf
+          1.3                    21         14                    43           42                  16        76                  50                      70
+           2                     80                               31           49                                                60                      62
+          2.2                                                     25           13
+          11                     69         58                                100                  19        78                  48                      44
+          37                                                                   18
+         61.5                               48                                 2                                                           59
+
+
+
+                                          Cherry,                                            Himalayan    Plane tree,        Dawn-
+     Frequency                Ginkgo                     Trident maple     Korean pine
+                                         Japanese                                              cedar      american          redwood
+       (GHz)
+                               In leaf    In leaf            In leaf         In leaf           In leaf      In leaf          In leaf
+          1.5                  28.65      57.30                  18.47         70                  51.5       61                 44
+          2.5                  36.89      57.30                  45.34         55                  77.5       23                 71
+          3.5                  57.30      114.59                 13.43         72                  103       105                 65
+          4.5                  28.65      114.59                 57.30         71                  94         65                 34
+          5.5                  28.65      229.18             114.59            75                  100        77                 77
+         12.5                   3.58       3.38                  4.25         4.37                 3.54      2.36                2.57
+
+Note – Leaf size in metres.
+16                                                                         Rec. ITU-R P.833-10
+                                                                                  TABLE 7
+                                                            Fitted values of albedo with frequency/species
+                               Horse
+      Frequency                                   Silver maple                    London plane                 Common lime               Sycamore maple
+                              chestnut
+        (GHz)
+                              In leaf     In leaf          Out of leaf       In leaf       Out of leaf    In leaf      Out of leaf   In leaf       Out of leaf
+          1.3                   0.25       0.95                  0.25         0.95            0.95         0.95           0.95                        0.85
+           2                    0.55                             0.95         0.95                                        0.95                        0.95
+          2.2                                                    0.95         0.45
+          11                    0.95       0.95                               0.95            0.95         0.75           0.95                        0.95
+          37                                                                  0.95
+          61.5                             0.80                               0.50                                                    0.90
+
+
+                                           Cherry,                                         Himalayan     Plane tree,     Dawn-
+       Frequency               Ginkgo                     Trident maple     Korean pine
+                                          japanese                                           cedar       american       redwood
+         (GHz)
+                                In leaf    In leaf               In leaf      In leaf         In leaf      In leaf       In leaf
+           1.5                   0.95       0.95                  0.96         0.78              0.43       0.88             0.98
+           2.5                   0.92       0.95                  0.95         0.92              0.71       0.71             0.97
+           3.5                   0.10       0.95                  0.95         0.71              0.87       0.84             0.93
+           4.5                   0.83       0.30                  0.95         0.87              0.92       0.95             0.99
+           5.5                   0.90       0.90                  0.95         0.75              0.97       0.96             0.94
+          12.5                   0.97       0.90                  0.94         0.98              0.98       0.25             0.99
+
+Note – Leaf size in metres.
+                                                                               Rec. ITU-R P.833-10                                                                   17
+                                                                                          TABLE 8
+                                                                      Fitted values of  with frequency/species
+                           Horse
+    Frequency                                   Silver maple                         London plane                  Common lime               Sycamore maple
+                          chestnut
+      (GHz)
+                           In leaf    In leaf            Out of leaf            In leaf       Out of leaf     In leaf      Out of leaf   In leaf       Out of leaf
+        1.3                0.772       0.241                   0.139            0.147           0.221          0.22          0.591                       0.360
+         2                 0.091                               0.176            0.203                                        0.692                       0.249
+        2.2                                                    0.377            0.244
+         11                0.124       0.321                                    0.750           0.459          0.56          0.757                       0.179
+         37                                                                     0.441
+        61.5                           0.567                                    0.498                                                    0.647
+
+
+                                      Cherry,                                                Himalayan      Plane tree,     Dawn-
+    Frequency            Ginkgo                        Trident maple         Korean pine
+                                     Japanese                                                  cedar        american       redwood
+      (GHz)
+                          In leaf     In leaf             In leaf              In leaf         In leaf        In leaf       In leaf
+        1.5                0.40        0.30                    0.47             0.215           0.271         0.490          0.261
+        2.5                1.10        0.49                    0.73             0.617           0.402         0.486          0.350
+        3.5                0.30        0.21                    0.73             0.334           0.603         0.513          0.370
+        4.5                0.46        0.20                    0.27             0.545           0.540         0.691          0.266
+        5.5                0.48        0.24                    0.31             0.310           0.502         0.558          0.200
+       12.5                 0.74       0.18                    0.47             0.500           0.900         0.170          0.440
+Note – Leaf size in metres.
+18                                           Rec. ITU-R P.833-10
+
+                                                       FIGURE 9
+                     Attenuation for 0.5 m2 and 2 m2 illumination area, a) in leaf, b) out of leaf)*
+
+
+
+
+Note to Fig. 9: The curves show the excess loss due to the presence of a volume of foliage which will
+be experienced by the signal passing through it. In practical situations the signal beyond such a
+volume will receive contributions due to propagation both through the vegetation and diffracting
+around it. The dominant propagation mechanism will then limit the total vegetation loss.
+3.2.2   Slant path
+For a slant path through the canopy of a single tree two methods are recommended according to
+whether the frequency is below 30 GHz or above.
+                                          Rec. ITU-R P.833-10                                      19
+
+3.2.2.1   From 1 to 30 GHz
+The following step-by-step method is recommended for frequencies below 30 GHz (excluded) to
+compute the total loss due to the tree, the Rice factor and the small-scale cumulative distribution of
+received power.
+The model input parameters are (see Fig. 10 for geometry definition):
+               R:     radius of the canopy (metres)
+               H:     height of the canopy (metres)
+              i :    incident elevation angle to the canopy (radians)
+
+              i :    incident azimuth angle to the canopy (radians)
+
+              s :    azimuth scattering angle (radians)
+                f:    frequency (GHz, between 1 and 30 GHz)
+             dTRx:    horizontal distance from the receive antenna to the tree (metres)
+               hT:    height of the canopy base (meters)
+              hRx:    height of the receive antenna (metres, must be less than hT + H/2);
+                      link polarization (V, H, RHCP or LHCP).
+
+                                                  FIGURE 10
+                                              Geometry definition
+
+
+
+
+Step 1 Compute s, the elevation scattering angle (in radian):
+                                                               H        
+                               s =      − tan 2 −1  hRx −  hT +  , dTRx 
+                                       2                        2                            (17)
+
+Step 2 Define the characteristics of branches and leaves:
+              a: radius (m)
+              h: length (m)
+               r :   dielectric constant
+               :     density (m–3).
+20                                                Rec. ITU-R P.833-10
+
+If a, h and  are unknown, use the values given in Table 9 corresponding to a typical oak tree.
+
+                                                       TABLE 9
+    Measured size and density of branches and leaves of an oak tree in Boxtel, the Netherlands
+                                          Radius                                        Number density
+      Scatterer type                                           Length/thickness (cm)
+                                           (cm)                                            (m–3)
+        Branch (1)                         11.4                           131               0.013
+        Branch (2)                          6.0                            99               0.073
+        Branch (3)                          2.8                            82                0.41
+        Branch (4)                          0.7                            54                 5.1
+        Branch (5)                          0.2                            12                 56
+           Leaf                             3.7                           0.02               420
+
+
+If the dielectric constant for branches and leaves are unknown, they can be computed in the following
+way:
+–        leaves:
+                                                 28.938     0.5672
+                                   l = 3.1686 +         −j
+                                                       f       f                                 (18)
+                                                 1+ j
+                                                      18
+–        branches:
+                                               b = b' (1 + j tan b )                                  (19)
+where ’b and tan b are computed at frequency f by linear interpolation of the values given in
+Table 10.
+
+                                                      TABLE 10
+                   Dielectric constant and loss tangent of wood for moisture content
+                                    = 40% and temperature = 20°C
+      Freq (GHz)                   1                       2.4                   5.8            30
+          ’b                     7.2                      6.2                   6.0            5.3
+         tan b                   0.29                     0.30                  0.37          0.43
+
+
+Step 3 Define the wavelength  (in metres):
+                                                           0.3
+                                                      =                                                 (20)
+                                                            f
+Step 4 For each category of branches and for the category of leaves, compute the scattering
+       amplitude tensors for the following values of azimuth and elevation orientation of the
+       branches and leaves:
+
+          Azimuth:          ( )
+                         sc i = i
+                                          2
+                                           5
+                                             with 0  iφ  5
+
+                                    max
+         Elevation:      sc (i ) = i   with 0  i  5 where max = /4 for branches of categories (1)
+                                     5
+                       and (2) and max = /2 for branches of category (3), (4), (5) and leaves.
+                                                 Rec. ITU-R P.833-10                                              21
+
+Step 4.1          Compute the incidence and departure angles in the scatterer local frame i,sc, φi,sc, s,sc
+                  and φs,sc.
+                       θ𝑖,𝑠𝑐 = arccos(cos θ𝑠𝑐 cos θ𝑖 − sin θ𝑠𝑐 cos(φ𝑠𝑐 − φ𝑖 ) sin θ𝑖 )
+            φ𝑖,𝑠𝑐 = atan2(sin θ𝑖 sin(φ𝑖 − φ𝑠𝑐 ), sin θ𝑖 cos θ𝑠𝑐 cos(φ𝑠𝑐 − φ𝑖 ) + sin θ𝑠𝑐 cos θ𝑖 )
+                                                                                                  (21)
+                   θ𝑠,𝑠𝑐 = π − arccos(− cos θ𝑠𝑐 cos θ𝑠 − sin θ𝑠𝑐 cos(φ𝑠𝑐 − φ𝑠 ) sin θ𝑠 )
+           {φ𝑠,𝑠𝑐 = atan2(sin θ𝑠 sin(φ𝑠 − φ𝑠𝑐 ), sin θ𝑠 cos θ𝑠𝑐 cos(φ𝑠𝑐 − φ𝑠 ) + sin θ𝑠𝑐 cos θ𝑠 )
+
+
+Step 4.2          Compute the local frame amplitude scattering tensors fvv, fvh, fhv and fhh for each category
+                  of branches and leaves:
+                                           2
+           –      Branches for which          a  r − 1  1 and leaves:
+                                           
+
+                         2 
+                                2
+                          ( r − 1)
+               f =   
+                vv
+                                       (a N sin i,sc sin s,sc − aT cos i,sc cos s,sc cos(s,sc − i,sc ))
+                                 2
+                               2
+                         2 
+                          ( r − 1)
+                f hv =
+                                    aT cos i , sc sin( s, sc − i , sc )
+                                 2
+                               2
+                                                                                                                 (22)
+                         2 
+                          ( r − 1)
+                                       aT cos( s , sc − i , sc )
+                            
+                 f hh =  
+                                2
+                               2
+                          2 
+                          ( r − 1)
+                f =   
+                 vh                  aT cos s , sc sin( s , sc − i , sc )
+                                 2
+with
+                                                              1
+                                                 aT = ( − 1)g + 1
+                                                         r       t
+                                                 
+                                                 a =           1
+                                                 
+                                                 
+                                                   N
+                                                        ( r − 1)g n + 1                                         (23)
+22                                           Rec. ITU-R P.833-10
+
+where:
+–      Branches:
+                                 
+                                 
+                                          2a 
+                                                 2
+                                 b = 1 −  
+                                          h 
+                                 
+                                                                 b −1
+                                 
+                                 
+                                  t
+                                   g =
+                                         2
+                                             (
+                                       bb −1  b
+                                                          +
+                                                              )
+                                                            log10     
+                                                                  b +1                                                (24)
+                                         2      b2 − 1         2    
+                                                                     
+                                                                    
+                                                         b −1
+                                                                 
+                                                 b log10          
+                                  n
+                                             (
+                                 g = − b 2 − 1 
+                                                       2
+                                                              )
+                                                          b + 1 + 1
+                                                                   
+                                                                 
+                                                                 
+–        Leaves:
+                          
+                               2a
+                          m =
+                                h
+                                           m2                     
+                                                        −1  m − 1 
+                                                               2
+                                                                    − 1
+                                    1
+                          gt =
+                                   (
+                                2 m −1
+                                    2      
+                                            m −1
+                                              2     )
+                                                    sin
+                                                           
+                                                           
+                                                               m     
+                                                                     
+                                                                                                                       (25)
+
+                          
+                                  m 2                      m2 − 1  
+                                                                      
+                                                      sin −1 
+                                                1
+                          g n = 2        1−
+                                m −1                          m    
+                                            m 2
+                                                  − 1                
+
+
+                                        𝑎           2π       𝑎                       2π       𝑎
+                                    𝑙       𝐽 (          𝑙        sin θ𝑖,𝑠𝑐 ) 𝐽𝑛 (        𝑙        sin θ𝑠,𝑠𝑐 ) ×
+                                        50 𝑛 λ           50                          λ        50
+         μ = ∑5𝑛=−5 ∑50   50
+                     𝑙=0 ∑𝑝=0 [           𝑗2π            𝑝         1                                        𝑎 ℎ
+                                                                                                                   ]   (26)
+                                  exp (             ℎ(           − ) ) (cos θ𝑖,𝑠𝑐 + cos θ𝑠,𝑠𝑐 )
+                                            λ            50        2                                       50 50
+                               2
+–        Branches for which       a r − 1  1
+                               
+
+           2π 2                𝐸 (0)(𝑍(−1)+𝑍(1)) cos θ𝑖,𝑠𝑐 cos θ𝑠,𝑠𝑐
+     𝑓𝑣𝑣 = ( ) (ϵ𝑟 − 1)ℎμ ( 𝑣                                                    − 𝑍(0) sin θ𝑠,𝑠𝑐 + 𝐺𝑣𝑣 )
+            λ
+                                            2√ϵ𝑟 −cos2 θ𝑖,𝑠𝑐
+
+
+             2π 2                𝐸 (0)(𝑍(−1)+𝑍(1)) cos θ𝑖,𝑠𝑐 cos θ𝑠,𝑠𝑐
+    𝑓𝑣ℎ = 2𝑗 ( ) (ϵ𝑟 − 1)ℎμ ( 𝑣                                                      − 𝑍(0) sin θ𝑠,𝑠𝑐 + 𝐺𝑣ℎ )
+                λ
+                                             2√ϵ𝑟 −cos2 θ𝑖,𝑠𝑐                                                          (27)
+
+                          2π 2                               𝐻 (0)(𝑍(−1)+𝑍(1))
+                    𝑓ℎℎ = ( ) (ϵ𝑟 − 1)ℎμ ( ℎ                                         + 𝐺ℎℎ )
+                           λ
+                                                              2√ϵ𝑟 −cos2 θ𝑖,𝑠𝑐
+
+                                             2π 2
+{                              𝑓ℎ𝑣 = 2𝑗 ( ) (ϵ𝑟 − 1)ℎμ𝐺ℎ𝑣
+                                                λ
+                                             Rec. ITU-R P.833-10                                       23
+
+with:
+                                                  2
+                                             sin      h(cos i , sc + cos  s , sc )
+                                      =                                                             (28)
+                                                 2
+                                                    h(cos i , sc + cos  s , sc )
+                                                 
+                                        a2
+                          Z (n ) =                (uJ n (vs )J n +1 (u ) − vs J n (u )J n +1 (vs ))   (29)
+                                     u 2 − vs2
+             20
+
+    𝐺𝑣𝑣 = 2 ∑(β(𝑛)𝐸𝑣 (𝑛) cos θ𝑖,𝑠𝑐 − 𝑗α(𝑛)𝐻𝑣 (𝑛) cos θ𝑠,𝑠𝑐 − 𝑍(𝑛)𝐸𝑣 (𝑛) sin θ𝑠,𝑠𝑐 ) cos (𝑛(φ𝑠,𝑠𝑐 − φ𝑖,𝑠𝑐 ))
+            𝑛=1
+             20
+
+ 𝐺𝑣ℎ = 2 ∑(β(𝑛)𝐸ℎ (𝑛) cos θ𝑖,𝑠𝑐 − 𝑗α(𝑛)𝐻ℎ (𝑛) cos θ𝑠,𝑠𝑐 − 𝑍(𝑛)𝐸ℎ (𝑛) sin θ𝑠,𝑠𝑐 ) sin (𝑛(φ𝑠,𝑠𝑐 − φ𝑖,𝑠𝑐 ))
+            𝑛=1
+                             20
+
+                   𝐺ℎℎ = 2 ∑(β(𝑛)𝐻ℎ (𝑛) + 𝑗α(𝑛)𝐸ℎ (𝑛) cos θ𝑖,𝑠𝑐 ) cos (𝑛(φ𝑠,𝑠𝑐 − φ𝑖,𝑠𝑐 ))
+                            𝑛=1
+                             20
+
+                   𝐺ℎ𝑣 = 2 ∑(β(𝑛)𝐻𝑣 (𝑛) + 𝑗α(𝑛)𝐸𝑣 (𝑛) cos θ𝑖,𝑠𝑐 ) sin (𝑛(φ𝑠,𝑠𝑐 − φ𝑖,𝑠𝑐 ))
+{                           𝑛=1
+
+                                                                                                      (30)
+where:
+                                            2
+                                       u =  a  r − cos i , sc
+                                                                2
+
+                                       
+                                                 − 5 2                     
+                                       vi = max 10 ,          a sin i , sc                        (31)
+                                                                           
+                                             2
+                                       vs =     a sin  s , sc
+                                             
+                                                 Z (n − 1) − Z (n + 1)
+                                         (n ) =
+                                                  2  r − cos 2 i , sc
+                                                                                                     (32)
+                                         (n ) = Z (n − 1) + Z (n + 1)
+                                                 2  r − cos 2 i , sc
+                                         
+24                                                               Rec. ITU-R P.833-10
+
+
+                                                    j sin i , sc  H ' (n )              J ' (n ) 
+                                            (
+                                        Ev n = )                                      −
+                                                    R(n )J n (u )  vi H n(2 ) (vi ) uJ n (u ) 
+                                       
+                                                    − sin i , sc  1         1 
+                                        Eh (n ) =                        −           n cos i , sc
+                                                    R(n )J n (u )  vi2 u 2 
+                                                                                   
+                                                                                                                                          (33)
+                                                     sin i , sc  1           1 
+                                        v
+                                         H   (n  ) =                       −           n cos i , sc
+                                                    R (n )J n ( u )  v2 u2 
+                                                                      i             
+                                       
+                                                     j sin i , sc  H ' (n )                   J ' (n ) 
+                                         H
+                                        h   ( n ) =                                   − 
+                                                     R(n )J n (u )  vi H n(2 ) (vi )          uJ n (u ) 
+                                                                                            r
+                                       
+                                                                     𝐽          (𝑢)−𝐽𝑛+1 (𝑢)
+                                                      𝐽′ (𝑛) = 𝑛−1
+                                                                                    2
+                                                                     (2)                (2)
+                                                                    𝐻𝑛−1 (𝜈𝑖 )−𝐻𝑛+1 (𝜈𝑖 )
+                                               𝐻 ′ (𝑛) =                                                                                   (34)
+                                                                                    2
+                  (2)
+            π𝜈𝑖2 𝐻𝑛 (𝜈𝑖 )          𝐻 ′ (𝑛)                 𝐽′ (𝑛)            𝐻 ′ (𝑛)            𝐽′ (𝑛)         1       1
+ 𝑅(𝑛) =                     ((       (2)         −            )(             (2)        − ϵ𝑟          ) − (𝑢2 − 𝜈2 ) 𝑛 cos θ𝑖,𝑠𝑐 )
+{                  2             𝜈𝑖 𝐻𝑛 (𝜈𝑖 )           𝑢𝐽 (𝑢)
+                                                            𝑛            𝜈𝑖 𝐻𝑛 (𝜈𝑖 )           𝑢𝐽 (𝑢)
+                                                                                                 𝑛                     𝑖
+
+                J n (.)     being the nth order Bessel function of the first kind
+
+              H n(2 ) (.)   being the nth order Hankel function
+Step 4.3       Compute the frame rotation factors:
+           tvi = −(sin sc cos i cos( sc − i ) + cos sc sin i )
+           t = sin  sin( −  )
+            hi         sc      sc     i
+                                                                                                                                          (35)
+           tvs = sin sc cos s cos( sc −  s ) − cos sc sin s
+           ths = sin sc sin( sc −  s )
+
+Step 4.4       Compute the reference frame scattering tensors matrix FVV, FVH, FHV and FHH for each
+               category of branches and leaves:
+                    
+                     FVV =
+                                                  1
+                                                                             tvs ( f vvtvi − f vht hi ) − t hs ( f hvtvi − f hht hi )
+                                  (tvi2 + t hi
+                                             2
+                                                      )(2
+                                                       tvs + t hs
+                                                               2
+                                                                         )
+                    
+                     FHH =
+                                                      1
+                                                                             t hs ( f vvt hi + f vhtvi ) + tvs ( f hvt hi + f hhtvi )
+                                  (t + t )(t + t )
+                                        2
+                                        vi
+                                                 2
+                                                 hi
+                                                            2
+                                                            vs
+                                                                    2
+                                                                    hs
+                                                                                                                                          (36)
+                     F    =
+                                                  1
+                                                                             t hs ( f vvtvi − f vht hi ) + tvs ( f hvtvi − f hht hi )
+                      HV
+                     
+                                    (t + t )(t + t )
+                                       2
+                                       vi
+                                                 2
+                                                 hi
+                                                            2
+                                                            vs
+                                                                    2
+                                                                    hs
+                     
+                      FVH =
+                                                  1
+                                                                             tvs ( f vvt hi + f vhtvi ) − t hs ( f hvt hi + f hhtvi )
+                                  (t + t )(t + t )
+                                       2
+                                       vi
+                                                 2
+                                                 hi
+                                                           2
+                                                           vs
+                                                                    2
+                                                                    hs
+
+Step 4.5       Compute the reference frame amplitude scattering tensor Fscat (i , i ) for the link
+               polarization for each category of branches and leaves:
+
+ Vertical polarization
+                                             (
+                                       Fscat i , i = FVV  )                                                                             (37)
+                                              Rec. ITU-R P.833-10                                  25
+
+
+ Horizontal
+ polarization
+                                   (      )
+                             Fscat i , i = FHH
+
+ Right Hand Circular
+ Polarization                      (     ) 12 FVV + FHH + j(− FVH + FHV )
+                             Fscat i , i =
+
+ Left Hand Circular
+ Polarization                      (     ) 12 FVV + FHH + j(FVH − FHV )
+                             Fscat i , i =
+
+Step 5 For each category of branches and leaves, compute the first and the second moments of the
+       scattering amplitude:
+                                                                       2
+                                               2   max
+                                   2                                        sin 
+                           E  Fscat  = 
+                                     b, l 0
+                                                     Fscat (, ) 1 − cos max dd              (38)
+                                                     0
+
+       2   max
+where       f (, )dd is computed using the trapezoidal rule considering:
+       0    0
+                       𝑏               Δ𝑥
+                      ∫𝑎 𝑓(𝑥)𝑑𝑥 = 2 ∑𝑁−1
+                                     𝑘=1 (𝑓(𝑥𝑘+1 ) + 𝑓(𝑥𝑘 ))
+
+                      Fscat (,  ) = Fscat (i , i )
+                              max
+                       =
+                             N − 1
+                              2
+                       =
+                             N − 1
+
+                      N  = N  = 20
+
+Step 6 Repeat Steps 4.1 to 4.5 using  s =  −  i and  s = i to compute
+                                               2   max
+                                 
+                              E Fscat b,l = 
+                                                                           sin 
+                                                     Fscat (, )1 − cos max dd               (39)
+                                               0    0
+
+Step 7 Compute the equivalent scattering amplitude and the equivalent scattering cross-section per
+       unit volume of the canopy:
+
+                                        F eq =              b, l EFscat b, l                  (40)
+                                                   branches & leaves
+
+                                                                            2
+                                 eq =                     4b, l E  Fscat 
+                                                                              b, l
+                                                                                                  (41)
+                                          branches & leaves
+
+
+
+                                                                                             ''
+Step 8 Compute the imaginary part of the effective propagation constant inside the canopy, K c
+
+                                                    2                   
+                                   K c' ' = −imag  sin i +        F eq                       (42)
+                                                            sin i       
+26                                                         Rec. ITU-R P.833-10
+
+Step 9 Compute the specific attenuation of the tree canopy in decibels per metre (dB/m):
+                                                   c = 20 K c' ' log10 e = 8.686 K c' '                    (43)
+
+Step 10 Compute the diffuse multipath power relative to the line-of-sight level, mp = 22:
+                                                  H
+
+                                                      exp(−2K c (s1 (x, y, z ) + s2 (x, y, z ))dxdydz
+                                                      2 R R
+                                         eq
+                     mp = 2 2 =                                             ''
+                                                                                                            (44)
+                                        4s   2
+                                                  −H       −R −R
+                                                       2
+
+         H
+              2 R R
+where        f (x, y, z )dxdydz is computed using the trapezoidal rule considering:
+        −H        −R −R
+              2
+
+                                                 H               
+                                                     −z          
+s1 ( x, y, z ) = s1,0 ( x, y, z )  min 1,
+                                                                  
+                                                    2                                 if    x2 + y2  R2
+                                          s1,0 ( x, y, z ) cos i 
+                                                                 
+                                                                 
+ 
+ s1 ( x, y, z ) = 0         if      x2 + y2  R2
+                                                                                                            (45)
+
+                          ( y sin i − x cos i ) + ( y sin i − x cos i )2 − (x 2 + y 2 − R 2 )
+with s1,0 (x, y, z ) =                                                                                      (46)
+                                                                   sin i
+
+                                             H           
+                                           −  + z        
+                                      
+s2 (x, y, z ) = s2,0 (x, y, z )  min 1,       2                                   if    x2 + y2  R2
+                                      s ( x, y, z ) cos  
+                                      2, 0               s 
+                                                           
+
+ s 2 ( x, y , z ) = 0
+                          if     x2 + y2  R2
+                                                                                                            (47)
+
+                          (− y sin s + x cos s ) + ( y sin s − x cos s )2 − (x 2 + y 2 − R 2 )
+with s2,0 (x, y, z ) =                                                                                      (48)
+                                                                    sin s
+                                                                                  
+                                                            x = y = z =
+                                                                                  4
+Step 11 Compute the geometric path length through the tree, ltree (m)
+          Step 11.1           Compute :
+                                                       = R 2 − dTRx
+                                                                 2
+                                                                     sin 2 (i −  s )                      (49)
+          Step 11.2           Compute ltree:
+          •       if  ≤ 0: ltree = 0
+          •       if  > 0:
+                      d cos(i −  s ) +  hT − hRx + H         d cos(i −  s ) −  hT − hRx  
+ltree = max  0, min  TRx                 ,              − max  TRx
+                                                                                      ,         
+                                                                                                  
+                                                                                                            (50)
+                            sin               cos                     sin             cos 
+                                i                  i                      i                i 
+
+
+
+Step 12 Compute the direct path power relative to the line-of-sight level, a2:
+                                        Rec. ITU-R P.833-10                                           27
+
+                                                        −  c  ltree
+                                            a   2
+                                                    = 10 10                                         (51)
+Step 13 Compute the total path power relative to the line-of-sight level, ptot:
+                                            ptot = a 2 + 2 2                                       (52)
+Step 14 Compute the Rice factor K (dB):
+                                                       a2 
+                                         K = 10 log10  2                                          (53)
+                                                       2 
+                                                          
+Step 15 Compute the small-scale power cumulative distribution using the Nakagami-Rice
+        distribution defined in Recommendation ITU-R P.1057:
+                                         a2  
+                  Prob (X  x ) = 2 exp  −    
+                                         2 2  
+                                                        exp −  2 I 0 ( )
+                                                                        2a 
+                                                                              d                   (54)
+                                               x/ 2                  2 
+
+3.2.2.2    From 30 GHz to 100 GHz
+The following method, which uses quasi-optical modelling, is recommended for 30 GHz to 100 GHz:
+Step 1 Explicitly model the tree according to Table 9 including all elements (branches and leaves)
+       which radius are higher than λ/2 where λ is the wavelength.
+Step 2 For the element smaller than λ/2, compute the canopy parameters using the 1-30 GHz
+       approach.
+Step 3 Identify the tree elements explicitly modelled in step 1 which are intersected by the ray.
+Step 4:
+–       if no element is intersected by the ray, use the canopy parameters computed in step 2;
+–       otherwise an attenuation of 40 dB should be added to the free space attenuation
+3.2.3     Seasonal effects on single trees at 60.5 GHz
+Attenuation through vegetation is seasonally dependent. Attenuation through rich vegetation during
+summer is higher comparing with attenuation during winter as a result of the leaves withering.
+Cumulative distribution functions for the attenuation through the same tree with rich vegetation in
+summer (lines with no symbols) and poor vegetation during winter (lines with symbols) at 60.5 GHz
+are presented in Fig. 11: dashed lines indicate measured data while dotted lines indicate simulated data.
+28                                       Rec. ITU-R P.833-10
+
+                                                 FIGURE 11
+                      Attenuation through the same tree in summer and winter at 60.5 GHz
+
+
+
+
+Table 11 presents coefficients 𝑎 and 𝑏 of the Weibull distribution, characterizing attenuation through
+vegetation measured at 60.5 GHz for seven tree types with rich vegetation during summer, and a
+subset of three trees with poor vegetation after the leaves withered in winter.
+
+                                                TABLE 11
+          Attenuation through vegetation for summer and winter scenarios at 60.5 GHz
+                                                                           Coefficients of attenuation
+     Scenario              Tree type             Diameter (m)
+                                                                               a                  b
+                   European Nettle                     4.5                   27.05              7.13
+                   Birch                               5.5                   27.53              7.16
+                   English Oak                          12                   27.92              14.91
+ Summer            Southern Magnolia                    5                    27.34              7.92
+                   Santa Maria                          6                    28.37              6.54
+                   White Ash                            8                     24                4.66
+                   Serbian Spruce                       5                    35.31              11.8
+                   European Nettle                     4.5                   22.23               5.9
+ Winter            Birch                               5.5                   22.11              3.41
+                   English Oak                          12                   25.77              5.78
+
+The cumulative distribution function for Weibull distribution is expressed as:
+                                                             𝑡 𝑏                𝑥 𝑏
+                                          𝑥
+                           𝐹(𝑥|𝑎, 𝑏) = ∫0 𝑏𝑎−𝑏 𝑡𝑏−1 𝑒 −(𝑎) 𝑑𝑡 = 1 − 𝑒 −(𝑎)                               (55)
+Weibull distribution parameters 𝑎 and 𝑏 represent shape and scale, respectively.
+                                           Rec. ITU-R P.833-10                                           29
+
+It was observed that the scattered angle-of-arrival is also seasonally dependent. Absence of the leaves
+causes a narrower angular spread in the distribution.
+Table 12 presents coefficients μ and σ of the Normal distribution, characterizing the scattered angle-
+of-arrival through vegetation measured at 60.5 GHz for seven tree types with rich vegetation during
+summer, and a subset of three trees with poor vegetation after the leaves withered in winter.
+
+
+                                                   TABLE 12
+       Scattered angle-of-arrival coefficients for summer and winter scenario at 60.5 GHz
+                                                                            Coefficients of scattered
+                                                     Diameter               angle-of-arrival (degree)
+       Scenario                Tree type
+                                                       (m)
+                                                                              μ                   σ
+                       European Nettle                  4.5                 0.45                4.91
+                       Birch                            5.5                 0.32                4.05
+                       English Oak                      12                  1.31                4.37
+    Summer             Southern Magnolia                5                   0.45                3.98
+                       Santa Maria                      6                   −1.18               4.31
+                       White Ash                        8                   −1.89               3.18
+                       Serbian Spruce                   5                   −0.24                3.7
+                       European Nettle                  4.5                 −3.03               3.49
+    Winter             Birch                            5.5                 −1.02               3.91
+                       English Oak                      12                  −2.61               4.43
+
+The cumulative distribution function for Normal distribution is expressed as:
+                                                         (𝑡−μ)2
+                                               1    𝑥   −
+                                𝐹(𝑥|μ, σ) =       ∫ 𝑒      2σ2    𝑑𝑡, 𝑓𝑜𝑟 𝑥 ϵ ℝ.                        (56)
+                                              σ√2π −∞
+
+Normal distribution parameters μ and σ represent the mean and standard deviation respectively.
+
+
+4            Depolarization
+Previous measurements at 38 GHz suggest that depolarization through vegetation may well be large,
+i.e. the transmitted cross-polar signal may be of a similar order to the co-polar signal through the
+vegetation. However, for the larger vegetation depths required for this to occur, the attenuation would
+be so high that both the co-polar and cross-polar components would be below the dynamic range of
+the receiver.
+
+
+5            Dynamic effects
+It has been observed that where a link passes through vegetation the received signal amplitude varies
+rapidly when the vegetation moves. The principle cause of movement is due to wind and
+measurements at 38 GHz and 42 GHz have demonstrated that there is strong correlation between the
+amplitude fluctuation rate and wind speed.
+When considering the effects of vegetation it is clear that the environment will not remain static.
+A receiver site may have one or more trees along the signal path that do not give a sufficient mean
+attenuation to take the received signal level below the system margin. However, it has been found
+that as the trees move, the signal level varies dynamically over a large range making the provision of
+30                                     Rec. ITU-R P.833-10
+
+a service unfeasible. Several measurements of the signal level through trees, as a function of time,
+have been made and show an average reduction of the signal level of about 20 dB per tree.
+Considerable signal variability was found, with frequent drop-outs of up to 50 dB attenuation lasting
+for around 10 ms.
+It is noted that the deep null structure seen in time series measurements can only be produced by
+the interaction of a number of scattering components within the vegetation. In order to simulate this
+propagation mechanism, the summed field from a number of scattering sources randomly positioned
+along a line tangential to the path has been calculated. To give the resultant signal a suitable time
+variability, the position of each scatterer was varied sinusoidally to simulate the movement of tree
+branches in the wind. The frequency and extent of the position variability was increased with
+increasing wind speed. This model was in reasonable agreement with observations.
+Modelled time series and the standard deviations of signal amplitude for wind speeds, ranging from 0
+to 20 m/s, are presented in Fig. 12 in comparison with measured data.
+
+                                               FIGURE 12
+                            Standard deviation of measured and modelled 40 GHz
+                                   time series as a function of wind speed
+
+
+
+
+To a simple linear approximation the standard deviation  is modelled as follows:
+                                        = ν/ 4                dB                               (57)
+where v is the wind speed (m/s).
+It should be noted that despite the fact that this type of model shows an inherent frequency
+dependence, the path length differences through trees are small and the fading across a typical
+40 MHz bandwidth will appear flat. Rapid fading is due to the time variability of the medium.
+Table 13 presents typical data for mean and standard deviation of attenuation measured at 38 GHz
+for three tree types under calm conditions and in strong wind.
+                                         Rec. ITU-R P.833-10                                                         31
+
+                                                  TABLE 13
+                            Vegetation fade dynamics measured at 38 GHz
+                                         Dog-rose bush              Apple tree                    Pine
+               Tree type
+                                       (diameter of 2 m)        (diameter of 2.8 m)        (diameter of 1.5 m)
+ No wind          Mean loss (dB)                8.6                       17.4                        7.7
+                  Standard (dB)                 2.0                       2.8                         2.2
+ Strong wind      Mean loss (dB)                11.7                      17.8                        12.1
+                  Standard (dB)                 4.4                       4.2                         4.3
+
+
+
+6       Delay-spread characteristics of vegetation
+A received signal through vegetation consists of multipath components due to scattering. An input
+signal suffers delay spread. Delay spread can have a significant effect on wideband digital systems
+and it is therefore important to be able to predict the delay spread characteristics due to propagation
+through vegetation.
+The data in Table 14 are based on the wideband frequency measurement data from the Republic of
+Korea. The time-domain characteristics were obtained for a 3.5 GHz carrier signal modulated with
+a 1.5 ns pulse. The 3 dB bandwidth of the resulting pulse-modulated signal is 0.78 GHz.
+
+                                                  TABLE 14
+                              Characteristics of delay through vegetation
+                                      Cherry,      Trident      Korean      Himalay       Plane tree,        Dawn-
+                           Ginkgo
+     Parameters                      Japanese       maple        pine       an cedar      american          redwood
+                           In leaf    In leaf         In leaf   In leaf         In leaf     In leaf          In leaf
+ Vegetation depth (m)       5.4        6.2             4.3       5.2             4.7         6.5              4.7
+ Delay spread (ns)          7.27       8.23            5.89      6.62            6.39        2.56             6.56
+

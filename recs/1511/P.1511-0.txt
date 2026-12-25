@@ -1,0 +1,118 @@
+                                         Rec. ITU-R P.1511                                             1
+
+
+                           RECOMMENDATION ITU-R P.1511
+
+                Topography for Earth-to-space propagation modelling
+                                       (Question ITU-R 202/3)
+
+                                                                                                 (2001)
+
+
+The ITU Radiocommunication Assembly,
+
+        considering
+
+a)       that information on ground topography is needed for the prediction of attenuation and
+scattering;
+
+b)      that the information is needed for all locations of the globe, especially when regional or
+continental calculations are necessary,
+
+        recommends
+
+1        that the data in Annex 1 be used to obtain the height above mean sea level when no local
+data are available or when no data with a better spatial resolution is available. For easy reference the
+data are also shown in Fig. 1.
+
+
+
+
+                                              ANNEX 1
+
+
+
+1       Topography
+
+The data file TOPO0DOT5.TXT contains the height (km) above mean sea level of the surface of
+the Earth with a resolution of 0.5° in both latitude and longitude. The companion data files
+TOPOLAT.TXT and TOPOLON.TXT contain respectively the latitudes and longitudes of the
+corresponding entries (gridpoints) in data file TOPO0DOT5.TXT.
+
+The data is from 0° to 360° in longitude and from +90° to –90° in latitude. For a location different
+from the gridpoints, the height above mean sea level at the desired location by performing a
+bi-cubic interpolation on the values at the sixteen closest grid points.
+
+The data files can be obtained from the ITU Radiocommunication Bureau (BR). Information on
+coastlines and country borders can be obtained from the ITU Digitized World Map, also obtainable
+from BR.
+                                                                                                                                                                                                                                                                                 2
+                                                                                                                                      FIGURE 1
+                                                                                                                     Height above mean sea level (km)
+
+
+                                                                               1                                      0 .5
+                      80                                                                             2                  2
+                                                                                                                 3
+                                                                               0 .5                                                                              0 .5                                                   0 .5                   0 .5
+                               0 .5          0 .5
+                                                                                                                               0 .5
+                                                                                                                                                                                                                                                                         0 .5
+                      60                                                               0 .5                                                                                                       0 .5
+                                                                 0 .5                                                                                   0 .5                                             0 .5                                          0 .5
+                                                            1
+                                                        2                                                                                                                                                                      2    1
+                                                                  0 .5      0 .5                                                        0 .5
+                      40                                                                                                                           0 .5
+
+                                                                                                                                                          0 .5
+                                                                                                                                                                                    0 .5                          3
+                                                                                                                                                   1
+                                                                                                                                                                         0 .5                                    0 .5
+
+
+
+
+                                                                                                                                                                                                                                                                                 Rec. ITU-R P.1511
+                                                                                                                                                          0 .5
+                      20                                                                                                                                                                   0 .5
+                                                                                                                                      0 .5                                                                      0 .5
+                                                                                                                                                       0 .5
+Latitude (degrees)
+
+
+
+
+                                                                                              0 .5                                                                                                                                  0 .5
+                                                                                                                                                                 0 .5
+                       0
+                                                                                                                                                                                                                                                        0 .5
+                                                                                                                     0 .5                                        1
+                                                                                                          0 .5
+                                                                                   0 .5
+                                                                                                                                                                     1
+                                                                                       3                 0 .5
+                     –20                                                                                                                                                                                                                0 .5    0 .5
+                                                                                                                                                                 1
+
+                                                                                                                                                                                                                                                               0 .5
+
+                     –40                                                                0 .5                                                                                                                                                                              0 .5
+
+
+
+
+                     –60
+                                                                                                                                                                                                                                1
+
+                                                                  0 .5             1                                                                                                                                            3
+                                      0 .5                                                                             0 .5                                                         3
+                                                                        2                                0 .5
+                                                    1                                                                                                                                                                                                          2
+                     –80
+                           3                                                                         2                                                                          3
+
+
+                                 –150                           –100                                 –50                                       0                                    50                                    100                                 150
+                                                                                                                              Longitude (degrees)                                                                                                                     1511-01
+

@@ -1,0 +1,42 @@
+                                                             Rec. ITU-R P.839-2                                                  1
+
+                                                   RECOMMENDATION ITU-R P.839-2
+
+                                      RAIN HEIGHT MODEL FOR PREDICTION METHODS
+                                                            (Question ITU-R 201/3)
+                                                                                                                   (1992-1997-1999)
+Rec. ITU-R P.839-2
+
+
+
+
+The ITU Radiocommunication Assembly,
+
+                     considering
+a)                   that information is required regarding the height to which rain extends during periods of precipitation,
+
+                     recommends
+1       that for areas of the world where no specific information is available, the mean rain height, hR, may be
+approximated by h0, the mean 0° C isotherm height:
+
+
+
+                            5 − 0.075 (ϕ − 23)                  for            ϕ >    23       Northern Hemisphere
+                                                                for     0 ≤ ϕ ≤       23       Northern Hemisphere
+                           5
+                                                                        0 ≥ ϕ ≥ –21
+                      h0 =  5                                   for                            Southern Hemisphere
+                            5 + 01
+                                  . (ϕ + 21)                     for –71 ≤ ϕ < –21              Southern Hemisphere
+                           
+                            0                                  for            ϕ < –71         Southern Hemisphere
+
+
+where h0 is in km above mean sea level and ϕ is the latitude in degrees;
+2        that for North America and for Europe west of 60° E longitude, the following model for the mean 0° C
+isotherm height during rainy conditions may be used as an estimate of the mean rain height:
+
+                                      hR = 3.2 – 0.075 (ϕ – 35)                  for      35 ≤ ϕ ≤ 70
+
+where hR is in km above ground.
+

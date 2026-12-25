@@ -1,0 +1,362 @@
+Recommendation ITU-R P.1815-1
+                       (10/2009)
+
+
+
+Differential rain attenuation
+
+
+
+
+                      P Series
+         Radiowave propagation
+ii                                                Rec. ITU-R P.1815-1
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the
+radio-frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without
+limit of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Annex 1 of
+Resolution ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent
+holders are available from http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the
+Common Patent Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                    (Also available online at http://www.itu.int/publ/R-REC/en)
+
+     Series                                                            Title
+
+     BO            Satellite delivery
+     BR            Recording for production, archival and play-out; film for television
+     BS            Broadcasting service (sound)
+     BT            Broadcasting service (television)
+     F             Fixed service
+     M             Mobile, radiodetermination, amateur and related satellite services
+     P             Radiowave propagation
+     RA            Radio astronomy
+     RS            Remote sensing systems
+     S             Fixed-satellite service
+     SA            Space applications and meteorology
+     SF            Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM            Spectrum management
+     SNG           Satellite news gathering
+     TF            Time signals and frequency standards emissions
+     V             Vocabulary and related subjects
+
+
+
+
+     Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2009
+
+
+                                                           ITU 2009
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                          Rec. ITU-R P.1815-1                                             1
+
+
+                            RECOMMENDATION ITU-R P.1815-1*
+
+                                    Differential rain attenuation
+                                         (Question ITU-R 208/3)
+
+
+                                                                                             (2007-2009)
+
+
+Scope
+This Recommendation predicts the joint differential rain attenuation statistics between a satellite and two
+locations on the surface of the Earth.
+
+
+
+The ITU Radiocommunication Assembly,
+          considering
+a)       that it is necessary to have appropriate techniques to predict differential attenuation due to
+rain between satellite paths from a single satellite to multiple locations on the surface of the Earth
+for the purpose of sharing analyses;
+b)        that estimates of the spatial correlation of rain rate are available;
+c)      that methods have been developed to predict differential attenuation between space-Earth
+paths due to rain,
+          recommends
+1        that the methods described in Annex 1 should be used to predict differential rain attenuation
+on satellite paths between a single satellite and multiple locations on the surface of the Earth.
+
+
+
+
+                                                 Annex 1
+
+                     Description of differential rain attenuation method
+
+
+1         Introduction
+The method described in this Annex predicts the joint differential rain attenuation statistics between
+a satellite and two locations on the surface of the Earth and is applicable to frequencies up to
+55 GHz, elevation angles above approximately 10°, and site separations between 0 and at least
+250 km.
+This method considers the statistical and temporal characteristics of rain cell size, rain intensity and
+movement of rain cells related to differential rain attenuation.
+
+
+*    Radiocommunication Study Group 3 made editorial amendments to this Recommendation in 2016 in
+     accordance with Resolution ITU-R 1.
+2                                        Rec. ITU-R P.1815-1
+
+                                                  FIGURE 1
+                                       Differential attenuation geometry
+
+
+
+
+The geometry is shown in Fig. 1, where A1 and A2, are the rain attenuations on path 1 and path 2,
+respectively. The desired statistic is the joint probability that the attenuation on the first path, A1, is
+between a and b, and the attenuation on the second path, A2, is less than or equal to A1 − c;
+i.e. Pr{a < A1  b, A2  A1 – c}. This joint probability is shown graphically in Fig. 2 as the
+integrated probability within the shaded region.
+
+
+
+                                                  FIGURE 2
+                                     Desired joint probability distribution
+                                         Rec. ITU-R P.1815-1                                        3
+
+The joint probability within the shaded region of Fig. 2 can be well-approximated as the sum of the
+integrated probabilities within the narrow vertical rectangular regions as illustrated in Fig. 3.
+
+
+
+                                                  FIGURE 3
+                            Approximation to desired joint probability distribution
+
+
+
+
+The joint probability within the shaded region in Fig. 3 can then be computed as the difference
+between the joint probability within the shaded region in Fig. 4 and the joint probability within the
+shaded region in Fig. 5.
+
+
+
+                                                  FIGURE 4
+                                            Pr(A1  a) – Pr(A1  b)
+4                                                             Rec. ITU-R P.1815-1
+
+                                                                             FIGURE 5
+                            n
+                                                                                                                                              
+                          Pr  A  a  (i  1)   2 , A  a  (i  1)   c   Pr  A  a  (i  1) δ  2 , A  a  (i  1) δ  c 
+                                                                                                                    δ
+                                      1                        2                                1                        2
+                           i 1
+
+
+
+
+From Figs. 4 and 5, the joint probability Pr{a < A1  b, A2  A1 – c} can be well-approximated by:
+
+    Pra  A1  b, A2  A1  c
+  Pr A1  a   Pr A1  b 
+        n
+                               δ                                                   δ                         
+      Pr A1  a  (i  1) δ  , A2  a  (i  1) δ  c   Pr A1  a  (i  1) δ  , A2  a  (i  1) δ  c 
+      i 1                     2                                                   2                         
+
+where:
+
+                                                                                    ba
+                                                                            
+                                                                                     n
+
+and the number of points, n, is selected so the approximation is sufficiently accurate. A step size, ,
+of 0.01 dB generally provides sufficient accuracy.
+This method can also be used to compute other desired joint probabilities. For example, the joint
+probability Pr{a < A1  b, A2  d} shown in the shaded region of Fig. 6 is:
+
+           Pr{a < A1  b, A2  d} = Pr{A1  a} – Pr{A1  b} – [Pr(A1  a, A2  d) – Pr(A1  b, A2  d)]
+                                       Rec. ITU-R P.1815-1                                            5
+
+                                                FIGURE 6
+                                           Pra  A1  b, A2  d 
+
+
+
+
+2       Annual differential attenuation statistics
+If annual differential attenuation statistics are required, the probability PrA1  a, A2  b can be
+computed using the prediction method described in Annex 2, based on fitting the single-site rain
+attenuations vs. annual probabilities of occurrence, PrA1  a and PrA2  b, to log-normal
+probability distributions. The rain attenuation vs. annual probability of occurrence can be predicted
+using the method described in § 2.2.1.1 of Recommendation ITU-R P.618.
+Annual differential attenuation statistics can be obtained using the following procedure:
+Step 1: Obtain the annual rain attenuation vs. probability of occurrence using the ITU-R rain
+attenuation prediction method described in § 2.2.1.1 of Recommendation ITU-R P.618.
+Step 2: Apply the differential rain attenuation prediction method described in § 1, where the
+appropriate probabilities Pr A1  a1 , A2  a2  are calculated using the method described in Annex 2.
+
+
+3       Worst-month differential attenuation statistics
+If worst-month differential attenuation statistics are required, Recommendation ITU-R P.841 can be
+used to convert single-site annual rain attenuation statistics to single-site worst-month rain
+attenuation statistics.
+Worst-month differential attenuation statistics can be obtained using the following procedure:
+Step 1: Obtain the annual rain attenuation vs. probability of occurrence using the ITU-R rain
+attenuation prediction method described in § 2.2.1.1 of Recommendation ITU-R P.618.
+Step 2: Convert the annual rain attenuation statistics to worst-month rain attenuation statistics using
+the ITU-R worst-month conversion method described in Recommendation ITU-R P.841.
+Step 3: Apply the differential rain attenuation prediction method described in § 1, where the
+appropriate probabilities Pr A1  a1 , A2  a2  are calculated using the method described in Annex 2.
+6                                             Rec. ITU-R P.1815-1
+
+
+                                                        Annex 2
+
+            Description of differential rain attenuation prediction method
+
+
+1        Analysis
+The differential rain attenuation prediction method assumes a log-normal distribution of rain
+intensity and rain attenuation.
+This method predicts Pr A1  a1 , A2  a2  , the joint probability (%) that the attenuation on the path
+to the first site is greater than a1 and the attenuation on the path to the second site is greater than a2 .
+ Pr A1  a1 , A2  a2  is the product of two joint probabilities:
+                Pr :       joint probability that it is raining at both sites, and
+                Pa :       conditional joint probability that the attenuations exceed a1 and a2,
+                           respectively, given that it is raining at both sites; i.e.:
+
+                                Pr A1  a1 , A2  a2   100  Pr  Pa                         %       (1)
+
+These probabilities are:
+
+                                                       r 2  2 r r  r 2 
+                                      1
+                                                       1              2  dr dr
+                           Pr 
+                                                                                   
+                                                   exp              r12                                 (2)
+                                                          
+                                                                    2
+                                                                2 1  r       2 1
+                                  2 1  2r R1 R2                            
+
+where:
+
+                                                                        
+                                   r  0.7 exp  d / 60  0.3 exp  d / 7002                      (3)
+
+and
+
+                                                         b 2  2 b b  b 2 
+                       1
+                                                         1              2  db db
+         Pa 
+                                                                                       
+                                                     exp              a 1 2
+                                                                                                        (4)
+                         2                                  
+                                                                       2
+                                                                   2 1  a      2 1
+                2 1   a lna1  mlnA1 lna2  mlnA2                            
+                                    lnA1       lnA2
+
+
+where:
+
+                                                                            
+                                  a  0.94 exp  d / 30  0.06 exp  d / 5002                     (5)
+                                           Rec. ITU-R P.1815-1                                                7
+
+
+
+and Pa and Pr are complementary bivariate normal distributions1.
+The parameter d is the separation between the two sites (km). The thresholds R1 and R2 are the
+solutions of:
+                                                                    
+                                                                           r2 
+                            Pkrain  100  QRk   100 
+                                                                1           dr
+                                                                2 R
+                                                                      exp                                  (6)
+                                                                           2
+                                                                       k      
+i.e.:
+
+                                                       1 
+                                                              rain 
+                                              Rk  Q       Pk                                            (7)
+                                                          100 
+                                                              
+where:
+                Rk :    threshold for the k-th site, respectively
+
+             Pkrain :   probability of rain (%)
+                Q:      complementary cumulative normal distribution
+               Q–1:     inverse complementary cumulative normal distribution
+             Pkrain :   for a particular location can be obtained from Step 3 of Annex 1 of
+                        Recommendation ITU-R P.837 using either local data or the ITU-R rainfall
+                        rate maps.
+The values of the parameters mln A1 , mln A2 , ln A1 and ln A2 are determined by fitting each
+single-site rain attenuation, Ai, vs. probability of occurrence, Pi, to the log-normal distribution:
+
+                                                      lnAi  mlnA 
+                                         Pi  PkrainQ            i 
+                                                                                                           (8)
+                                                      lnA         
+                                                              i    
+
+These parameters can be obtained for each individual location, or a single location can be used. The
+rain attenuation vs. annual probability of occurrence can be predicted using the method described in
+§ 2.2.1.1 of Recommendation ITU-R P.618.
+For each site, the log-normal fit of rain attenuation vs. probability of occurrence is performed as
+follows:
+Step 1: Determine Pkrain (% of time), the probability of rain on the k-th path.
+Step 2: Construct the set of pairs [Pi, Ai] where Pi (% of time) is the probability the attenuation
+Ai (dB) is exceeded where Pi < Pkrain . The specific values of Pi should consider the probability
+range of interest; however, a suggested set of time percentages is 0.01%, 0.02%, 0.03%, 0.05%,
+0.1%, 0.2%, 0.3%, 0.5%, 1%, 2%, 3%, 5% and 10%, with the constraint that Pi < Pkrain .
+
+
+1   An approximation to this integral is available in Z. Drezner, and G.O. Wesolowsky. “On the Computation
+    of the Bivariate Normal Integral”, Journal of Statistical Computation and Simulation. Vol. 35, 1989, pp.
+    101–107. The Matlab statistics toolbox contains the built-in Matlab function ‘mvncdf’ that computes the
+    bivariate normal integral, and the Python library contains the built-in function ‘mvndst’ that computes the
+    bivariate normal integral.
+8                                          Rec. ITU-R P.1815-1
+
+
+                                                 Pi                
+Step 3: Transform the set of pairs [Pi, Ai] to Q 1  rain , ln Ai  ,
+                                                             
+                                                 Pk               
+where:
+                                                                t2
+                                                                
+                                             Q x  
+                                                        1
+                                                        2 x
+                                                              e   2 dt
+
+
+
+Step 4: Determine the variables           mln Ai    and ln Ai by performing a least-squares fit to
+                   Pi 
+lnAi  σ lnAi Q 1 rain   mlnA for all i. The least-squares fit can be determined using the “Step-by-
+                  P            i
+                   k 
+step procedure to approximate a complementary cumulative distribution by a log-normal
+complementary cumulative distribution” described in Recommendation ITU-R P.1057.
+

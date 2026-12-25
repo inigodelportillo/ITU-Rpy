@@ -1,0 +1,408 @@
+                                        Rec. ITU-R P.833-5                                            1
+
+
+                          RECOMMENDATION ITU-R P.833-5
+
+                                   Attenuation in vegetation
+                                       (Question ITU-R 202/3)
+
+
+                                                                  (1992-1994-1999-2001-2003-2005)
+
+
+
+The ITU Radiocommunication Assembly
+        considering
+a)      that attenuation in vegetation can be important in several practical applications,
+        recommends
+1     that the content of Annex 1 be used for evaluating attenuation through vegetation between
+30 MHz and 60 GHz.
+
+
+
+
+                                              Annex 1
+
+
+1       Introduction
+Attenuation in vegetation can be important in some circumstances, for both terrestrial and
+Earth-space systems. However, the wide range of conditions and types of foliage makes it difficult
+to develop a generalized prediction procedure. There is also a lack of suitably collated experimental
+data.
+The models described in the following sections apply to particular frequency ranges and for
+different types of path geometry.
+
+
+2       Terrestrial path with one terminal in woodland
+For a terrestrial radio path where one terminal is located within woodland or similar extensive
+vegetation, the additional loss due to vegetation can be characterized on the basis of two
+parameters:
+–       the specific attenuation rate (dB/m) due primarily to scattering of energy out of the radio
+        path, as would be measured over a very short path;
+–       the maximum total additional attenuation due to vegetation in a radio path (dB) as limited
+        by the effect of other mechanisms including surface-wave propagation over the top of the
+        vegetation medium and forward scatter within it.
+In Fig. 1 the transmitter is outside the woodland and the receiver is a certain distance, d, within it.
+The excess attenuation, Aev, due to the presence of the vegetation is given by:
+                                  Aev = Am [ 1 – exp (– d γ / Am) ]                                (1)
+2                                       Rec. ITU-R P.833-5
+
+where:
+               d:    length of path within woodland (m)
+               γ:    specific attenuation for very short vegetative paths (dB/m)
+              Am :   maximum attenuation for one terminal within a specific type and depth of
+                     vegetation (dB).
+
+
+
+
+It is important to note that excess attenuation, Aev, is defined as excess to all other mechanisms, not
+just free space loss. Thus if the radio path geometry in Fig. 1 were such that full Fresnel clearance
+from the terrain did not exist, then Aev would be the attenuation in excess of both free-space and
+diffraction loss. Similarly, if the frequency were high enough to make gaseous absorption
+significant, Aev would be in excess of gaseous absorption.
+It may also be noted that Am is equivalent to the clutter loss often quoted for a terminal obstructed
+by some form of ground cover or clutter.
+The value of specific attenuation due to vegetation, γ dB/m, depends on the species and density of
+the vegetation. Approximate values are given in Fig. 2 as a function of frequency.
+Figure 2 shows typical values for specific attenuation derived from various measurements over the
+frequency range 30 MHz to about 30 GHz in woodland. Below about 1 GHz there is a tendency for
+vertically polarized signals to experience higher attenuation than horizontally, this being thought
+due to scattering from tree-trunks.
+                                       Rec. ITU-R P.833-5                                           3
+
+
+
+
+It is stressed that attenuation due to vegetation varies widely due to the irregular nature of the
+medium and the wide range of species, densities, and water content obtained in practice. The values
+shown in Fig. 2 should be viewed as only typical.
+At frequencies of the order of 1 GHz the specific attenuation through trees in leaf appears to be
+about 20% greater (dB/m) than for leafless trees. There can also be variations of attenuation due to
+the movement of foliage, such as due to wind.
+The maximum attenuation, Am, as limited by scattering from the surface wave, depends on the
+species and density of the vegetation, plus the antenna pattern of the terminal within the vegetation
+and the vertical distance between the antenna and the top of the vegetation.
+A frequency dependence of Am (dB) of the form:
+
+                                             Am = A1 f α                                          (2)
+where f is the frequency (MHz) has been derived from various experiments:
+−       Measurements in the frequency range 900-1 800 MHz carried out in a park with tropical
+        trees in Rio de Janeiro (Brazil) with a mean tree height of 15 m have yielded A1 = 0.18 dB
+        and α = 0.752. The receiving antenna height was 2.4 m.
+−       Measurements in the frequency range 900-2 200 MHz carried out in a forest near Mulhouse
+        (France) on paths varying in length from a few hundred metres to 6 km with various species
+        of trees of mean height 15 m have yielded A1 = 1.15 dB and α = 0.43. The receiving
+        antenna in woodland was a λ/4 monopole mounted on a vehicle at a height of 1.6 m and the
+4                                        Rec. ITU-R P.833-5
+
+         transmitting antenna was a λ/2 dipole at a height of 25 m. The standard deviation of the
+         measurements was 8.7 dB. Seasonal variations of 2 dB at 900 MHz and 8.5 dB at
+         2 200 MHz were observed.
+
+
+3        Single vegetative obstruction
+
+3.1      At or below 1 GHz
+Equation (1) does not apply for a radio path obstructed by a single vegetative obstruction where
+both terminals are outside the vegetative medium, such as a path passing through the canopy of a
+single tree. At VHF and UHF, where the specific attenuation has relatively low values, and
+particularly where the vegetative part of the radio path is relatively short, this situation can be
+modelled on an approximate basis in terms of the specific attenuation and a maximum limit to the
+total excess loss:
+                                               Aet = d γ                                            (3)
+where:
+                d:   length of path within the tree canopy (m)
+               γ:    specific attenuation for very short vegetative paths (dB/m)
+and         Aet ≤    lowest excess attenuation for other paths (dB).
+The restriction of a maximum value for Aet is necessary since, if the specific attenuation is
+sufficiently high, a lower-loss path will exist around the vegetation. An approximate value for the
+minimum attenuation for other paths can be calculated as though the tree canopy were a thin finite-
+width diffraction screen using the method of Recommendation ITU-R P.526.
+It is stressed that equation (3), with the accompanying maximum limit on Aet, is only an
+approximation. In general it will tend to overestimate the excess loss due to the vegetation. It is thus
+most useful for an approximate evaluation of additional loss when planning a wanted service. If
+used for an unwanted signal it may significantly underestimate the resulting interference.
+
+3.2      Above 1 GHz
+In order to estimate the total field, the diffracted, ground reflected and through-vegetation scattering
+components are first calculated and then combined.
+The diffracted components consist of those over the top of the vegetation and those around the sides
+of the vegetation. These components and the ground reflected component are calculated using
+ITU-R Recommendations. The through or scattered component is calculated using a model based
+upon the theory of radiative energy transfer (RET).
+3.2.1    Calculation of the top diffracted component
+The diffraction loss, Ltop, experienced by the signal path diffracted over the vegetation, may be
+treated as double isolated knife-edge diffraction for the geometry defined in Fig. 3.
+                                           Rec. ITU-R P.833-5                                       5
+
+
+
+
+This is calculated as follows:
+                                 L top = L top _ diff + G Tx ( ϕ ) + G Rx ( ϕ )                   (4)
+
+where GTx(φ) and GRx(φ) are the losses due to angles of the diffracted wave leaving the transmit
+antenna and coming into the receive antenna, respectively. Ltop_diff is the total diffraction loss as
+calculated using the method of Recommendation ITU-R P.526 for double isolated edges.
+3.2.2   Calculation of the side diffracted component
+The diffraction loss, Lsidea and Lsideb, experienced by the signal diffracted around the vegetation,
+may again be treated as double isolated knife-edge diffraction, for the geometry defined in Fig. 4.
+
+
+
+
+The losses are calculated using equations (5) and (6).
+                           L sidea = L diff _ sidea + G Tx ( ϕ a ) + G Rx ( ϕ a )                 (5)
+6                                         Rec. ITU-R P.833-5
+
+and
+                            L sideb = L diff _ sideb + GTx ( ϕ b ) + G Rx ( ϕ b )                    (6)
+
+where GTx(φa,b) and GRx(φa,b) are the losses due to angles of the diffracted wave leaving the transmit
+antenna and coming into the receive antenna, for sides a and b, respectively. Ldiff_sidea and Ldiff_sideb
+are the total diffraction loss around each side found using the method of Recommendation
+ITU-R P.526 for double isolated edges.
+3.2.3   Calculation of the ground reflected component
+It is assumed that the path is sufficiently short that the ground reflected wave may be modelled by
+the geometry shown in Fig. 5.
+
+
+
+
+To calculate the loss experienced by the ground reflected wave at the receiver, the reflection
+coefficient, R0, of the ground reflected signal may be calculated with a given grazing angle, θg. This
+is a standard method and is described in Recommendation ITU-R P.1238. The values for the
+permittivity and conductance are obtained from Recommendation ITU-R P.527.
+The loss experienced by the ground reflected wave, Lground, is then given by:
+
+                                         d +d 
+                    Lground = 20 log10  1 2  − 20 log10 ( R0 ) + GTx (ϕ) + GRx (ϕ)               (7)
+                                         d0 
+where GRx(ϕ) and GTx(ϕ) are the losses due to angles of the reflected wave leaving the transmit
+antenna and coming into the receive antenna, respectively.
+                                              Rec. ITU-R P.833-5                                        7
+
+3.2.4     Calculation of the “through” or scattered component
+In order to make accurate predictions of the excess attenuation to vegetation the user needs to input
+the following parameters into the RET equation (equation (8)):
+                    α:     ratio of the forward scattered power to the total scattered power
+                     β:    beamwidth of the phase function (degrees)
+                   στ:     combined absorption and scatter coefficient
+                   W:      albedo
+                 ∆γR:      beamwidth of the receiving antenna (degrees)
+                   d:      distance into the vegetation (m).
+Given the input parameters: frequency (GHz), the typical leaf size of the vegetation to be modelled
+and the leaf area index (LAI) of the tree species, one can obtain the nearest value of α, β, W and στ
+from the RET parameter tables (Tables 1-4). Should these parameters be unavailable, one should
+assume the nearest match from the species listed to the Tables.
+These four tabled parameters, together with the frequency, and ∆γ3dB, the 3 dB beamwidth of the
+receive antenna, are then used in the RET model.
+The attenuation due to scatter through the vegetation, Lscat, is then given by:
+                               −τ ∆γ 2R                                 M
+                                                                             1                    
+                              e +       ⋅ {[e−τˆ − e−τ ] ⋅ qM + e−τ ⋅ ∑        (αWτ)m [qm − qM ]}
+                                     4                                 m=1 m!                    
+                                                                                                 
+           Lscat = −10 log 10      2                     N            −
+                                                                         τˆ
+                                                                              N                      (8)
+                                 ∆γ              1                                  1
+                               + R ⋅ {−e−τ ⋅       + ∑          [ Ak e sk ⋅ ∑           ]}       
+                                 2            PN         N +1               n=0 1 −
+                                                                                     µ n          
+                                                     k=
+                                                                                     s            
+                                                           2                         k           
+where:
+∆γ R = 0.6 ⋅ ∆γ 3dB :      3 dB beamwidth of the receiving antenna
+                    m:     order of the first term I1 will not change significantly for m > 10 (hence for
+                           most cases, M = 10)
+  τ = (σ a + σ s ) ⋅ z :   optical density τ as function of distance z
+
+                                                             4
+                                                qm =
+                                                       ∆γ 2R + mβ2S
+
+                                                    β S = 0.6 ⋅ β
+
+                                                              nπ 
+                                                 µ n = − cos                                        (9)
+                                                             N
+
+                                                             π 
+                                                 Pn = sin 2     
+                                                             2N 
+
+                                                  τˆ = (1 − αW )τ
+8                                           Rec. ITU-R P.833-5
+
+The attenuation coefficients, sk, are determined by the characteristic equation:
+
+                                              Wˆ N        Pn
+                                                 ⋅ ∑           =1
+                                               2 n = 0 1 − µn
+                                                             s
+where:
+                                          π      nπ        (1 − α)W
+                                 Pn = sin   sin   and Wˆ =                                                 (10)
+                                          N     N           1 − αW
+where N is an odd integer chosen as a compromise for computing time. Large values of N will
+dramatically increase computation time. Reasonable values have been determined as 11 ≤ N ≤ 21.
+The left hand side of (10) will be equal to 1 for values of s, which represent the roots of this
+equation. It will yield N + 1 roots, for which the following applies:
+                                            S             N   = −S             N +1
+                                                0, ...,              N ,...,
+                                                          2                     2
+
+The amplitude factors, Ak, are determined by a system of linear equations given by:
+                                N
+                                      Ak    δ                                            N +1
+                               ∑       µ
+                                           = n
+                                            PN
+                                                                               for n =
+                                                                                          2
+                                                                                              .... N           (11)
+                               N + 1 1− n
+                            k=         s
+                                2        k
+where:
+           δn = 0     for n ≠ N
+and
+            δn = 1    for n = N
+
+3.2.5    Combination of the individual components
+The total loss, Ltotal, experienced by a signal propagating through trees is then given by the
+combination of loss terms:
+                              − Lsidea       − Lsideb   − Ltop 
+                                                                    
+                                                                            − L ground 
+                                                                                             − Lscat  
+                              10                       10            10          
+                                                                                         + 10 10  
+                                                                                                        
+         Ltotal = −10 log10 10            + 10 10  + 10            + 10                                  (12)
+                                                                                                         
+                                                                                                        
+                                                      Rec. ITU-R P.833-5                                                                9
+
+
+                                                           TABLE 1
+                                           Fitted values of α with frequency/species
+                    Horse     Silver      Silver       London        London       Common         Common        Sycamore   Sycamore
+                   Chestnut   Maple       Maple         Plane         Plane        Lime           Lime
+                    In leaf   In leaf   Out of leaf     In leaf     Out of leaf        In leaf   Out of leaf    In leaf   Out of leaf
+LAI                           1.691                     1.93                           1.475                    1.631       0.483
+Leaf size           0.300      0.15                     0.250                          0.100                    0.15
+Frequency (GHz):                                                       α
+      1.3             0.9      0.95         0.9          0.95          0.9              0.9         0.95                     0.95
+      2              0.75                  0.95          0.95                                       0.95                     0.95
+      2.2                                  0.95           0.5
+      11             0.85      0.9                        0.7          0.95             0.95        0.95                     0.95
+      37                                                 0.95
+      61.5                     0.8                       0.25                                                    0.9
+
+                                                           TABLE 2
+                                           Fitted values of β with frequency/species
+                    Horse     Silver      Silver       London        London       Common         Common        Sycamore   Sycamore
+                   Chestnut   Maple       Maple         Plane         Plane        Lime           Lime
+                    In leaf   In leaf   Out of leaf     In leaf     Out of leaf        In leaf   Out of leaf    In leaf   Out of leaf
+LAI                           1.691                     1.93                           1.475                    1.631       0.483
+Leaf size           0.300      0.15                     0.250                          0.100                    0.15
+Frequency (GHz):                                                        β
+      1.3             21        14          43            42            16               76          50                       70
+      2               80                    31           49                                          60                       62
+      2.2                                   25            13
+      11              69        58                       100            19               78          48                       44
+      37                                                 18
+      61.5                      48                         2                                                      59
+10                                                      Rec. ITU-R P.833-5
+
+
+                                                           TABLE 3
+                                         Fitted values of albedo with frequency/species
+                     Horse     Silver      Silver      London        London        Common       Common        Sycamore   Sycamore
+                    Chestnut   Maple       Maple        Plane         Plane         Lime         Lime
+                     In leaf   In leaf   Out of leaf    In leaf     Out of leaf     In leaf     Out of leaf    In leaf   Out of leaf
+ LAI                           1.691                     1.93                           1.475                  1.631       0.483
+ Leaf size           0.300      0.15                     0.250                          0.100                   0.15
+ Frequency (GHz):                                                       W
+       1.3            0.25      0.95        0.25         0.95          0.95             0.95       0.95                     0.85
+       2              0.55                  0.95         0.95                                      0.95                     0.95
+       2.2                                  0.95         0.45
+       11             0.95      0.95                     0.95          0.95             0.75       0.95                     0.95
+       37                                                0.95
+       61.5                     0.8                       0.5                                                   0.9
+
+                                                           TABLE 4
+                                           Fitted values of στ with frequency/species
+                     Horse     Silver      Silver      London        London        Common       Common        Sycamore   Sycamore
+                    Chestnut   Maple       Maple        Plane         Plane         Lime         Lime
+                     In leaf   In leaf   Out of leaf    In leaf     Out of leaf     In leaf     Out of leaf    In leaf   Out of leaf
+ LAI                           1.691                     1.93                           1.475                  1.631       0.483
+ Leaf size           0.300      0.15                     0.250                          0.100                   0.15
+ Frequency (GHz):                                                        στ
+       1.3           0.772     0.241        0.139        0.147         0.221            0.22      0.591                     0.36
+       2             0.091                  0.176        0.203                                    0.692                    0.249
+       2.2                                  0.377        0.244
+       11            0.124     0.321                     0.75          0.459            0.56      0.757                    0.179
+       37                                                0.441
+       61.5                    0.567                     0.498                                                 0.647
+Rec. ITU-R P.833-5   11
+12                                      Rec. ITU-R P.833-5
+
+4       Depolarization
+Previous measurements at 38 GHz suggest that depolarization through vegetation may well be
+large, i.e. the transmitted cross-polar signal may be of a similar order to the co-polar signal through
+the vegetation. However, for the larger vegetation depths required for this to occur, the attenuation
+would be so high that both the co-polar and cross-polar components would be below the dynamic
+range of the receiver.
+
+
+5       Dynamic effects
+It has been observed that where a link passes through vegetation the received signal amplitude
+varies rapidly when the vegetation moves. The principle cause of movement is due to wind and
+measurements at 38 GHz and 42 GHz have demonstrated that there is strong correlation between
+the amplitude fluctuation rate and wind speed.
+When considering the effects of vegetation it is clear that the environment will not remain static. A
+receiver site may have one or more trees along the signal path that do not give a sufficient mean
+attenuation to take the received signal level below the system margin. However, it has been found
+that as the trees move, the signal level varies dynamically over a large range making the provision
+of a service unfeasible. Several measurements of the signal level through trees, as a function of
+time, have been made and show an average reduction of the signal level of about 20 dB per tree.
+Considerable signal variability was found, with frequent drop-outs of up to 50 dB attenuation
+lasting for around 10 ms.
+It is noted that the deep null structure seen in time series measurements can only be produced by the
+interaction of a number of scattering components within the vegetation. In order to simulate this
+propagation mechanism, the summed field from a number of scattering sources randomly
+positioned along a line tangential to the path has been calculated. To give the resultant signal a
+suitable time variability, the position of each scatterer was varied sinusoidally to simulate the
+movement of tree branches in the wind. The frequency and extent of the position variability was
+increased with increasing wind speed. This model was in reasonable agreement with observations.
+Modelled time series and the standard deviations of signal amplitude for wind speeds, ranging from
+0 to 20 m/s, are presented in Fig. 7 in comparison with measured data.
+                                      Rec. ITU-R P.833-5                                              13
+
+
+
+
+To a simple linear approximation the standard deviation σ is modelled as follows:
+                                         σ = ν/ 4        dB                                        (13)
+where v is the wind speed (m/s).
+It should be noted that despite the fact that this type of model shows an inherent frequency
+dependence, the path length differences through trees are small and the fading across a typical
+40 MHz bandwidth will appear flat. Rapid fading is due to the time variability of the medium.
+Table 5 presents typical data for mean and standard deviation of attenuation measured at 38 GHz
+for three tree types under calm conditions and in strong wind.
+
+                                            TABLE 5
+                        Vegetation fade dynamics measured at 38 GHz
+                                      Dog-rose bush,              Apple tree,             Pine,
+  Tree type
+                                     (diameter of 2 m)        (diameter of 2.8 m)   (diameter of 1.5 m)
+  No wind        Mean loss (dB)             8.6                      17.4                  7.7
+                 Standard (dB)              2.0                      2.8                   2.2
+  Strong wind    Mean loss (dB)            11.7                      17.8                  12.1
+                 Standard (dB)              4.4                      4.2                   4.3
+

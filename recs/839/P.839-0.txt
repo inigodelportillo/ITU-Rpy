@@ -1,0 +1,37 @@
+                                                                                                  1
+
+                                     RECOMMENDATION 839
+RAIN HEIGHT MODEL FOR PREDICTION METHODS
+
+(Question 2/5)
+                                                                                             (1992)
+Rec. 839
+
+
+
+
+The CCIR,
+
+           considering
+a)      that knowledge of the height of the 0 °C isotherm during rainy conditions is required in
+several prediction models used in the design of space telecommunication systems,
+
+           recommends
+        that the following model be used for the estimation of hFR (mean 0 °C isotherm height during
+rainy conditions):
+
+
+
+
+             hFR =
+
+
+
+
+where hFR is in km and j is the latitude in degrees.
+
+
+                                          _________________
+2
+3
+

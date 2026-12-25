@@ -1,0 +1,154 @@
+                                                                                                                       1
+
+SECTION P-D: RADIOMETEOROLOGY
+
+
+
+                                           RECOMMENDATION ITU-R P.453-5
+THE RADIO REFRACTIVE INDEX: ITS FORMULA AND REFRACTIVITY DATA
+(Question ITU-R 201/3)
+                                                                                (1970-1986-1990-1992-1994-1995)
+Rec. ITU-R P.453-5
+
+
+
+
+The ITU Radiocommunication Assembly,
+
+                     considering
+a)     the necessity of utilizing a single formula for calculation of the index of refraction of the
+atmosphere;
+b)                   the need for reference data on refractivity and refractivity gradients all over the world,
+
+                     recommends
+1      that the atmospheric radio refractive index, n, be computed by means of the formula given in
+Annex 1;
+2        that refractivity data given on world charts in Annex 1 should be used, except if more
+reliable local data are available.
+
+
+
+
+                                                           ANNEX 1
+
+
+1                    The formula for the radio refractive index
+
+The atmospheric radio refractive index, n, can be computed by the following formula:
+                                                       n = 1 + N ´ 10–6                                              (1)
+
+where:
+          N : radio refractivity expressed by:
+                                                                                                                     (2)
+
+with the “dry term” of radio refractivity given by:
+                                                                                                                     (3)
+
+and the “wet term” by:
+                                                                                                                     (4)
+
+where:
+          P : atmospheric pressure (hPa)        *
+
+
+
+
+*       It should be noted that the World Meteorological Organization (WMO) has recommended the adoption of hPa, which is
+        numerically identical to mb, as the unit of atmospheric pressure.
+2
+
+    e : water vapour pressure (hPa)*
+    T : absolute temperature (K).
+                                                                                                          3
+
+
+This expression may be used for all radio frequencies; for frequencies up to 100 GHz, the error is
+less than 0.5%.
+For ready reference, the relationship between water vapour pressure e and relative humidity is given
+by:
+                                                                                                         (5)
+
+with:
+                                                                                                         (6)
+
+where:
+    H : relative humidity (%)
+    t : Celsius temperature (°C)
+    es : saturation vapour pressure (hPa) at the temperature t (°C) and the coefficients a, b, c, are:
+              For water                             For ice
+              a =   6.1121                          a =    6.1115
+              b = 17.502                            b = 22.452
+              c =240.97                             c =272.55
+              (valid between –20° to +50°,          (valid between –50° and 0°,
+              with an accuracy of ± 0.20%)          with an accuracy of ± 0.20%)
+
+
+              Vapour pressure e is obtained from the water vapour density r using the equation:
+                          (7)
+
+where r is given in g/m3. Representative values of r are given in Recommendation ITU-R P.836.
+
+
+2          Surface radio refractivity
+
+World charts of monthly mean values of N0, extrapolated to sea level for reference purposes, are
+presented in Figs. 1 and 2 for February and August respectively. In accordance with
+Recommendation ITU-R P.369, the value of refractivity at the Earth’s surface may be computed by
+means of the formula:
+                                         Ns = N0 exp (–hs / h0)                                          (8)
+
+where:
+    hs :      height of the Earth’s surface above sea level (km)
+    h0 :      constant usually taken equal to 7.35 km.
+It is to be noted, however, that the contours of Figs. 1 and 2 were derived using a value of h0 = 9.5
+km.
+
+
+3          Vertical refractivity gradients
+
+The vertical gradient of radio refractivity in the lowest layer of the atmosphere is an important
+parameter for the estimation of path clearance and propagation effects such as ducting, surface
+reflection and multipath on terrestrial line-of-sight links.
+4
+
+Figures 3 to 6 present isopleths of monthly mean decrease (i.e. lapse) in radio refractivity over a 1
+km layer from the surface. The change in radio refractivity, DN, was calculated from:
+                                           DN = Ns – N1                                           (9)
+
+where N1 is the radio refractivity at a height of 1 km above the surface of the Earth. The DN values
+were not reduced to a reference surface.
+                                                                                                      5
+
+
+Refractivity gradient statistics for the lowest 100 m from the surface of the Earth are used to estimate
+the probability of occurrence of ducting and multipath conditions. Where more reliable local data are
+not available, the charts in Figs. 7 to 10 give such statistics for the world.
+
+
+
+
+FIGURE 1/P.453-5...[D01] = 3 CM
+6
+
+
+
+
+FIGURE 2/P.453-5...[D02] = 3 CM
+                                         7
+
+
+
+FIGURE 3/P.453-5...[D03] = PLEINE PAGE
+8
+
+
+
+FIGURE 4/P.453-5...[D04] = PLEINE PAGE
+9
+10
+
+
+
+     _________________
+11
+
