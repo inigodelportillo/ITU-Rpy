@@ -56,10 +56,10 @@ class _ITU618:
     * P.618-12 (07/15) (Superseded)
     * P.618-11 (09/13) (Superseded)
     * P.618-10 (10/09) (Superseded)
+    * P.618-09 (08/07) (Superseded)
 
     Versions that need to be implemented:
 
-    * P.618-09
     * P.618-08
     * P.618-07
     * P.618-06
@@ -101,8 +101,8 @@ class _ITU618:
             self.instance = _ITU618_11()
         elif version == 10:
             self.instance = _ITU618_10()
-        #        elif version == 9:
-        #            self.instance = _ITU618_9()
+        elif version == 9:
+            self.instance = _ITU618_9()
         #        elif version == 8:
         #            self.instance = _ITU618_8()
         #        elif version == 7:
@@ -694,6 +694,85 @@ class _ITU618_10(_ITU618_11):
         self.link = "https://www.itu.int/rec/R-REC-P.618-10-200910-S/en"
 
 
+class _ITU618_9(_ITU618_10):
+    def __init__(self):
+        self.__version__ = 9
+        self.year = 2007
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.618-9-200708-S/en"
+
+    @classmethod
+    def rain_cross_polarization_discrimination(cls, Ap, f, el, p, tau):
+        # Recommendation ITU-R P.618-3 through P.618-9 §4.1:
+        # Valid for 8 <= f <= 35 GHz and el <= 60 deg, with frequency scaling
+        # via §4.3 down to 4 GHz.
+        if f < 4 or f > 35:
+            warnings.warn(
+                "The method to compute the cross polarization discrimination in "
+                "Recommendation ITU-R P.618-3 through P.618-9 is only valid for "
+                "frequency values between 4 and 35 GHz",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return np.nan
+
+        if el > 60:
+            warnings.warn(
+                "The method to compute the cross polarization discrimination in "
+                "Recommendation ITU-R P.618 is only valid for elevation angle "
+                "values below 60 degrees",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        if Ap <= 0:
+            return np.inf
+
+        scale_to_orig_f = False
+        if 4 <= f < 8:
+            f_orig = f
+            f = 8
+            scale_to_orig_f = True
+
+        # Step 1: Frequency-dependent term (Eq. 56)
+        C_f = 30.0 * np.log10(f)
+
+        # Step 2: Rain attenuation-dependent term (Eq. 57)
+        V = 12.8 * f**0.19 if f <= 20 else 22.6
+        C_a = V * np.log10(Ap)
+
+        # Step 3: Polarization improvement factor (Eq. 58)
+        C_tau = -10.0 * np.log10(1.0 - 0.484 * (1.0 + np.cos(np.deg2rad(4.0 * tau))))
+
+        # Step 4: Elevation angle-dependent term (Eq. 59)
+        C_theta = -40.0 * np.log10(np.cos(np.deg2rad(el)))
+
+        # Step 5: Canting angle-dependent term (Eq. 60: 0.0052 * sigma^2)
+        if p <= 0.001:
+            C_sigma = 0.0052 * 15**2
+        elif p <= 0.01:
+            C_sigma = 0.0052 * 10**2
+        elif p <= 0.1:
+            C_sigma = 0.0052 * 5**2
+        else:
+            C_sigma = 0.0
+
+        # Step 6: Rain XPD not exceeded for p% of the time (Eq. 61)
+        XPD_rain = C_f - C_a + C_tau + C_theta + C_sigma
+
+        # Step 7: Ice crystal-dependent term (Eq. 62)
+        C_ice = XPD_rain * (0.3 + 0.1 * np.log10(p)) / 2.0
+
+        # Step 8: XPD not exceeded for p% of the time including ice (Eq. 63)
+        XPD_p = XPD_rain - C_ice
+
+        if scale_to_orig_f:
+            # Scale from 8 GHz down to 4 <= f_orig < 8 GHz via §4.3 (Eq. 64)
+            XPD_p = XPD_p - 20.0 * np.log10(f_orig / f)
+
+        return XPD_p
+
+
 __model = _ITU618()
 
 
@@ -714,6 +793,7 @@ def change_version(new_version):
         * 12: Activates recommendation ITU-R P.618-12 (07/15) (Superseded)
         * 11: Activates recommendation ITU-R P.618-11 (09/13) (Superseded)
         * 10: Activates recommendation ITU-R P.618-10 (10/09) (Superseded)
+        * 9: Activates recommendation ITU-R P.618-9 (08/07) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
@@ -1091,8 +1171,8 @@ def rain_cross_polarization_discrimination(Ap, f, el, p, tau=45):
     """Calculate cross-polarization discrimination (XPD) from rain attenuation.
 
     Provides estimates of the long-term statistics of cross-polarization
-    discrimination (XPD) for frequencies up to 55 GHz and elevation angles
-    lower than 60 degrees.
+    discrimination (XPD) for frequencies up to 55 GHz (P.618-10 and later) or
+    35 GHz (P.618-3 through P.618-9) and elevation angles lower than 60 degrees.
 
     Parameters
     ----------

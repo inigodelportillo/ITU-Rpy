@@ -117,7 +117,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
-        for i in range(1, 10):
+        for i in range(1, 9):
             self.assertRaises(ValueError, models.itu618.change_version, i)
         self.assertRaises(ValueError, models.itu618.change_version, 15)
 
@@ -1068,7 +1068,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [10, 11, 12, 13, 14]
+        self.versions = [9, 10, 11, 12, 13, 14]
 
     def test_all_functions_618(self, version=14):
 
@@ -1440,6 +1440,65 @@ class TestFunctionsRecommendation618(HermeticTestCase):
             d11,
             places=12,
         )
+
+    def test_p618_9(self):
+        # P.618-9 (08/2007): introduces §2.2.4.1 log-normal site diversity; uses pre-v10
+        # XPD equations (8-35 GHz, Cf = 30 log10 f, V = 12.8 f^0.19 or 22.6, C_sigma = 0.0052 sigma^2).
+        models.itu618.change_version(10)
+        r10 = models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value
+        s10 = models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value
+        d10 = models.itu618.site_diversity_rain_outage_probability(
+            25.768, -80.205, 9.0, 52.4, 25.463, -80.486, 3.0, 52.5, 14.5, tau=0
+        ).value
+
+        models.itu618.change_version(9)
+        self.assertEqual(models.itu618.get_version(), 9)
+        self.assertRaises(NotImplementedError, models.itu618.rain_attenuation_probability, 40.4, -3.7, 35.0)
+        self.assertAlmostEqual(models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value, r10, places=12)
+        self.assertAlmostEqual(
+            models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value, s10, places=12
+        )
+        self.assertAlmostEqual(
+            models.itu618.site_diversity_rain_outage_probability(
+                25.768, -80.205, 9.0, 52.4, 25.463, -80.486, 3.0, 52.5, 14.5, tau=0
+            ).value,
+            d10,
+            places=12,
+        )
+
+        # Analytical XPD verification across 8-20 GHz, 20-35 GHz, and 4-8 GHz scaling
+        for f_ghz, p_pct, tau_deg, el_deg, ap_db in [
+            (12.0, 0.01, 45.0, 30.0, 8.0),
+            (28.0, 0.001, 0.0, 40.0, 15.0),
+            (14.25, 0.1, 22.5, 25.0, 5.0),
+            (20.0, 1.0, 90.0, 50.0, 3.0),
+        ]:
+            cf = 30.0 * np.log10(f_ghz)
+            v_f = 12.8 * f_ghz**0.19 if f_ghz <= 20.0 else 22.6
+            ca = v_f * np.log10(ap_db)
+            c_tau = -10.0 * np.log10(1.0 - 0.484 * (1.0 + np.cos(np.deg2rad(4.0 * tau_deg))))
+            c_theta = -40.0 * np.log10(np.cos(np.deg2rad(el_deg)))
+            sigma_c = 15.0 if p_pct <= 0.001 else (10.0 if p_pct <= 0.01 else (5.0 if p_pct <= 0.1 else 0.0))
+            xpd_rain = cf - ca + c_tau + c_theta + 0.0052 * sigma_c**2
+            expected = xpd_rain * (1.0 - (0.3 + 0.1 * np.log10(p_pct)) / 2.0)
+            got = models.itu618.rain_cross_polarization_discrimination(ap_db, f_ghz, el_deg, p_pct, tau_deg).value
+            self.assertAlmostEqual(got, expected, places=10)
+
+        # 4 <= f < 8 GHz scales from 8 GHz via §4.3: XPD(f) = XPD(8) - 20 log10(f / 8)
+        xpd_8 = models.itu618.rain_cross_polarization_discrimination(5.0, 8.0, 30.0, 0.01, 45.0).value
+        xpd_5 = models.itu618.rain_cross_polarization_discrimination(5.0, 5.0, 30.0, 0.01, 45.0).value
+        self.assertAlmostEqual(xpd_5, xpd_8 - 20.0 * np.log10(5.0 / 8.0), places=10)
+
+        # Ap <= 0 -> +inf; f > 35 or f < 4 -> NaN + warning; el > 60 -> warning
+        self.assertTrue(np.isposinf(models.itu618.rain_cross_polarization_discrimination(0.0, 12.0, 30.0, 0.01, 45.0).value))
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            x_hi = models.itu618.rain_cross_polarization_discrimination(10.0, 40.0, 30.0, 0.01, 45.0).value
+            x_lo = models.itu618.rain_cross_polarization_discrimination(10.0, 3.0, 30.0, 0.01, 45.0).value
+            _ = models.itu618.rain_cross_polarization_discrimination(10.0, 12.0, 70.0, 0.01, 45.0).value
+            self.assertGreaterEqual(len(w), 3)
+        self.assertTrue(np.isnan(x_hi))
+        self.assertTrue(np.isnan(x_lo))
 
 
 class TestFunctionsRecommendation676(HermeticTestCase):
