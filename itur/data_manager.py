@@ -185,9 +185,9 @@ def download_dataset(name: str | int, force: bool = False, progressbar: bool = F
 
     Parameters
     ----------
-    name : str
+    name : str or int
         Dataset identifier in ``DATA_REGISTRY`` (e.g. ``'453'``, ``'836'``,
-        ``'837'``, ``'840'``, ``'1510'``, ``'1511'``).
+        ``'837'``, ``'840'``, ``'1510'``, ``'1511'``, ``'2145'``).
     force : bool, optional
         If ``True``, re-download and overwrite any existing cached copy.
     progressbar : bool, optional

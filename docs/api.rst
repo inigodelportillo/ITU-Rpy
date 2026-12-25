@@ -11,6 +11,7 @@ Contents
 
    apidoc/itur
    apidoc/data_manager
+   apidoc/data_registry
    apidoc/utils
    apidoc/plotting
    apidoc/models

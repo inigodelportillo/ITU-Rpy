@@ -48,6 +48,10 @@ extensions = [
 autodoc_member_order = "bysource"
 autodoc_typehints = "none"
 
+# Render class Attributes as bold field-list items (matching Parameters/Returns)
+# rather than nested `.. attribute::` blocks with grey shaded backgrounds.
+napoleon_use_ivar = True
+
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
 

@@ -1,8 +1,9 @@
 """Registry of external ITU-Rpy dataset archives hosted on GitHub Releases.
 
-Small datasets (< 1.2 MB combined: 530, 676, 678, 839) remain bundled inside
-the installed package. Larger digital map datasets listed here are downloaded
-on first use via ``pooch`` and cached locally.
+Small datasets (530, 676, 678, 839, 1853) remain bundled inside the installed
+package. Larger digital map datasets listed in :data:`DATA_REGISTRY` are
+downloaded on first use via ``pooch`` and cached locally by
+:mod:`itur.data_manager`.
 """
 
 from typing import TypedDict
@@ -15,16 +16,38 @@ class _DatasetEntryRequired(TypedDict):
 
 
 class DatasetEntry(_DatasetEntryRequired, total=False):
+    """Metadata describing an external ITU-Rpy dataset archive.
+
+    Attributes
+    ----------
+    filename : str
+        Archive filename (e.g. ``'itur-data-840.tar.gz'``).
+    hash : str
+        Expected archive digest in ``pooch`` format (``'sha256:<hex>'``).
+    size_mb : float
+        Approximate compressed archive size in megabytes.
+    url : str, optional
+        Explicit download URL overriding ``DATA_BASE_URL + '/' + filename``.
+        Used when a dataset is published under a newer data release tag.
+    """
+
     url: str
 
 
+#: Default GitHub Releases tag hosting the external dataset archives.
 DATA_RELEASE_TAG: str = "data-v1"
+
+#: Base download URL for archives published under :data:`DATA_RELEASE_TAG`.
 DATA_BASE_URL: str = f"https://github.com/inigodelportillo/ITU-Rpy/releases/download/{DATA_RELEASE_TAG}"
 
-# Maps dataset name (top-level subdirectory under itur/data/) to archive metadata.
-# An optional per-entry "url" key can override DATA_BASE_URL + filename so new
-# datasets (e.g. ITU-R P.2145-0 in a future data-v2 release) can be added without
-# modifying earlier release assets.
+#: Mapping from dataset identifier (top-level subdirectory under ``itur/data/``)
+#: to its :class:`DatasetEntry` archive metadata.
+#:
+#: Currently registered external datasets: ``'453'``, ``'836'``, ``'837'``,
+#: ``'840'``, ``'1510'``, ``'1511'``, and ``'2145'``. An optional per-entry
+#: ``"url"`` key overrides ``DATA_BASE_URL`` + ``filename`` so new datasets
+#: (e.g. ITU-R P.2145-0 in ``data-v2``) can be added without modifying earlier
+#: release assets.
 DATA_REGISTRY: dict[str, DatasetEntry] = {
     "453": {
         "filename": "itur-data-453.tar.gz",
