@@ -120,7 +120,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
-        for i in range(1, 4):
+        for i in range(3):
             self.assertRaises(ValueError, models.itu618.change_version, i)
         self.assertRaises(ValueError, models.itu618.change_version, 15)
 
@@ -1262,7 +1262,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        self.versions = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
     def test_all_functions_618(self, version=14):
 
@@ -1942,6 +1942,40 @@ class TestFunctionsRecommendation618(HermeticTestCase):
             models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value, x5, places=12
         )
         self.assertRaises(NotImplementedError, models.itu618.rain_attenuation_probability, 40.4, -3.7, 35.0)
+        self.assertRaises(
+            NotImplementedError, models.itu618.fit_rain_attenuation_to_lognormal, 40.4, -3.7, 20.0, 35.0, 0.1, 5.0, 45.0
+        )
+
+    def test_p618_3(self):
+        # P.618-3 (08/1994): mathematically identical to P.618-4 for all exposed methods
+        # (rain attenuation §2.2.1.1, scintillation §2.4.1, and 8-35 GHz XPD §4.1).
+        models.itu618.change_version(4)
+        r4 = models.itu618.rain_attenuation([0.0, 20.0, 45.0], [0.0, 0.0, 0.0], 14.25, 30.0, hs=0.1, p=0.01, R001=40.0).value
+        s4 = models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value
+        x4 = models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value
+
+        models.itu618.change_version(3)
+        self.assertEqual(models.itu618.get_version(), 3)
+        r3 = models.itu618.rain_attenuation([0.0, 20.0, 45.0], [0.0, 0.0, 0.0], 14.25, 30.0, hs=0.1, p=0.01, R001=40.0).value
+        np.testing.assert_allclose(r3, r4, rtol=0, atol=1e-12)
+        self.assertAlmostEqual(models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value, s4, places=12)
+        self.assertAlmostEqual(
+            models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value, x4, places=12
+        )
+        self.assertRaises(NotImplementedError, models.itu618.rain_attenuation_probability, 40.4, -3.7, 35.0)
+        self.assertRaises(
+            NotImplementedError,
+            models.itu618.site_diversity_rain_outage_probability,
+            25.768,
+            -80.205,
+            9.0,
+            52.4,
+            25.463,
+            -80.486,
+            3.0,
+            52.5,
+            14.5,
+        )
         self.assertRaises(
             NotImplementedError, models.itu618.fit_rain_attenuation_to_lognormal, 40.4, -3.7, 20.0, 35.0, 0.1, 5.0, 45.0
         )
