@@ -128,7 +128,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
 
-        for i in range(1, 4):
+        for i in range(1, 3):
             self.assertRaises(ValueError, models.itu676.change_version, i)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
@@ -2005,7 +2005,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        self.versions = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -2326,6 +2326,35 @@ class TestFunctionsRecommendation676(HermeticTestCase):
             warnings.simplefilter("always")
             models.itu676.gaseous_attenuation_slant_path(22.235, -1.0, 7.5, 1013.0, 288.0, mode="approx")
         self.assertGreater(len(w_neg), 0)
+
+    def test_v3_approx_and_50_70ghz_gap(self):
+        models.itu676.change_version(3)
+        # Annex 2 approx agrees with Annex 1 exact in window regions
+        for f in (10.0, 30.0, 90.0, 150.0, 220.0):
+            g0_ex = models.itu676.gamma0_exact(f, 1003.0, 7.5, 288.15).value
+            g0_ap = models.itu676.gamma0_approx(f, 1013.0, 7.5, 288.15).value
+            gw_ex = models.itu676.gammaw_exact(f, 1003.0, 7.5, 288.15).value
+            gw_ap = models.itu676.gammaw_approx(f, 1013.0, 7.5, 288.15).value
+            self.assertAlmostEqual(g0_ap, g0_ex, delta=max(0.20 * g0_ex, 0.01))
+            self.assertAlmostEqual(gw_ap, gw_ex, delta=max(0.20 * gw_ex, 0.01))
+
+        # Eq. (22c) quadratic bridge across 57-63 GHz
+        g0_60 = models.itu676.gamma0_approx(60.0, 1013.0, 7.5, 288.0).value
+        self.assertAlmostEqual(g0_60, 1.66 * 9.0, places=10)
+
+        # Equivalent heights Eqs. (25)-(27): 6 km for f<50, Eq. 26 for f>70, NaN+warning in [50, 70]
+        h0_30, hw_30 = models.itu676.slant_inclined_path_equivalent_height(30.0, 1013.0).value
+        self.assertEqual(h0_30, 6.0)
+        self.assertGreater(hw_30, 1.6)
+        h0_118, _ = models.itu676.slant_inclined_path_equivalent_height(118.7, 1013.0).value
+        self.assertAlmostEqual(h0_118, 46.0, places=10)
+
+        with warnings.catch_warnings(record=True) as w_gap:
+            warnings.simplefilter("always")
+            h0_60, hw_60 = models.itu676.slant_inclined_path_equivalent_height(60.0, 1013.0).value
+        self.assertGreater(len(w_gap), 0)
+        self.assertTrue(np.isnan(h0_60))
+        self.assertTrue(np.isfinite(hw_60))
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):

@@ -15,6 +15,7 @@ except ImportError:
 
 def suite():
     """A test suite for the ITU-P Recommendations. Recommendations tested:
+    * ITU-P R-676-3
     * ITU-P R-676-9
     * ITU-P R-676-11
     * ITU-P R-618-12
@@ -34,6 +35,7 @@ def suite():
     suite = test.TestSuite()
 
     # ITU-R P.676 tests (Gaseous attenuation)
+    suite.addTest(ITUR676_3TestCase("test_gamma_exact_against_itu_mscript"))
     suite.addTest(ITUR676_9TestCase("test_gammaw"))
     suite.addTest(ITUR676_9TestCase("test_gamma0"))
     #    suite.addTest(ITUR676_9TestCase('test_zenit_water_vapour_attenuation'))
@@ -194,6 +196,50 @@ class ITUR453_13TestCase(HermeticTestCase):
         self.assertAlmostEqual(models.itu453.wet_term_radio_refractivity(10, 293.15).value, 46.092737, places=5)
         self.assertAlmostEqual(models.itu453.wet_term_radio_refractivity(10 * u.hPa, 293.15 * u.K).value, 46.092737, places=5)
         self.assertAlmostEqual(models.itu453.wet_term_radio_refractivity(10 * u.hPa, 20 * u.deg_C).value, 46.092737, places=5)
+
+
+class ITUR676_3TestCase(HermeticTestCase):
+    """Validation tests for ITU-R P.676-3 (08/1997) against the official ITU-R
+    deprecated MATLAB reference implementation (P.676-3_Atmospheric_gaseous_absorption.zip:
+    ``itu676a.txt``, ``oxy676.mat``, ``wat676.mat``).
+    """
+
+    MODEL_VERSIONS = {
+        "itu453": 13,
+        "itu676": 3,
+        "itu835": 6,
+        "itu836": 4,
+        "itu1510": 1,
+        "itu1511": 1,
+    }
+
+    def test_gamma_exact_against_itu_mscript(self):
+        # Reference values computed directly from official ITU-R P.676-3 M-script
+        # itu676a(f, Ph, T, rho) with oxy676.mat / wat676.mat (dry pressure p = Ph - e).
+        cases = [
+            (1.0, 1003.277111213659, 7.5, 288.15, 5.332765470860e-03, 5.068850986847e-05),
+            (10.0, 1003.277111213659, 7.5, 288.15, 8.041947479791e-03, 5.997062831872e-03),
+            (22.235, 1003.277111213659, 7.5, 288.15, 1.260892266472e-02, 1.727400525052e-01),
+            (60.0, 1003.277111213659, 7.5, 288.15, 1.527317755388e01, 1.518875425720e-01),
+            (90.0, 1003.277111213659, 7.5, 288.15, 4.117435454754e-02, 3.334353176053e-01),
+            (118.75, 1003.277111213659, 7.5, 288.15, 1.370755152924e00, 5.968261077249e-01),
+            (183.31, 1003.277111213659, 7.5, 288.15, 1.604766737460e-02, 2.950186724855e01),
+            (325.15, 1003.277111213659, 7.5, 288.15, 3.362852345449e-02, 3.885209601711e01),
+            (556.936, 1003.277111213659, 7.5, 288.15, 8.271938347251e-02, 1.711683402435e04),
+            (1000.0, 1003.277111213659, 7.5, 288.15, 1.872374851346e-01, 6.425580770363e02),
+            (60.0, 538.820258421781, 1.0, 255.65, 1.191625868272e01, 1.232947566259e-02),
+            (183.31, 538.820258421781, 1.0, 255.65, 6.998927793035e-03, 8.419561073656e00),
+            (30.0, 981.559760036917, 20.0, 308.15, 1.625496779029e-02, 1.962122958164e-01),
+        ]
+        for ver in (3, 4, 5):
+            models.itu676.change_version(ver)
+            for f, p_dry, rho, T, exp_g0, exp_gw in cases:
+                g0 = models.itu676.gamma0_exact(f, p_dry, rho, T).value
+                gw = models.itu676.gammaw_exact(f, p_dry, rho, T).value
+                gt = models.itu676.gamma_exact(f, p_dry, rho, T).value
+                self.assertAlmostEqual(g0, exp_g0, delta=max(1e-10 * abs(exp_g0), 1e-12))
+                self.assertAlmostEqual(gw, exp_gw, delta=max(1e-8 * abs(exp_gw), 1e-12))
+                self.assertAlmostEqual(gt, exp_g0 + exp_gw, delta=max(1e-8 * abs(exp_g0 + exp_gw), 1e-12))
 
 
 class ITUR676_9TestCase(HermeticTestCase):

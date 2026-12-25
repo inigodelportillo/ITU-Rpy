@@ -109,6 +109,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-3 (08/97) (Superseded)
        * P.676-4 (10/99) (Superseded)
        * P.676-5 (02/01) (Superseded)
        * P.676-6 (03/05) (Superseded)
@@ -124,7 +125,6 @@ class __ITU676__:
 
        * P.676-1 (03/92) (Superseded)
        * P.676-2 (10/95) (Superseded)
-       * P.676-3 (08/97) (Superseded)
 
     """
 
@@ -152,8 +152,8 @@ class __ITU676__:
             self.instance = _ITU676_5_()
         elif version == 4:
             self.instance = _ITU676_4_()
-        #        elif version == 3:
-        #            self.instance = _ITU676_3()
+        elif version == 3:
+            self.instance = _ITU676_3_()
         #        elif version == 2:
         #            self.instance = _ITU676_2()
         #        elif version == 1:
@@ -1916,6 +1916,93 @@ class _ITU676_4_(_ITU676_5_):
         self.link = "https://www.itu.int/rec/R-REC-P.676-4-199910-S/en"
 
 
+class _ITU676_3_(_ITU676_4_):
+    _ver_label = "P.676-3"
+    _h0_gap_low = 50.0
+    _h0_gap_high = 70.0
+
+    def __init__(self):
+        self.__version__ = 3
+        self.year = 1997
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.676-3-199708-S/en"
+
+    @classmethod
+    def gamma0_approx(cls, f, P, rho, T):
+        # P.676-3 Annex 2 Eqs. (22a)-(22c)
+        rp = P / 1013.0
+        rt = 288.0 / T
+        f_arr = np.asarray(f, dtype=float)
+
+        def eq22a(freq):
+            return ((7.27 * rt) / (freq**2 + 0.351 * rp**2 * rt**2) + 7.5 / ((freq - 57.0) ** 2 + 2.44 * rp**2 * rt**5)) * (
+                freq**2 * rp**2 * rt**2 * 1e-3
+            )
+
+        def eq22b(freq):
+            return (
+                2e-4 * rt**1.5 * (1.0 - 1.2e-5 * freq**1.5)
+                + 4.0 / ((freq - 63.0) ** 2 + 1.5 * rp**2 * rt**5)
+                + (0.28 * rt**2) / ((freq - 118.75) ** 2 + 2.84 * rp**2 * rt**2)
+            ) * (freq**2 * rp**2 * rt**2 * 1e-3)
+
+        g57 = eq22a(57.0)
+        g63 = eq22b(63.0)
+        eq22c = (
+            ((f_arr - 60.0) * (f_arr - 63.0) / 18.0) * g57
+            - 1.66 * rp**2 * rt**8.5 * (f_arr - 57.0) * (f_arr - 63.0)
+            + ((f_arr - 57.0) * (f_arr - 60.0) / 18.0) * g63
+        )
+        return np.where(f_arr <= 57.0, eq22a(f_arr), np.where(f_arr >= 63.0, eq22b(f_arr), eq22c))
+
+    @classmethod
+    def gammaw_approx(cls, f, P, rho, T):
+        # P.676-3 Annex 2 Eq. (23)
+        rp = P / 1013.0
+        rt = 288.0 / T
+        f_arr = np.asarray(f, dtype=float)
+        return (
+            (
+                3.27e-2 * rt
+                + 1.67e-3 * rho * rt**7 / rp
+                + 7.7e-4 * f_arr**0.5
+                + 3.79 / ((f_arr - 22.235) ** 2 + 9.81 * rp**2 * rt)
+                + (11.73 * rt) / ((f_arr - 183.31) ** 2 + 11.85 * rp**2 * rt)
+                + (4.01 * rt) / ((f_arr - 325.153) ** 2 + 10.44 * rp**2 * rt)
+            )
+            * f_arr**2
+            * rho
+            * rp
+            * rt
+            * 1e-4
+        )
+
+    @classmethod
+    def slant_inclined_path_equivalent_height(cls, f, P, rho=None, T=None):
+        # P.676-1..3 equivalent heights (gap: 50-70 GHz in v3, 57-63 GHz in v0-v2)
+        f_arr = np.asarray(f, dtype=float)
+        in_gap = (f_arr >= cls._h0_gap_low) & (f_arr <= cls._h0_gap_high)
+        if np.any(in_gap):
+            warnings.warn(
+                f"Equivalent dry-air height in Recommendation ITU-R {cls._ver_label} "
+                f"is not defined in the {int(cls._h0_gap_low)}-{int(cls._h0_gap_high)} GHz "
+                "oxygen band; use mode='exact' (Annex 1).",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        h0 = np.where(
+            f_arr < cls._h0_gap_low,
+            6.0,
+            np.where(f_arr > cls._h0_gap_high, 6.0 + 40.0 / ((f_arr - 118.7) ** 2 + 1.0), np.nan),
+        )
+        # Clear-weather default hw0 = 1.6 km
+        hw = 1.6 * (
+            1.0 + 3.0 / ((f_arr - 22.2) ** 2 + 5.0) + 5.0 / ((f_arr - 183.3) ** 2 + 6.0) + 2.5 / ((f_arr - 325.4) ** 2 + 4.0)
+        )
+        return h0, hw
+
+
 __model = __ITU676__()
 
 
@@ -1941,6 +2028,7 @@ def change_version(new_version: int) -> None:
         * 6: Activates recommendation ITU-R P.676-6 (03/05) (Superseded)
         * 5: Activates recommendation ITU-R P.676-5 (02/01) (Superseded)
         * 4: Activates recommendation ITU-R P.676-4 (10/99) (Superseded)
+        * 3: Activates recommendation ITU-R P.676-3 (08/97) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
