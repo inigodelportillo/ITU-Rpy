@@ -49,6 +49,9 @@ def __gamma0_exact__(self, f, p, rho, T, *, use_pe_in_debye=True, skip_60ghz_abo
 
     N_pp_ox = Si_ox * F_i_ox
 
+    if p == 0:
+        return 0.0
+
     d_pressure = (p + e) if use_pe_in_debye else p
     d = 5.6e-4 * d_pressure * theta**0.8
 
@@ -405,10 +408,9 @@ class _ITU676_12_:
 
             h0, hw = cls.slant_inclined_path_equivalent_height(f, P, rho, T)
 
-            # Use the zenit water-vapour method if the values of V_t
-            # and h are provided
-            if V_t is not None and h is not None:
-                Aw = cls.zenit_water_vapour_attenuation(None, None, None, f, V_t, h)
+            # Use the zenit water-vapour method if the value of V_t is provided
+            if V_t is not None:
+                Aw = cls.zenit_water_vapour_attenuation(None, None, None, f, V_t, 0.0 if h is None else h)
             else:
                 Aw = gammaw * hw
 
@@ -418,13 +420,13 @@ class _ITU676_12_:
         h_n, delta_h = _slant_exact_layers(h)
         if len(h_n) == 0:
             return 0.0
-        T_n = standard_temperature(h_n).to(u.K).value
-        press_n = standard_pressure(h_n).value
-        rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
+        T_n = np.atleast_1d(standard_temperature(h_n).to(u.K).value)
+        press_n = np.atleast_1d(standard_pressure(h_n).value)
+        rho_n = np.atleast_1d(standard_water_vapour_density(h_n, rho_0=rho).value)
 
         e_n = rho_n * T_n / 216.7
-        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode="edge")
+        n_n = np.atleast_1d(radio_refractive_index(press_n - e_n, e_n, T_n).value)
+        n_ratio = np.ones_like(n_n) if n_n.size <= 1 else n_n / np.pad(n_n[1:], (0, 1), mode="edge")
         r_n = 6371 + h_n
 
         b = np.pi / 2 - np.deg2rad(el)
@@ -502,7 +504,7 @@ class _ITU676_12_:
         V_t_arr = np.asarray(V_t, dtype=float)
         V_t_safe = np.where(V_t_arr > 0, V_t_arr, 1.0)
         rho_ref = V_t_safe / 2.38
-        t_ref = 14 * np.log(0.22 * V_t_safe / 2.38) + 3  # [Celsius]
+        t_ref = np.maximum(14 * np.log(0.22 * V_t_safe / 2.38) + 3, -272.15)  # [Celsius]
 
         a = (
             0.2048 * np.exp(-(((f - 22.43) / 3.097) ** 2))
@@ -523,7 +525,7 @@ class _ITU676_12_:
             / gammaw_approx_vect(f_ref, p_ref, rho_ref, t_ref + 273.15)
         )
 
-        res = np.where(f < 20, Aw_term1, Aw_term1 * (a * h**b + 1))
+        res = np.where(f <= 20, Aw_term1, Aw_term1 * (a * h**b + 1))
         return np.where(V_t_arr <= 0, 0.0, res)
 
 
@@ -698,13 +700,13 @@ class _ITU676_13_:
             return 0.0
         # Evaluate atmospheric profiles at layer mid-points (Annex 1)
         h_mid = h_n + delta_h / 2
-        T_n = standard_temperature(h_mid).to(u.K).value
-        press_n = standard_pressure(h_mid).value
-        rho_n = standard_water_vapour_density(h_mid, rho_0=rho).value
+        T_n = np.atleast_1d(standard_temperature(h_mid).to(u.K).value)
+        press_n = np.atleast_1d(standard_pressure(h_mid).value)
+        rho_n = np.atleast_1d(standard_water_vapour_density(h_mid, rho_0=rho).value)
 
         e_n = rho_n * T_n / 216.7
-        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode="edge")
+        n_n = np.atleast_1d(radio_refractive_index(press_n - e_n, e_n, T_n).value)
+        n_ratio = np.ones_like(n_n) if n_n.size <= 1 else n_n / np.pad(n_n[1:], (0, 1), mode="edge")
         r_n = 6371 + h_n
 
         b = np.pi / 2 - np.deg2rad(el)
@@ -804,7 +806,7 @@ class _ITU676_13_:
             P = Ps - rho * T / 216.7
 
         kv = cls.water_vapour_mass_absorption_coefficient(f, P, rho, T)
-        return kv * V_t
+        return np.where(np.asarray(V_t, dtype=float) <= 0, 0.0, kv * V_t)
 
 
 class _ITU676_11_:
@@ -893,6 +895,8 @@ class _ITU676_11_:
 
         N_pp_ox = Si_ox * F_i_ox
 
+        if p == 0:
+            return 0.0
         d = 5.6e-4 * (p + e) * theta**0.8
 
         N_d_pp = f * p * theta**2 * (6.14e-5 / (d * (1 + (f / d) ** 2)) + 1.4e-12 * p * theta**1.5 / (1 + 1.9e-5 * f**1.5))
@@ -991,10 +995,9 @@ class _ITU676_11_:
             e = rho * T / 216.7
             h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
 
-            # Use the zenit water-vapour method if the values of V_t
-            # and h are provided
-            if V_t is not None and h is not None:
-                Aw = cls.zenit_water_vapour_attenuation(None, None, None, f, V_t, h)
+            # Use the zenit water-vapour method if the value of V_t is provided
+            if V_t is not None:
+                Aw = cls.zenit_water_vapour_attenuation(None, None, None, f, V_t, 0.0 if h is None else h)
             else:
                 Aw = gammaw * hw
 
@@ -1004,13 +1007,13 @@ class _ITU676_11_:
         h_n, delta_h = _slant_exact_layers(h)
         if len(h_n) == 0:
             return 0.0
-        T_n = standard_temperature(h_n).to(u.K).value
-        press_n = standard_pressure(h_n).value
-        rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
+        T_n = np.atleast_1d(standard_temperature(h_n).to(u.K).value)
+        press_n = np.atleast_1d(standard_pressure(h_n).value)
+        rho_n = np.atleast_1d(standard_water_vapour_density(h_n, rho_0=rho).value)
 
         e_n = rho_n * T_n / 216.7
-        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode="edge")
+        n_n = np.atleast_1d(radio_refractive_index(press_n - e_n, e_n, T_n).value)
+        n_ratio = np.ones_like(n_n) if n_n.size <= 1 else n_n / np.pad(n_n[1:], (0, 1), mode="edge")
         r_n = 6371 + h_n
 
         b = np.pi / 2 - np.deg2rad(el)
@@ -1089,7 +1092,7 @@ class _ITU676_11_:
         V_t_arr = np.asarray(V_t, dtype=float)
         V_t_safe = np.where(V_t_arr > 0, V_t_arr, 1.0)
         rho_ref = V_t_safe / 3.67
-        t_ref = 14 * np.log(0.22 * V_t_safe / 3.67) + 3  # [Celsius]
+        t_ref = np.maximum(14 * np.log(0.22 * V_t_safe / 3.67) + 3, -272.15)  # [Celsius]
 
         a = (
             0.2048 * np.exp(-(((f - 22.43) / 3.097) ** 2))
@@ -1099,7 +1102,7 @@ class _ITU676_11_:
         )
 
         b = 8.741e4 * np.exp(-0.587 * f) + 312.2 * f ** (-2.38) + 0.723
-        h = np.minimum(h, 4)
+        h = np.clip(h, 0, 4)
 
         gammaw_approx_vect = np.vectorize(cls.gammaw_approx)
 
@@ -1110,7 +1113,7 @@ class _ITU676_11_:
             / gammaw_approx_vect(f_ref, p_ref, rho_ref, t_ref + 273.15)
         )
 
-        res = np.where(f < 20, Aw_term1, Aw_term1 * (a * h**b + 1))
+        res = np.where(f <= 20, Aw_term1, Aw_term1 * (a * h**b + 1))
         return np.where(V_t_arr <= 0, 0.0, res)
 
 
@@ -1171,6 +1174,8 @@ class _ITU676_10_:
 
     @classmethod
     def gamma0_approx(cls, f, P, rho, T):
+        if P == 0:
+            return 0.0
         rp = P / 1013.0
         rt = 288.0 / (T)
 
@@ -1347,10 +1352,9 @@ class _ITU676_10_:
             e = rho * T / 216.7
             h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
 
-            # Use the zenit water-vapour method if the values of V_t
-            # and h are provided
-            if V_t is not None and h is not None:
-                Aw = cls.zenit_water_vapour_attenuation(None, None, None, f, V_t, h)
+            # Use the zenit water-vapour method if the value of V_t is provided
+            if V_t is not None:
+                Aw = cls.zenit_water_vapour_attenuation(None, None, None, f, V_t, 0.0 if h is None else h)
             else:
                 Aw = gammaw * hw
 
@@ -1360,13 +1364,13 @@ class _ITU676_10_:
         h_n, delta_h = _slant_exact_layers(h)
         if len(h_n) == 0:
             return 0.0
-        T_n = standard_temperature(h_n).to(u.K).value
-        press_n = standard_pressure(h_n).value
-        rho_n = standard_water_vapour_density(h_n, rho_0=rho).value
+        T_n = np.atleast_1d(standard_temperature(h_n).to(u.K).value)
+        press_n = np.atleast_1d(standard_pressure(h_n).value)
+        rho_n = np.atleast_1d(standard_water_vapour_density(h_n, rho_0=rho).value)
 
         e_n = rho_n * T_n / 216.7
-        n_n = radio_refractive_index(press_n - e_n, e_n, T_n).value
-        n_ratio = n_n / np.pad(n_n[1:], (0, 1), mode="edge")
+        n_n = np.atleast_1d(radio_refractive_index(press_n - e_n, e_n, T_n).value)
+        n_ratio = np.ones_like(n_n) if n_n.size <= 1 else n_n / np.pad(n_n[1:], (0, 1), mode="edge")
         r_n = 6371 + h_n
 
         b = np.pi / 2 - np.deg2rad(el)
@@ -1440,7 +1444,7 @@ class _ITU676_10_:
         V_t_arr = np.asarray(V_t, dtype=float)
         V_t_safe = np.where(V_t_arr > 0, V_t_arr, 1.0)
         rho_ref = V_t_safe / 4  # [g/m3]
-        t_ref = 14 * np.log(0.22 * V_t_safe / 4) + 3  # [Celsius]
+        t_ref = np.maximum(14 * np.log(0.22 * V_t_safe / 4) + 3, -272.15)  # [Celsius]
 
         gammaw_approx_vect = np.vectorize(cls.gammaw_approx)
         res = (
@@ -1635,6 +1639,8 @@ class _ITU676_5_(_ITU676_6_):
         Si_ox = cls.a1 * 1e-7 * p * theta**3 * np.exp(cls.a2 * (1 - theta))
         N_pp_ox = Si_ox * F_i_ox
 
+        if p == 0:
+            return 0.0
         d = 5.6e-4 * (p + 1.1 * e) * theta
         N_d_pp = f * p * theta**2 * (6.14e-5 / (d * (1 + (f / d) ** 2)) + 1.4e-12 * (1 - 1.2e-5 * f**1.5) * p * theta**1.5)
         return 0.1820 * f * (N_pp_ox.sum() + N_d_pp)
@@ -1657,6 +1663,8 @@ class _ITU676_5_(_ITU676_6_):
     @classmethod
     def gamma0_approx(cls, f, P, rho, T):
         # P.676-4/5 Annex 2 Eqs. (22a)-(22s)
+        if P == 0:
+            return 0.0
         rp = P / 1013.0
         rt = 288.0 / T
 
@@ -1932,6 +1940,8 @@ class _ITU676_3_(_ITU676_4_):
     @classmethod
     def gamma0_approx(cls, f, P, rho, T):
         # P.676-3 Annex 2 Eqs. (22a)-(22c)
+        if P == 0:
+            return 0.0
         rp = P / 1013.0
         rt = 288.0 / T
         f_arr = np.asarray(f, dtype=float)
@@ -1960,6 +1970,8 @@ class _ITU676_3_(_ITU676_4_):
     @classmethod
     def gammaw_approx(cls, f, P, rho, T):
         # P.676-3 Annex 2 Eq. (23)
+        if P == 0 and rho == 0:
+            return 0.0
         rp = P / 1013.0
         rt = 288.0 / T
         f_arr = np.asarray(f, dtype=float)
@@ -2070,9 +2082,9 @@ class _ITU676_2_(_ITU676_3_):
         delta_h = np.minimum(1.0, 100.0 - h_edges)
         h_mid = h_edges + 0.5 * delta_h
 
-        p_tot = standard_pressure(h_mid).value
-        t_layer = standard_temperature(h_mid).value
-        rho_layer = standard_water_vapour_density(h_mid).value
+        p_tot = np.atleast_1d(standard_pressure(h_mid).value)
+        t_layer = np.atleast_1d(standard_temperature(h_mid).value)
+        rho_layer = np.atleast_1d(standard_water_vapour_density(h_mid).value)
         e_layer = rho_layer * t_layer / 216.7
         p_dry = p_tot - e_layer
 
@@ -2196,6 +2208,8 @@ class _ITU676_1_(_ITU676_2_):
         )
         N_pp_ox = Si_ox * F_i_ox
 
+        if p == 0:
+            return 0.0
         d = 5.6e-4 * (p + 1.1 * e) * theta**0.8
         N_d_pp = (
             f
