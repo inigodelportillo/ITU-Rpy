@@ -89,7 +89,7 @@ def _total_to_dry_pressure(P_total: NumberLike, rho: NumberLike, T: NumberLike) 
     p_tot = utils.prepare_quantity(P_total, u.hPa, "Average surface pressure")
     rho_val = utils.prepare_quantity(rho, u.g / u.m**3, "Water vapor density")
     t_k = utils.prepare_quantity(T, u.K, "Average surface temperature")
-    return (p_tot - rho_val * t_k / 216.7) * u.hPa
+    return np.maximum(p_tot - rho_val * t_k / 216.7, 0.0) * u.hPa
 
 
 def _compute_gaseous_attenuation_v14(
@@ -413,7 +413,8 @@ def atmospheric_attenuation_slant_path(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
-    p_arr = np.asarray(p)
+    p_val = utils.prepare_quantity(p, u.percent, "Unavailability (p)")
+    p_arr = np.asarray(p_val, dtype=float)
     if np.logical_or(p_arr < 0.001, p_arr > 50).any():
         warnings.warn(
             "The method to compute the total "
@@ -453,9 +454,15 @@ def atmospheric_attenuation_slant_path(
         elif use_v14 and np.any(p_arr > 5):
             p_rain = np.where(p_arr > 5, 5.0, p_arr)
             Ar = rain_attenuation(lat, lon, f, el, hs, p_rain, R001, tau, Ls, rain_rate_mode=rain_rate_mode)
-            Ar = np.where(p_arr > 5, 0.0, Ar.value) * u.dB
+            # rain_attenuation places p on the leading axes of its output (outer
+            # broadcast against spatial/frequency dimensions), so align the mask
+            # with the leading axes rather than NumPy's default trailing axes.
+            p_mask = np.squeeze(p_arr > 5)
+            if p_mask.ndim > 0 and Ar.value.ndim > p_mask.ndim:
+                p_mask = p_mask.reshape(p_mask.shape + (1,) * (Ar.value.ndim - p_mask.ndim))
+            Ar = np.where(p_mask, 0.0, Ar.value) * u.dB
         else:
-            Ar = rain_attenuation(lat, lon, f, el, hs, p, R001, tau, Ls, rain_rate_mode=rain_rate_mode)
+            Ar = rain_attenuation(lat, lon, f, el, hs, p_val, R001, tau, Ls, rain_rate_mode=rain_rate_mode)
     else:
         Ar = 0 * u.dB
 
@@ -472,11 +479,15 @@ def atmospheric_attenuation_slant_path(
                 P_scin = P_mean_2145
         else:
             T_gas = surface_mean_temperature(lat, lon) if T_user is None else T_user
-            P_gas = standard_pressure(hs) if P is None else P
             V_t_gas = total_water_vapour_content(lat, lon, p_c_g, hs) if V_t is None else V_t
             rho_gas = surface_water_vapour_density(lat, lon, p_c_g, hs) if rho is None else rho
+            if P is None:
+                P_gas = standard_pressure(hs)
+                P_scin = P_gas
+            else:
+                P_scin = P
+                P_gas = _total_to_dry_pressure(P, rho_gas, T_gas)
             T_scin = T_gas
-            P_scin = P_gas
             Ag = gaseous_attenuation_slant_path(f, el, rho_gas, P_gas, T_gas, V_t_gas, hs, mode)
     else:
         Ag = 0 * u.dB
@@ -489,7 +500,7 @@ def atmospheric_attenuation_slant_path(
                 T_scin = itu2145.surface_temperature(lat, lon, "mean", hs) if use_v14 else surface_mean_temperature(lat, lon)
             if P_scin is None:
                 P_scin = itu2145.barometric_surface_pressure(lat, lon, "mean", hs) if use_v14 else standard_pressure(hs)
-        As = scintillation_attenuation(lat, lon, f, el, p, D, eta, T_scin, H, P_scin, hL)
+        As = scintillation_attenuation(lat, lon, f, el, p_val, D, eta, T_scin, H, P_scin, hL)
     else:
         As = 0 * u.dB
 
@@ -499,7 +510,13 @@ def atmospheric_attenuation_slant_path(
     # Ensure scalar 0 dB contributions match the output array shape
     target_shape = np.shape(A.value)
     if not target_shape:
-        base_shape = np.broadcast_shapes(np.shape(lat), np.shape(lon), np.shape(el))
+        spatial_shape = np.broadcast_shapes(np.shape(lat), np.shape(lon), np.shape(el))
+        f_shape = np.shape(utils.prepare_quantity(f, u.GHz, "Frequency"))
+        p_shape = np.shape(p_arr)
+        try:
+            base_shape = np.broadcast_shapes(p_shape, f_shape, spatial_shape)
+        except ValueError:
+            base_shape = tuple(d for d in (*p_shape, *f_shape, *spatial_shape) if d != 1)
         if base_shape:
             target_shape = base_shape
             A = np.zeros(target_shape) * u.dB
