@@ -62,12 +62,13 @@ class _ITU618:
     * P.618-06 (10/99) (Superseded)
     * P.618-05 (05/97) (Superseded)
     * P.618-04 (10/95) (Superseded)
+    * P.618-03 (08/94) (Superseded)
 
-    Versions that need to be implemented:
+    Versions not implemented (pre-online CCIR revisions):
 
-    * P.618-03
-    * P.618-02
-    * P.618-01
+    * P.618-02 (1992)
+    * P.618-01 (1990)
+    * P.618-00 (1986)
 
     Recommendation ITU-R P.618 provides methods to estimate the propagation
     loss on an Earth-space path, relative to the free-space loss. This value
@@ -113,8 +114,8 @@ class _ITU618:
             self.instance = _ITU618_5()
         elif version == 4:
             self.instance = _ITU618_4()
-        #        elif version == 3:
-        #            self.instance = _ITU618_3()
+        elif version == 3:
+            self.instance = _ITU618_3()
         #        elif version == 2:
         #            self.instance = _ITU618_2()
         #        elif version == 1:
@@ -917,6 +918,14 @@ class _ITU618_4(_ITU618_5):
         return np.where(abs_lat < 36.0, 3.0 + 0.028 * abs_lat, 4.0 - 0.075 * (abs_lat - 36.0))
 
 
+class _ITU618_3(_ITU618_4):
+    def __init__(self):
+        self.__version__ = 3
+        self.year = 1994
+        self.month = 8
+        self.link = "https://www.itu.int/rec/R-REC-P.618-3-199408-S/en"
+
+
 __model = _ITU618()
 
 
@@ -943,6 +952,7 @@ def change_version(new_version):
         * 6: Activates recommendation ITU-R P.618-6 (10/99) (Superseded)
         * 5: Activates recommendation ITU-R P.618-5 (05/97) (Superseded)
         * 4: Activates recommendation ITU-R P.618-4 (10/95) (Superseded)
+        * 3: Activates recommendation ITU-R P.618-3 (08/94) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
