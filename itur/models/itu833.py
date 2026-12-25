@@ -273,19 +273,19 @@ class __ITU833__:
 
     Available versions:
 
-       * P.833-10 (09/21) (Current version)
-       * P.833-9 (09/16) (Superseded)
-       * P.833-8 (09/13) (Superseded)
-       * P.833-7 (02/12) (Superseded)
-       * P.833-6 (02/07) (Superseded)
-       * P.833-5 (08/05) (Superseded)
-       * P.833-4 (04/03) (Superseded)
-       * P.833-3 (02/01) (Superseded)
-       * P.833-2 (10/99) (Superseded)
+       * P.833-10 (2021-09) (Current version)
+       * P.833-9 (2016-09) (Superseded)
+       * P.833-8 (2013-09) (Superseded)
+       * P.833-7 (2012-02) (Superseded)
+       * P.833-6 (2007-02) (Superseded)
+       * P.833-5 (2005-08) (Superseded)
+       * P.833-4 (2003-04) (Superseded)
+       * P.833-3 (2001-02) (Superseded)
+       * P.833-2 (1999-10) (Superseded)
 
     Not available versions:
 
-       * P.833-1 (08/94) (Graphical-only Figure 1; no analytical equations or tables)
+       * P.833-1 (1994-08) (Graphical-only Figure 1; no analytical equations or tables)
     """
 
     def __init__(self, version=10):
@@ -365,7 +365,7 @@ class __ITU833__:
 
 
 class _ITU833_10:
-    """Implementation of Recommendation ITU-R P.833-10 (09/2021)."""
+    """Implementation of Recommendation ITU-R P.833-10 (2021-09)."""
 
     _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro", "mulhouse", "st_petersburg")
     _DEFAULT_AM_ENVIRONMENT = "st_petersburg"
@@ -688,7 +688,7 @@ class _ITU833_10:
 
 
 class _ITU833_9(_ITU833_10):
-    """Implementation of Recommendation ITU-R P.833-9 (09/2016)."""
+    """Implementation of Recommendation ITU-R P.833-9 (2016-09)."""
 
     def __init__(self):
         self.__version__ = 9
@@ -750,7 +750,7 @@ class _ITU833_9(_ITU833_10):
 
 
 class _ITU833_8(_ITU833_9):
-    """Implementation of Recommendation ITU-R P.833-8 (09/2013)."""
+    """Implementation of Recommendation ITU-R P.833-8 (2013-09)."""
 
     def __init__(self):
         self.__version__ = 8
@@ -760,7 +760,7 @@ class _ITU833_8(_ITU833_9):
 
 
 class _ITU833_7(_ITU833_8):
-    """Implementation of Recommendation ITU-R P.833-7 (02/2012)."""
+    """Implementation of Recommendation ITU-R P.833-7 (2012-02)."""
 
     def __init__(self):
         self.__version__ = 7
@@ -770,7 +770,7 @@ class _ITU833_7(_ITU833_8):
 
 
 class _ITU833_6(_ITU833_7):
-    """Implementation of Recommendation ITU-R P.833-6 (02/2007)."""
+    """Implementation of Recommendation ITU-R P.833-6 (2007-02)."""
 
     _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro", "mulhouse")
     _DEFAULT_AM_ENVIRONMENT = "mulhouse"
@@ -802,7 +802,7 @@ class _ITU833_6(_ITU833_7):
 
 
 class _ITU833_5(_ITU833_6):
-    """Implementation of Recommendation ITU-R P.833-5 (08/2005).
+    """Implementation of Recommendation ITU-R P.833-5 (2005-08).
 
     Note: The published PDF of ITU-R P.833-5 contains a typographical erratum in
     Equation (8) (missing hat on ``tau`` in ``-exp(-tau)/P_N`` and an extra
@@ -836,7 +836,7 @@ class _ITU833_5(_ITU833_6):
 
 
 class _ITU833_4(_ITU833_5):
-    """Implementation of Recommendation ITU-R P.833-4 (04/2003)."""
+    """Implementation of Recommendation ITU-R P.833-4 (2003-04)."""
 
     def __init__(self):
         self.__version__ = 4
@@ -909,7 +909,7 @@ class _ITU833_4(_ITU833_5):
 
 
 class _ITU833_3(_ITU833_4):
-    """Implementation of Recommendation ITU-R P.833-3 (02/2001)."""
+    """Implementation of Recommendation ITU-R P.833-3 (2001-02)."""
 
     _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro",)
     _DEFAULT_AM_ENVIRONMENT = "rio_de_janeiro"
@@ -922,7 +922,7 @@ class _ITU833_3(_ITU833_4):
 
 
 class _ITU833_2(_ITU833_3):
-    """Implementation of Recommendation ITU-R P.833-2 (10/1999)."""
+    """Implementation of Recommendation ITU-R P.833-2 (1999-10)."""
 
     def __init__(self):
         self.__version__ = 2
@@ -990,15 +990,15 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 10: Activates Recommendation ITU-R P.833-10 (09/21) (Current version)
-          * 9: Activates Recommendation ITU-R P.833-9 (09/16) (Superseded)
-          * 8: Activates Recommendation ITU-R P.833-8 (09/13) (Superseded)
-          * 7: Activates Recommendation ITU-R P.833-7 (02/12) (Superseded)
-          * 6: Activates Recommendation ITU-R P.833-6 (02/07) (Superseded)
-          * 5: Activates Recommendation ITU-R P.833-5 (08/05) (Superseded)
-          * 4: Activates Recommendation ITU-R P.833-4 (04/03) (Superseded)
-          * 3: Activates Recommendation ITU-R P.833-3 (02/01) (Superseded)
-          * 2: Activates Recommendation ITU-R P.833-2 (10/99) (Superseded)
+          * 10: Activates Recommendation ITU-R P.833-10 (2021-09) (Current version)
+          * 9: Activates Recommendation ITU-R P.833-9 (2016-09) (Superseded)
+          * 8: Activates Recommendation ITU-R P.833-8 (2013-09) (Superseded)
+          * 7: Activates Recommendation ITU-R P.833-7 (2012-02) (Superseded)
+          * 6: Activates Recommendation ITU-R P.833-6 (2007-02) (Superseded)
+          * 5: Activates Recommendation ITU-R P.833-5 (2005-08) (Superseded)
+          * 4: Activates Recommendation ITU-R P.833-4 (2003-04) (Superseded)
+          * 3: Activates Recommendation ITU-R P.833-3 (2001-02) (Superseded)
+          * 2: Activates Recommendation ITU-R P.833-2 (1999-10) (Superseded)
     """
     global __model
     __model = __ITU833__(new_version)

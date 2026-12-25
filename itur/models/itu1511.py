@@ -41,10 +41,10 @@ class __ITU1511:
 
     Available versions include:
 
-       * P.1511-3 (08/24) (Current version)
-       * P.1511-2 (08/19) (Superseded)
-       * P.1511-1 (07/15) (Superseded)
-       * P.1511-0 (02/01) (Superseded)
+       * P.1511-3 (2024-08) (Current version)
+       * P.1511-2 (2019-08) (Superseded)
+       * P.1511-1 (2015-07) (Superseded)
+       * P.1511-0 (2001-02) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -246,10 +246,10 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 3: Activates Recommendation ITU-R P.1511-3 (08/24) (Current version)
-          * 2: Activates Recommendation ITU-R P.1511-2 (08/19) (Superseded)
-          * 1: Activates Recommendation ITU-R P.1511-1 (07/15) (Superseded)
-          * 0: Activates Recommendation ITU-R P.1511-0 (02/01) (Superseded)
+          * 3: Activates Recommendation ITU-R P.1511-3 (2024-08) (Current version)
+          * 2: Activates Recommendation ITU-R P.1511-2 (2019-08) (Superseded)
+          * 1: Activates Recommendation ITU-R P.1511-1 (2015-07) (Superseded)
+          * 0: Activates Recommendation ITU-R P.1511-0 (2001-02) (Superseded)
     """
     global __model
     __model = __ITU1511(new_version)

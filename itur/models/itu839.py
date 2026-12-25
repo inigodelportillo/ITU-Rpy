@@ -13,11 +13,11 @@ class __ITU839__:
 
     Available versions include:
 
-       * P.839-0 (03/92) (Superseded)
-       * P.839-1 (08/97) (Superseded)
-       * P.839-2 (10/99) (Superseded)
-       * P.839-3 (02/01) (Superseded)
-       * P.839-4 (09/13) (Current version)
+       * P.839-0 (1992-03) (Superseded)
+       * P.839-1 (1997-08) (Superseded)
+       * P.839-2 (1999-10) (Superseded)
+       * P.839-3 (2001-02) (Superseded)
+       * P.839-4 (2013-09) (Current version)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -160,7 +160,7 @@ class _ITU839_2_:
 
 
 class _ITU839_1_(_ITU839_2_):
-    """Recommendation ITU-R P.839-1 (08/1997).
+    """Recommendation ITU-R P.839-1 (1997-08).
 
     Mathematically identical to ITU-R P.839-2: uses the same global
     piecewise-linear mean 0°C isotherm height ``h_0`` (Recommends 1) and the
@@ -176,7 +176,7 @@ class _ITU839_1_(_ITU839_2_):
 
 
 class _ITU839_0_(_ITU839_2_):
-    """Recommendation CCIR / ITU-R P.839-0 (03/1992).
+    """Recommendation CCIR / ITU-R P.839-0 (1992-03).
 
     Defines a single global piecewise-linear latitude model for the mean
     0°C isotherm height during rainy conditions ``h_FR`` (identical to the
@@ -212,11 +212,11 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 4: Activates Recommendation ITU-R P.839-4 (09/13) (Current version)
-          * 3: Activates Recommendation ITU-R P.839-3 (02/01) (Superseded)
-          * 2: Activates Recommendation ITU-R P.839-2 (10/99) (Superseded)
-          * 1: Activates Recommendation ITU-R P.839-1 (08/97) (Superseded)
-          * 0: Activates Recommendation ITU-R P.839-0 (03/92) (Superseded)
+          * 4: Activates Recommendation ITU-R P.839-4 (2013-09) (Current version)
+          * 3: Activates Recommendation ITU-R P.839-3 (2001-02) (Superseded)
+          * 2: Activates Recommendation ITU-R P.839-2 (1999-10) (Superseded)
+          * 1: Activates Recommendation ITU-R P.839-1 (1997-08) (Superseded)
+          * 0: Activates Recommendation ITU-R P.839-0 (1992-03) (Superseded)
     """
     global __model
     __model = __ITU839__(new_version)

@@ -74,9 +74,9 @@ class __ITU2108__:
 
     Available versions:
 
-       * P.2108-2 (11/26) (Current version)
-       * P.2108-1 (09/21) (Superseded)
-       * P.2108-0 (06/17) (Superseded)
+       * P.2108-2 (2026-11) (Current version)
+       * P.2108-1 (2021-09) (Superseded)
+       * P.2108-0 (2017-06) (Superseded)
     """
 
     def __init__(self, version=2):
@@ -110,7 +110,7 @@ class __ITU2108__:
 
 
 class _ITU2108_1:
-    """Implementation of Recommendation ITU-R P.2108-1 (09/2021)."""
+    """Implementation of Recommendation ITU-R P.2108-1 (2021-09)."""
 
     def __init__(self):
         self.__version__ = 1
@@ -189,7 +189,7 @@ class _ITU2108_1:
 
 
 class _ITU2108_0(_ITU2108_1):
-    """Implementation of Recommendation ITU-R P.2108-0 (06/2017)."""
+    """Implementation of Recommendation ITU-R P.2108-0 (2017-06)."""
 
     def __init__(self):
         super().__init__()
@@ -212,7 +212,7 @@ class _ITU2108_0(_ITU2108_1):
 
 
 class _ITU2108_2(_ITU2108_1):
-    """Implementation of Recommendation ITU-R P.2108-2 (11/2026)."""
+    """Implementation of Recommendation ITU-R P.2108-2 (2026-11)."""
 
     def __init__(self):
         super().__init__()
@@ -337,9 +337,9 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 2: Activates Recommendation ITU-R P.2108-2 (11/26) (Current version)
-          * 1: Activates Recommendation ITU-R P.2108-1 (09/21) (Superseded)
-          * 0: Activates Recommendation ITU-R P.2108-0 (06/17) (Superseded)
+          * 2: Activates Recommendation ITU-R P.2108-2 (2026-11) (Current version)
+          * 1: Activates Recommendation ITU-R P.2108-1 (2021-09) (Superseded)
+          * 0: Activates Recommendation ITU-R P.2108-0 (2017-06) (Superseded)
     """
     global __model
     __model = __ITU2108__(new_version)

@@ -1898,7 +1898,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         self.assertTrue(np.isfinite(a_low.value))
 
     def test_p618_11(self):
-        # P.618-11 (09/2013): §2.2.1.2 rain_attenuation_probability did not exist yet;
+        # P.618-11 (2013-09): §2.2.1.2 rain_attenuation_probability did not exist yet;
         # rain attenuation, scintillation, XPD, and site diversity match P.618-13.
         models.itu618.change_version(13)
         r13 = models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value
@@ -1949,7 +1949,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         self.assertAlmostEqual(d11, 100.0 * p_r * p_a, places=12)
 
     def test_p618_10(self):
-        # P.618-10 (10/2009): mathematically identical to P.618-11 for all exposed methods
+        # P.618-10 (2009-10): mathematically identical to P.618-11 for all exposed methods
         # (including 6-55 GHz piecewise XPD introduced in v10 and site diversity from v9).
         models.itu618.change_version(11)
         r11 = models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value
@@ -1982,7 +1982,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         )
 
     def test_p618_9(self):
-        # P.618-9 (08/2007): introduces §2.2.4.1 log-normal site diversity; uses pre-v10
+        # P.618-9 (2007-08): introduces §2.2.4.1 log-normal site diversity; uses pre-v10
         # XPD equations (8-35 GHz, Cf = 30 log10 f, V = 12.8 f^0.19 or 22.6, C_sigma = 0.0052 sigma^2).
         models.itu618.change_version(10)
         r10 = models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value
@@ -2041,7 +2041,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         self.assertTrue(np.isnan(x_lo))
 
     def test_p618_8(self):
-        # P.618-8 (04/2003): log-normal site diversity (§2.2.4.1) and rain probability (§2.2.1.2)
+        # P.618-8 (2003-04): log-normal site diversity (§2.2.4.1) and rain probability (§2.2.1.2)
         # do not exist yet; rain attenuation, scintillation, and XPD match P.618-9.
         models.itu618.change_version(9)
         r9 = models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value
@@ -2074,7 +2074,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         )
 
     def test_p618_7(self):
-        # P.618-7 (02/2001): mathematically identical to P.618-8 for all exposed methods
+        # P.618-7 (2001-02): mathematically identical to P.618-8 for all exposed methods
         # (rain attenuation uses P.839 rain_height h_R, scintillation, and 8-35 GHz XPD).
         models.itu618.change_version(8)
         r8 = models.itu618.rain_attenuation(40.4, -3.7, 20.0, 35.0, p=0.01).value
@@ -2107,7 +2107,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         )
 
     def test_p618_6(self):
-        # P.618-6 (10/1999): §2.2.1.1 Step 1 defines h'R = h0 (0°C isotherm height from P.839,
+        # P.618-6 (1999-10): §2.2.1.1 Step 1 defines h'R = h0 (0°C isotherm height from P.839,
         # without the +0.36 km rain-height offset introduced in P.839-3 / P.618-7).
         models.itu839.change_version(4)
         models.itu618.change_version(7)
@@ -2147,7 +2147,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         )
 
     def test_p618_5(self):
-        # P.618-5 (05/1997): pre-1999 rain attenuation model (§2.2.1.1 Eqs. 4-11),
+        # P.618-5 (1997-05): pre-1999 rain attenuation model (§2.2.1.1 Eqs. 4-11),
         # with 5-piece asymmetric N/S h_R, L0 = 35 exp(-0.015 min(R001, 100)),
         # no vertical adjustment factor, and Ap/A001 = 0.12 p^(-(0.546 + 0.043 log10 p)).
         models.itu618.change_version(6)
@@ -2221,7 +2221,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         )
 
     def test_p618_4(self):
-        # P.618-4 (10/1995): differs from P.618-5 only in Eq. (4) effective rain height h_R:
+        # P.618-4 (1995-10): differs from P.618-5 only in Eq. (4) effective rain height h_R:
         # symmetric in |lat|: 3.0 + 0.028 |lat| (|lat| < 36°), 4.0 - 0.075 (|lat| - 36) (|lat| >= 36°).
         models.itu618.change_version(5)
         r5_eq = models.itu618.rain_attenuation(0.0, 0.0, 14.25, 30.0, hs=0.1, p=0.01, R001=50.0).value
@@ -2273,7 +2273,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
         )
 
     def test_p618_3(self):
-        # P.618-3 (08/1994): mathematically identical to P.618-4 for all exposed methods
+        # P.618-3 (1994-08): mathematically identical to P.618-4 for all exposed methods
         # (rain attenuation §2.2.1.1, scintillation §2.4.1, and 8-35 GHz XPD §4.1).
         models.itu618.change_version(4)
         r4 = models.itu618.rain_attenuation([0.0, 20.0, 45.0], [0.0, 0.0, 0.0], 14.25, 30.0, hs=0.1, p=0.01, R001=40.0).value
@@ -2750,7 +2750,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         self.assertGreater(len(w_hi), 0)
 
     def test_v0_ccir_report_719_3(self):
-        # CCIR Rec. 676 (05/1990) / Report 719-3 matches P.676-1 except Table 1 row 1 a4=5.60e-4 vs 6.60e-4
+        # CCIR Rec. 676 (1990-05) / Report 719-3 matches P.676-1 except Table 1 row 1 a4=5.60e-4 vs 6.60e-4
         models.itu676.change_version(1)
         g0_v1_51 = models.itu676.gamma0_exact(51.0, 1003.0, 7.5, 288.15).value
         gw_v1_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
@@ -4664,7 +4664,7 @@ class TestFunctionsRecommendation839(HermeticTestCase):
             self.assertEqual(models.itu839.get_version(), version)
 
     def test_v0_analytical_and_diff_from_v1_v2(self):
-        # P.839-0 metadata (CCIR Rec. 839, 03/1992)
+        # P.839-0 metadata (CCIR Rec. 839, 1992-03)
         models.itu839.change_version(0)
         self.assertEqual(models.itu839.get_version(), 0)
         inst = getattr(models.itu839, "__model").instance
@@ -6541,7 +6541,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
                 models.itu841.get_parameters(region, "rain_slant")
 
     def test_version_6_parity_with_7(self):
-        # P.841-6 (08/2019) is numerically identical to P.841-7
+        # P.841-6 (2019-08) is numerically identical to P.841-7
         p_vals = np.array([0.0, 1e-5, 0.01, 1.0, 3.0, 15.0, 30.0, 60.0, 100.0])
         models.itu841.change_version(7)
         q_v7 = models.itu841.conversion_factor(p_vals).value
@@ -6561,7 +6561,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
             models.itu841.get_parameters("global", "trans_horizon_land")
 
     def test_version_5_trans_horizon_ns_and_parity(self):
-        # P.841-5 (09/2016) introduces N_s-dependent global trans-horizon Q_1 and is numerically identical to P.841-6/7
+        # P.841-5 (2016-09) introduces N_s-dependent global trans-horizon Q_1 and is numerically identical to P.841-6/7
         p_vals = np.array([0.0, 1e-4, 0.1, 1.0, 3.0, 10.0, 30.0, 75.0, 100.0])
         models.itu841.change_version(6)
         q_v6 = models.itu841.conversion_factor(p_vals).value
@@ -6579,7 +6579,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
                 models.itu841.get_parameters("global", eff)
 
     def test_version_4_constant_trans_horizon_and_table_1(self):
-        # P.841-4 (03/2005): constant global trans-horizon (2.85, 0.13); adds global rain-rate subregions, Kyrgyzstan, China
+        # P.841-4 (2005-03): constant global trans-horizon (2.85, 0.13); adds global rain-rate subregions, Kyrgyzstan, China
         models.itu841.change_version(4)
         self.assertEqual(models.itu841.get_version(), 4)
         self.assertEqual(len(models.itu841._ITU841_4._table_1), 53)
@@ -6609,7 +6609,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
         self.assertAlmostEqual(models.itu841.worst_month_to_annual(1.0, Q_1=4.48, beta=0.11).value, 0.19, places=2)
 
     def test_version_3_table_1_russia_brazil_and_australia(self):
-        # P.841-3 (04/2003): 46 entries; single global rain_rate; adds Russia (7) & Brazil (4); updates Australia (3)
+        # P.841-3 (2003-04): 46 entries; single global rain_rate; adds Russia (7) & Brazil (4); updates Australia (3)
         models.itu841.change_version(3)
         self.assertEqual(models.itu841.get_version(), 3)
         self.assertEqual(len(models.itu841._ITU841_3._table_1), 46)
@@ -6632,7 +6632,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
                 models.itu841.get_parameters(reg, "rain_rate")
 
     def test_version_2_table_1_uk_korea_and_early_australia(self):
-        # P.841-2 (02/2001): 35 entries; adds UK 40/50 GHz & South Korea; early Australia; no Russia/Brazil rain_rate
+        # P.841-2 (2001-02): 35 entries; adds UK 40/50 GHz & South Korea; early Australia; no Russia/Brazil rain_rate
         models.itu841.change_version(2)
         self.assertEqual(models.itu841.get_version(), 2)
         self.assertEqual(len(models.itu841._ITU841_2._table_1), 35)
@@ -6649,7 +6649,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
                 models.itu841.get_parameters(reg, "rain_rate")
 
     def test_version_1_table_1_split_sea_and_rain_rate(self):
-        # P.841-1 (10/1999): 33 entries; introduces rain_rate column & splits NW Europe sea trans-horizon
+        # P.841-1 (1999-10): 33 entries; introduces rain_rate column & splits NW Europe sea trans-horizon
         models.itu841.change_version(1)
         self.assertEqual(models.itu841.get_version(), 1)
         self.assertEqual(len(models.itu841._ITU841_1._table_1), 33)
@@ -6670,7 +6670,7 @@ class TestFunctionsRecommendation841(HermeticTestCase):
             models.itu841.get_parameters("south_korea", "rain_rate")
 
     def test_version_0_table_1_and_all_versions_roundtrip(self):
-        # P.841-0 (03/1992): 28 entries; no rain_rate column; unsplit NW Europe sea trans-horizon (5.0, 0.11)
+        # P.841-0 (1992-03): 28 entries; no rain_rate column; unsplit NW Europe sea trans-horizon (5.0, 0.11)
         models.itu841.change_version(0)
         self.assertEqual(models.itu841.get_version(), 0)
         self.assertEqual(len(models.itu841._ITU841_0._table_1), 28)
@@ -6823,7 +6823,7 @@ class TestFunctionsRecommendation525(HermeticTestCase):
         ref_s = models.itu525.free_space_power_flux_density(eirp, d).value
         ref_pr = models.itu525.free_space_received_power(eirp, f, d).value
 
-        # P.525-4 (08/2019), P.525-3 (11/2016), and P.525-2 (08/1994): exact mathematical parity with P.525-5
+        # P.525-4 (2019-08), P.525-3 (2016-11), and P.525-2 (1994-08): exact mathematical parity with P.525-5
         for ver in (4, 3, 2):
             models.itu525.change_version(ver)
             self.assertEqual(models.itu525.get_version(), ver)
@@ -6840,7 +6840,7 @@ class TestFunctionsRecommendation525(HermeticTestCase):
             lbr_1_10 = models.itu525.free_space_radar_loss(1.0 * u.GHz, 10.0 * u.km, 1.0 * u.m**2).value
             self.assertAlmostEqual(lbr_1_10, 103.4 + 20.0 * np.log10(1000.0) + 40.0 * np.log10(10.0), delta=0.05)
 
-        # P.525-1 (07/1982, CCIR Rec. 525-1): introduced §3 radar loss; exact primary Eq. (3) parity
+        # P.525-1 (1982-07, CCIR Rec. 525-1): introduced §3 radar loss; exact primary Eq. (3) parity
         models.itu525.change_version(1)
         self.assertEqual(models.itu525.get_version(), 1)
         np.testing.assert_allclose(models.itu525.free_space_basic_transmission_loss(f, d).value, ref_lbf, rtol=0, atol=1e-14)
@@ -6854,7 +6854,7 @@ class TestFunctionsRecommendation525(HermeticTestCase):
         lbr_1_10 = models.itu525.free_space_radar_loss(1.0 * u.GHz, 10.0 * u.km, 1.0 * u.m**2).value
         self.assertAlmostEqual(lbr_1_10, 103.4 + 20.0 * np.log10(1000.0) + 40.0 * np.log10(10.0), delta=0.05)
 
-        # P.525-0 (07/1978, CCIR Rec. 525): no §3 radar equation; exact primary Eq. (3) parity for other 4 functions
+        # P.525-0 (1978-07, CCIR Rec. 525): no §3 radar equation; exact primary Eq. (3) parity for other 4 functions
         models.itu525.change_version(0)
         self.assertEqual(models.itu525.get_version(), 0)
         np.testing.assert_allclose(models.itu525.free_space_basic_transmission_loss(f, d).value, ref_lbf, rtol=0, atol=1e-14)

@@ -20,7 +20,7 @@ The propagation loss on an Earth-space path, relative to the free-space loss, is
 
 Each of these contributions has its own characteristics as a function of frequency, geographic location and elevation angle. As a rule, at elevation angles above 10 degrees, only gaseous attenuation, rain and cloud attenuation and possibly scintillation will be significant, depending on propagation conditions.
 
-ITU-Rpy implements all online-published revisions from Recommendation ITU-R P.618-3 (08/1994) through ITU-R P.618-14 (08/2023). Note that the log-normal site diversity outage probability model (§2.2.4.1) was introduced in P.618-9 and the slant-path rain attenuation probability model (§2.2.1.2) was introduced in P.618-12.
+ITU-Rpy implements all online-published revisions from Recommendation ITU-R P.618-3 (1994-08) through ITU-R P.618-14 (2023-08). Note that the log-normal site diversity outage probability model (§2.2.4.1) was introduced in P.618-9 and the slant-path rain attenuation probability model (§2.2.1.2) was introduced in P.618-12.
 
 Module description
 ******************

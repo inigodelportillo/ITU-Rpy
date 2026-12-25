@@ -39,9 +39,9 @@ class __ITU2109__:
 
     Available versions:
 
-       * P.2109-2 (08/23) (Current version)
-       * P.2109-1 (08/19) (Superseded)
-       * P.2109-0 (06/17) (Superseded)
+       * P.2109-2 (2023-08) (Current version)
+       * P.2109-1 (2019-08) (Superseded)
+       * P.2109-0 (2017-06) (Superseded)
     """
 
     def __init__(self, version=2):
@@ -63,7 +63,7 @@ class __ITU2109__:
 
 
 class _ITU2109_2:
-    """Implementation of Recommendation ITU-R P.2109-2 (08/2023)."""
+    """Implementation of Recommendation ITU-R P.2109-2 (2023-08)."""
 
     def __init__(self):
         self.__version__ = 2
@@ -106,7 +106,7 @@ class _ITU2109_2:
 
 
 class _ITU2109_1(_ITU2109_2):
-    """Implementation of Recommendation ITU-R P.2109-1 (08/2019).
+    """Implementation of Recommendation ITU-R P.2109-1 (2019-08).
 
     Annex 1 §3 Eqs. (1)-(10) and Table 1 are identical to ITU-R P.2109-2
     (P.2109-2 only added informative Annex 2 on measurement methodology).
@@ -121,7 +121,7 @@ class _ITU2109_1(_ITU2109_2):
 
 
 class _ITU2109_0(_ITU2109_1):
-    """Implementation of Recommendation ITU-R P.2109-0 (06/2017).
+    """Implementation of Recommendation ITU-R P.2109-0 (2017-06).
 
     Annex 1 §3 Eqs. (1)-(10) and Table 1 are identical to ITU-R P.2109-1 and
     ITU-R P.2109-2 (P.2109-1 only added editorial notes, renamed L_BEL(P) to
@@ -148,9 +148,9 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 2: Activates Recommendation ITU-R P.2109-2 (08/23) (Current version)
-          * 1: Activates Recommendation ITU-R P.2109-1 (08/19) (Superseded)
-          * 0: Activates Recommendation ITU-R P.2109-0 (06/17) (Superseded)
+          * 2: Activates Recommendation ITU-R P.2109-2 (2023-08) (Current version)
+          * 1: Activates Recommendation ITU-R P.2109-1 (2019-08) (Superseded)
+          * 0: Activates Recommendation ITU-R P.2109-0 (2017-06) (Superseded)
     """
     global __model
     __model = __ITU2109__(new_version)

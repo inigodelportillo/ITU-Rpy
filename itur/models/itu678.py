@@ -17,13 +17,13 @@ class __ITU678__:
 
     Not available versions:
 
-    * P.678-1 (03/1992) (Superseded — graphical Figure 1 only; no Annex 2/3
+    * P.678-1 (1992-03) (Superseded — graphical Figure 1 only; no Annex 2/3
       equations or digital maps)
 
     Available versions include:
 
-    * P.678-2 (09/2013) (Superseded)
-    * P.678-3 (07/2015) (Current version)
+    * P.678-2 (2013-09) (Superseded)
+    * P.678-3 (2015-07) (Current version)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -255,8 +255,8 @@ def change_version(new_version: int) -> None:
     new_version : int
         Number of the version to use. Valid values are:
 
-        * 3: Activates recommendation ITU-R P.678-3 (07/2015) (Current version)
-        * 2: Activates recommendation ITU-R P.678-2 (09/2013) (Superseded)
+        * 3: Activates recommendation ITU-R P.678-3 (2015-07) (Current version)
+        * 2: Activates recommendation ITU-R P.678-2 (2013-09) (Superseded)
     """
     global __model
     __model = __ITU678__(new_version)

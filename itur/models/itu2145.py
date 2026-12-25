@@ -217,7 +217,7 @@ class __ITU2145:
     water vapour density, and integrated water vapour content).
 
     Available versions:
-       * P.2145-0 (08/22) (Current version)
+       * P.2145-0 (2022-08) (Current version)
     """
 
     def __init__(self, version=0):
@@ -264,7 +264,7 @@ class __ITU2145:
 
 
 class _ITU2145_0:
-    """Implementation of Recommendation ITU-R P.2145-0 (08/2022)."""
+    """Implementation of Recommendation ITU-R P.2145-0 (2022-08)."""
 
     def __init__(self):
         self.__version__ = 0
@@ -430,7 +430,7 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 0: Activates Recommendation ITU-R P.2145-0 (08/22) (Current version)
+          * 0: Activates Recommendation ITU-R P.2145-0 (2022-08) (Current version)
     """
     global __model
     __model = __ITU2145(new_version)

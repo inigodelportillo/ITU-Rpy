@@ -7,37 +7,37 @@
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
 | **Current recommendation version (In force)**                                          |                                                                                           | **Date**           |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-13 <https://www.itu.int/rec/R-REC-P.676-13-202208-I/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-13-202208-I!!PDF-E.pdf>`__ | 08/2022            |
+| `Recommendation ITU-R P.676-13 <https://www.itu.int/rec/R-REC-P.676-13-202208-I/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-13-202208-I!!PDF-E.pdf>`__ | 2022-08            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
 | **Recommendations implemented in ITU-Rpy**                                             |                                                                                           | **Date**           |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-13 <https://www.itu.int/rec/R-REC-P.676-13-202208-I/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-13-202208-I!!PDF-E.pdf>`__ | 08/2022            |
+| `Recommendation ITU-R P.676-13 <https://www.itu.int/rec/R-REC-P.676-13-202208-I/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-13-202208-I!!PDF-E.pdf>`__ | 2022-08            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-12 <https://www.itu.int/rec/R-REC-P.676-12-201908-S/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-12-201908-S!!PDF-E.pdf>`__ | 08/2019            |
+| `Recommendation ITU-R P.676-12 <https://www.itu.int/rec/R-REC-P.676-12-201908-S/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-12-201908-S!!PDF-E.pdf>`__ | 2019-08            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-11 <https://www.itu.int/rec/R-REC-P.676-11-201609-S/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-11-201609-S!!PDF-E.pdf>`__ | 09/2016            |
+| `Recommendation ITU-R P.676-11 <https://www.itu.int/rec/R-REC-P.676-11-201609-S/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-11-201609-S!!PDF-E.pdf>`__ | 2016-09            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-10 <https://www.itu.int/rec/R-REC-P.676-10-201309-S/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-10-201309-S!!PDF-E.pdf>`__ | 09/2013            |
+| `Recommendation ITU-R P.676-10 <https://www.itu.int/rec/R-REC-P.676-10-201309-S/en>`__ | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-10-201309-S!!PDF-E.pdf>`__ | 2013-09            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-9 <https://www.itu.int/rec/R-REC-P.676-9-201202-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-9-201202-S!!PDF-E.pdf>`__  | 02/2012            |
+| `Recommendation ITU-R P.676-9 <https://www.itu.int/rec/R-REC-P.676-9-201202-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-9-201202-S!!PDF-E.pdf>`__  | 2012-02            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-8 <https://www.itu.int/rec/R-REC-P.676-8-200910-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-8-200910-S!!PDF-E.pdf>`__  | 10/2009            |
+| `Recommendation ITU-R P.676-8 <https://www.itu.int/rec/R-REC-P.676-8-200910-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-8-200910-S!!PDF-E.pdf>`__  | 2009-10            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-7 <https://www.itu.int/rec/R-REC-P.676-7-200702-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-7-200702-S!!PDF-E.pdf>`__  | 02/2007            |
+| `Recommendation ITU-R P.676-7 <https://www.itu.int/rec/R-REC-P.676-7-200702-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-7-200702-S!!PDF-E.pdf>`__  | 2007-02            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-6 <https://www.itu.int/rec/R-REC-P.676-6-200503-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-6-200503-S!!PDF-E.pdf>`__  | 03/2005            |
+| `Recommendation ITU-R P.676-6 <https://www.itu.int/rec/R-REC-P.676-6-200503-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-6-200503-S!!PDF-E.pdf>`__  | 2005-03            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-5 <https://www.itu.int/rec/R-REC-P.676-5-200102-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-5-200102-S!!PDF-E.pdf>`__  | 02/2001            |
+| `Recommendation ITU-R P.676-5 <https://www.itu.int/rec/R-REC-P.676-5-200102-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-5-200102-S!!PDF-E.pdf>`__  | 2001-02            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-4 <https://www.itu.int/rec/R-REC-P.676-4-199910-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-4-199910-S!!PDF-E.pdf>`__  | 10/1999            |
+| `Recommendation ITU-R P.676-4 <https://www.itu.int/rec/R-REC-P.676-4-199910-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-4-199910-S!!PDF-E.pdf>`__  | 1999-10            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-3 <https://www.itu.int/rec/R-REC-P.676-3-199708-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-3-199708-S!!PDF-E.pdf>`__  | 08/1997            |
+| `Recommendation ITU-R P.676-3 <https://www.itu.int/rec/R-REC-P.676-3-199708-S/en>`__   | `[PDF] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-3-199708-S!!PDF-E.pdf>`__  | 1997-08            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-2 <https://www.itu.int/rec/R-REC-P.676-2-199510-S/en>`__   | `[DOC] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-2-199510-S!!MSW-E.doc>`__  | 10/1995            |
+| `Recommendation ITU-R P.676-2 <https://www.itu.int/rec/R-REC-P.676-2-199510-S/en>`__   | `[DOC] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-2-199510-S!!MSW-E.doc>`__  | 1995-10            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation ITU-R P.676-1 <https://www.itu.int/rec/R-REC-P.676-1-199203-S/en>`__   | `[DOC] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-1-199203-S!!MSW-E.doc>`__  | 03/1992            |
+| `Recommendation ITU-R P.676-1 <https://www.itu.int/rec/R-REC-P.676-1-199203-S/en>`__   | `[DOC] <https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.676-1-199203-S!!MSW-E.doc>`__  | 1992-03            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
-| `Recommendation CCIR 676 (P.676-0)`_                                                   | `[PDF (Report 719-3)]`_                                                                   | 05/1990            |
+| `Recommendation CCIR 676 (P.676-0)`_                                                   | `[PDF (Report 719-3)]`_                                                                   | 1990-05            |
 +----------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------+--------------------+
 
 .. _Recommendation CCIR 676 (P.676-0): https://search.itu.int/history/HistoryDigitalCollectionDocLibrary/4.283.43.en.1011.pdf

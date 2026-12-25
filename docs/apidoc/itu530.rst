@@ -20,7 +20,7 @@ The propagation loss on a terrestrial line-of-sight path relative to the free-sp
 
 Each of these contributions has its own characteristics as a function of frequency, path length, and geographic location.
 
-ITU-Rpy implements all online published revisions from Recommendation ITU-R P.530-5 (08/1994) through P.530-19 (09/2025). Note that multipath fading and clear-air XPD outage in P.530-5 through P.530-8 raise ``NotImplementedError`` because the discontinued ITU-R P.453 Figs. 7–10 ``p_L`` seasonal contour maps are unavailable; step-by-step XPD outage prediction is available from P.530-7 onward, rain fade event count ``N_10s`` from P.530-14 onward, and ``dN75`` / ``LogK`` digital maps from P.530-18 onward.
+ITU-Rpy implements all online published revisions from Recommendation ITU-R P.530-5 (1994-08) through P.530-19 (2025-09). Note that multipath fading and clear-air XPD outage in P.530-5 through P.530-8 raise ``NotImplementedError`` because the discontinued ITU-R P.453 Figs. 7–10 ``p_L`` seasonal contour maps are unavailable; step-by-step XPD outage prediction is available from P.530-7 onward, rain fade event count ``N_10s`` from P.530-14 onward, and ``dN75`` / ``LogK`` digital maps from P.530-18 onward.
 
 Module description
 ******************

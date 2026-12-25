@@ -30,6 +30,20 @@ def normalize_cell(string, length):
     return string + ((length - len(string)) * " ")
 
 
+def normalize_date(date_str):
+    """Normalize ITU-R date strings (e.g. ``(09/2025)``, ``09/25``, ``09.94``, ``2025-09``) to ``YYYY-MM``."""
+    cleaned = date_str.strip().replace("(", "").replace(")", "")
+    if re.fullmatch(r"\d{4}-\d{2}", cleaned):
+        return cleaned
+    match = re.fullmatch(r"(\d{2})[/.](\d{2}|\d{4})", cleaned)
+    if match:
+        month, year = match.groups()
+        if len(year) == 2:
+            year = f"19{year}" if int(year) >= 70 else f"20{year}"
+        return f"{year}-{month}"
+    return cleaned
+
+
 URL = "https://www.itu.int/rec/R-REC-P.{0}/en"
 URL_PDF = "https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.{0}!!PDF-E.pdf"
 RECs = [
@@ -70,14 +84,14 @@ def main():
         header = re.findall("<strong>(.+)</strong>", txt)[0]
         title = header.split(":", 1)[0].strip().capitalize()
         desc = header.split(":", 1)[-1].strip()
-        approved_in = re.findall("Approved in (.+)</p>", txt)[0]
+        approved_in = normalize_date(re.findall("Approved in (.+)</p>", txt)[0])
 
         recs_and_links = re.findall('<a href="(.+)"><strong>(.+)</strong></a>', txt)
 
         # Latest version
         link_latest, name_latest = recs_and_links[0]
         name_latest, date_latest = name_latest.strip().split(" ")
-        date_latest = date_latest.replace("(", "").replace(")", "")
+        date_latest = normalize_date(date_latest)
         code_latest = rec + link_latest.split(rec)[-1]
         link_latest = URL.format(code_latest)
         pdf_latest = URL_PDF.format(code_latest)
@@ -107,17 +121,12 @@ def main():
         recs_and_links = sorted(recs_and_links, key=lambda x: (len(x[1]), x))[::-1]
         for rec_link, rec_name in recs_and_links:
             name, date = rec_name.split(" ")
-            date = date.replace(".", "/").replace("(", "").replace(")", "")
+            date = normalize_date(date)
             code_rec = rec + rec_link.split(rec)[-1]
 
             link = URL.format(code_rec)
             pdf_link = URL_PDF.format(code_rec)
             version = int(name.split("-")[-1].strip())
-
-            if len(date) == 5 and date[3] == "9":
-                date = date[:3] + "19" + date[3:]
-            elif len(date) == 5 and date[3] in ["0", "1", "2"]:
-                date = date[:3] + "20" + date[3:]
 
             # Check if version is available in ITU-Rpy
             try:

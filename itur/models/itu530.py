@@ -33,21 +33,21 @@ class __ITU530__:
 
     Available versions:
 
-       * P.530-19 (09/25) (Current version)
-       * P.530-18 (09/21) (Superseded)
-       * P.530-17 (12/17) (Superseded)
-       * P.530-16 (07/15) (Superseded)
-       * P.530-15 (09/13) (Superseded)
-       * P.530-14 (02/12) (Superseded)
-       * P.530-13 (10/09) (Superseded)
-       * P.530-12 (02/07) (Superseded)
-       * P.530-11 (03/05) (Superseded)
-       * P.530-10 (11/01) (Superseded)
-       * P.530-9 (02/01) (Superseded)
-       * P.530-8 (10/99) (Superseded)
-       * P.530-7 (08/97) (Superseded)
-       * P.530-6 (10/95) (Superseded)
-       * P.530-5 (08/94) (Superseded)
+       * P.530-19 (2025-09) (Current version)
+       * P.530-18 (2021-09) (Superseded)
+       * P.530-17 (2017-12) (Superseded)
+       * P.530-16 (2015-07) (Superseded)
+       * P.530-15 (2013-09) (Superseded)
+       * P.530-14 (2012-02) (Superseded)
+       * P.530-13 (2009-10) (Superseded)
+       * P.530-12 (2007-02) (Superseded)
+       * P.530-11 (2005-03) (Superseded)
+       * P.530-10 (2001-11) (Superseded)
+       * P.530-9 (2001-02) (Superseded)
+       * P.530-8 (1999-10) (Superseded)
+       * P.530-7 (1997-08) (Superseded)
+       * P.530-6 (1995-10) (Superseded)
+       * P.530-5 (1994-08) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -137,7 +137,7 @@ class __ITU530__:
 
 
 class _ITU530_18:
-    """Implementation of Recommendation ITU-R P.530-18 (09/2021)."""
+    """Implementation of Recommendation ITU-R P.530-18 (2021-09)."""
 
     _logk_interp = None
     _dn75_interp = None
@@ -325,7 +325,7 @@ class _ITU530_18:
 
 
 class _ITU530_19(_ITU530_18):
-    """Implementation of Recommendation ITU-R P.530-19 (09/2025)."""
+    """Implementation of Recommendation ITU-R P.530-19 (2025-09)."""
 
     def __init__(self):
         self.__version__ = 19
@@ -718,7 +718,7 @@ class _ITU530_16:
 
 
 class _ITU530_15(_ITU530_17_):
-    """Implementation of Recommendation ITU-R P.530-15 (09/2013)."""
+    """Implementation of Recommendation ITU-R P.530-15 (2013-09)."""
 
     def __init__(self):
         self.__version__ = 15
@@ -752,7 +752,7 @@ class _ITU530_15(_ITU530_17_):
 
 
 class _ITU530_14(_ITU530_15):
-    """Implementation of Recommendation ITU-R P.530-14 (02/2012)."""
+    """Implementation of Recommendation ITU-R P.530-14 (2012-02)."""
 
     def __init__(self):
         self.__version__ = 14
@@ -762,7 +762,7 @@ class _ITU530_14(_ITU530_15):
 
 
 class _ITU530_13(_ITU530_14):
-    """Implementation of Recommendation ITU-R P.530-13 (10/2009)."""
+    """Implementation of Recommendation ITU-R P.530-13 (2009-10)."""
 
     def __init__(self):
         self.__version__ = 13
@@ -817,7 +817,7 @@ class _ITU530_13(_ITU530_14):
 
 
 class _ITU530_12(_ITU530_13):
-    """Implementation of Recommendation ITU-R P.530-12 (02/2007)."""
+    """Implementation of Recommendation ITU-R P.530-12 (2007-02)."""
 
     def __init__(self):
         self.__version__ = 12
@@ -847,7 +847,7 @@ class _ITU530_12(_ITU530_13):
 
 
 class _ITU530_11(_ITU530_12):
-    """Implementation of Recommendation ITU-R P.530-11 (03/2005)."""
+    """Implementation of Recommendation ITU-R P.530-11 (2005-03)."""
 
     def __init__(self):
         self.__version__ = 11
@@ -857,7 +857,7 @@ class _ITU530_11(_ITU530_12):
 
 
 class _ITU530_10(_ITU530_11):
-    """Implementation of Recommendation ITU-R P.530-10 (11/2001)."""
+    """Implementation of Recommendation ITU-R P.530-10 (2001-11)."""
 
     def __init__(self):
         self.__version__ = 10
@@ -867,7 +867,7 @@ class _ITU530_10(_ITU530_11):
 
 
 class _ITU530_9(_ITU530_10):
-    """Implementation of Recommendation ITU-R P.530-9 (02/2001)."""
+    """Implementation of Recommendation ITU-R P.530-9 (2001-02)."""
 
     def __init__(self):
         self.__version__ = 9
@@ -877,7 +877,7 @@ class _ITU530_9(_ITU530_10):
 
 
 class _ITU530_8(_ITU530_9):
-    """Implementation of Recommendation ITU-R P.530-8 (10/1999)."""
+    """Implementation of Recommendation ITU-R P.530-8 (1999-10)."""
 
     _PL_BLOCKED_MSG = (
         "Multipath fading and clear-air XPD in ITU-R P.530-5 through P.530-8 require the "
@@ -913,7 +913,7 @@ class _ITU530_8(_ITU530_9):
 
 
 class _ITU530_7(_ITU530_8):
-    """Implementation of Recommendation ITU-R P.530-7 (08/1997)."""
+    """Implementation of Recommendation ITU-R P.530-7 (1997-08)."""
 
     def __init__(self):
         self.__version__ = 7
@@ -932,7 +932,7 @@ class _ITU530_7(_ITU530_8):
 
 
 class _ITU530_6(_ITU530_7):
-    """Implementation of Recommendation ITU-R P.530-6 (10/1995)."""
+    """Implementation of Recommendation ITU-R P.530-6 (1995-10)."""
 
     def __init__(self):
         self.__version__ = 6
@@ -950,7 +950,7 @@ class _ITU530_6(_ITU530_7):
 
 
 class _ITU530_5(_ITU530_6):
-    """Implementation of Recommendation ITU-R P.530-5 (08/1994)."""
+    """Implementation of Recommendation ITU-R P.530-5 (1994-08)."""
 
     def __init__(self):
         self.__version__ = 5
@@ -974,21 +974,21 @@ def change_version(new_version: int) -> None:
     new_version : int
         Number of the version to use. Valid values are:
 
-          * 19: Activates Recommendation ITU-R P.530-19 (09/25) (Current version)
-          * 18: Activates Recommendation ITU-R P.530-18 (09/21) (Superseded)
-          * 17: Activates Recommendation ITU-R P.530-17 (12/17) (Superseded)
-          * 16: Activates Recommendation ITU-R P.530-16 (07/15) (Superseded)
-          * 15: Activates Recommendation ITU-R P.530-15 (09/13) (Superseded)
-          * 14: Activates Recommendation ITU-R P.530-14 (02/12) (Superseded)
-          * 13: Activates Recommendation ITU-R P.530-13 (10/09) (Superseded)
-          * 12: Activates Recommendation ITU-R P.530-12 (02/07) (Superseded)
-          * 11: Activates Recommendation ITU-R P.530-11 (03/05) (Superseded)
-          * 10: Activates Recommendation ITU-R P.530-10 (11/01) (Superseded)
-          * 9: Activates Recommendation ITU-R P.530-9 (02/01) (Superseded)
-          * 8: Activates Recommendation ITU-R P.530-8 (10/99) (Superseded)
-          * 7: Activates Recommendation ITU-R P.530-7 (08/97) (Superseded)
-          * 6: Activates Recommendation ITU-R P.530-6 (10/95) (Superseded)
-          * 5: Activates Recommendation ITU-R P.530-5 (08/94) (Superseded)
+          * 19: Activates Recommendation ITU-R P.530-19 (2025-09) (Current version)
+          * 18: Activates Recommendation ITU-R P.530-18 (2021-09) (Superseded)
+          * 17: Activates Recommendation ITU-R P.530-17 (2017-12) (Superseded)
+          * 16: Activates Recommendation ITU-R P.530-16 (2015-07) (Superseded)
+          * 15: Activates Recommendation ITU-R P.530-15 (2013-09) (Superseded)
+          * 14: Activates Recommendation ITU-R P.530-14 (2012-02) (Superseded)
+          * 13: Activates Recommendation ITU-R P.530-13 (2009-10) (Superseded)
+          * 12: Activates Recommendation ITU-R P.530-12 (2007-02) (Superseded)
+          * 11: Activates Recommendation ITU-R P.530-11 (2005-03) (Superseded)
+          * 10: Activates Recommendation ITU-R P.530-10 (2001-11) (Superseded)
+          * 9: Activates Recommendation ITU-R P.530-9 (2001-02) (Superseded)
+          * 8: Activates Recommendation ITU-R P.530-8 (1999-10) (Superseded)
+          * 7: Activates Recommendation ITU-R P.530-7 (1997-08) (Superseded)
+          * 6: Activates Recommendation ITU-R P.530-6 (1995-10) (Superseded)
+          * 5: Activates Recommendation ITU-R P.530-5 (1994-08) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)

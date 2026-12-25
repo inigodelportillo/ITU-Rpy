@@ -10,7 +10,7 @@ Introduction
 
 This Recommendation characterizes the inter-annual variability of propagation phenomena (including rain attenuation on Earth-space paths) and provides methods to estimate the risk of exceedance associated with a given propagation margin.
 
-ITU-Rpy implements Recommendations ITU-R P.678-2 (09/2013) and ITU-R P.678-3 (07/2015). Both share identical Annex 2 (inter-annual variability) and Annex 3 (risk of exceedance) equations, differing in their climatic ratio digital maps: P.678-2 provides a land-only GPCC map (returning ``NaN`` over oceans, polar caps, and Antarctica), whereas P.678-3 extends coverage globally using GPCP data over the oceans. Recommendation ITU-R P.678-1 (03/1992) is not implemented because it consists solely of the graphical worst-month return-period chart (Figure 1) and defines neither Annex 2 nor Annex 3.
+ITU-Rpy implements Recommendations ITU-R P.678-2 (2013-09) and ITU-R P.678-3 (2015-07). Both share identical Annex 2 (inter-annual variability) and Annex 3 (risk of exceedance) equations, differing in their climatic ratio digital maps: P.678-2 provides a land-only GPCC map (returning ``NaN`` over oceans, polar caps, and Antarctica), whereas P.678-3 extends coverage globally using GPCP data over the oceans. Recommendation ITU-R P.678-1 (1992-03) is not implemented because it consists solely of the graphical worst-month return-period chart (Figure 1) and defines neither Annex 2 nor Annex 3.
 
 Module description
 ******************

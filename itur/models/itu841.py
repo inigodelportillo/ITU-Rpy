@@ -70,7 +70,7 @@ _TABLE_1 = {
     ("china_desert", "rain_rate"): (5.40, 0.10),
 }
 
-# Table 1 of Recommendation ITU-R P.841-4 (03/2005):
+# Table 1 of Recommendation ITU-R P.841-4 (2005-03):
 # Global trans-horizon land and sea use constant (Q_1=2.85, beta=0.13) rather than N_s.
 _TABLE_1_V4 = {
     **_TABLE_1,
@@ -89,7 +89,7 @@ _V4_ADDED_KEYS = {
     ("china_desert", "rain_rate"),
 }
 
-# Table 1 of Recommendation ITU-R P.841-3 (04/2003):
+# Table 1 of Recommendation ITU-R P.841-3 (2003-04):
 # Global rain_rate is (2.85, 0.13); no global rain-rate subregions, Kyrgyzstan, or China.
 _TABLE_1_V3 = {
     **{k: v for k, v in _TABLE_1_V4.items() if k not in _V4_ADDED_KEYS},
@@ -110,7 +110,7 @@ _V3_ADDED_KEYS = {
     ("brazil_subtropical", "rain_rate"),
 }
 
-# Table 1 of Recommendation ITU-R P.841-2 (02/2001):
+# Table 1 of Recommendation ITU-R P.841-2 (2001-02):
 # No Russian Federation or Brazil rain_rate entries; earlier Australian rain_rate values.
 _TABLE_1_V2 = {
     **{k: v for k, v in _TABLE_1_V3.items() if k not in _V3_ADDED_KEYS},
@@ -124,7 +124,7 @@ _V2_ADDED_KEYS = {
     ("south_korea", "rain_rate"),
 }
 
-# Table 1 of Recommendation ITU-R P.841-1 (10/1999):
+# Table 1 of Recommendation ITU-R P.841-1 (1999-10):
 # Introduces rain_rate column (global + Australia) and splits NW Europe sea trans-horizon into 1.3 GHz / 11 GHz.
 _TABLE_1_V1 = {k: v for k, v in _TABLE_1_V2.items() if k not in _V2_ADDED_KEYS}
 
@@ -137,7 +137,7 @@ _V1_ADDED_KEYS = {
     ("australia_tropical_arid", "rain_rate"),
 }
 
-# Table 1 of CCIR Recommendation 841 / ITU-R P.841-0 (03/1992):
+# Table 1 of CCIR Recommendation 841 / ITU-R P.841-0 (1992-03):
 # Five propagation columns (no rain_rate); single unsplit Europe North West trans-horizon sea entry.
 _TABLE_1_V0 = {
     **{k: v for k, v in _TABLE_1_V1.items() if k not in _V1_ADDED_KEYS},
@@ -162,14 +162,14 @@ class __ITU841__:
 
     Available versions:
 
-       * P.841-0 (03/92) (Superseded)
-       * P.841-1 (10/99) (Superseded)
-       * P.841-2 (02/01) (Superseded)
-       * P.841-3 (04/03) (Superseded)
-       * P.841-4 (03/05) (Superseded)
-       * P.841-5 (09/16) (Superseded)
-       * P.841-6 (08/19) (Superseded)
-       * P.841-7 (08/22) (Current version)
+       * P.841-0 (1992-03) (Superseded)
+       * P.841-1 (1999-10) (Superseded)
+       * P.841-2 (2001-02) (Superseded)
+       * P.841-3 (2003-04) (Superseded)
+       * P.841-4 (2005-03) (Superseded)
+       * P.841-5 (2016-09) (Superseded)
+       * P.841-6 (2019-08) (Superseded)
+       * P.841-7 (2022-08) (Current version)
     """
 
     def __init__(self, version=7):
@@ -210,7 +210,7 @@ class __ITU841__:
 
 
 class _ITU841_7:
-    """Implementation of Recommendation ITU-R P.841-7 (08/2022)."""
+    """Implementation of Recommendation ITU-R P.841-7 (2022-08)."""
 
     _table_1 = _TABLE_1
     _global_trans_horizon_ns = True
@@ -308,7 +308,7 @@ class _ITU841_7:
 
 
 class _ITU841_6(_ITU841_7):
-    """Implementation of Recommendation ITU-R P.841-6 (08/2019).
+    """Implementation of Recommendation ITU-R P.841-6 (2019-08).
 
     Numerically identical to P.841-7 (P.841-7 codified the cumulative probability
     equations ``q = 100 - p``, ``q_w = 100 - p_w``, which remain supported via
@@ -324,7 +324,7 @@ class _ITU841_6(_ITU841_7):
 
 
 class _ITU841_5(_ITU841_6):
-    """Implementation of Recommendation ITU-R P.841-5 (09/2016).
+    """Implementation of Recommendation ITU-R P.841-5 (2016-09).
 
     Introduces ``N_s``-dependent global trans-horizon ``Q_1 = 5.8 - 0.03 * exp(N_s / 75)``
     in Table 1 and Section 6. Numerically identical to P.841-6 and P.841-7.
@@ -339,7 +339,7 @@ class _ITU841_5(_ITU841_6):
 
 
 class _ITU841_4(_ITU841_5):
-    """Implementation of Recommendation ITU-R P.841-4 (03/2005).
+    """Implementation of Recommendation ITU-R P.841-4 (2005-03).
 
     Uses constant global trans-horizon parameters ``(Q_1=2.85, beta=0.13)``
     instead of ``N_s``-dependent ``Q_1``. Introduces global rain-rate subregions,
@@ -358,7 +358,7 @@ class _ITU841_4(_ITU841_5):
 
 
 class _ITU841_3(_ITU841_4):
-    """Implementation of Recommendation ITU-R P.841-3 (04/2003).
+    """Implementation of Recommendation ITU-R P.841-3 (2003-04).
 
     Uses single global ``rain_rate`` entry ``(Q_1=2.85, beta=0.13)``; introduces
     Russian Federation (7) and Brazil (4) rain-rate entries and updates the 3
@@ -376,7 +376,7 @@ class _ITU841_3(_ITU841_4):
 
 
 class _ITU841_2(_ITU841_3):
-    """Implementation of Recommendation ITU-R P.841-2 (02/2001).
+    """Implementation of Recommendation ITU-R P.841-2 (2001-02).
 
     Introduces UK 40/50 GHz slant-path and South Korea rain-rate entries in
     Table 1; uses earlier Australian rain-rate parameters and omits Russian
@@ -394,7 +394,7 @@ class _ITU841_2(_ITU841_3):
 
 
 class _ITU841_1(_ITU841_2):
-    """Implementation of Recommendation ITU-R P.841-1 (10/1999).
+    """Implementation of Recommendation ITU-R P.841-1 (1999-10).
 
     Introduces the ``rain_rate`` column (global and initial Australian values)
     and splits Europe North West sea trans-horizon into 1.3 GHz and 11 GHz
@@ -412,7 +412,7 @@ class _ITU841_1(_ITU841_2):
 
 
 class _ITU841_0(_ITU841_1):
-    """Implementation of CCIR Recommendation 841 / ITU-R P.841-0 (03/1992).
+    """Implementation of CCIR Recommendation 841 / ITU-R P.841-0 (1992-03).
 
     Table 1 has 5 columns (no ``rain_rate`` column) and a single unsplit Europe
     North West sea trans-horizon entry ``(Q_1=5.0, beta=0.11)``. Uses the
@@ -444,14 +444,14 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 7: Activates Recommendation ITU-R P.841-7 (08/22) (Current version)
-          * 6: Activates Recommendation ITU-R P.841-6 (08/19) (Superseded)
-          * 5: Activates Recommendation ITU-R P.841-5 (09/16) (Superseded)
-          * 4: Activates Recommendation ITU-R P.841-4 (03/05) (Superseded)
-          * 3: Activates Recommendation ITU-R P.841-3 (04/03) (Superseded)
-          * 2: Activates Recommendation ITU-R P.841-2 (02/01) (Superseded)
-          * 1: Activates Recommendation ITU-R P.841-1 (10/99) (Superseded)
-          * 0: Activates Recommendation ITU-R P.841-0 (03/92) (Superseded)
+          * 7: Activates Recommendation ITU-R P.841-7 (2022-08) (Current version)
+          * 6: Activates Recommendation ITU-R P.841-6 (2019-08) (Superseded)
+          * 5: Activates Recommendation ITU-R P.841-5 (2016-09) (Superseded)
+          * 4: Activates Recommendation ITU-R P.841-4 (2005-03) (Superseded)
+          * 3: Activates Recommendation ITU-R P.841-3 (2003-04) (Superseded)
+          * 2: Activates Recommendation ITU-R P.841-2 (2001-02) (Superseded)
+          * 1: Activates Recommendation ITU-R P.841-1 (1999-10) (Superseded)
+          * 0: Activates Recommendation ITU-R P.841-0 (1992-03) (Superseded)
     """
     global __model
     __model = __ITU841__(new_version)

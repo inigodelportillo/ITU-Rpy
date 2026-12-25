@@ -76,15 +76,15 @@ class __ITU840__:
 
     Available versions include:
 
-       * P.840-1 (08/94) (Superseded)
-       * P.840-2 (08/97) (Superseded)
-       * P.840-3 (10/99) (Superseded)
-       * P.840-4 (10/09) (Superseded)
-       * P.840-5 (02/12) (Superseded)
-       * P.840-6 (09/13) (Superseded)
-       * P.840-7 (12/17) (Superseded)
-       * P.840-8 (08/19) (Superseded)
-       * P.840-9 (08/23) (Current version)
+       * P.840-1 (1994-08) (Superseded)
+       * P.840-2 (1997-08) (Superseded)
+       * P.840-3 (1999-10) (Superseded)
+       * P.840-4 (2009-10) (Superseded)
+       * P.840-5 (2012-02) (Superseded)
+       * P.840-6 (2013-09) (Superseded)
+       * P.840-7 (2017-12) (Superseded)
+       * P.840-8 (2019-08) (Superseded)
+       * P.840-9 (2023-08) (Current version)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -803,15 +803,15 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 9: Activates Recommendation ITU-R P.840-9 (08/23) (Current version)
-          * 8: Activates Recommendation ITU-R P.840-8 (08/19) (Superseded)
-          * 7: Activates Recommendation ITU-R P.840-7 (12/17) (Superseded)
-          * 6: Activates Recommendation ITU-R P.840-6 (09/13) (Superseded)
-          * 5: Activates Recommendation ITU-R P.840-5 (02/12) (Superseded)
-          * 4: Activates Recommendation ITU-R P.840-4 (10/09) (Superseded)
-          * 3: Activates Recommendation ITU-R P.840-3 (10/99) (Superseded)
-          * 2: Activates Recommendation ITU-R P.840-2 (08/97) (Superseded)
-          * 1: Activates Recommendation ITU-R P.840-1 (08/94) (Superseded)
+          * 9: Activates Recommendation ITU-R P.840-9 (2023-08) (Current version)
+          * 8: Activates Recommendation ITU-R P.840-8 (2019-08) (Superseded)
+          * 7: Activates Recommendation ITU-R P.840-7 (2017-12) (Superseded)
+          * 6: Activates Recommendation ITU-R P.840-6 (2013-09) (Superseded)
+          * 5: Activates Recommendation ITU-R P.840-5 (2012-02) (Superseded)
+          * 4: Activates Recommendation ITU-R P.840-4 (2009-10) (Superseded)
+          * 3: Activates Recommendation ITU-R P.840-3 (1999-10) (Superseded)
+          * 2: Activates Recommendation ITU-R P.840-2 (1997-08) (Superseded)
+          * 1: Activates Recommendation ITU-R P.840-1 (1994-08) (Superseded)
     """
     global __model
     __model = __ITU840__(new_version)

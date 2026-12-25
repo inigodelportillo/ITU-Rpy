@@ -55,18 +55,18 @@ class _ITU618:
 
     Available versions include:
 
-    * P.618-14 (08/23) (Current version)
-    * P.618-13 (12/17) (Superseded)
-    * P.618-12 (07/15) (Superseded)
-    * P.618-11 (09/13) (Superseded)
-    * P.618-10 (10/09) (Superseded)
-    * P.618-09 (08/07) (Superseded)
-    * P.618-08 (04/03) (Superseded)
-    * P.618-07 (02/01) (Superseded)
-    * P.618-06 (10/99) (Superseded)
-    * P.618-05 (05/97) (Superseded)
-    * P.618-04 (10/95) (Superseded)
-    * P.618-03 (08/94) (Superseded)
+    * P.618-14 (2023-08) (Current version)
+    * P.618-13 (2017-12) (Superseded)
+    * P.618-12 (2015-07) (Superseded)
+    * P.618-11 (2013-09) (Superseded)
+    * P.618-10 (2009-10) (Superseded)
+    * P.618-09 (2007-08) (Superseded)
+    * P.618-08 (2003-04) (Superseded)
+    * P.618-07 (2001-02) (Superseded)
+    * P.618-06 (1999-10) (Superseded)
+    * P.618-05 (1997-05) (Superseded)
+    * P.618-04 (1995-10) (Superseded)
+    * P.618-03 (1994-08) (Superseded)
 
     Versions not implemented (pre-online CCIR revisions):
 
@@ -945,18 +945,18 @@ def change_version(new_version: int) -> None:
     new_version : int
         Number of the version to use. Valid values are:
 
-        * 14: Activates recommendation ITU-R P.618-14 (08/23) (Current version)
-        * 13: Activates recommendation ITU-R P.618-13 (12/17) (Superseded)
-        * 12: Activates recommendation ITU-R P.618-12 (07/15) (Superseded)
-        * 11: Activates recommendation ITU-R P.618-11 (09/13) (Superseded)
-        * 10: Activates recommendation ITU-R P.618-10 (10/09) (Superseded)
-        * 9: Activates recommendation ITU-R P.618-9 (08/07) (Superseded)
-        * 8: Activates recommendation ITU-R P.618-8 (04/03) (Superseded)
-        * 7: Activates recommendation ITU-R P.618-7 (02/01) (Superseded)
-        * 6: Activates recommendation ITU-R P.618-6 (10/99) (Superseded)
-        * 5: Activates recommendation ITU-R P.618-5 (05/97) (Superseded)
-        * 4: Activates recommendation ITU-R P.618-4 (10/95) (Superseded)
-        * 3: Activates recommendation ITU-R P.618-3 (08/94) (Superseded)
+        * 14: Activates recommendation ITU-R P.618-14 (2023-08) (Current version)
+        * 13: Activates recommendation ITU-R P.618-13 (2017-12) (Superseded)
+        * 12: Activates recommendation ITU-R P.618-12 (2015-07) (Superseded)
+        * 11: Activates recommendation ITU-R P.618-11 (2013-09) (Superseded)
+        * 10: Activates recommendation ITU-R P.618-10 (2009-10) (Superseded)
+        * 9: Activates recommendation ITU-R P.618-9 (2007-08) (Superseded)
+        * 8: Activates recommendation ITU-R P.618-8 (2003-04) (Superseded)
+        * 7: Activates recommendation ITU-R P.618-7 (2001-02) (Superseded)
+        * 6: Activates recommendation ITU-R P.618-6 (1999-10) (Superseded)
+        * 5: Activates recommendation ITU-R P.618-5 (1997-05) (Superseded)
+        * 4: Activates recommendation ITU-R P.618-4 (1995-10) (Superseded)
+        * 3: Activates recommendation ITU-R P.618-3 (1994-08) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)

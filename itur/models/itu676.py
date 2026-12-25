@@ -109,20 +109,20 @@ class __ITU676__:
 
     Available versions include:
 
-       * P.676-0 (05/90) (Superseded)
-       * P.676-1 (03/92) (Superseded)
-       * P.676-2 (10/95) (Superseded)
-       * P.676-3 (08/97) (Superseded)
-       * P.676-4 (10/99) (Superseded)
-       * P.676-5 (02/01) (Superseded)
-       * P.676-6 (03/05) (Superseded)
-       * P.676-7 (02/07) (Superseded)
-       * P.676-8 (10/09) (Superseded)
-       * P.676-9 (02/12) (Superseded)
-       * P.676-10 (09/13) (Superseded)
-       * P.676-11 (09/16) (Superseded)
-       * P.676-12 (08/19) (Superseded)
-       * P.676-13 (08/22) (Current version)
+       * P.676-0 (1990-05) (Superseded)
+       * P.676-1 (1992-03) (Superseded)
+       * P.676-2 (1995-10) (Superseded)
+       * P.676-3 (1997-08) (Superseded)
+       * P.676-4 (1999-10) (Superseded)
+       * P.676-5 (2001-02) (Superseded)
+       * P.676-6 (2005-03) (Superseded)
+       * P.676-7 (2007-02) (Superseded)
+       * P.676-8 (2009-10) (Superseded)
+       * P.676-9 (2012-02) (Superseded)
+       * P.676-10 (2013-09) (Superseded)
+       * P.676-11 (2016-09) (Superseded)
+       * P.676-12 (2019-08) (Superseded)
+       * P.676-13 (2022-08) (Current version)
 
     """
 
@@ -2143,7 +2143,7 @@ class _ITU676_2_(_ITU676_3_):
 
 
 class _ITU676_1_(_ITU676_2_):
-    # CCIR Rec. 676-1 (03/1992) Annex 1: Liebe (1985) reduced line base (34 O2 + 3 H2O lines, <= 350 GHz)
+    # CCIR Rec. 676-1 (1992-03) Annex 1: Liebe (1985) reduced line base (34 O2 + 3 H2O lines, <= 350 GHz)
     _ox = load_data(dataset_dir / "676/v1_lines_oxygen.txt", skip_header=1)
     f_ox = _ox[:, 0]
     a1 = _ox[:, 1]
@@ -2262,20 +2262,20 @@ def change_version(new_version: int) -> None:
     new_version : int
         Number of the version to use. Valid values are:
 
-        * 13: Activates recommendation ITU-R P.676-13 (08/22) (Current version)
-        * 12: Activates recommendation ITU-R P.676-12 (08/19) (Superseded)
-        * 11: Activates recommendation ITU-R P.676-11 (09/16) (Superseded)
-        * 10: Activates recommendation ITU-R P.676-10 (09/13) (Superseded)
-        * 9: Activates recommendation ITU-R P.676-9 (02/12) (Superseded)
-        * 8: Activates recommendation ITU-R P.676-8 (10/09) (Superseded)
-        * 7: Activates recommendation ITU-R P.676-7 (02/07) (Superseded)
-        * 6: Activates recommendation ITU-R P.676-6 (03/05) (Superseded)
-        * 5: Activates recommendation ITU-R P.676-5 (02/01) (Superseded)
-        * 4: Activates recommendation ITU-R P.676-4 (10/99) (Superseded)
-        * 3: Activates recommendation ITU-R P.676-3 (08/97) (Superseded)
-        * 2: Activates recommendation ITU-R P.676-2 (10/95) (Superseded)
-        * 1: Activates recommendation ITU-R P.676-1 (03/92) (Superseded)
-        * 0: Activates recommendation CCIR 676 / Report 719-3 (05/90) (Superseded)
+        * 13: Activates recommendation ITU-R P.676-13 (2022-08) (Current version)
+        * 12: Activates recommendation ITU-R P.676-12 (2019-08) (Superseded)
+        * 11: Activates recommendation ITU-R P.676-11 (2016-09) (Superseded)
+        * 10: Activates recommendation ITU-R P.676-10 (2013-09) (Superseded)
+        * 9: Activates recommendation ITU-R P.676-9 (2012-02) (Superseded)
+        * 8: Activates recommendation ITU-R P.676-8 (2009-10) (Superseded)
+        * 7: Activates recommendation ITU-R P.676-7 (2007-02) (Superseded)
+        * 6: Activates recommendation ITU-R P.676-6 (2005-03) (Superseded)
+        * 5: Activates recommendation ITU-R P.676-5 (2001-02) (Superseded)
+        * 4: Activates recommendation ITU-R P.676-4 (1999-10) (Superseded)
+        * 3: Activates recommendation ITU-R P.676-3 (1997-08) (Superseded)
+        * 2: Activates recommendation ITU-R P.676-2 (1995-10) (Superseded)
+        * 1: Activates recommendation ITU-R P.676-1 (1992-03) (Superseded)
+        * 0: Activates recommendation CCIR 676 / Report 719-3 (1990-05) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)

@@ -26,17 +26,17 @@ class __ITU837:
 
     Available versions include:
 
-       * P.837-8 (09/25) (Current version)
-       * P.837-7 (06/17) (Superseded)
-       * P.837-6 (02/12) (Superseded)
-       * P.837-5 (08/07) (Superseded)
+       * P.837-8 (2025-09) (Current version)
+       * P.837-7 (2017-06) (Superseded)
+       * P.837-6 (2012-02) (Superseded)
+       * P.837-5 (2007-08) (Superseded)
 
     Not available versions:
 
-       * P.837-4 (04/03) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
-       * P.837-3 (02/01) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
-       * P.837-2 (10/99) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
-       * P.837-1 (08/94) (Superseded; rain-climate zone contours require unavailable ITU RAINZONE data)
+       * P.837-4 (2003-04) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
+       * P.837-3 (2001-02) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
+       * P.837-2 (1999-10) (Superseded; requires unavailable ITU ECMWF ERA-15 1.5° ESARAIN maps)
+       * P.837-1 (1994-08) (Superseded; rain-climate zone contours require unavailable ITU RAINZONE data)
        * P.837-0 (1992) (Superseded; CCIR text and rain-climate zone data unavailable on ITU)
     """
 
@@ -255,7 +255,7 @@ class _ITU837_7:
 
 
 class _ITU837_8(_ITU837_7):
-    """Implementation of Recommendation ITU-R P.837-8 (09/2025)."""
+    """Implementation of Recommendation ITU-R P.837-8 (2025-09)."""
 
     _DAYS_PER_MONTH = (31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
@@ -482,7 +482,7 @@ class _ITU837_6:
 
 
 class _ITU837_5(_ITU837_6):
-    """Implementation of Recommendation ITU-R P.837-5 (08/2007).
+    """Implementation of Recommendation ITU-R P.837-5 (2007-08).
 
     Annex 1 (global rainfall probability and rainfall rate exceedance model) is
     mathematically and data-identical to ITU-R P.837-6, using the same ECMWF
@@ -515,10 +515,10 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 8: Activates Recommendation ITU-R P.837-8 (09/25) (Current version)
-          * 7: Activates Recommendation ITU-R P.837-7 (06/17) (Superseded)
-          * 6: Activates Recommendation ITU-R P.837-6 (02/12) (Superseded)
-          * 5: Activates Recommendation ITU-R P.837-5 (08/07) (Superseded)
+          * 8: Activates Recommendation ITU-R P.837-8 (2025-09) (Current version)
+          * 7: Activates Recommendation ITU-R P.837-7 (2017-06) (Superseded)
+          * 6: Activates Recommendation ITU-R P.837-6 (2012-02) (Superseded)
+          * 5: Activates Recommendation ITU-R P.837-5 (2007-08) (Superseded)
     """
     global __model
     __model = __ITU837(new_version)

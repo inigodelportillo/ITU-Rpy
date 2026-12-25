@@ -129,16 +129,16 @@ class __ITU836:
 
     Available versions:
 
-       * P.836-6 (12/17) (Current version)
-       * P.836-5 (09/13) (Superseded)
-       * P.836-4 (10/09) (Superseded)
+       * P.836-6 (2017-12) (Current version)
+       * P.836-5 (2013-09) (Superseded)
+       * P.836-4 (2009-10) (Superseded)
 
     Not available versions:
 
-       * P.836-0 (03/92) (Superseded)
-       * P.836-1 (08/97) (Superseded)
-       * P.836-2 (02/01) (Superseded)
-       * P.836-3 (11/01) (Superseded)
+       * P.836-0 (1992-03) (Superseded)
+       * P.836-1 (1997-08) (Superseded)
+       * P.836-2 (2001-02) (Superseded)
+       * P.836-3 (2001-11) (Superseded)
     """
 
     # This is an abstract class that contains an instance to a version of the
@@ -373,9 +373,9 @@ def change_version(new_version: int) -> None:
         Number of the version to use.
         Valid values are:
 
-          * 6: Activates Recommendation ITU-R P.836-6 (12/17) (Current version)
-          * 5: Activates Recommendation ITU-R P.836-5 (09/13) (Superseded)
-          * 4: Activates Recommendation ITU-R P.836-4 (10/09) (Superseded)
+          * 6: Activates Recommendation ITU-R P.836-6 (2017-12) (Current version)
+          * 5: Activates Recommendation ITU-R P.836-5 (2013-09) (Superseded)
+          * 4: Activates Recommendation ITU-R P.836-4 (2009-10) (Superseded)
     """
     global __model
     __model = __ITU836(new_version)
