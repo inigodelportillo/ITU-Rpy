@@ -46,6 +46,7 @@ class __ITU530__:
        * P.530-9 (02/01) (Superseded)
        * P.530-8 (10/99) (Superseded)
        * P.530-7 (08/97) (Superseded)
+       * P.530-6 (10/95) (Superseded)
 
     This recommendation includes prediction methods for the propagation effects
     that should be taken into account in the design of digital fixed
@@ -86,6 +87,8 @@ class __ITU530__:
             self.instance = _ITU530_8()
         elif version == 7:
             self.instance = _ITU530_7()
+        elif version == 6:
+            self.instance = _ITU530_6()
         else:
             raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
 
@@ -925,6 +928,24 @@ class _ITU530_7(_ITU530_8):
         )
 
 
+class _ITU530_6(_ITU530_7):
+    """Implementation of Recommendation ITU-R P.530-6 (10/1995)."""
+
+    def __init__(self):
+        self.__version__ = 6
+        self.year = 1995
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.530-6-199510-S/en"
+
+    @classmethod
+    def XPD_outage_clear_air(cls, lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0, h_t=0):
+        raise NotImplementedError("Clear-air XPD outage probability is only defined in ITU-R P.530-7 and later.")
+
+    @classmethod
+    def XPD_outage_precipitation(cls, lat, lon, d, f, el, C0_I, tau=45, U0=15, XPIF=0, R001=None):
+        raise NotImplementedError("Precipitation XPD outage probability is only defined in ITU-R P.530-7 and later.")
+
+
 __model = __ITU530__()
 
 
@@ -953,6 +974,7 @@ def change_version(new_version: int) -> None:
           * 9: Activates Recommendation ITU-R P.530-9 (02/01) (Superseded)
           * 8: Activates Recommendation ITU-R P.530-8 (10/99) (Superseded)
           * 7: Activates Recommendation ITU-R P.530-7 (08/97) (Superseded)
+          * 6: Activates Recommendation ITU-R P.530-6 (10/95) (Superseded)
     """
     global __model
     __model = __ITU530__(new_version)
@@ -1551,7 +1573,9 @@ def XPD_outage_clear_air(
 
     Estimates the probability of outage caused by cross-polar discrimination
     reduction under clear-air conditions, assuming that a target ``C0_I`` is
-    required.
+    required. Available in Recommendation ITU-R P.530-9 and later (the
+    step-by-step outage procedure was introduced in P.530-7, and P.530-7/8
+    require the unavailable P.453 ``p_L`` contour maps).
 
     Parameters
     ----------
@@ -1627,7 +1651,7 @@ def XPD_outage_precipitation(
 
     Estimates the probability of outage caused by cross-polar discrimination
     reduction under precipitation effects, assuming that a target ``C0_I`` is
-    required.
+    required. Available in Recommendation ITU-R P.530-7 and later.
 
     Parameters
     ----------

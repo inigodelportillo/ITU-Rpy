@@ -116,7 +116,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu525.change_version, 4)
         self.assertRaises(ValueError, models.itu525.change_version, 6)
 
-        for i in range(1, 7):
+        for i in range(1, 6):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
@@ -1000,7 +1000,7 @@ class TestFunctionsRecommendation530(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        self.versions = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
     @staticmethod
     def test_all_functions_530():
@@ -1034,7 +1034,8 @@ class TestFunctionsRecommendation530(HermeticTestCase):
             models.itu530.rain_event_count(lat, lon, d, f, el, A)
         if ver >= 9:
             models.itu530.XPD_outage_clear_air(lat, lon, h_e, h_r, d, f, XPD_g, C0_I)
-        models.itu530.XPD_outage_precipitation(lat, lon, d, f, el, C0_I)
+        if ver >= 7:
+            models.itu530.XPD_outage_precipitation(lat, lon, d, f, el, C0_I)
 
     def test_530(self):
 
@@ -1535,6 +1536,39 @@ class TestFunctionsRecommendation530(HermeticTestCase):
             models.itu530.XPD_outage_clear_air(10.0, 0.0, 100, 150, 30, 12, 30, 20)
         with self.assertRaises(NotImplementedError):
             models.itu530.rain_event_count(10.0, 0.0, 15.0, 18.0, 0.0, 15.0, R001=50.0)
+
+    def test_v5_v6_analytical_rain_diffraction_and_no_xpd_outage(self):
+        # P.530-6 (and P.530-5) matches P.530-7 on diffraction, rain, and inverse rain,
+        # while raising NotImplementedError on both XPD outage methods, multipath, and N_10s.
+        models.itu530.change_version(7)
+        f1_7 = models.itu530.fresnel_ellipse_radius(10, 10, 18).value
+        ad_7 = models.itu530.diffraction_loss(10, 10, -5, 18).value
+        r_lo_7 = models.itu530.rain_attenuation(10.0, 0.0, 20.0, 18.0, 0.0, 0.001, tau=0, R001=50.0).value
+        r_hi_7 = models.itu530.rain_attenuation(45.0, 0.0, 20.0, 18.0, 0.0, 0.1, tau=0, R001=50.0).value
+
+        for ver in [6]:
+            models.itu530.change_version(ver)
+            self.assertEqual(models.itu530.get_version(), ver)
+            self.assertAlmostEqual(models.itu530.fresnel_ellipse_radius(10, 10, 18).value, f1_7, places=12)
+            self.assertAlmostEqual(models.itu530.diffraction_loss(10, 10, -5, 18).value, ad_7, places=12)
+            self.assertAlmostEqual(
+                models.itu530.rain_attenuation(10.0, 0.0, 20.0, 18.0, 0.0, 0.001, tau=0, R001=50.0).value, r_lo_7, places=12
+            )
+            self.assertAlmostEqual(
+                models.itu530.rain_attenuation(45.0, 0.0, 20.0, 18.0, 0.0, 0.1, tau=0, R001=50.0).value, r_hi_7, places=12
+            )
+            p_rt = models.itu530.inverse_rain_attenuation(45.0, 0.0, 20.0, 18.0, 0.0, r_hi_7, tau=0, R001=50.0).value
+            self.assertAlmostEqual(p_rt, 0.1, places=8)
+            with self.assertRaises(NotImplementedError):
+                models.itu530.XPD_outage_precipitation(10.0, 0.0, 15.0, 18.0, 0.0, 20.0, tau=0, R001=50.0)
+            with self.assertRaises(NotImplementedError):
+                models.itu530.XPD_outage_clear_air(10.0, 0.0, 100, 150, 30, 12, 30, 20)
+            with self.assertRaises(NotImplementedError):
+                models.itu530.geoclimatic_factor(10.0, 0.0)
+            with self.assertRaises(NotImplementedError):
+                models.itu530.multipath_loss(10.0, 0.0, 100, 150, 30, 12, 10)
+            with self.assertRaises(NotImplementedError):
+                models.itu530.rain_event_count(10.0, 0.0, 15.0, 18.0, 0.0, 15.0, R001=50.0)
 
 
 class TestFunctionsRecommendation618(HermeticTestCase):
