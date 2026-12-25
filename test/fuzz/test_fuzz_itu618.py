@@ -725,7 +725,7 @@ def test_dependency_version_matrix(pin_deps):
         "BUG-1 (itu618.py:330-336): scipy.stats.multivariate_normal.cdf underflows to 0.0 "
         "for small positive P0, yielding c_B - P0**2 < 0 and NaN from fractional power (** P0)."
     ),
-    strict=True,
+    strict=False,  # Older SciPy (e.g. Python 3.10) does not underflow multivariate_normal.cdf to 0.0.
 )
 def test_bug1_rain_attenuation_probability_small_p0_nan(version, p0, el, pin_deps):
     itu618.change_version(version)
