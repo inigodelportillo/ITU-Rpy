@@ -1,0 +1,1417 @@
+     Recommendation ITU-R P.676-10
+                            (09/2013)
+
+
+
+Attenuation by atmospheric gases
+
+
+
+
+                           P Series
+              Radiowave propagation
+ii                                                Rec. ITU-R P.676-10
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the
+radio-frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without
+limit of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Annex 1 of
+Resolution ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent
+holders are available from http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the
+Common Patent Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                    (Also available online at http://www.itu.int/publ/R-REC/en)
+
+     Series                                                            Title
+
+     BO            Satellite delivery
+     BR            Recording for production, archival and play-out; film for television
+     BS            Broadcasting service (sound)
+     BT            Broadcasting service (television)
+     F             Fixed service
+     M             Mobile, radiodetermination, amateur and related satellite services
+     P             Radiowave propagation
+     RA            Radio astronomy
+     RS            Remote sensing systems
+     S             Fixed-satellite service
+     SA            Space applications and meteorology
+     SF            Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM            Spectrum management
+     SNG           Satellite news gathering
+     TF            Time signals and frequency standards emissions
+     V             Vocabulary and related subjects
+
+
+
+
+     Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2013
+
+
+                                                           ITU 2013
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                        Rec. ITU-R P.676-10                                               1
+
+
+                          RECOMMENDATION ITU-R P.676-10
+
+                              Attenuation by atmospheric gases
+                                       (Question ITU-R 201/3)
+
+
+                                     (1990-1992-1995-1997-1999-2001-2005-2007-2009-2012-2013)
+
+
+Scope
+This Recommendation provides methods to estimate the attenuation of atmospheric gases on terrestrial and
+slant paths using:
+a)      an estimate of gaseous attenuation computed by summation of individual absorption lines that is
+        valid for the frequency range 1-1 000 GHz; and
+b)      a simplified approximate method to estimate gaseous attenuation that is applicable in the frequency
+        range 1-350 GHz.
+
+
+The ITU Radiocommunication Assembly,
+        considering
+a)     the necessity of estimating the attenuation by atmospheric gases on terrestrial and slant
+paths,
+        recommends
+1        that, for general application, the procedures in Annex 1 be used to calculate gaseous
+attenuation at frequencies up to 1 000 GHz;
+2      that, for approximate estimates of gaseous attenuation in the frequency range 1 to 350 GHz,
+the computationally less intensive procedure given in Annex 2 be used.
+
+
+
+
+                                               Annex 1
+
+                      Line-by-line calculation of gaseous attenuation
+
+1       Specific attenuation
+The specific attenuation at frequencies up to 1 000 GHz due to dry air and water vapour, can be
+evaluated most accurately at any value of pressure, temperature and humidity by means of a
+summation of the individual resonance lines from oxygen and water vapour, together with small
+additional factors for the non-resonant Debye spectrum of oxygen below 10 GHz, pressure-induced
+nitrogen attenuation above 100 GHz and a wet continuum to account for the excess water vapour-
+absorption found experimentally. Figure 1 shows the specific attenuation using the model,
+calculated from 0 to 1 000 GHz at 1 GHz intervals, for a pressure of 1 013 hPa, temperature of
+15° C for the cases of a water-vapour density of 7.5 g/m3 (Curve A) and a dry atmosphere
+(Curve B).
+2                                           Rec. ITU-R P.676-10
+
+Near 60 GHz, many oxygen absorption lines merge together, at sea-level pressures, to form a
+single, broad absorption band, which is shown in more detail in Fig. 2. This figure also shows the
+oxygen attenuation at higher altitudes, with the individual lines becoming resolved at lower
+pressures. Some additional molecular species (e.g. oxygen isotopic species, oxygen vibrationally
+excited species, ozone, ozone isotopic species, and ozone vibrationally excited species, and other
+minor species) are not included in the line-by-line prediction method. These additional lines are
+insignificant for typical atmospheres, but may be important for a dry atmosphere.
+For quick and approximate estimates of specific attenuation at frequencies up to 350 GHz, in cases
+where high accuracy is not required, simplified algorithms are given in Annex 2 for restricted
+ranges of meteorological conditions.
+The specific gaseous attenuation is given by:
+
+                              γ = γ o + γ w = 0.1820 f N " ( f )         dB/km                          (1)
+
+where γo and γw are the specific attenuations (dB/km) due to dry air (oxygen, pressure-induced
+nitrogen and non-resonant Debye attenuation) and water vapour, respectively, and where f is the
+frequency (GHz) and N ″( f ) is the imaginary part of the frequency-dependent complex refractivity:
+
+
+                                        N" ( f ) =  Si Fi + N"D ( f )                                  (2)
+                                                      i
+
+
+Si is the strength of the i-th line, Fi is the line shape factor and the sum extends over all the lines (for
+frequencies, f, above 118.750343 GHz oxygen line, only the oxygen lines above 60 GHz complex
+should be included in the summation; the summation should begin at i = 38 rather than at i = 1);
+ N"D ( f ) is the dry continuum due to pressure-induced nitrogen absorption and the Debye spectrum.
+The line strength is given by:
+
+                 Si = a1 × 10 –7 p θ3 exp [ a2 (1 – θ)]                   for oxygen
+                                                                                                        (3)
+                     = b1 × 10   –1
+                                      e θ   3.5
+                                                  exp [ b2 (1 – θ)]       for water vapour
+
+where:
+                p:    dry air pressure (hPa)
+                e:    water vapour partial pressure in hPa (total barometric pressure ptot = p + e)
+              θ =     300/T
+               T:     temperature (K).
+                                        Rec. ITU-R P.676-10                                                                                   3
+
+                                                   FIGURE 1
+     Specific attenuation due to atmospheric gases, calculated at 1 GHz intervals, including line centres
+
+
+
+
+                                                                                                        1 000
+
+
+                                                                                                                                  P.0676-01
+                                                                                                        900
+                                                                                                        800
+                                                                                                        700
+                                                                                                        600
+
+                                                                                                                Frequency (GHz)
+                                                                                                        500
+                                                                                                        400
+                                                                                                        300
+                                                   Standard
+
+
+
+
+                                                                              Dry
+
+
+
+
+                                                                                                        200
+                                                                                                        100
+                                                                                                        0
+                                                                        –1
+
+
+
+
+                                                                                     –2
+
+
+
+
+                                                                                                  –3
+5
+
+
+
+
+         4
+
+
+
+
+                      3
+
+
+
+
+                                  2
+
+
+
+
+                                               1
+10
+
+
+
+
+          10
+
+
+
+
+                       10
+
+
+
+
+                                   10
+
+
+
+
+                                                10
+
+
+
+
+                                                                         10
+
+
+
+
+                                                                                      10
+
+
+
+
+                                                                                                   10
+                                                              1
+
+
+
+
+                                    Specific attenuation (dB/km)
+4                                          Rec. ITU-R P.676-10
+
+                                                     FIGURE 2
+                       Specific attenuation in the range 50-70 GHz at the altitudes indicated
+
+
+
+
+                                                                      10
+
+
+
+
+                                                                                 15
+
+
+
+
+                                                                                                20
+
+
+
+
+                                                                                                                                 P.0676-02
+                                              0
+
+
+
+
+                                                           5
+
+
+
+
+                                                                                                          70
+                                                                                                          68
+                                                                                                          66
+                                                                                                          64
+                                                                                                          62
+
+                                                                                                               Frequency (GHz)
+                                                                                                          60
+                                                                                                          58
+                                                                                                          56
+                                                                                                          54
+                                                                                                          52
+                                                                                                          50
+                                                             –1
+
+
+
+
+                                                                                –2
+
+
+
+
+                                                                                                     –3
+    2
+
+
+
+
+                   1
+    10
+
+
+
+
+                    10
+
+
+
+
+                                                                 10
+
+
+
+
+                                                                                 10
+
+
+
+
+                                                                                                     10
+                                         1
+
+
+
+
+                                  Specific attenuation (dB/km)
+
+
+Local values of p, e and T measured profiles (e.g. using radiosondes) should be used; however, in
+the absence of local information, the reference standard atmospheres described in
+Recommendation ITU-R P.835 should be used. (Note that where total atmospheric attenuation is
+being calculated, the same-water vapour partial pressure is used for both dry-air and water-vapour
+attenuations.)
+                                           Rec. ITU-R P.676-10                                            5
+
+The water-vapour partial pressure, e, may be obtained from the water-vapour density ρ using the
+expression:
+
+                                                            ρT
+                                                      e=                                                (4)
+                                                           216.7
+
+The coefficients a1, a2 are given in Table 1 for oxygen, those for water vapour, b1 and b2, are given
+in Table 2.
+The line-shape factor is given by:
+
+                                    f  Δf – δ ( f i – f )        Δf – δ ( f i + f ) 
+                             Fi =                             +                                       (5)
+                                    f i  ( f i – f )2 + Δf 2   ( fi + f )2 + Δf 2 
+
+where fi is the line frequency and Δf is the width of the line:
+
+                Δf = a3 × 10– 4 ( p θ (0.8 – a4 ) + 1.1 e θ)                    for oxygen
+                                                                                                       (6a)
+                                 –4          b4             b6
+                    = b3 × 10         (p θ        + b5 e θ )                    for water vapour
+
+The line width Δf is modified to account for Doppler broadening:
+
+                 Δf = Δf 2 + 2.25 × 10 −6                                           for oxygen
+                                                                                                       (6b)
+                                            2.1316 × 10 −12 f i2
+                                                  2
+                     = 0.535Δf + 0.217 Δf +                                         for water vapour
+                                                    θ
+
+δ is a correction factor which arises due to interference effects in oxygen lines:
+
+                         δ = ( a5 + a6 θ) × 10 −4 ( p + e) θ0.8      for oxygen
+                                                                                                        (7)
+                           =0                                        for water vapour
+
+The spectroscopic coefficients are given in Tables 1 and 2.
+6                                    Rec. ITU-R P.676-10
+
+                                          TABLE 1
+                           Spectroscopic data for oxygen attenuation
+        f0          a1             a2           a3           a4          a5       a6
+    50.474214     0.975           9.651       6.690         0.0        2.566    6.850
+    50.987745     2.529           8.653       7.170         0.0        2.246    6.800
+    51.503360     6.193           7.709       7.640         0.0        1.947    6.729
+    52.021429     14.320          6.819       8.110         0.0        1.667    6.640
+    52.542418     31.240          5.983       8.580         0.0        1.388    6.526
+    53.066934     64.290          5.201       9.060         0.0        1.349    6.206
+    53.595775    124.600          4.474       9.550         0.0        2.227    5.085
+    54.130025    227.300          3.800       9.960         0.0        3.170    3.750
+    54.671180    389.700          3.182       10.370        0.0        3.558    2.654
+    55.221384    627.100          2.618       10.890        0.0        2.560    2.952
+    55.783815    945.300          2.109       11.340        0.0        –1.172   6.135
+    56.264774    543.400          0.014       17.030        0.0        3.525    –0.978
+    56.363399    1331.800         1.654       11.890        0.0        –2.378   6.547
+    56.968211    1746.600         1.255       12.230        0.0        –3.545   6.451
+    57.612486    2120.100         0.910       12.620        0.0        –5.416   6.056
+    58.323877    2363.700         0.621       12.950        0.0        –1.932   0.436
+    58.446588    1442.100         0.083       14.910        0.0        6.768    –1.273
+    59.164204    2379.900         0.387       13.530        0.0        –6.561   2.309
+    59.590983    2090.700         0.207       14.080        0.0        6.957    –0.776
+    60.306056    2103.400         0.207       14.150        0.0        –6.395   0.699
+    60.434778    2438.000         0.386       13.390        0.0        6.342    –2.825
+    61.150562    2479.500         0.621       12.920        0.0        1.014    –0.584
+    61.800158    2275.900         0.910       12.630        0.0        5.014    –6.619
+    62.411220    1915.400         1.255       12.170        0.0        3.029    –6.759
+    62.486253    1503.000         0.083       15.130        0.0        –4.499   0.844
+    62.997984    1490.200         1.654       11.740        0.0        1.856    –6.675
+    63.568526    1078.000         2.108       11.340        0.0        0.658    –6.139
+    64.127775    728.700          2.617       10.880        0.0        –3.036   –2.895
+    64.678910    461.300          3.181       10.380        0.0        –3.968   –2.590
+    65.224078    274.000          3.800       9.960         0.0        –3.528   –3.680
+    65.764779    153.000          4.473       9.550         0.0        –2.548   –5.002
+    66.302096     80.400          5.200       9.060         0.0        –1.660   –6.091
+    66.836834     39.800          5.982       8.580         0.0        –1.680   –6.393
+    67.369601     18.560          6.818       8.110         0.0        –1.956   –6.475
+    67.900868     8.172           7.708       7.640         0.0        –2.216   –6.545
+    68.431006     3.397           8.652       7.170         0.0        –2.492   –6.600
+    68.960312     1.334           9.650       6.690         0.0        –2.773   –6.650
+    118.750334   940.300          0.010       16.640        0.0        –0.439   0.079
+                                    Rec. ITU-R P.676-10                               7
+
+                                      TABLE 1 (end)
+     f0             a1         a2             a3          a4           a5       a6
+368.498246     67.400         0.048         16.400        0.0         0.000   0.000
+424.763020    637.700         0.044         16.400        0.0         0.000   0.000
+487.249273    237.400         0.049         16.000        0.0         0.000   0.000
+715.392902     98.100         0.145         16.000        0.0         0.000   0.000
+773.839490    572.300         0.141         16.200        0.0         0.000   0.000
+834.145546    183.100         0.145         14.700        0.0         0.000   0.000
+
+
+
+                                        TABLE 2
+                    Spectroscopic data for water-vapour attenuation
+    f0         b1              b2            b3           b4           b5      b6
+ 22.235080     0.1130        2.143         28.11          .69         4.800   1.00
+ 67.803960     0.0012        8.735         28.58          .69         4.930    .82
+119.995940     0.0008        8.356         29.48          .70         4.780    .79
+183.310091     2.4200         .668         30.50          .64         5.300    .85
+321.225644     0.0483        6.181         23.03          .67         4.690    .54
+325.152919     1.4990        1.540         27.83          .68         4.850    .74
+336.222601     0.0011        9.829         26.93          .69         4.740    .61
+380.197372    11.5200        1.048         28.73          .54         5.380    .89
+390.134508     0.0046        7.350         21.52          .63         4.810    .55
+437.346667     0.0650        5.050         18.45          .60         4.230    .48
+439.150812     0.9218        3.596         21.00          .63         4.290    .52
+443.018295     0.1976        5.050         18.60          .60         4.230    .50
+448.001075    10.3200        1.405         26.32          .66         4.840    .67
+470.888947     0.3297        3.599         21.52          .66         4.570    .65
+474.689127     1.2620        2.381         23.55          .65         4.650    .64
+488.491133     0.2520        2.853         26.02          .69         5.040    .72
+503.568532     0.0390        6.733         16.12          .61         3.980    .43
+504.482692     0.0130        6.733         16.12          .61         4.010    .45
+547.676440     9.7010         .114         26.00          .70         4.500   1.00
+552.020960    14.7700         .114         26.00          .70         4.500   1.00
+556.936002   487.4000         .159         32.10          .69         4.110   1.00
+620.700807     5.0120        2.200         24.38          .71         4.680    .68
+645.866155     0.0713        8.580         18.00          .60         4.000    .50
+658.005280     0.3022        7.820         32.10          .69         4.140   1.00
+752.033227   239.6000         .396         30.60          .68         4.090    .84
+841.053973     0.0140        8.180         15.90          .33         5.760    .45
+859.962313     0.1472        7.989         30.60          .68         4.090    .84
+8                                           Rec. ITU-R P.676-10
+
+                                              TABLE 2 (end)
+        f0             b1              b2               b3               b4           b5       b6
+    899.306675         0.0605        7.917           29.85               .68        4.530     .90
+    902.616173         0.0426        8.432           28.65               .70        5.100     .95
+    906.207325         0.1876        5.111           24.08               .70        4.700     .53
+    916.171582         8.3400        1.442           26.70               .70        4.780     .78
+    923.118427         0.0869       10.220           29.00               .70        5.000     .80
+    970.315022         8.9720        1.920           25.50               .64        4.940     .67
+    987.926764     132.1000           .258           29.85               .68        4.550     .90
+ 1 780.000000    22 300.0000          .952          176.20               .50       30.500    5.00
+
+
+The dry air continuum arises from the non-resonant Debye spectrum of oxygen below 10 GHz and a
+pressure-induced nitrogen attenuation above 100 GHz.
+
+                                                                                    
+                                                                                    
+                                             6.14 × 10 –5               −12
+                                                              1.4 × 10 p θ      1. 5 
+                       N"D ( f ) = f p θ 2                 +                                       (8)
+                                                  f  
+                                                         2    1 + 1.9 × 10 −5 f 1.5 
+                                            d 1 +  d                            
+                                                                             
+
+where d is the width parameter for the Debye spectrum:
+
+                                         d = 5.6 ×10 −4 ( p + e )θ 0.8                               (9)
+
+
+2        Path attenuation
+
+2.1      Terrestrial paths
+For a terrestrial path, or for slightly inclined paths close to the ground, the path attenuation, A, may
+be written as:
+
+                                    A = γ r0 = (γ o + γ w ) r0           dB                         (10)
+
+where r0 is path length (km).
+
+2.2      Slant paths
+This section gives a method to integrate the specific attenuation calculated using the line-by-line
+model given above, at different pressures, temperatures and humidities through the atmosphere. By
+this means, the path attenuation for communications systems with any geometrical configuration
+within and external to the Earth's atmosphere may be accurately determined simply by dividing the
+atmosphere into horizontal layers, specifying the profile of the meteorological parameters pressure,
+temperature and humidity along the path. In the absence of local profiles, from radiosonde data, for
+example, the reference standard atmospheres in Recommendation ITU-R P.835 may be used, either
+                                         Rec. ITU-R P.676-10                                            9
+
+for global application or for low (annual), mid (summer and winter) and high latitude (summer and
+winter) sites.
+Figure 3 shows the zenith attenuation calculated at 1 GHz intervals with this model for the global
+reference standard atmosphere in Recommendation ITU-R P.835, with horizontal layers 1 km thick
+and summing the attenuations for each layer, for the cases of a moist atmosphere (Curve A) and a
+dry atmosphere (Curve B).
+The total slant path attenuation, A(h, ϕ), from a station with altitude, h, and elevation angle, ϕ, can
+be calculated as follows when ϕ ≥ 0:
+
+                                                      ∞ γ (H )
+                                      A(h, ϕ) =
+                                                     sin Φ dH
+                                                     h
+                                                                                                   (11)
+
+where the value of Φ can be determined as follows based on Snell’s law in polar coordinates:
+
+                                                         c         
+                                    Φ = arccos                                                 (12)
+                                                 (r + H ) × n( H ) 
+where:
+                                         c = (r + h) × n(h) × cos ϕ                                (13)
+where n(h) is the atmospheric radio refractive index, calculated from pressure, temperature and
+water-vapour pressure along the path (see Recommendation ITU-R P.835) using
+Recommendation ITU-R P.453.
+On the other hand, when ϕ < 0, there is a minimum height, hmin, at which the radio beam becomes
+parallel with the Earth’s surface. The value of hmin can be determined by solving the following
+transcendental equation:
+                                         (r + hmin ) × n(hmin ) = c                                (14)
+This can be easily solved by repeating the following calculation, using hmin = h as an initial value:
+                                                       c
+                                          h'min =            – r                                   (15)
+                                                    n(hmin )
+Therefore, A(h, ϕ) can be calculated as follows:
+                                             ∞ γ (H )       h γ (H )
+                             A(h, ϕ) =
+                                         hmin sin Φ
+                                                      dH +
+                                                            
+                                                           hmin sin Φ
+                                                                      dH                           (16)
+
+In carrying out the integration of equations (11) and (16), care should be exercised in that the
+integrand becomes infinite at Φ = 0. However, this singularity can be eliminated by an appropriate
+variable conversion, for example, by using u4 = H – h in equation (11) and u4 = H – hmin in
+equation (16).
+A numerical solution for the attenuation due to atmospheric gases can be implemented with the
+following algorithm.
+To calculate the total attenuation for a satellite link, it is necessary to know not only the specific
+attenuation at each point of the link but also the length of path that has that specific attenuation. To
+derive the path length it is also necessary to consider the ray bending that occurs in a spherical
+Earth.
+10                                       Rec. ITU-R P.676-10
+
+Using Fig. 4 as a reference, an is the path length through layer n with thickness δn that has
+refractive index nn. αn and βn are the entry and exiting incidence angles. rn are the radii from the
+centre of the Earth to the beginning of layer n. an can then be expressed as:
+                                               1
+                         an = − rn cos βn +      4 rn2 cos2 βn + 8 rn δn + 4 δ2n                    (17)
+                                               2
+The angle αn can be calculated from:
+                                                   − an2 − 2 rn δ n − δ 2n 
+                                 α n = π − arccos                                                 (18)
+                                                   2 an rn + 2 an δ n 
+                                                                           
+β1 is the incidence angle at the ground station (the complement of the elevation angle φ). βn + 1 can
+be calculated from αn using Snell’s law that in this case becomes:
+
+                                                        n          
+                                      β n +1 = arcsin  n sin α n                                (19)
+                                                        nn +1      
+
+where nn and nn + 1 are the refractive indexes of layers n and n + 1.
+Equation (19) may become invalid at very low elevation angles (φ < 1°) when radiosonde data from
+certain regions of the world susceptible to ducting conditions are used as input. In such cases, air
+layers with radio refractivity gradients smaller in magnitude than −157 N/km are present and the
+ray-tracing algorithm (equations (17) to (19)), based on geometrical optics, is no longer applicable.
+The arcsine function in equation (19) becomes complex under these anomalous conditions since its
+argument is then slightly larger than 1. It should be noted that equation (19) is valid for all elevation
+angles when the reference standard atmospheres described in Recommendation ITU-R P.835 are
+used as input, since these idealized atmospheres – clearly without strong negative refractivity
+gradients – do not support such anomalous propagation conditions.
+                                              Rec. ITU-R P.676-10                                                                              11
+
+                                                              FIGURE 3
+           Zenith attenuation due to atmospheric gases, calculated at 1 GHz intervals, including line centres
+
+
+
+
+                                                                                                             1 000
+
+
+
+                                                                                                                                       P.0676-03
+                                                                                                             900
+                                                                                                             800
+                                                                                                             700
+                                                                                                             600
+                                                                                                                     Frequency (GHz)
+                                                                                                             500
+                                                                                                             400
+                                                                                                             300
+                                                   Standard
+
+
+
+
+                                                                             Dry
+
+
+
+
+                                                                                                             200
+                                                                                                             100
+                                                                                                             0
+                                                                                   –1
+
+
+
+
+                                                                                           –2
+
+
+
+
+                                                                                                        –3
+ 5
+
+
+
+
+           4
+
+
+
+
+                         3
+
+
+
+
+                                      2
+
+
+
+
+                                                      1
+  10
+
+
+
+
+            10
+
+
+
+
+                         10
+
+
+
+
+                                       10
+
+
+
+
+                                                         10
+
+
+
+
+                                                                                    10
+
+
+
+
+                                                                                            10
+
+
+
+
+                                                                                                         10
+                                                                         1
+
+
+
+
+                                            Zenith attenuation (dB)
+
+
+The remaining frequency dependent (dispersive) term has a marginal influence on the result (around
+1%) but can be calculated from the method shown in the ITU-R Handbook on Radiometeorology.
+12                                            Rec. ITU-R P.676-10
+
+The total attenuation can be derived using:
+
+                                                  k
+                                          Agas =  an γn                      dB                                    (20)
+                                                 n =1
+
+
+where γn is the specific attenuation derived from equation (1).
+To ensure an accurate estimate of the path attenuation, the thickness of the layers should increase
+exponentially, from 10 cm at the lowest layer (ground level) to 1 km at an altitude of 100 km,
+according to the following equation:
+
+                                                 i − 1
+                                δi = 0.0001 exp                                       km                          (21)
+                                                 100 
+
+from i = 1 to 922, noting that δ922 ≅ 1.0 km and 922
+                                                  i =1 δi ≅ 100 km.
+
+For Earth-to-space applications, the integration should be performed at least up to 30 km, and up to
+100 km at the oxygen line-centre frequencies.
+
+                                                      FIGURE 4
+
+
+
+
+                                                                                    β2
+                                   2                                                     a2               β3
+                               yer                             β1 a
+                             La                                     1                                          a3
+                                                                                             α2
+                                          1                             α1
+                                    yer
+                                  La                                                                  n
+                                                                                                      2
+
+
+
+
+                                                          r1                                      n
+                                                                         r2
+                                                                                                  1
+
+
+
+
+                                                                                   r3
+
+
+
+
+3       Dispersive effects
+The effects of dispersion are discussed in the ITU-R Handbook on Radiometeorology, which
+contains a model for calculating dispersion based on the line-by-line calculation. For practical
+purposes, dispersive effects should not impose serious limitations on millimetric terrestrial
+                                            Rec. ITU-R P.676-10                                              13
+
+communication systems operating with bandwidths of up to a few hundred MHz over short ranges
+(for example, less than about 20 km), especially in the window regions of the spectrum, at
+frequencies removed from the centres of major absorption lines. For satellite communication
+systems, the longer path lengths through the atmosphere will constrain operating frequencies further
+to the window regions, where both atmospheric attenuation and the corresponding dispersion are
+low.
+
+
+
+
+                                                    Annex 2
+
+                       Approximate estimation of gaseous attenuation
+                            in the frequency range 1-350 GHz
+
+This Annex contains simplified algorithms for quick, approximate estimation of gaseous attenuation
+for a limited range of meteorological conditions and a limited variety of geometrical configurations.
+
+
+1        Specific attenuation
+The specific attenuation due to dry air and water vapour, from sea level to an altitude of 10 km, can
+be estimated using the following simplified algorithms, which are based on curve-fitting to the line-
+by-line calculation, and agree with the more accurate calculations to within an average of about
+±10% at frequencies removed from the centres of major absorption lines. The absolute difference
+between the results from these algorithms and the line-by-line calculation is generally less than
+0.1 dB/km and reaches a maximum of 0.7 dB/km near 60 GHz. For altitudes higher than 10 km, and
+in cases where higher accuracy is required, the line-by-line calculation should be used.
+For dry air, the attenuation γo (dB/km) is given by the following equations:
+For f ≤ 54 GHz:
+                             7.2 rt 2.8                0.62 ξ 3           
+                   γo =  2                  +                              f 2 r p2 × 10 −3             (22a)
+                                       2 1.6            1.16ξ1
+                         f + 0.34 r p rt     (54 − f )       + 0.83 ξ 2 
+
+For 54 GHz < f ≤ 60 GHz:
+
+                 ln γ 54                      ln γ 58                      ln γ 60
+    γ o = exp          ( f − 58)( f − 60) −         ( f − 54)( f − 60) +         ( f − 54)( f − 58)   (22b)
+                  24                            8                           12                       
+
+For 60 GHz < f ≤ 62 GHz:
+
+                                                                       f − 60
+                                        γ o = γ 60 + ( γ 62 − γ 60 )                                      (22c)
+                                                                         2
+For 62 GHz < f ≤ 66 GHz:
+                 ln γ 62                      ln γ 64                      ln γ 66
+    γ o = exp          ( f − 64)( f − 66) −         ( f − 62)( f − 66) +         ( f − 62)( f − 64)   (22d)
+                8                               4                            8                       
+14                                               Rec. ITU-R P.676-10
+
+For 66 GHz < f ≤ 120 GHz:
+                                             0.283 rt3.8          0.502ξ 6 [1 − 0.0163ξ 7 ( f − 66)]  2 2
+         γ o = 3.02 × 10 − 4 rt3.5 +                             +                                      f r p × 10
+                                                                                                                     −3
+                                                                                                                          (22e)
+                                                   2        2 1.6               1.4346ξ 4
+                                    ( f − 118.75) + 2.91r p rt       ( f − 66)          + 1.15ξ 5 
+
+For 120 GHz < f ≤ 350 GHz:
+                      3.02 ×10 −4                  0.283rt0.3         2 2 3.5    −3
+                γo =             −5 1.5
+                                         +              2       2 1.6
+                                                                       f rp rt ×10 + δ                                   (22f)
+                     1 + 1.9 ×10 f       ( f − 118.75) + 2.91rp rt 
+
+with:
+                                  ξ1 = ϕ(rp , rt ,0.0717,−1.8132,0.0156,−1.6515)                                          (22g)
+
+                                 ξ 2 = ϕ(rp , rt ,0.5146,−4.6368,−0.1921,−5.7416)                                         (22h)
+
+                                  ξ3 = ϕ(rp , rt ,0.3414,−6.5851,0.2130,−8.5854)                                           (22i)
+
+                                 ξ 4 = ϕ(rp , rt ,−0.0112,0.0092,−0.1033,−0.0009)                                          (22j)
+
+                                 ξ5 = ϕ(rp , rt ,0.2705,−2.7192,−0.3016,−4.1033)                                          (22k)
+
+                                  ξ6 = ϕ(rp , rt ,0.2445,−5.9191,0.0422,−8.0719)                                           (22l)
+
+                                   ξ7 = ϕ(rp , rt ,−0.1833,6.5589,−0.2402,6.131)                                          (22m)
+
+                              γ 54 = 2.192ϕ(rp , rt ,1.8286,−1.9487,0.4051,−2.8509)                                       (22n)
+
+                                γ 58 = 12.59ϕ(rp , rt ,1.0045,3.5610,0.1588,1.2834)                                       (22o)
+
+                                γ 60 = 15.0ϕ(rp , rt ,0.9003,4.1335,0.0427,1.6088)                                        (22p)
+
+                                γ 62 = 14.28ϕ(rp , rt ,0.9886,3.4176,0.1827,1.3429)                                       (22q)
+
+                               γ 64 = 6.819ϕ(rp , rt ,1.4320,0.6258,0.3177,−0.5914)                                       (22r)
+
+                              γ 66 = 1.908ϕ(rp , rt ,2.0717,−4.1404,0.4910,−4.8718)                                       (22s)
+
+                                δ = −0.00306ϕ(rp , rt ,3.211,−14.94,1.583,−16.37)                                          (22t)
+
+                                ϕ(rp , rt , a, b, c, d ) = rpa rtb exp[c(1 − rp ) + d (1 − rt )]                          (22u)
+
+where:
+                  f:     frequency (GHz)
+               rp =      ptot/1013, where ptot represents total air pressure
+               rt =      288/(273 + t)
+                  p:     pressure (hPa)
+                                          Rec. ITU-R P.676-10                                          15
+
+                t:    temperature (°C), where mean temperature values can be obtained from maps
+                      given in Recommendation ITU-R P.1510, when no adequate temperature data
+                      are available.
+For water vapour, the attenuation γw (dB/km) is given by:
+                 3.98η1 exp[2.23(1 − rt )]               11.96η1 exp[0.7(1 − rt )]
+           γw =                  2         2
+                                              g ( f ,22) +
+                  ( f − 22.235) + 9.42η1                 ( f − 183.31) 2 + 11.14η12
+                      0.081η1 exp[6.44(1 − rt )]      3.66η1 exp[1.6(1 − rt )]
+                   +                              +
+                      ( f − 321.226) 2 + 6.29η12 ( f − 325.153) 2 + 9.22η12
+                   25.37η1 exp[1.09(1 − rt )] 17.4η1 exp[1.46(1 − rt )]
+                 +                            +                                                     (23a)
+                         ( f − 380) 2                   ( f − 448) 2
+                   844.6η1 exp[0.17(1 − rt )]                290η1 exp[0.41(1 − rt )]
+                 +                  2
+                                              g ( f ,557) +                           g ( f ,752)
+                         ( f − 557)                                ( f − 752) 2
+                     8.3328 × 10 4 η 2 exp[0.99(1 − rt )]                
+                 +                                          g ( f ,1 780) f 2 rt2.5ρ × 10 −4
+                               ( f − 1 780) 2                             
+
+with:
+
+                                        η1 = 0.955rp rt0.68 + 0.006ρ                                (23b)
+
+                                     η2 = 0.735 rp rt0.5 + 0.0353 rt4 ρ                             (23c)
+                                                                            2
+                                                               f − fi 
+                                         g ( f , f i ) = 1 +                                    (23d)
+                                                               f + fi 
+where ρ is the water-vapour density (g/m3).
+Figure 5 shows the specific attenuation from 1 to 350 GHz at sea-level for dry air and water vapour
+with a density of 7.5 g/m3.
+
+
+2       Path attenuation
+
+2.1     Terrestrial paths
+For a horizontal path, or for slightly inclined paths close to the ground, the path attenuation, A, may
+be written as:
+
+                                         A = γ r0 = ( γ o + γ w ) r0 dB                              (24)
+
+where r0 is the path length (km).
+16                                                                Rec. ITU-R P.676-10
+
+                                                                             FIGURE 5
+                                                          Specific attenuation due to atmospheric gases
+                                     2
+                                    10
+
+
+                                              5
+
+
+
+
+                                              2
+
+
+
+                                    10
+                                                                                                                          Total
+                                              5
+
+
+
+
+                                              2
+
+
+
+                                     1
+     Specific attenuation (dB/km)
+
+
+
+
+                                              5
+
+
+
+
+                                              2
+
+
+
+                                         –1
+                                    10
+
+
+                                              5
+
+
+
+
+                                              2
+                                                                    Total                                         Dry air
+
+                                         –2
+                                    10
+
+
+                                              5
+
+
+
+                                                                    Water vapour
+                                              2
+
+
+                                         –3
+                                    10
+                                                      2      5                           2               5    2       2           3.5
+                                                  1                         10                               10
+                                                                                 Frequency (GHz)
+                                                                            Pressure: 1 013 hPa
+                                                                            Temperature: 15° C
+                                                                                                     3
+                                                                       Water vapour density: 7.5 g/m
+                                               Rec. ITU-R P.676-10                                   17
+
+2.2      Slant paths
+This section contains simple algorithms for estimating the gaseous attenuation along slant paths
+through the Earth’s atmosphere, by defining an equivalent height by which the specific attenuation
+calculated in § 1 may be multiplied to obtain the zenith attenuation. The equivalent heights are
+dependent on pressure, and can hence be employed for determining the zenith attenuation from sea
+level up to an altitude of about 10 km. The resulting zenith attenuations are accurate to within ±10%
+for dry air and ±5% for water vapour from sea level up to altitudes of about 10 km, using the
+pressure, temperature and water-vapour density appropriate to the altitude of interest. For altitudes
+higher than 10 km, and particularly for frequencies within 0.5 GHz of the centres of resonance lines
+at any altitude, the procedure in Annex 1 should be used. Note that the Gaussian function in
+equation (25b) describing the oxygen equivalent height in the 60 GHz band can yield errors higher
+than 10% at certain frequencies, since this procedure cannot reproduce the structure shown in
+Fig. 7. The expressions below were derived from zenith attenuations calculated with the procedure
+in Annex 1, integrating the attenuations numerically over a bandwidth of 500 MHz; the resultant
+attenuations hence effectively represent approximate minimum values in the 50-70 GHz band. The
+path attenuation at elevation angles other than the zenith may then be determined using the
+procedures described later in this section.
+For dry air, the equivalent height is given by:
+                                                    6.1
+                                        ho =                     (1 + t1 + t2 + t3 )              (25a)
+                                               1 + 0.17 rp−1.1
+
+where:
+                                                                                       
+                                                                                          2
+                                  4.64                        f − 59.7                   
+                       t1 =                  exp −                                                (25b)
+                                       − 2.3
+                            1 + 0.066 rp           2 . 87 + 12 . 4 exp ( − 7 . 9 r  ) 
+                                                                                     p  
+                                                                                          
+                                                    0.14 exp (2.12 rp )
+                                   t2 =                                                           (25c)
+                                          ( f − 118.75) 2 + 0.031 exp (2.2 rp )
+
+                             0.0114                − 0.0247 + 0.0001 f + 1.61 × 10 −6 f 2
+                   t3 =              −2.6
+                                          f                                                       (25d)
+                          1 + 0.14 rp          1 − 0.0169 f + 4.1 × 10 −5 f 2 + 3.2 ×10 −7 f 3
+
+with the constraint that:
+
+                                      ho ≤ 10.7 rp0.3 when f < 70 GHz                             (25e)
+
+and for water vapour, the equivalent height is:
+                              1.39σ w                 3.37σ w                1.58σ w         
+       hw = 1.66 1 +                        +                       +                           (26a)
+                     ( f − 22.235) + 2.56σ w ( f − 183.31) + 4.69σ w ( f − 325.1) + 2.89σ w 
+                                   2                       2                      2
+                 
+
+                                                  for f ≤ 350 GHz
+                                                           1.013
+                                         σw =                                                     (26b)
+                                                 1 + exp [−8.6 (rp − 0.57)]
+
+The zenith attenuation between 50 to 70 GHz is a complicated function of frequency, as shown in
+Fig. 7, and the above algorithms for equivalent height can provide only an approximate estimate, in
+general, of the minimum levels of attenuation likely to be encountered in this frequency range. For
+greater accuracy, the procedure in Annex 1 should be used.
+18                                           Rec. ITU-R P.676-10
+
+The concept of equivalent height is based on the assumption of an exponential atmosphere specified
+by a scale height to describe the decay in density with altitude. Note that scale heights for both dry
+air and water vapour may vary with latitude, season and/or climate, and that water vapour distribu-
+tions in the real atmosphere may deviate considerably from the exponential, with corresponding
+changes in equivalent heights. The values given above are applicable up to altitudes of about 10 km.
+The total zenith attenuation is then:
+                                            A = γ o ho + γ w hw              dB                   (27)
+Figure 6 shows the total zenith attenuation at sea level, as well as the attenuation due to dry air and
+water vapour, using the mean annual global reference atmosphere given in Recommendation
+ITU-R P.835. Between 50 and 70 GHz greater accuracy can be obtained from the 0 km curve in
+Fig. 7 which was derived using the line-by-line calculation as described in Annex 1.
+
+2.2.1     Elevation angles between 5° and 90°
+2.2.1.1    Earth-space paths
+For an elevation angle, ϕ, between 5° and 90°, the path attenuation is obtained using the cosecant
+law, as follows:
+For path attenuation based on surface meteorological data:
+                                                   Ao + Aw
+                                             A=                             dB                    (28)
+                                                    sin ϕ
+where Ao = ho γ o      and     Aw = hw γ w
+and for path attenuation based on integrated water vapour content:
+                                                A + Aw ( P )
+                                        A( P ) = o                               dB               (29)
+                                                   sin ϕ
+where Aw (P) is given in § 2.3.
+2.2.1.2    Inclined paths
+To determine the attenuation values on an inclined path between a station situated at altitude h1 and
+another at a higher altitude h2, where both altitudes are less than 10 km above mean sea level, the
+values ho and hw in equation (28) must be replaced by the following ho' and hw' values:
+
+                                      [
+                              ho' = ho e – h1 / ho – e – h2 / ho       ]              km          (30)
+
+                              h ' = h [e
+                               w        w
+                                              – h1 / hw
+                                                          – e – h2 / h w]             km          (31)
+
+it being understood that the value ρ of the water-vapour density used in equation (23) is the
+hypothetical value at sea level calculated as follows:
+                                              ρ = ρ1 × exp (h1 / 2 )                              (32)
+where ρ1 is the value corresponding to altitude h1 of the station in question, and the equivalent
+height of water vapour density is assumed as 2 km (see Recommendation ITU-R P.835).
+Equations (30), (31) and (32) use different normalizations for the dry air and water-vapour
+equivalent heights. While the mean air pressure referred to sea level can be considered constant
+around the world (equal to 1 013 hPa), the water-vapour density not only has a wide range of
+                                            Rec. ITU-R P.676-10                                                19
+
+climatic variability but is measured at the surface (i.e. at the height of the ground station). For
+values of surface water-vapour density, see Recommendation ITU-R P.836.
+2.2.2     Elevation angles between 0º and 5º
+2.2.2.1    Earth-space paths
+In this case, Annex 1 of this Recommendation should be used. The same Annex should also be used
+for elevations less than zero.
+2.2.2.2    Inclined paths
+The attenuation on an inclined path between a station situated at altitude h1 and a higher altitude h2
+(where both altitudes are less than 10 km above mean sea level), can be determined from the
+following:
+                        R + h ⋅ F( x ) e – h1 / ho          Re + h2 ⋅ F( x2 ) e – h2 / ho 
+          A = γo    ho  e 1         1
+                                                    –                                      
+                             cos ϕ1                               cos ϕ2                 
+
+                        R + h ⋅ F( x ' ) e – h1 / hw              Re + h2 ⋅ F( x2' ) e – h2 / hw 
+              + γ w hw  e 1         1
+                                                      –                                               dB    (33)
+                             cos ϕ1                                     cos ϕ2                  
+
+where:
+               Re :     effective Earth radius including refraction, given in Recommendation
+                        ITU-R P.834, expressed in km (a value of 8 500 km is generally acceptable for
+                        the immediate vicinity of the Earth's surface)
+               ϕ1 :     elevation angle at altitude h1
+                   F:   function defined by:
+                                                               1
+                                  F( x) =                                                                    (34)
+                                            0.661 x + 0.339 x 2 + 5.51
+
+                                                      R +h        
+                                       ϕ 2 = arccos  e 1 cos ϕ1                                         (35a)
+                                                      Re + h2     
+
+                                                  Re + hi
+                                 xi = tan ϕi                              for i = 1, 2                      (35b)
+                                                    ho
+
+                                                  Re + hi
+                                 xi' = tan ϕi                             for i = 1, 2                      (35c)
+                                                    hw
+
+it being understood that the value ρ of the water vapour density used in equation (23) is the hypo-
+thetical value at sea level calculated as follows:
+                                                ρ = ρ1 ⋅ exp (h1 / 2 )                                       (36)
+where ρ1 is the value corresponding to altitude h1 of the station in question, and the equivalent
+height of water vapour density is assumed as 2 km (see Recommendation ITU-R P.835).
+Values for ρ1 at the surface can be found in Recommendation ITU-R P.836. The different
+formulation for dry air and water vapour is explained at the end of § 2.2.
+20                                                                Rec. ITU-R P.676-10
+
+                                                                             FIGURE 6
+                                                Total, dry air and water-vapour zenith attenuation from sea level
+                                    3
+                               10
+
+                                        5
+
+
+
+
+                                        2
+
+
+                                2
+                               10
+
+                                        5
+
+
+
+
+                                        2
+
+
+
+                               10
+
+                                        5
+     Zenith attenuation (dB)
+
+
+
+
+                                        2
+
+
+
+                                1
+
+                                        5
+
+
+
+
+                                        2
+
+                                                                              Total
+                                –1
+                               10
+                                                                                                                        Dry air
+
+                                        5
+
+
+
+
+                                        2
+
+                                                                              Water vapour
+                                –2
+                               10
+
+                                        5
+
+
+
+
+                                        2
+
+
+                                –3
+                               10
+                                                                                                                    2
+                                            1                           10                                      10                350
+                                                                             Frequency (GHz)
+                                                                       Surface pressure: 1 013 hPa
+                                                                       Surface temperature: 15° C
+                                                                                                        3
+                                                                  Surface water-vapour density: 7.5 g/m
+                                       Rec. ITU-R P.676-10                                                                  21
+
+                                                FIGURE 7
+         Zenith oxygen attenuation from the altitudes indicated, calculated at intervals of 50 MHz,
+                      including line centres (0 km, 5 km, 10 km, 15 km and 20 km)
+
+
+
+
+                                                                                                     70
+                                                                                                     68
+                                                                                                     66
+                                                                                                     64
+                                                                                                     62
+                                                                                                          Frequency (GHz)
+                                                                                                     60
+                                                                                                     58
+                                                                                                     56
+                                                                                                     54
+                                                                                                     52
+                                                 0 km
+
+
+
+
+                                                                       10
+
+
+
+
+                                                                                              20
+                                                                                   15
+                                                            5
+
+
+
+
+                                                                                                     50
+             2
+
+
+
+
+                                2
+
+
+
+
+                                                    2
+
+
+
+
+                                                                       2
+
+
+
+
+                                                                                          2
+     5
+
+
+
+
+                         5
+
+
+
+
+                                            5
+
+
+
+
+                                                                5
+
+
+
+
+                                                                                  5
+                                                                            –1
+
+
+
+
+                                                                                               –2
+3
+
+
+
+
+                  2
+10
+
+
+
+
+                   10
+
+
+
+
+                                      10
+
+
+
+
+                                                         1
+
+
+
+
+                                                                             10
+
+
+
+
+                                                                                                10
+
+
+
+
+                                      Zenith attenuation (dB)
+22                                               Rec. ITU-R P.676-10
+
+2.3      Zenith path water-vapour attenuation
+The above method for calculating slant path attenuation by water vapour relies on the knowledge of
+the profile of water-vapour pressure (or density) along the path. In cases where the integrated water
+vapour content along the path, Vt, is known, an alternative method may be used. The total
+water-vapour attenuation can be estimated as:
+
+                                      0.0173 Vt ( P) γ w ( f , p ref ,ρ v,ref ,t ref )
+                          Aw (P ) =                                                      dB          (37)
+                                            γ w ( f ref , p ref ,ρ v,ref ,t ref )
+
+where:
+                  f:      frequency (GHz)
+
+
+                f ref :   20.6 (GHz)
+              pref =      780 (hPa)
+                          Vt (P)
+           ρv,ref =              (g/m3)
+                             4
+                                  0.22 Vt ( P) 
+              t ref =     14 ln                 + 3 (°C)
+                                       4       
+             Vt(P):       integrated water vapour content at the required percentage of time (kg/m2 or
+                          mm), which can be obtained either from radiosonde profiles, radiometric
+                          measurements, or Recommendation ITU-R P.836 (kg/m2 or mm)
+      γW(f, p, ρ, t):     specific attenuation as a function of frequency, pressure, water-vapour density,
+                          and temperature calculated from equation (23a) (dB/km).
+

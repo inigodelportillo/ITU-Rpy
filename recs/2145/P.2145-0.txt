@@ -1,0 +1,511 @@
+            Recommendation ITU-R P.2145-0
+                                    (08/2022)
+
+
+
+Digital maps related to the calculation of
+ gaseous attenuation and related effects
+
+
+
+
+                                   P Series
+                     Radiowave propagation
+ii                                                Rec. ITU-R P.2145-0
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the radio-
+frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without limit
+of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Resolution
+ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent holders are
+available from http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the Common Patent
+Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                             Series of ITU-R Recommendations
+                                      (Also available online at http://www.itu.int/publ/R-REC/en)
+
+      Series                                                            Title
+
+      BO             Satellite delivery
+      BR             Recording for production, archival and play-out; film for television
+      BS             Broadcasting service (sound)
+      BT             Broadcasting service (television)
+      F              Fixed service
+      M              Mobile, radiodetermination, amateur and related satellite services
+      P              Radiowave propagation
+      RA             Radio astronomy
+      RS             Remote sensing systems
+      S              Fixed-satellite service
+      SA             Space applications and meteorology
+      SF             Frequency sharing and coordination between fixed-satellite and fixed service systems
+      SM             Spectrum management
+      SNG            Satellite news gathering
+      TF             Time signals and frequency standards emissions
+      V              Vocabulary and related subjects
+
+
+
+
+        Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2022
+                                                          © ITU 2022
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                           Rec. ITU-R P.2145-0                                               1
+
+
+                             RECOMMENDATION ITU-R P.2145-0
+
+Digital maps related to the calculation of gaseous attenuation and related effects
+                                         (Question ITU-R 201-7/3)
+                                                                                                       (2022)
+
+Scope
+This Recommendation provides methods to predict the surface total (barometric) pressure, surface
+temperature, surface water vapour density and integrated water vapour content1 required for the calculation of
+gaseous attenuation and related effects on terrestrial and Earth-space paths.
+
+
+Keywords
+Surface total (barometric) pressure, surface temperature, surface water vapour density, integrated
+water vapour content, Weibull probability distribution, Weibull shape, Weibull scale, Earth-space
+paths
+Acronyms/Abbreviations
+ASCII         American Standard Code for Information Interchange
+CCDF          Complementary cumulative distribution function
+ECMWF         European Centre for Medium-Range Weather Forecasts
+Related ITU-R Recommendations and Handbook
+Recommendation ITU-R P.528
+Recommendation ITU-R P.530
+Recommendation ITU-R P.618
+Recommendation ITU-R P.619
+Recommendation ITU-R P.676
+Recommendation ITU-R P.836
+Recommendation ITU-R P.1144
+Recommendation ITU-R P.1510
+Recommendation ITU-R P.1511
+Recommendation ITU-R P.1853
+Recommendation ITU-R P.2001
+Recommendation ITU-R P.2041
+Handbook on Radiometeorology
+NOTE – The latest revision/edition of the Recommendation/Handbook should be used.
+
+
+
+
+1   Integrated water vapour content is the total amount of water vapour in a vertical column extending from the
+    surface of the Earth to the top of the atmosphere. The terms integrated water vapour content, total water
+    vapour content, total column(ar) water vapour, integrated columnar water vapour content, and total
+    columnar content of water vapour are synonymous.
+2                                       Rec. ITU-R P.2145-0
+
+The ITU Radiocommunication Assembly,
+         considering
+a)        that for the calculation of gaseous attenuation and related effects, surface total (barometric)
+pressure, surface temperature, surface water vapour density, and integrated water vapour content
+statistics are needed;
+b)       that 30 years of worldwide fifth generation reanalysis data from the European Centre for
+Medium-Range Weather Forecasts (ECMWF) are available for surface total (barometric) pressure,
+surface temperature, surface water vapour density, and integrated water vapour content; and
+c)      that 30 years of worldwide reanalysis data have been post-processed to provide annual and
+monthly statistics of surface total (barometric) pressure, surface temperature, surface water vapour
+density and integrated water vapour content,
+         recommends
+that the information in the Annex should be used for the calculation of gaseous attenuation and related
+effects on terrestrial and Earth-space paths, when more accurate local surface total (barometric)
+pressure, surface temperature, surface water vapour density, or integrated water vapour content
+statistics are not available.
+
+
+
+
+                                                Annex
+List of symbols
+
+      ̅̅̅𝑠
+      𝑃         mean total (barometric) surface pressure
+      σ𝑃𝑠       standard deviation of surface pressure
+    𝑃𝑠 (𝑝)      surface total (barometric) pressure vs. exceedance probability
+      ̅̅̅
+      𝑇𝑠        mean surface temperature
+      σ 𝑇𝑠      standard deviation of surface temperature
+    𝑇𝑠 (𝑝)      surface temperature vs. exceedance probability
+      ρ𝑤
+      ̅̅̅̅̅
+                mean surface water vapour density
+         𝑠
+     σρ𝑤𝑠       standard deviation of surface water vapour density
+    ρ𝑤 𝑠 (𝑝)    surface water vapour density vs. exceedance probability
+      ̅̅̅
+      𝑉𝑠        mean integrated water vapour content
+      σ𝑉𝑠       standard deviation of integrated water vapour content
+     𝑉𝑠 (𝑝)     integrated water vapour content vs. exceedance probability
+     𝑝𝑠𝑐ℎ       pressure scale height
+     𝑡𝑠𝑐ℎ       temperature scale height
+                                             Rec. ITU-R P.2145-0                                                   3
+
+
+      𝑣𝑠𝑐ℎ         water vapour scale height
+    𝑍𝑔𝑟𝑜𝑢𝑛𝑑        surface height above mean sea level
+       𝑘𝑉𝑠         Weibull shape parameter of integrated water vapour content
+       λ𝑉𝑠         Weibull scale parameter of integrated water vapour content
+        𝑝          exceedance probability (CCDF)
+     𝑝𝑎𝑏𝑜𝑣𝑒        exceedance probability above the desired exceedance probability
+     𝑝𝑏𝑒𝑙𝑜𝑤        exceedance probability below the desired exceedance probability
+       𝑋𝑖          unscaled value of the parameter of interest at the 𝑖𝑡ℎ grid point
+       𝑋𝑖 ′        value of the parameter of interest at the 𝑖𝑡ℎ grid point at the desired height
+        𝑋          value of the parameter of interest at the desired location at the desired height
+
+
+1           Annual and monthly meteorological statistical parameters
+Digital maps of the worldwide annual and monthly statistics of surface total (barometric) pressure,
+𝑃𝑠 , in hPa, surface temperature, 𝑇𝑠 , in K, and surface water vapour density, ρ𝑤𝑠 , in g/m3, are an integral
+part of this Recommendation with the characteristics shown in Tables 1, 2 and 32.
+Digital maps of the worldwide annual and monthly statistics of integrated water vapour content, 𝑉𝑠 ,
+in kg/m2, or, equivalently, mm, are an integral part of this Recommendation with the characteristics
+shown in Tables 1 and 4.
+Digital maps of the worldwide annual statistics of integrated water vapour content, 𝑉𝑠 , approximated
+by a Weibull distribution are an integral part of this Recommendation with the characteristics shown
+in Tables 1 and 5.
+Specifically:
+–           map files with “P” in the title contain values of mean surface total (barometric) pressure, 𝑃̅𝑠 ,
+            standard deviation of surface total (barometric) pressure, σ𝑃𝑠 , and surface total (barometric)
+            pressure vs. exceedance probability, 𝑃𝑠 (𝑝);
+–           map files with “T” in the title contain the values of mean surface temperature, 𝑇̅𝑠 , standard
+            deviation of surface temperature, σ 𝑇𝑠 , and surface temperature vs. exceedance probability,
+            𝑇𝑠 (𝑝);
+–           map files with “RHO” in the title contain the values of mean surface water vapour density,
+            ρ𝑤𝑠 standard deviation of surface water vapour density, σρ𝑤𝑠 , and surface water vapour
+            ̅̅̅̅̅,
+            density vs. exceedance probability, ρ𝑤𝑠 (𝑝);
+–           map files with “V” in the title contain the values of mean integrated water vapour content,
+            𝑉̅𝑠 , standard deviation of integrated water vapour content, σ𝑉𝑠 , and integrated water vapour
+            content vs. exceedance probability, 𝑉𝑠 (p);
+
+
+
+2   Surface temperature is defined as the temperature of the air at 2 m above the surface of the Earth. Surface
+    water vapour density is calculated from: a) dewpoint temperature, which is defined as the temperature that
+    the air, at 2 m above the surface of the Earth, would have to be cooled for saturation to occur, b) total surface
+    pressure, and c) surface temperature.
+4                                    Rec. ITU-R P.2145-0
+
+–   map files with “PSCH” in the title contain the values of surface total (barometric) pressure
+    scale height, 𝑝𝑠𝑐ℎ;
+–   map files with “TSCH” in the title contain the values of surface temperature scale height,
+    𝑡𝑠𝑐ℎ;
+–   map files with “VSCH” in the title contain the values of surface water vapour density and
+    integrated water vapour content scale height, 𝑣𝑠𝑐ℎ;
+–   the map file Z_ground.TXT contains the values of the surface height above mean sea level,
+    𝑍𝑔𝑟𝑜𝑢𝑛𝑑 ;
+–   the map file with “kV” in the title contains the values of the shape parameter, 𝑘𝑉𝑠 , of the
+    Weibull probability distribution of integrated water vapour content; and
+–   the map file with “lambdaV” in the title contains the values of the scale parameter, λ𝑉𝑠 , of the
+    Weibull probability distribution of integrated water vapour content.
+
+                                            TABLE 1
+                                    Map file characteristics
+
+                         Parameter                             Value
+
+              Format                                           ASCII
+              Upper left corner latitude                       −90° N
+              Latitude increment                               +0.25°
+              Upper left corner longitude                      −180° E
+              Longitude increment                              +0.25°
+              Number of rows                                    721
+              Number of columns                                 1 441
+              Column separator                                 Space
+              Row separator                             Windows (CR LF)
+                                                            Rec. ITU-R P.2145-0                                 5
+
+                                                                 TABLE 2
+    Annual surface total (barometric) pressure, surface temperature and surface water vapour
+                                          density maps
+                                  Parameters   Annual pressure       Annual temperature   Annual water vapour
+                                                   (hPa)                     (K)                density
+                                                                                                (g/m3)
+    Mean                                        P_mean.TXT              T_mean.TXT          RHO_mean.TXT
+    Standard deviation                           P_std.TXT                 T_std.TXT         RHO_std.TXT
+                                       0.01%     P_001.TXT                 T_001.TXT        RHO_001.TXT
+                                       0.02%     P_002.TXT                 T_002.TXT        RHO_002.TXT
+                                       0.03%     P_003.TXT                 T_003.TXT        RHO_003.TXT
+                                       0.05%     P_005.TXT                 T_005.TXT        RHO_005.TXT
+                                       0.1%       P_01.TXT                 T_01.TXT          RHO_01.TXT
+                                       0.2%       P_02.TXT                 T_02.TXT          RHO_02.TXT
+                                       0.3%       P_03.TXT                 T_03.TXT          RHO_03.TXT
+     Exceedance probability (CCDF)3
+
+
+
+
+                                       0.5%       P_05.TXT                 T_05.TXT          RHO_05.TXT
+                                        1%        P_1.TXT                  T_1.TXT            RHO_1.TXT
+                                        2%        P_2.TXT                  T_2.TXT            RHO_2.TXT
+                                        3%        P_3.TXT                  T_3.TXT            RHO_3.TXT
+                                        5%        P_5.TXT                  T_5.TXT            RHO_5.TXT
+                                        10%       P_10.TXT                 T_10.TXT          RHO_10.TXT
+                                        20%       P_20.TXT                 T_20.TXT          RHO_20.TXT
+                                        30%       P_30.TXT                 T_30.TXT          RHO_30.TXT
+                                        50%       P_50.TXT                 T_50.TXT          RHO_50.TXT
+                                        60%       P_60.TXT                 T_60.TXT          RHO_60.TXT
+                                        70%       P_70.TXT                 T_70.TXT          RHO_70.TXT
+                                        80%       P_80.TXT                 T_80.TXT          RHO_80.TXT
+                                        90%       P_90.TXT                 T_90.TXT          RHO_90.TXT
+                                        95%       P_95.TXT                 T_95.TXT          RHO_95.TXT
+                                        99%       P_99.TXT                 T_99.TXT          RHO_99.TXT
+    Scale height                                 PSCH.TXT                  TSCH.TXT           VSCH.TXT
+    Surface height                                                      Z_ground.TXT
+    File name                                   P_Annual.zip            T_Annual.zip        RHO_Annual.zip
+    Integral product file
+                                                                        Annual: Part 1
+    name
+
+
+
+
+3         The terms exceedance probability and complementary cumulative distribution function (CCDF) are
+          synonymous.
+6                                                         Rec. ITU-R P.2145-0
+
+                                                               TABLE 3
+Monthly surface total (barometric) pressure, surface temperature, and surface water vapour
+              density maps (XX: Jan = 01; Feb = 02; …; Nov = 11; Dec = 12)
+                         Parameter         Monthly pressure      Monthly temperature   Monthly water vapour
+                                                (hPa)                    (K)                 density
+                                                                                              (g/m3)
+Mean                                         P_mean.TXT              T_mean.TXT          RHO_mean.TXT
+Standard                                      P_std.TXT              T_std..TXT           RHO_std.TXT
+deviation
+                                    0.1%      P_01.TXT                T_01.TXT            RHO_01.TXT
+                                    0.2%      P_02.TXT                T_02.TXT            RHO_02.TXT
+                                    0.3%      P_03.TXT                T_03.TXT            RHO_03.TXT
+                                    0.5%      P_05.TXT                T_05.TXT            RHO_05.TXT
+                                    1%         P_1.TXT                T_1.TXT              RHO_1.TXT
+    Exceedance probability (CCDF)
+
+
+
+
+                                    2%         P_2.TXT                T_2.TXT              RHO_2.TXT
+                                    3%         P_3.TXT                T_3.TXT              RHO_3.TXT
+                                    5%         P_5.TXT                T_5.TXT              RHO_5.TXT
+                                    10%       P_10.TXT                T_10.TXT            RHO_10.TXT
+                                    20%       P_20.TXT                T_20.TXT            RHO_20.TXT
+                                    30%       P_30.TXT                T_30.TXT            RHO_30.TXT
+                                    50%       P_50.TXT                T_50.TXT            RHO_50.TXT
+                                    60%       P_60.TXT                T_60.TXT            RHO_60.TXT
+                                    70%       P_70.TXT                T_70.TXT            RHO_70.TXT
+                                    80%       P_80.TXT                T_80.TXT            RHO_80.TXT
+                                    90%       P_90.TXT                T_90.TXT            RHO_90.TXT
+                                    95%       P_95.TXT                T_95.TXT            RHO_95.TXT
+                                    99%       P_99.TXT                T_99.TXT            RHO_99.TXT
+Scale height                                  PSCH.TXT               TSCH.TXT              VSCH.TXT
+Surface height                                                      Z_ground.TXT
+File name                                   P_MonthXX.zip          T_MonthXX.zip        RHO_MonthXX.zip
+                                                                   Month01: Part 2
+                                                                   Month02: Part 3
+                                                                   Month03: Part 4
+                                                                   Month04: Part 5
+                                                                   Month05: Part 6
+Integral product                                                   Month06: Part 7
+file name                                                          Month07: Part 8
+                                                                   Month08: Part 9
+                                                                   Month09: Part 10
+                                                                   Month10: Part 11
+                                                                   Month11: Part 12
+                                                                   Month12: Part 13
+                                                         Rec. ITU-R P.2145-0                                       7
+
+                                                               TABLE 4
+                                        Annual and monthly integrated water vapour content maps
+                                            (XX: Jan = 01; Feb = 02; …; Nov = 11; Dec = 12)
+                                 Parameter           Annual integrated water     Monthly integrated water vapour
+                                                        vapour content                       content
+                                                         (kg/m2 or mm)                    (kg/m2 or mm)
+Mean                                                      V_mean.TXT                       V_mean.TXT
+Standard deviation                                         V_std.TXT                        V_std.TXT
+               0.01%                                       V_001.TXT                            -
+               0.02%                                       V_002.TXT                            -
+               0.03%                                       V_003.TXT                            -
+               0.05%                                       V_005.TXT                            -
+                0.1%                                       V_01.TXT                         V_01.TXT
+                0.2%                                       V_02.TXT                         V_02.TXT
+                0.3%                                       V_03.TXT                         V_03.TXT
+ Exceedance probability (CCDF)
+
+
+
+
+                0.5%                                       V_05.TXT                         V_05.TXT
+                 1%                                         V_1.TXT                          V_1.TXT
+                 2%                                         V_2.TXT                          V_2.TXT
+                 3%                                         V_3.TXT                          V_3.TXT
+                 5%                                         V_5.TXT                          V_5.TXT
+                10%                                        V_10.TXT                         V_10.TXT
+                20%                                        V_20.TXT                         V_20.TXT
+                30%                                        V_30.TXT                         V_30.TXT
+                50%                                        V_50.TXT                         V_50.TXT
+                60%                                        V_60.TXT                         V_60.TXT
+                70%                                        V_70.TXT                         V_70.TXT
+                80%                                        V_80.TXT                         V_80.TXT
+                90%                                        V_90.TXT                         V_90.TXT
+                95%                                        V_95.TXT                         V_95.TXT
+                99%                                        V_99.TXT                         V_99.TXT
+Scale height                                               VSCH.TXT                         VSCH.TXT
+Surface height                                                             Z_ground.TXT
+File name                                                 V_Annual.zip                    V_MonthXX.zip
+                                                                                          Month01: Part 2
+                                                                                          Month02: Part 3
+                                                                                          Month03: Part 4
+                                                                                          Month04: Part 5
+                                                                                          Month05: Part 6
+                                                                                          Month06: Part 7
+Integral product file name                                Annual: Part 1
+                                                                                          Month07: Part 8
+                                                                                          Month08: Part 9
+                                                                                          Month09: Part 10
+                                                                                          Month10: Part 11
+                                                                                          Month11: Part 12
+                                                                                          Month12: Part 13
+8                                         Rec. ITU-R P.2145-0
+
+                                                   TABLE 5
+                        Annual statistics of integrated water vapour content
+                            approximated by a Weibull distribution
+                                Parameter                      Annual Weibull
+                                                               approximation
+                      Weibull scale                             lambdaV.TXT
+                      Weibull shape                                kV.TXT
+                      Scale height                               VSCH.TXT
+                      Surface height                            Z_ground.TXT
+                      File name                              Weibull_Annual.zip
+                      Integral product file name                    Part 14
+
+
+
+2        Interpolation
+Section 2.1 provides the statistical and spatial interpolation method to calculate the annual and
+monthly pressure, temperature, water vapour density, and integrated water vapour content vs.
+exceedance probability (CCDF) at any desired location on the surface of the Earth.
+Section 2.2 provides a statistical and spatial interpolation method to calculate the annual and monthly
+mean and standard deviation of pressure, temperature, water vapour density, integrated water vapour
+content, and Weibull integrated water vapour content shape and scale parameters at any desired
+location on the surface of the Earth.
+2.1         Spatial and statistical (CCDF) interpolation
+The annual or monthly surface total (barometric) pressure statistics, 𝑃𝑠 (𝑝), surface temperature
+statistics, 𝑇𝑠 (𝑝), surface water vapour density statistics, ρ𝑠 (𝑝), or integrated water vapour content
+statistics, 𝑉𝑠 (𝑝), at any desired location on the surface of the Earth and exceedance probability
+(CCDF), 𝑝, within the exceedance probability range of the integral digital maps can be calculated
+using the following interpolation method:
+a)        determine the height above mean sea level of the desired location, 𝑎𝑙𝑡, from local data, or, if
+          local data is not available, from Recommendation ITU-R P.1511;
+b)        determine the two exceedance probabilities, pabove and pbelow, above and below the desired
+          exceedance probability, p, from the set: 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10,
+          20, 30, 50, 60, 70, 80, 90, 95 and 99% for annual statistics and from the set: 0.1, 0.2, 0.3, 0.5,
+          1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95 and 99% for monthly statistics;
+c)        for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, and for the two exceedance
+          probabilities, pabove and pbelow, determine the desired parameter of interest, 𝑋𝑖 ′, from the
+          appropriate annual or monthly map of 𝑃𝑠 (𝑝), 𝑇𝑠 (𝑝), ρ𝑤𝑠 (𝑝), or 𝑉𝑠 (p);
+d)       for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, determine the applicable scale
+         height, 𝑝𝑠𝑐ℎ𝑖 , 𝑡𝑠𝑐ℎ𝑖 , or 𝑣𝑠𝑐ℎ𝑖 , from the appropriate annual or monthly pressure, temperature,
+         or water vapour scale height map;
+e)       for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, determine the topographic
+         height, 𝑎𝑙𝑡𝑖 , as the value of 𝑍𝑔𝑟𝑜𝑢𝑛𝑑 at each grid point from the Z_ground map;
+f)       for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, and for the two exceedance
+         probabilities, pabove and pbelow, determine 𝑋𝑖 , at the desired height, alt, by scaling 𝑋𝑖 ′, using
+         the applicable relation:
+                                          Rec. ITU-R P.2145-0                                             9
+
+
+
+                           (𝑎𝑙𝑡−𝑎𝑙𝑡 )
+                          − 𝑝𝑠𝑐ℎ 𝑖           for surface total (barometric) pressure, 𝑃𝑠 (𝑝);
+            𝑋𝑖 = 𝑋𝑖 ′ ∙ 𝑒        𝑖
+
+
+        𝑋𝑖 = 𝑋𝑖′ + 𝑡𝑠𝑐ℎ𝑖 (𝑎𝑙𝑡 − 𝑎𝑙𝑡𝑖 )       for surface temperature, 𝑇𝑠 (𝑝);
+                             (𝑎𝑙𝑡−𝑎𝑙𝑡 )
+                            − 𝑣𝑠𝑐ℎ 𝑖         for surface water vapour density, ρ𝑤𝑠 (𝑝); or
+            𝑋𝑖 = 𝑋𝑖 ′ ∙ 𝑒          𝑖
+
+                           (𝑎𝑙𝑡−𝑎𝑙𝑡 )
+                          − 𝑣𝑠𝑐ℎ 𝑖           for integrated water vapour content, 𝑉𝑠 (p);
+            𝑋𝑖 = 𝑋𝑖 ′ ∙ 𝑒        𝑖
+
+
+g)      determine Xabove and Xbelow at the desired location and the two probabilities pabove and pbelow
+        by performing a bilinear interpolation of 𝑋𝑖 , i = 1, 2, 3 and 4 at the four surrounding grid
+        points using the bilinear interpolation method specified in Annex 1 of Recommendation
+        ITU-R P.1144;
+h)      determine the parameter of interest, X, at the desired location and exceedance probability, p,
+        by interpolating Xabove and Xbelow vs. pabove and pbelow to p on a linear X vs. log10 p scale, where
+        𝑋 = 𝑃𝑠 (𝑝), 𝑇𝑠 (𝑝), ρ𝑤𝑠 (𝑝), or 𝑉𝑠 (𝑝).
+
+2.2     Spatial and statistical (mean and standard deviation) interpolation
+The monthly or annual mean or standard deviation of surface total (barometric) pressure, 𝑃̅𝑠 or σ𝑃𝑠 ,
+mean or standard deviation of surface temperature, 𝑇̅𝑠 or σ 𝑇𝑠 , mean or standard deviation of surface
+water vapour density, ρ
+                      ̅̅̅̅̅
+                        𝑤 or σ𝜌 , mean or standard deviation of integrated water vapour content, 𝑉𝑠
+                                                                                                     ̅
+                              𝑠      𝑤𝑠
+or σ𝑉𝑠 , or Weibull integrated water vapour content shape or scale parameter, 𝑘𝑉𝑠 or λ𝑉𝑠 , at any desired
+location on the surface of the Earth can be calculated using the following interpolation method:
+a)        determine the height above mean sea level of the desired location, 𝑎𝑙𝑡, from local data, or, if
+          local data is not available, from Recommendation ITU-R P.1511;
+b)        for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, determine the desired parameter
+          of interest, 𝑋𝑖 ′, from the appropriate annual or monthly map;
+c)      for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, determine the applicable scale
+        height, 𝑝𝑠𝑐ℎ𝑖 , 𝑡𝑠𝑐ℎ𝑖 , or 𝑣𝑠𝑐ℎ𝑖 , from the appropriate annual or monthly pressure, temperature,
+        or water vapour scale height map;
+d)      for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, determine the topographic
+        height, 𝑎𝑙𝑡𝑖 , as the value of 𝑍𝑔𝑟𝑜𝑢𝑛𝑑 at each grid point from the Z ground map;
+e)      for each of the four surrounding grid points, 𝑖 = 1, 2, 3 and 4, determine 𝑋𝑖 , at the desired
+        height, alt, by scaling 𝑋𝑖 ′, using the applicable relation:
+10                                       Rec. ITU-R P.2145-0
+
+                           (𝑎𝑙𝑡−𝑎𝑙𝑡 )
+          𝑋𝑖 = 𝑋𝑖 ′ ∙ 𝑒
+                          − 𝑝𝑠𝑐ℎ 𝑖
+                                 𝑖
+                                             for surface total (barometric) pressure, 𝑃̅𝑠 or σ𝑃𝑠 ;
+
+      𝑋𝑖 = 𝑋𝑖′ + 𝑡𝑠𝑐ℎ𝑖 (𝑎𝑙𝑡 − 𝑎𝑙𝑡𝑖 )         for surface temperature, 𝑇̅𝑠 ;
+                   𝑋𝑖 = 𝑋𝑖′                  for surface temperature, σ 𝑇𝑠 ;
+                           (𝑎𝑙𝑡−𝑎𝑙𝑡𝑖 )
+                          −
+                             𝑣𝑠𝑐ℎ𝑖           for surface water vapour density, ̅̅̅̅̅
+                                                                               ρ𝑤𝑠 or σρ𝑤𝑠 ;
+          𝑋𝑖 = 𝑋𝑖 ′ ∙ 𝑒
+                        (𝑎𝑙𝑡−𝑎𝑙𝑡𝑖 )
+                       −
+          𝑋𝑖 = 𝑋𝑖 ′ ∙ 𝑒 𝑣𝑠𝑐ℎ𝑖                for integrated water vapour content, 𝑉̅𝑠 or σ𝑉𝑠 ;
+                           (𝑎𝑙𝑡−𝑎𝑙𝑡 )        for the scale parameter, λ𝑉𝑠 , of the Weibull
+                          − 𝑣𝑠𝑐ℎ 𝑖
+          𝑋𝑖 = 𝑋𝑖 ′ ∙ 𝑒          𝑖
+                                             probability distribution of integrated water vapour
+                                             content; or
+                                             for the shape parameter, 𝑘𝑉𝑠 , of the Weibull
+                 𝑋𝑖 = 𝑋𝑖 ′                   probability distribution of integrated water vapour
+                                             content;
+f)   determine the parameter of interest, X, at the desired location by performing a bilinear
+     interpolation of 𝑋𝑖 , i = 1, 2, 3, and 4 at the four surrounding grid points using the bilinear
+     interpolation method specified in Annex 1 of Recommendation ITU-R P.1144, where 𝑋 = 𝑃̅𝑠
+     or σ𝑃𝑠 , 𝑇̅𝑠 or σ 𝑇𝑠 , ̅̅̅̅̅
+                            ρ𝑤𝑠 or σρ𝑤𝑠 , 𝑉̅𝑠 or σ𝑉𝑠 , λ𝑉𝑠 , or 𝑘𝑉𝑠 at the desired location.
+

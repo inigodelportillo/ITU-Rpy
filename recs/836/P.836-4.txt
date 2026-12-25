@@ -1,0 +1,1162 @@
+  Recommendation ITU-R P.836-4
+                        (10/2009)
+
+
+
+
+Water vapour: surface density
+  and total columnar content
+
+
+
+
+                       P Series
+          Radiowave propagation
+ii                                                 Rec. ITU-R P.836-4
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the
+radio-frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without
+limit of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Annex 1 of
+Resolution ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent
+holders are available from http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the
+Common Patent Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                    (Also available online at http://www.itu.int/publ/R-REC/en)
+
+     Series                                                            Title
+
+     BO            Satellite delivery
+     BR            Recording for production, archival and play-out; film for television
+     BS            Broadcasting service (sound)
+     BT            Broadcasting service (television)
+     F             Fixed service
+     M             Mobile, radiodetermination, amateur and related satellite services
+     P             Radiowave propagation
+     RA            Radio astronomy
+     RS            Remote sensing systems
+     S             Fixed-satellite service
+     SA            Space applications and meteorology
+     SF            Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM            Spectrum management
+     SNG           Satellite news gathering
+     TF            Time signals and frequency standards emissions
+     V             Vocabulary and related subjects
+
+
+
+
+     Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2009
+
+
+                                                          © ITU 2009
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                        Rec. ITU-R P.836-4                                            1
+
+
+                           RECOMMENDATION ITU-R P.836-4
+
+              Water vapour: surface density and total columnar content
+                                       (Question ITU-R 201/3)
+
+
+                                                                         (1992-1997-2001-2001-2009)
+
+
+
+Scope
+This Recommendation provides methods to predict the surface water vapour density and total columnar
+water vapour content on Earth-space paths.
+
+
+The ITU Radiocommunication Assembly,
+        considering
+a)      that for the calculation of refractive effects and gaseous attenuation, information on the
+water vapour density of the atmosphere is needed;
+b)      that this information is available for all locations on the Earth and for all seasons,
+        recommends
+1       that the information in Annexes 1 and 2 should be used for global calculations of
+propagation effects that require an estimate of surface water vapour density or total columnar
+content of water vapour and its seasonal variation, when more accurate local data are not available.
+
+
+
+
+                                              Annex 1
+
+
+1       Surface water vapour density
+Atmospheric water vapour and oxygen cause absorption at millimetre wavelengths especially in the
+proximity of absorption lines (see Recommendation ITU-R P.676). The concentration of
+atmospheric oxygen is relatively constant; however, the concentration of water vapour varies both
+geographically and with time.
+The annual values of surface water vapour density, ρ in g/m3, exceeded for 0.1, 0.2, 0.3, 0.5, 1, 2, 3,
+5, 10, 20, 30, 50, 60, 70, 80, 90, 95, and 99% of an average year are available in the form of digital
+maps from the Radiocommunication Study Group 3 website in the data files
+SURF_WVxx_v4.TXT, where xx = 01, 02, 03, 05, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95
+and 99. The data is from 0° to 360° in longitude and from +90° to –90° in latitude, with a resolution
+of 1.125º in both latitude and longitude. This data is to be used in conjunction with the companion
+data files ESALAT1dot125.TXT and ESALON1dot125.TXT containing the latitudes and
+2                                            Rec. ITU-R P.836-4
+
+longitudes of the corresponding entries (gridpoints) in data files SURF_WVxx_v4.TXT. The
+surface water vapour density at any desired location on the surface of the Earth can be derived by
+the following interpolation method:
+a)       determine the two probabilities, pabove and pbelow, above and below the desired
+         probability, p, from the set: 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95
+         and 99%;
+b)      for the two probabilities, pabove and pbelow, determine the surface water vapour densities, ρ1′ ,
+        ρ′2 , ρ′3 and ρ′4 at the four closest grid points;
+c)      using the water vapour scale height data file, VSCH_xx_v4.TXT, where xx corresponds to
+        the probabilities pabove and pbelow, determine the water vapour scale height at the four closest
+        grid point, vsch1, vsch2, vsch3 and vsch4 for each probability, pabove and pbelow;
+d)      using Recommendation ITU-R P.1511, determine the topographic altitudes, alt1, alt2, alt3
+        and alt4, of the four closest grid points;
+e)      for each of the four closest grid points and each probability, determine the water vapour
+        densities, ρ1, ρ2, ρ3 and ρ4, at the desired altitude, alt, by scaling the water vapour densities,
+        ρ1′ , ρ′2 , ρ′3 and ρ′4 , using the following relation:
+
+                                                 alt − alti
+                                             −
+                                                  vschi
+                                ρi = ρ′i e                    for i = 1, 2, 3, 4                      (1)
+
+f)      determine the water vapour densities, ρabove and ρbelow, at the probabilities pabove and pbelow
+        and at the desired location by performing a bi-linear interpolation of the four values of
+        water vapour density, ρ1, ρ2, ρ3 and ρ4, at the four grid points as described in
+        Recommendation ITU-R P.1144 (for reference the procedure to determine ρabove and ρbelow
+        from ρ1′ , ρ′2 , ρ′3 and ρ′4 is shown in Fig. 1);
+g)      determine the water vapour density, ρ, at the desired probability, p, by interpolating ρabove
+        and ρbelow vs. pabove and pbelow to p on a linear ρ vs. log p scale.
+Note that the digital maps of surface water vapour contain the symbol NaN (Not-a-Number) when
+there is no value of surface water vapour density corresponding to a given annual probability of
+exceedance.
+An example contour of the water vapour scale height is provided in Fig. 2 for an exceedance
+probability of 1%. Example contours of the annual average water vapour density are provided in
+Figs. 3, 4, 5, 6, 7, 8 and 9 for exceedance probabilities of 0.1, 0.5, 1, 5, 10, 20 and 50%.
+Contours of the seasonal average water vapour density are provided in Figs. 10, 11, 12 and 13. Note
+that this seasonal average data was derived from a different data set than the annual average data.
+For reference, the relationships between water vapour density, water vapour pressure and relative
+humidity are given in Recommendation ITU-R P.453.
+                                                                                                   Rec. ITU-R P.836-4                                                                                                                                               3
+
+
+
+
+                                                                                                                     FIGURE 1
+                                           Interpolation procedure at probabilities above and below desire probability
+
+                           ρ´1 at grid point (alt1)                                                                                          ρ´2 at grid point (alt2)
+                                                                                    Scale to desired altitude                                                                                           Scale to desired altitude
+                                                                        ρ1                                                                                                                              ρ2
+
+                                                                                                                            ρ                                                                                   Desired altitude (alt)
+                     ρ´3 at grid point (alt3)
+  Scale to desired altitude
+                          ρ3                                                                                                                                                      ρ4
+                                                                                                                                                                                      Scale to desired altitude
+                                                                                                                                ρ´4 at grid point (alt4)
+
+
+
+
+                                                               Bi-linearly interpolate ρ to the desired latitude, longitude and altitude
+                                                               from the four grid points scaled to the same altitude
+                                                                                                                                                                                                                                                      0836-01
+
+
+
+
+                                                                                                                     FIGURE 2
+                                                           Water vapour scale height (km) exceeded for 1% of the year
+
+                                                               88
+                                                                                              6                                              4                                                      8
+                      80                                   8                                                            6                                                     6                             8
+                                                                            8
+                           8                                                                             6 8
+                                                   8                                           8        4                                        4                                8
+                                                                                             8 6                                                                                                                                                              648
+                                           4                                                                                                                                                            8
+                      60                                       6
+                                                                                                                                3 3
+                                                                                                                                                                                                        6                                                      4
+                                                                                                                                                                                                   46           4                4
+                                       4                                                                     4                                                                             4                4
+                                                                                                                                 3                                3
+                                                                                                                                                                          3            6
+                      40                                            4                 3                                      3                                            4                             3
+                               3                                        4                                                                                                              3
+                                                                                                                                                                      6 43                                                                            3
+                                                                                                                         4
+                                                               3                3                                                                    6       43                                                 4
+                      20
+Latitude (degrees)
+
+
+
+
+                                                                                                                                                                                                                        3
+                                                                                                                                                              4                                         3
+                                                                                                                                                 6
+                                                                                          3                                                              3
+                                                                                                  3 3                                                                                                       3       3
+                                                                                         3                                                           3
+                       0                                                                                                                                                                                3                   3
+                                                                                                                                                 3                                                                               3        3
+                                                                                     3                                                   3               3
+                                                                                                                                                                                                                                     3
+                                                                                                                                         4
+                                               3                                              4                                                                                                                                               3           3
+                     –20                                                                            4                                                                 3
+                                                                                              33                                                                                                                                      4
+                           3                                                                                                         3
+                                                                                                         3                                                                                     3                                3 4
+                     –40                                                                          4 3                                                                                                                                                     3
+                                                                                                                                                                      4
+                                                                                                                                 4       4       4                4
+                                                                                     3
+                     –60                                                                                 4                                                                                                                            4
+                                                   4                                                                                                                  4                                                                           6
+                                                                                                                                                                      8            4                                8
+                                   6                                                  6             6                        6                                                    6
+                                                           8                                                     8                                                                                                                                    4
+                                                                                                                                                                                                                                                               8
+                     –80       8
+                                                       6
+                                                                                                                                                                                                                                                               6
+                                                                                                                                                                                                                                                              68
+                                               8
+
+                                       –150                             –100                            –50                          0                                50                                100                           150
+                                                                                                                     Longitude (degrees)                                                                                                          0836-02
+4                                                    Rec. ITU-R P.836-4
+
+                                                             FIGURE 3
+                                      Water vapour density (g/m3) exceeded for 0.1% of the year
+
+
+                          80
+
+
+                          60
+
+
+                          40
+
+
+                          20
+    Latitude (degrees)
+
+
+
+
+                           0
+
+
+                         –20
+
+
+                         –40
+
+
+                         –60
+
+
+                         –80
+
+                               –150      –100          –50            0            50             100   150
+                                                             Longitude (degrees)
+                                                                                                              0836-03
+
+
+
+
+                                                             FIGURE 4
+                                      Water vapour density (g/m3) exceeded for 0.5% of the year
+
+
+                          80
+
+
+                          60
+
+
+                          40
+
+
+                          20
+    Latitude (degrees)
+
+
+
+
+                           0
+
+
+                         –20
+
+
+                         –40
+
+
+                         –60
+
+
+                         –80
+
+                               –150      –100          –50            0            50             100   150
+                                                             Longitude (degrees)
+                                                                                                              0836-04
+                                                Rec. ITU-R P.836-4                                                5
+
+                                                        FIGURE 5
+                                  Water vapour density (g/m3) exceeded for 1% of the year
+
+
+                      80
+
+
+                      60
+
+
+                      40
+
+
+                      20
+Latitude (degrees)
+
+
+
+
+                       0
+
+
+                     –20
+
+
+                     –40
+
+
+                     –60
+
+
+                     –80
+
+                           –150     –100          –50            0            50            100   150
+                                                        Longitude (degrees)
+                                                                                                        0836-05
+
+
+
+
+                                                        FIGURE 6
+                                  Water vapour density (g/m3) exceeded for 5% of the year
+
+
+
+                      80
+
+
+                      60
+
+
+                      40
+
+
+                      20
+Latitude (degrees)
+
+
+
+
+                       0
+
+
+                     –20
+
+
+                     –40
+
+
+                     –60
+
+                     –80
+
+                           –150     –100          –50            0            50            100   150
+                                                        Longitude (degrees)
+                                                                                                        0836-06
+6                                                    Rec. ITU-R P.836-4
+
+                                                            FIGURE 7
+                                      Water vapour density (g/m3) exceeded for 10% of the year
+
+
+                          80
+
+
+                          60
+
+
+                          40
+
+
+                          20
+    Latitude (degrees)
+
+
+
+
+                           0
+
+
+                         –20
+
+
+                         –40
+
+
+                         –60
+
+
+                         –80
+
+                               –150      –100         –50            0            50             100   150
+                                                            Longitude (degrees)
+                                                                                                             0836-07
+
+
+
+
+                                                            FIGURE 8
+                                      Water vapour density (g/m3) exceeded for 20% of the year
+
+
+                          80
+
+
+                          60
+
+
+                          40
+
+
+                          20
+    Latitude (degrees)
+
+
+
+
+                           0
+
+
+                         –20
+
+
+                         –40
+
+
+                         –60
+
+                         –80
+
+                               –150      –100         –50            0            50             100   150
+                                                            Longitude (degrees)
+                                                                                                             0836-08
+                                                                                   Rec. ITU-R P.836-4                                                                                                            7
+
+                                                                                               FIGURE 9
+                                                   Water vapour density (g/m3) exceeded for 50% of the year
+
+
+                      80
+                                                                                                   5
+                                                                                                                      5
+                      60                                                                                                                                                                                     5
+                                                   5
+                                                              5                                     10               5
+                                                                                                                                         5                      5
+                                                                                                                                          5
+                      40   10                                                                                                 10
+                                                                                                                                              5
+                                                                                                                                                                                        10
+                                                                                                                                                           10                                     15
+                                                              15                                                                                   5
+                                15                                                                        10                                  15           10       15 5
+                                                                                                                                      10
+                                                              10                                                                      155                                                         20
+                      20                                                                                                           5 20
+Latitude (degrees)
+
+
+
+
+                                                                                                                                                   20               20
+                                                                   1520                                  15               5              15
+                                                                                                                                     10 20
+                                20
+                                                                          20                                         15
+                                                                                                                                                                              20
+                                                                                20                              20
+                                                                                               20                                                                        20
+                       0                 20                                                                                    15                                                            20
+                                                                      15
+                                                                                                                                                                    20             20
+                                                                        5
+                                                                              5
+                                                                              5 20                                                                                                 15                       20
+                     –20    15                                                       15                                   5              15
+                                                                                              15                                    15
+                                                                              1010                                       10
+                                                                                                                                                                              10 10
+                           10                                                                                             10                                                                                10
+                     –40
+                                                                              55                                                         5
+                                     5                                                    5                                                                                                  5
+                     –60
+
+
+                     –80
+
+                                –150                        –100                      –50                       0                         50                        100                      150
+                                                                                                   Longitude (degrees)
+                                                                                                                                                                                                       0836-09
+
+
+
+
+                                                                                               FIGURE 10
+                                              December, January, February: surface water vapour density (g/m3)
+
+
+
+                      80                                                                  1
+                                                                                                                                                           2
+                      60                                                                                                      5
+
+                                                       5                                                                                       5                                                       5
+                      40                                                                      10
+
+                                                                                                                                                                                                       15
+                      20
+Latitude (degrees)
+
+
+
+
+                                                                                              15                                                                                                       20
+                                                       20
+                       0
+                                                                                20                                                                                                                     25
+                     –20
+                                              15                                                                              10                      15
+                                                                                               15
+                     –40                        10                                                                                                      10
+
+                                                                                                                          5
+                     –60
+
+                                                                          2
+                     –80                                                                                                                          1
+                                                                                                          0.5
+                                –150                        –100                      –50                       0                         50                        100                      150
+                                                                                                   Longitude (degrees)
+                                                                                                                                                                                                       0836-10
+8                                                              Rec. ITU-R P.836-4
+
+                                                                            FIGURE 11
+                                                 March, April, May: surface water vapour density (g/m3)
+
+
+
+                                         2                                                                 2
+                          80
+                                                                        1
+                                                                                                                                         2
+                          60                 5
+                                                                                                                    5
+                                                                        10
+                          40
+                                                              15                                          10
+                          20
+    Latitude (degrees)
+
+
+
+
+                                                                                                           15                                  20
+                                                                                                                              25
+                                                                                               20
+                           0                                            25
+                               25            20
+                                                                                                                                                25
+                                                                                                               20
+                         –20                                                                                   15
+                                             15                         15                                                     10
+                                                                            10
+                         –40
+                                                                                           5
+                         –60                                                                                             2
+
+                                                                                           1
+                         –80                                                     0.5
+
+                                –150               –100           –50                  0             50                  100             150
+
+                                                                                                                                               0836-11
+
+
+
+
+                                                                            FIGURE 12
+                                                 June, July, August: surface water vapour density (g/m3)
+
+
+
+                          80                                                2
+                                                                                                                    10              10
+                          60
+                                              10                                               15   15 15                10                    15
+                          40                                                                           10                                       20
+                                                                                                    10
+                                                                  20            15
+                          20
+    Latitude (degrees)
+
+
+
+
+                                                                                                                    25                              25
+                                                                20                                                            25 25
+                                                                                           20
+                           0
+                                                                                                                   20
+                                         15                                                               15
+                         –20                                                                    5                                               10
+                                             10                                 10
+                                                              5
+                         –40                                                               5
+
+                         –60                                                                                                    1
+                                             2                                                                 1
+                                                                        1
+                         –80           0.5
+
+                                –150               –100           –50                  0             50                  100             150
+                                                                            Longitude (degrees)
+                                                                                                                                               0836-12
+                                                             Rec. ITU-R P.836-4                                                                 9
+
+                                                                            FIGURE 13
+                                         September, October, November: surface water vapour density (g/m3)
+
+
+                                                                                 2
+                             80                                         1
+                                         5
+                             60
+                                                                            10                                       5
+                                                                                                    10                                 10
+                             40
+                                                                             15                         10
+                                                                                         10                                           20
+                             20
+       Latitude (degrees)
+
+
+
+
+                                                        25
+                                                                                          20            20                 25
+                              0
+                                                             20
+                                                                             15                         15
+                            –20
+                                                                            10                                                         10
+                            –40                              5                                 5
+
+                            –60
+                                                                        2                                    1
+                                                                                                                 1
+                            –80               0.5
+                                  –150           –100             –50                0             50                100        150
+                                                                            Longitude (degrees)
+                                                                                                                                      0836-13
+
+
+
+
+                                                                        Annex 2
+
+
+1               Total water vapour content
+For some applications, the total water vapour content along a path can be used for the calculation of
+excess path length and for the attenuation due to atmospheric water vapour, where the attenuation
+due to atmospheric water vapour is assumed to be proportional to the total water vapour content
+through its specific mass absorption coefficient.
+The total water vapour content, expressed in kg/m2 or, equivalently, in mm of precipitable water,
+can be obtained from radiosonde soundings, navigation satellite measurements, and radiometric
+observations. Radiosonde data is widely available; however, it has limited time resolution and is
+only applicable to zenith paths. The total water vapour content can be retrieved from radiometric
+measurements at appropriate frequencies along the desired path.
+The annual values of total columnar water vapour content, V (kg/m2), exceeded for 0.1, 0.2, 0.3, 0.5,
+1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95 and 99% of the year are available in the form of digital
+maps from the Radiocommunication Study Group 3 website in the data files
+ESAWVC_xx_v4.TXT, where xx = 01, 02, 03, 05, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95 and
+99. The data is from 0° to 360° in longitude and from +90° to –90° in latitude, with a resolution of
+1.125º in both latitude and longitude. This data is to be used in conjunction with the companion data
+files ESALAT_1dot125.TXT and ESALON_1dot125.TXT containing the latitudes and longitudes
+10                                                      Rec. ITU-R P.836-4
+
+of the corresponding entries (gridpoints) in data files ESAWVC_xx_v4.TXT. The total water
+vapour content at any desired location on the surface of the Earth can be derived by the following
+interpolation method:
+a)      determine the two probabilities, pabove and pbelow, above and below the desired probability,
+        p, from the set: 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95 and 99%.
+b)      for the two probabilitis, pabove and pbelow, determine the total columnar water vapour content,
+         V1′ , V2′ , V1′ and V4′ at the four closest grid points;
+c)      using the water vapour scale height data file, VSCH_xx_v4.TXT, where xx corresponds to
+        the probabilities pabove and pbelow, determine the water vapour scale height at the four closest
+        grid points, vsch1, vsch2, vsch3, and vsch4 for each probability, pabove and pbelow;
+d)      using Recommendation ITU-R P.1511, determine the topographic altitudes, alt1, alt2, alt3,
+        and alt4, of the four closest grid points;
+e)      for each of the four closest grid points and each probability, determine the total columnar
+        water vapour content, V1, V2, V3 and V4, at the desired altitude, alt, by scaling the total
+        columnar water vapour content, V1′ , V2′ , V1′ and V4′ , using the following relation:
+
+                                                        alt − alti
+                                                    −
+                                                         vschi
+                                        Vi = Vi′e                            for i = 1, 2, 3, 4                                                (2)
+f)      determine the total columnar water vapour content, Vabove and Vbelow, at the probabilities
+        pabove and pbelow and at the desired location by performing a bi-linear interpolation of the
+        four values of total columnar water vapour content, V1, V2, V3 and V4, at the four grid points
+        as described in Recommendation ITU-R P.1144 (for reference the procedure to determine
+        Vabove and Vbelow from V1′ , V2′ , V1′ and V4′ is shown in Fig. 14);
+g)      determine the total columnar water vapour content, V, at the desired probability, p, by
+        interpolating Vabove and Vbelow vs. pabove and pbelow to p on a linear V vs. log p scale.
+Note that the digital maps of total columnar water vapour content contain the symbol NaN
+(Not-a-Number) when there is no value of total water vapour content corresponding to a given
+annual probability of exceedance.
+Example contours of the total columnar water vapour content are provided in Figs. 15, 16, 17, 18,
+19, 20 and 21 for exceedance probabilities of 0.1, 0.5, 1, 5, 10, 20 and 50%.
+
+                                                                     FIGURE 14
+                       Interpolation procedure at probabilities above and below desired probability
+                 V´1 at grid point (alt1)                                          V´2 at grid point (alt2)
+                                              Scale to desired altitude                                        Scale to desired altitude
+                                       V1                                                                      V2
+
+                                                                         V                                        Desired altitude (alt)
+           V´3 at grid point (alt3)
+       Scale to desired altitude
+                              V3                                                                        V4
+                                                                                                         Scale to desired altitude
+                                                                             V´4 at grid point (alt4)
+
+
+
+
+                                      Bi-linearly interpolate V to the desired latitude, longitude, and
+                                      altitude from the four grid points scaled to the same altitude                                 0836-14
+                                                    Rec. ITU-R P.836-4                                             11
+
+                                                            FIGURE 15
+                                    Columnar water vapour (kg/m2) exceeded for 0.1% of the year
+
+
+                        80
+
+
+                        60
+
+
+                        40
+
+
+                        20
+  Latitude (degrees)
+
+
+
+
+                         0
+
+
+                       –20
+
+
+                       –40
+
+
+                       –60
+
+
+                       –80
+
+                             –150        –100         –50            0            50         100   150
+                                                            Longitude (degrees)
+                                                                                                         0836-15
+
+
+
+
+                                                            FIGURE 16
+                                    Columnar water vapour (kg/m2) exceeded for 0.5% of the year
+
+
+
+                        80
+
+
+                        60
+
+
+                        40
+
+
+                        20
+Latitude (degrees)
+
+
+
+
+                         0
+
+
+                       –20
+
+
+                       –40
+
+
+                       –60
+
+                       –80
+
+                             –150       –100          –50           0             50         100   150
+                                                            Longitude (degrees)
+                                                                                                         0836-16
+12                                                                                    Rec. ITU-R P.836-4
+
+                                                                                                  FIGURE 17
+                                                 Columnar water vapour (kg/m2) exceeded for 1% of the year
+
+
+                           80
+
+
+                           60
+
+
+                           40
+
+
+                           20
+     Latitude (degrees)
+
+
+
+
+                            0
+
+
+                          –20
+
+
+                          –40
+
+
+                          –60
+
+
+                          –80
+
+                                      –150                 –100                           –50                             0                              50                           100                  150
+                                                                                                      Longitude (degrees)
+                                                                                                                                                                                                                 0836-17
+
+
+
+
+                                                                                                  FIGURE 18
+                                                 Columnar water vapour (kg/m2) exceeded for 5% of the year
+
+
+                                                                                 10               10
+                           80
+                                                                                           10                                                 20                                    20
+                                     20    20                                                                                                                                     20
+                                            20         20 20                                                                                                                                         20          20
+                                                                                                                20                                                                                          20
+                                                                                                 20                            20
+                           60                                                                     30
+                                                                                                                                                                   30
+                                                                30                                                                                       30
+                                                      20                                                                                                      30                 20            30                  30
+                                                                                                                                          30                                                    30                40
+                                 40                        20                         40                                            30              30                          20
+                                                                                                                     30
+                                                                                                                                                    20
+                           40                    30
+                                                                                50                                                             30
+                                                                                                                                                                        10
+                                                                                                                                                                        2030
+                                                                                                                                                                                       20     40      50
+                                                                40                                                                        30                               40
+                                                           50 30                                                     30
+                                                  40                                                                                                               50
+                                                                                                           40                                                                           50
+                           20                                                                                                                   40 30
+     Latitude (degrees)
+
+
+
+
+                                50
+                                                                          50                           50                                         40
+                                                                                                                                      50                                 50
+                                                                                                                                    50           30
+                                                                                 50 50                                                         50
+                                                                                                                                                40                                            50
+                            0                                                  40
+                                                      50
+                                                                                                                               50                  40
+                                                                                            50
+                                                                     30        4020 30                  40                               40         50
+                                                                                                                                                                                             50
+                          –20        50                                               50    50                            30                             50                                 40                          50
+                                                           40                        10                                                                                                                           40
+                                40                                                                                                        30
+                                                                                            40                                                       40                                              30
+                          –40                              30                                         30                                                                  30                                            30
+                                                                                     20
+                                                                                                                     20                                            20
+                                                                           20                                                                                                                         20
+                                          20
+                          –60                                                                                                                  10                                        10
+                                10                                                                10
+                                                                10
+
+                          –80
+
+                                      –150                 –100                           –50                             0                              50                           100                  150
+                                                                                                      Longitude (degrees)
+                                                                                                                                                                                                                 0836-18
+                                                                                                  Rec. ITU-R P.836-4                                                                                                                                13
+
+                                                                                                                 FIGURE 19
+                                                      Columnar water vapour (kg/m2) exceeded for 10% of the year
+
+                                                                                                   10
+                                                                                10           10
+                      80
+                                                                                                                      10                                                              20
+                                                                                                                      20                          20                                                                    20
+                                                                            20
+                      60   20
+                                                                                                                                                                                                            20                        20
+                                                       20
+                                      30                                                               30                                     20                                                       20          30
+                                                                                                                                                                  30                                                                30
+                                                                      20                                                                       30 30                               20                                              40
+                                                                                                             40                         30                                          20 10     30
+                      40    40
+                                                                       3040                                                            30                               30
+                                                                                                                                                                         20
+                                                                                                                                                                                    10
+                                                                                                                                                                                 30 10         50
+                                                                30                                                                                30                       20              50
+                                                                                                                                                                                          40
+                                                                                                                            30                                   20                   20
+                                                                                                                                                                                     50
+                                                                            50                                                               20        20                       40
+                                                           40
+                                                                                                                                                             30                      50
+                      20
+Latitude (degrees)
+
+
+
+
+                                                                                                                                        40                                                                                                     50
+                                                 50                                50                                                                             30
+                                                                                                             50
+                                                                                              50                                             50 50                     40
+                                                                                                50
+                                                      50                                50                                                                  40
+                                                                                                                                                                      50                                    50
+                       0                                                                                                                          50                                                                        50
+                                                                                                             50                                                                                                               50
+                                                                                         40                                             40        50
+                                                                                     30 40  50                                                                                                              50
+                                                                                           20
+                                                                                           30  50                                      30
+                                                           40                                            40                                                 40          50                                                                    50
+                     –20         50                                                                        50                                                          40             40                                         40
+                           40                                                                 10        40                                                                                 30
+                                                                                         20
+                                                                                                                       40                                                                                                     30
+                                                                                                                                                        30
+                           30
+                                                                       30                                              30
+                     –40
+                                                                                                                 20                                         20                                     20
+                                                                 20                                                                                                                                                                            20
+
+                                                                                                                                  10                                         10
+                     –60                                                                                                                                                                                               10
+                                           10                                           10
+
+
+                     –80
+
+                                     –150                         –100                                 –50                             0                               50                       100                           150
+                                                                                                                  Longitude (degrees)
+                                                                                                                                                                                                                                      0836-19
+
+
+
+
+                                                                                                                 FIGURE 20
+                                                      Columnar water vapour (kg/m2) exceeded for 20% of the year
+
+
+                                                                                                                                                            10
+                      80                                                                                                                           10                                              10                                     10
+                                                            10                           10
+                                                                                                  10              10
+                                                10
+                                                                                                                                                        20
+                      60                                                                                              20                                                             20
+                            20                                                20                                                                                                               10 10             20
+                                                                                                                 30                                                                                                                            20
+                                                                                                                                            20                                            10
+                                 30                                                                                                                20
+                                                                           30                                                          20                                                                              30
+                      40                                   20                                40
+                                                                                                                                                            20                  20   10
+                                                                                                                                        20                                       40 20 10     4050                                            40
+                                                                30                                                                                                                  50    30
+                                                                                                                                                       20 20
+                                                                      40                                                                                                                     50 50
+                                40                                            50                                                       30
+                      20
+Latitude (degrees)
+
+
+
+
+                                                                                                                             40                                   40 30                                                                  50
+                                                                               40
+                                                                              50
+                                      50                                                                                                                                        50
+                                                                                          50                     50
+                                                                                                   50                                        50              40
+                                                                                                                                                              30
+                                                       50                                                                                                       40                                          50
+                                                                                                                            50                               30
+                       0                                                                                                                          50
+                                                                                                                                                                                                                            50
+                                                                                         40                                                                  30
+                                                                                        40 50                                                40                                                             50
+                                           50                                                                                                                          50
+                                                      40                                30
+                                                                                                            40                                30            30                       40                                      40                50
+                                                                                          20
+                     –20                                                                    10
+                                                                                            30                    40
+                                                                                                                                                20           40                                              30
+                           30                                                                                                                                                                                                                 30
+                                                                                             20                                                        20               30
+                                                                       30                                                    30                                                                                                  20
+                     –40    20                                             20                                                     20                                         20
+                                                                                                                                                                                                                       20
+
+
+                                                                                                                            10                                          10
+                                                                                                                                                                                                                  10
+                     –60          10                                             10
+
+
+
+                     –80
+
+                                     –150                         –100                                 –50                             0                               50                       100                           150
+                                                                                                                  Longitude (degrees)
+                                                                                                                                                                                                                                      0836-20
+14                                                                            Rec. ITU-R P.836-4
+
+                                                                                             FIGURE 21
+                                                    Columnar water vapour (kg/m2) exceeded for 50% of the year
+
+
+                           80
+                                                                                                        10
+                                                                                                                                  10
+                           60    10
+                                                             10
+                                                                                                  20
+                                       20            10                                                                                      10
+                           40                                                                                                  10                               10        20
+                                                                                                                                              20                                    30
+                                                             30
+                                                                                                                                                    30
+                                                            20                                                                                           30              40
+                                      30                         4040
+                           20
+     Latitude (degrees)
+
+
+
+
+                                                                                                                                                   40
+                                                                                                            30             20 20                          50
+                                      40                                                                         40
+                                                                  50                                                             30                                            50
+                                 50                                          50                             50              40
+                                                                                  40                              50                                                50
+                                                                                                                             30
+                            0                                      40
+                                                                              50                                                                                                          50
+                                          40                                                                          40                                       50
+                                50                                      30                             30
+                                                                                            30                                                40                                     50
+                                                                 20                40                                                                                               40
+                                                                                                                     20
+                                                                                                                                       30                                     30
+                          –20                  30
+                                                                              10
+                                                                                   30                                                                                         20
+                                     20                                       20                                                        20
+
+                          –40                                            10
+                                                                                                                                  10
+                                                                                       10
+                                               10                                                                                                                         10
+                          –60
+
+
+                          –80
+
+                                     –150                 –100                     –50                           0                50                     100             150
+                                                                                                 Longitude (degrees)
+                                                                                                                                                                                   0836-21
+

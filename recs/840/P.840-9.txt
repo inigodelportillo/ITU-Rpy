@@ -1,0 +1,336 @@
+                               International Telecommunication Union
+Recommendations                            Radiocommunication Sector
+
+
+
+
+    Recommendation ITU-R P.840-9
+    (08/2023)
+    P Series: Radio-wave propagation
+
+    Attenuation due to clouds and fog
+ii                                                 Rec. ITU-R P.840-9
+
+
+                                                          Foreword
+
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the radio-
+frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without limit
+of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Resolution
+ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent holders are
+available from https://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the Common Patent
+Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                   (Also available online at https://www.itu.int/publ/R-REC/en)
+
+     Series                                                           Title
+     BO          Satellite delivery
+     BR          Recording for production, archival and play-out; film for television
+     BS          Broadcasting service (sound)
+     BT          Broadcasting service (television)
+     F           Fixed service
+     M           Mobile, radiodetermination, amateur and related satellite services
+     P           Radio-wave propagation
+     RA          Radio astronomy
+     RS          Remote sensing systems
+     S           Fixed-satellite service
+     SA          Space applications and meteorology
+     SF          Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM          Spectrum management
+     SNG         Satellite news gathering
+     TF          Time signals and frequency standards emissions
+     V           Vocabulary and related subjects
+
+
+
+
+ Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2023
+
+
+                                                          © ITU 2023
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                             Rec. ITU-R P.840-9                                                 1
+
+
+
+
+                              RECOMMENDATION ITU-R P.840-9*
+                                  Attenuation due to clouds and fog
+                                            (Question ITU-R 201/3)
+                                                (1992-1994-1997-1999-2009-2012-2013-2017-2019-2023)
+Scope
+This Recommendation provides:
+a)         a method to estimate the instantaneous slant path cloud attenuation for the frequency range from 1 to
+                                                                                    1
+           200 GHz when the instantaneous integrated cloud liquid water content is known from local data, a
+           reference profile, or referenced digital maps;
+b)         a method to estimate the statistics of slant path cloud attenuation for the frequency range from 1 to
+           200 GHz when the integrated cloud liquid water content statistics are known either from local data, a
+           reference profile, or referenced digital maps;
+c)         a log-normal approximation to the slant path cloud attenuation for use in Recommendation ITU-R
+           P.1853.
+Keywords
+Cloud attenuation, cloud liquid water content, integrated columnar cloud liquid water content, cloud
+liquid specific attenuation
+Acronyms/Abbreviations/Glossary
+ASCII          American Standard Code for Information Interchange
+CCDF           Complementary cumulative distribution function
+ECMWF          European Centre for Medium-Range Weather Forecasts
+Related ITU-R Recommendations and Handbook
+Recommendation ITU-R P.530
+Recommendation ITU-R P.618
+Recommendation ITU-R P.619
+Recommendation ITU-R P.840
+Recommendation ITU-R P.1853
+Recommendation ITU-R P.2041
+Recommendation ITU-R P.2145
+Handbook on Radiometeorology
+NOTE – In every case, the latest revision/edition of the Recommendation in force should be used.
+
+
+
+*    Radiocommunication Study Group 3 made editorial amendments to this Recommendation in the year 2026
+     in accordance with Resolution ITU-R 1.
+1    The integrated cloud liquid water content is the total amount of cloud liquid water in a vertical column
+     extending from the surface of the Earth to the top of the atmosphere. The terms integrated cloud liquid water
+     content, total cloud liquid water content, total column(ar) cloud liquid water, integrated columnar cloud
+     liquid water content, and total columnar content of cloud liquid water are synonymous.
+2                                         Rec. ITU-R P.840-9
+
+The ITU Radiocommunication Assembly,
+         considering
+a)     that there is a need to give guidance to engineers in the design of Earth-space
+telecommunication systems for frequencies higher than 10 GHz;
+b)      that attenuation due to clouds may be a factor of importance especially for microwave
+systems well above 10 GHz or low-availability systems;
+c)    that a log-normal approximation to the slant path cloud attenuation for use in
+Recommendation ITU-R P.1853 is needed;
+d)      that local measured data of the total columnar content of cloud liquid water may not be
+available;
+e)     that data from Numerical Weather Prediction systems can provide information about cloud
+parameters,
+         recommends
+1       that, for instantaneous values of integrated cloud liquid water content known from local data,
+the method in § 3.1 should be used to estimate the instantaneous slant path cloud attenuation for the
+frequency range from 1 to 200 GHz;
+2        that, for values of integrated cloud liquid water content statistics known from long-term
+historical data or from the maps in § 4, the method in § 3.2 should be used to estimate statistics of the
+slant path cloud attenuation for the frequency range from 1 to 200 GHz;
+3       that, for use in Recommendation ITU-R P.1853, the method in § 3.3 should be used to
+estimate the log-normal approximation to the slant path cloud attenuation.
+
+
+
+
+                                                Annex 1
+
+1        Introduction
+For clouds or fog consisting entirely of small droplets, generally less than 0.01 cm, the Rayleigh
+approximation is valid for frequencies up to 200 GHz, and the specific attenuation within a cloud or
+fog can be written as:
+                                 γ𝑐 (𝑓, 𝑇) = 𝐾𝑙 (𝑓, 𝑇)ρ𝑙         (dB/km)                             (1)
+where:
+               c :    specific attenuation (dB/km) within the cloud
+               Kl :    cloud liquid water specific attenuation coefficient ((dB/km)/(g/m3))
+               ρ𝑙 :    liquid water density in the cloud or fog (g/m3)
+                f:     frequency (GHz)
+                T:     cloud liquid water temperature (K).
+At frequencies of the order of 100 GHz and above, attenuation due to fog may be significant. The
+liquid water density in fog is typically about 0.05 g/m3 for medium fog (visibility of the order
+of 300 m) and 0.5 g/m3 for thick fog (visibility of the order of 50 m).
+                                         Rec. ITU-R P.840-9                                           3
+
+2        Cloud liquid water specific attenuation coefficient
+A mathematical model based on Rayleigh scattering, which uses a double-Debye model for the
+dielectric permittivity  ( f ) of water, can be used to calculate the value of Kl for frequencies up to
+200 GHz:
+                                            0.819𝑓
+                          𝐾𝑙 (𝑓, 𝑇) = ε′′ (𝑓)(1+η(𝑓)2)                   (dB/km)/(g/m3)             (2)
+
+where f is the frequency (GHz), and:
+                                                            2+ε′ (𝑓)
+                                               η(𝑓) = ε′′ (𝑓)                                       (3)
+
+The complex dielectric permittivity of water is given by:
+                                                𝑓(ε0 −ε1 )              𝑓(ε −ε )
+                                  ε′′ (𝑓) =                  2
+                                                                        1
+                                                                 + 𝑓 [1+(𝑓  2
+                                                                           ⁄𝑓 )2 ]
+                                                                                                    (4)
+                                              𝑓𝑝 [1+(𝑓⁄𝑓𝑝 ) ]       𝑠          𝑠
+
+                                               ε0 −ε1              ε −ε
+                                 ε′ (𝑓) =               2
+                                                                 1
+                                                            + [1+(𝑓   2
+                                                                    ⁄𝑓 )2 ]
+                                                                            + 𝜀2                    (5)
+                                            [1+(𝑓⁄𝑓𝑝 ) ]                  𝑠
+
+
+where:
+                                                                    300
+                                    ε0 = 77.66 + 103.3 ( 𝑇 − 1)                                     (6)
+                                               ε1 = 0.0671ε0                                        (7)
+                                                  ε2 = 3.52                                         (8)
+and T is the liquid water temperature (K).
+The principal relaxation frequency, fp, and secondary relaxation frequency, fs, are:
+                                         300                       300         2
+                   𝑓𝑝 = 20.20 − 146 ( 𝑇 − 1) + 316 ( 𝑇 − 1)                               (GHz)     (9)
+                                      𝑓s = 39.8𝑓𝑝                      (GHz)                       (10)
+
+
+3        Slant path cloud attenuation prediction method
+There are three prediction methods of the slant path cloud attenuation:
+1)      As described in § 3.1, an instantaneous prediction method, when the integrated cloud liquid
+        water content is known from instantaneous local measured data;
+2)      As described in § 3.2, a statistical prediction method, when the statistics of integrated cloud
+        liquid water content are known, either from:
+        a) local data or;
+        b) from the integral maps at the desired location in § 4.1;
+3)      As described in § 3.3, the log-normal approximation to the slant path statistical prediction
+        method, where the log-normal mean and standard deviation parameters are known, either
+        from:
+        a) local data or;
+        b) from the integral maps at the desired location in § 4.1.
+4                                         Rec. ITU-R P.840-9
+
+3.1      Slant path instantaneous cloud attenuation prediction method
+The predicted slant path instantaneous cloud attenuation, 𝐴𝐶 , is:
+                                                   𝐾𝐿 (𝑓)∙𝐿
+                                     𝐴𝐶 (𝑓) =                             (dB)                                   (11)
+                                                     sin θ
+
+where:
+               𝑓:     frequency of interest, in GHz
+              𝐾𝐿 :    cloud liquid mass absorption coefficient in dB/(kg/m2) or dB/mm
+                𝐿:    integrated cloud liquid water content, in kg/m2 or mm, from the surface of the
+                      Earth at the desired location
+                θ:    elevation angle (5° ≤ θ ≤ 90°).
+and
+                                                                     (𝑓−𝑓1 )2                (𝑓−𝑓2 )2
+                                                                 −                       −
+                  𝐾𝐿 (𝑓) = 𝐾𝑙 (𝑓, 𝑇 = 273.75𝐾) ∙ (𝐴1 𝑒                 σ1       + 𝐴2 𝑒         σ2       + 𝐴3 )   (12)
+with:
+                              𝐴1 = 0.1522, 𝐴2 = 11.51, 𝐴3 = −10.4912
+                             {     𝑓1 = −23.9589, 𝑓2 = 219.2096
+                               σ1 = 3.2991 × 103 , σ2 = 2.7595 × 106
+
+3.2      Slant path statistical cloud attenuation prediction method
+The predicted slant path statistical cloud attenuation, 𝐴𝐶 , is:
+                                                   𝐾𝐿 (𝑓)∙𝐿(𝑝)
+                                   𝐴𝐶 (𝑓, 𝑝) =                                  (dB)                             (13)
+                                                        sin θ
+
+where:
+               𝑓:     frequency of interest, in GHz
+              𝐾𝐿 :    cloud liquid mass absorption coefficient in dB/(kg/m2) or dB/mm
+               𝑝:     exceedance probability (CCDF) of interest, in %
+            𝐿(𝑝) :    integrated cloud liquid water content at the exceedance probability 𝑝, in kg/m2
+                      or mm, from the surface of the Earth at the desired location
+                θ:    elevation angle (5° ≤ θ ≤ 90°).
+and
+                                                                     (𝑓−𝑓1 )2                (𝑓−𝑓2 )2
+                                                                 −                       −
+                  𝐾𝐿 (𝑓) = 𝐾𝑙 (𝑓, 𝑇 = 273.75𝐾) ∙ (𝐴1 𝑒                 σ1       + 𝐴2 𝑒         σ2       + 𝐴3 )   (14)
+with:
+                              𝐴1 = 0.1522, 𝐴2 = 11.51, 𝐴3 = −10.4912
+                             {     𝑓1 = −23.9589, 𝑓2 = 219.2096
+                               σ1 = 3.2991 × 103 , σ2 = 2.7595 × 106
+
+3.3      Log-normal approximation to the slant path statistical cloud attenuation
+The log-normal approximation to the predicted slant path statistical cloud attenuation, 𝐴𝑐 , is:
+                                                              𝑝
+                                                  𝑚𝐿 +s𝐿 𝑄−1 ( )
+                                        𝐾𝐿 (𝑓)𝑒               𝑃𝐿
+                          𝐴𝑐 (𝑓, 𝑝) = {                                 for 𝑝 < 𝑃𝐿            (dB)               (15)
+                                                   sin θ
+                                                    0                   for 𝑝 ≥ 𝑃𝐿
+                                           Rec. ITU-R P.840-9                                                5
+
+where:
+                𝑓:    frequency of interest, in GHz
+                𝑝:    exceedance probability (CCDF) of interest, in %
+              𝑚𝐿 :    log-normal mean parameter at the desired location
+              s𝐿 :    log-normal standard deviation parameter at the desired location
+               𝑃𝐿 :   probability of cloud at the desired location, in %
+                θ:    elevation angle (5° ≤ θ ≤ 90°)
+         𝑄 −1 (𝑥) :   inverse standard normal complementary cumulative distribution function
+                      defined in Recommendation ITU-R P.1057.
+and
+                                                               (𝑓−𝑓1 )2                (𝑓−𝑓2 )2
+                                                           −                       −
+                  𝐾𝐿 (𝑓) = 𝐾𝑙 (𝑓, 𝑇 = 273.75𝐾) ∙ (𝐴1 𝑒           σ1       + 𝐴2 𝑒         σ2       + 𝐴3 )   (16)
+with:
+                               𝐴1 = 0.1522, 𝐴2 = 11.51, 𝐴3 = −10.4912
+                              {     𝑓1 = −23.9589, 𝑓2 = 219.2096
+                                σ1 = 3.2991 × 103 , σ2 = 2.7595 × 106
+NOTE – If the desired location is at a grid point of the digital map of 𝑃𝐿 where 𝑃𝐿 ≤ 0.02, then 𝐴𝑐 (𝑓, 𝑝) = 0
+dB; if the desired location is between grid points of the digital map of 𝑃𝐿 where 𝑃𝐿 ≤ 0.02 at any of the four
+surrounding grid points, then 𝐴𝑐 (𝑓, 𝑝) = 0 dB.
+
+
+4        Digital maps related to the calculation of cloud attenuation
+
+4.1      Annual and monthly meteorological statistical parameters
+Digital maps of worldwide annual and monthly statistics of integrated cloud liquid water content, 𝐿,
+in kg/m2, or, equivalently, mm, are an integral part of this Recommendation and can be found in the
+additional parts of this Recommendation.
+Digital maps of the worldwide annual statistics of integrated cloud liquid water content, 𝐿,
+approximated by a log-normal distribution are an integral part of this Recommendation and can be
+found in the additional parts of this Recommendation.
+
+4.2      Interpolation
+Section 4.2.1 provides the statistical and spatial interpolation method to calculate the annual and
+monthly integrated cloud liquid water content vs exceedance probability (CCDF) at any desired
+location on the surface of the Earth.
+Section 4.2.2 provides a statistical and spatial interpolation method to calculate the annual and
+monthly mean and standard deviation of integrated cloud liquid water content, and log-normal
+integrated cloud liquid water content mean and standard deviation parameters at any desired location
+on the surface of the Earth.
+4.2.1    Spatial and statistical (CCDF) interpolation
+The annual or monthly integrated cloud liquid water content statistics, 𝐿(𝑝), at any desired location
+on the surface of the Earth and exceedance probability (CCDF), 𝑝, within the exceedance probability
+range of the integral digital maps can be calculated using the following interpolation method:
+6                                         Rec. ITU-R P.840-9
+
+a)      determine the two exceedance probabilities, pabove and pbelow, above and below the desired
+        exceedance probability, p, from the set: 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10,
+        20, 30, 50, 60, 70, 80, 90, 95, 99, and 100% for annual statistics and from the set: 0.1, 0.2,
+        0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99 and 100% for monthly statistics;
+b)      for each of the four surrounding grid points, 𝑖 = 1, 2, 3, and 4, and for the two exceedance
+        probabilities, pabove and pbelow, determine the integrated cloud liquid water content, 𝐿𝑖 , from
+        the appropriate annual or monthly map of 𝐿(𝑝);
+c)      determine Labove and Lbelow at the desired location and the two probabilities pabove and pbelow
+        by performing a bilinear interpolation of 𝐿𝑖 , i = 1, 2, 3, and 4 at the four surrounding grid
+        points using the bilinear interpolation method specified in Annex 1 of Recommendation
+        ITU-R P.1144;
+d)      determine the integrated cloud liquid water content, L, at the desired location and exceedance
+        probability, p, by interpolating Labove and Lbelow vs. pabove and pbelow to p on a linear L vs. log10
+        p scale.
+4.2.2   Spatial and statistical (mean and standard deviation) interpolation
+The monthly or annual mean or standard deviation of integrated cloud liquid water content, 𝐿̅ or σ𝐿 ,
+annual log-normal integrated cloud liquid water content mean or standard deviation parameter, 𝑚𝐿
+or s𝐿 , or annual probability of cloud, 𝑃𝐿 , at any desired location on the surface of the Earth can be
+calculated using the bilinear interpolation method specified in Annex 1 to Recommendation
+ITU-R P.1144, at the four surrounding points of the desired parameter of interest X, where 𝑋 = 𝐿̅, σ𝐿 ,
+𝑚𝐿 , 𝑠𝐿 or 𝑃𝐿 at the desired location.
+

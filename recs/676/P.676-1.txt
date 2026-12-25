@@ -1,0 +1,366 @@
+                                                                                                    1
+
+                                      RECOMMENDATION 676-1
+ATTENUATION BY ATMOSPHERIC GASES IN THE FREQUENCY RANGE 1-350 GHz
+
+(Question 2/5)
+                                                                                          (1990-1992)
+Rec. 676-1
+
+
+
+
+The CCIR,
+
+             considering
+             the necessity of estimating the attenuation by atmospheric gases on terrestrial and slant
+paths,
+
+             recommends
+             that the following procedures be used for the calculation of attenuation by atmospheric
+gases.
+
+
+1.           Specific attenuation
+         The specific attenuation due to dry air at ground level (pressure = 1 013 hPa) and at a
+temperature of 15 °C is given by the following equations, which are based on curve-fitting to the
+line-by-line calculations described in Annex 1:
+                                                                                                  (1a)
+
+
+                                                   (1b)
+
+
+where f is the frequency (GHz).
+       Figure 1 shows the dry-air specific attenuation at 15 °C from 1 to 350 GHz. Between 57 and
+63 GHz, the specific attenuation may be obtained from the 0 km curve in Fig. 2.
+        The temperature dependence of dry-air specific attenuation in the window regions (away
+from the peaks in attenuation) may be taken into account by a correction factor of –1% per °C from
+15 °C (attenuation increasing with decreasing temperature).
+         The specific attenuation due to water vapour at ground level (pressure = 1 013 hPa) and at a
+temperature of 15 °C is given by the following equation, which is based on curve-fitting to the line-
+by-line calculation described in Annex 1:
+
+
+                                                                                                   (2)
+
+
+
+
+where f is the frequency expressed in GHz, and r is the water vapour density expressed in g/m3.
+        Water-vapour specific attenuation is shown in Fig. 1 for a water-vapour density of 7.5 g/m3
+and at 15 °C.
+2
+
+
+
+
+FIGURE 1.....[D01] = PAGE PLEINE
+                                   3
+
+
+
+FIGURE 2.....[D02] = PAGE PLEINE
+4
+
+
+        The temperature dependence of water-vapour specific attenuation in the window regions
+(away from the peaks in attenuation) may be taken into account by a correction factor of –0.6% per
+°C from 15 °C (attenuation increasing with decreasing temperature).
+         Note that water-vapour densities may not exceed the saturation value at the temperature
+considered. In equation (2), at a temperature of 15 °C, the saturation density is ~ 12 g/m3. For higher
+water-vapour densities, equation (2) must be corrected for the higher temperatures necessary to
+sustain such densities.
+        The algorithms given by equations (1) and (2) apply to a pressure range of 1 013 ± 50 hPa,
+and are estimated to have an accuracy of approximately ± 15% over the temperature range –20 °C to
+40 °C, and water-vapour density range 0 to 50 g/m 3. For pressures outside the above range, for cases
+where the meteorological parameters, especially water-vapour density, are known to high accuracy,
+and for cases where the specific attenuation is required to greater accuracy than can be obtained from
+equations (1) and (2), the line-by-line calculation of specific attenuation given in Annex 1 should be
+used.
+
+
+2.       Path attenuation
+
+2.1      Terrestrial paths
+       For a terrestrial path, or for slightly inclined paths close to the ground, the path attenuation
+may be written as:
+                                                                                                   (3)
+where r0 is the path length in km.
+
+2.2      Slant paths
+        As an approximation, the zenith path attenuation, from sea level, may be obtained by
+multiplying the specific attenuation given by equations (1) and (2) by the equivalent heights for dry
+air and water vapour, respectively.
+         For dry air, the equivalent height is given by:
+                                                                                                  (4a)
+                                                                                                  (4b)
+and for water-vapour, the equivalent height is:
+                                                                                                   (5)
+
+
+where:
+         hw0 : water vapour equivalent height in the window regions
+         hw0 : = 1.6 km in clear weather
+         hw0 : = 2.1 km in rain.
+         The total zenith attenuation is then
+                                                                                                   5
+
+                                                                                                 (6)
+        Figure 3 shows the total zenith attenuation at sea level for two cases: (A) the dry reference
+standard atmosphere in Recommendation 835 and (B) including the water-vapour model atmosphere
+in Recommendation 835. Between 50 and 70 GHz greater accuracy can be obtained from the 0 km
+curve in Fig. 4.
+6
+
+
+
+
+FIGURE 3.....[D03] = PAGE PLEINE
+                                   7
+
+
+
+
+FIGURE 4.....[D04] = PAGE PLEINE
+8
+
+
+        For elevation angles between 10° and 90°, the path attenuation is obtained using the
+cosecant law:
+                                                                                                     (7)
+where q is the elevation angle.
+         These formulae are applicable to cases of inclined paths between a satellite and an earth
+station situated at sea level. To determine the attenuation values on an inclined path between a
+station situated at altitude h1 and another at a higher altitude h2, the values ho and hw in equation (7)
+must be replaced by the following and values:
+                                                                                                     (8)
+                                                                                                     (9)
+it being understood that the value r of the water vapour density used in equation (2) is the value
+corresponding to altitude h1 of the earth station in question.
+
+2.2.1 Elevation angle between 0° and 10°
+        In this case, the relations (7), (8) and (9) must be replaced by more accurate formulae
+allowing for the real length of the atmospheric path. This leads to the following relations:
+                                                                                                    (10)
+where:
+         Re : effective Earth radius including refraction, given in Recommendation 834, expressed in
+              km (a value of 8 500 km is generally acceptable for the immediate vicinity of the
+              Earth’s surface)
+         q : elevation angle
+         F : function defined by:
+
+                                                  (11)
+         The formula (10) is applicable to cases of inclined paths between a satellite and an earth
+station situated at sea level. To determine the attenuation values on an inclined path between a
+station situated at altitude h1 and a higher altitude h2, the relation (10) must be replaced by the
+following:
+
+
+                                                                                                    (12)
+
+
+where:
+                                                                                                   (13a)
+                                                                                                   (13b)
+it being understood that the value r of the water vapour density used in equation (2) is the value
+corresponding to altitude h1 of the earth station in question.
+                                                                                                           9
+
+
+        If h1 is greater than about 1 km, Re should be re-computed using equation (3) of
+Recommendation 834 as Re decreases rapidly with altitude towards the actual radius of the Earth
+(6 370 km).
+
+2.2.2 Elevation angle less than 0°
+         This could be the case of a radio path between two satellites, for example. Most of the
+attenuation occurs in the portion of the path which is closest to the Earth. In order to compute the
+attenuation, find the point on the path closest to the surface of the Earth corresponding to a height,
+h3, above the Earth, again computed on the basis of an effective Earth radius. Find the attenuation for
+the two path segments, namely, from h3 to h1, and from h3 to h2. Note that the elevation angle of
+these two paths is zero at point h3. The total attenuation is the sum of the attenuation for each partial
+path.
+
+
+
+
+                                             ANNEX 1
+                   Calculation of gaseous attenuation by line-by-line summation
+
+       In this Annex are given details of a microwave propagation model using a reduced line base.
+This model enables the calculation of gaseous attenuation at frequencies up to 350 GHz at any
+temperature, pressure and humidity. For frequencies higher than 350 GHz, the full line base should
+be employed.
+        The specific gaseous attenuation is given by:
+                                                                                                        (14)
+when f is the frequency (GHz) and N²( f ) is the imaginary part of the frequency-dependent complex
+refractivity:
+                                                                                                        (15)
+Si is the strength of the ith line, Fi is the line shape factor and the sum extends over all the lines; ( f )
+and are dry and wet continuum spectra.
+        The line strength is given by:
+                                                            for oxygen lines
+                                                                                                        (16)
+                                                            for water-vapour lines
+        p : dry air pressure (hPa)
+        e : water vapour partial pressure in hPa (total barometric pressure P = p + e)
+        q = 300/T, T : temperature (K).
+            The coefficients a1, a2 are given in Table 1 for oxygen, those for water vapour, b1 and b2,
+        are given in Table 2.
+10
+
+
+        The line-shape factor is given by:
+                                                                                         (17)
+where fi is the line frequency and Df is the width of the line:
+
+                                                                                         (18)
+and d is a correction factor which arises due to interference effects in oxygen lines:
+                                                                                         (19)
+The spectroscopic coefficients are given in Tables 1 and 2.
+          11
+
+TABLE 1
+Spectroscopic parameters for oxygen lines
+
+12      fi             a1             a2       a3          a4         a5
+      (GHz)         (kHz/hPa)               (GHz/hPa)   (1/hPa)
+
+
+
+     51.5034         6.08 E-7        7.74    8.90 E-4    6.60 E-4    1.8
+
+
+
+     52.0214        14.14 E-7        6.84    9.20 E-4    5.50 E-4    1.8
+
+
+
+     52.5424        31.02 E-7        6.00    9.40 E-4    5.70 E-4    1.8
+
+
+
+     53.0669        64.10 E-7        5.22    9.70 E-4    5.30 E-4    1.9
+
+
+
+     53.5957       124.70 E-7        4.48   10.00 E-4    5.40 E-4    1.8
+
+
+
+     54.1300       228.00 E-7        3.81   10.20 E-4    4.80 E-4    2.0
+
+
+
+     54.6712       391.80 E-7        3.19   10.50 E-4    4.80 E-4    1.9
+
+
+
+     55.2214       631.60 E-7        2.62   10.79 E-4    4.17 E-4    2.1
+
+
+
+     55.7838       953.50 E-7        2.12   11.10 E-4    3.75 E-4    2.1
+
+
+
+     56.2648       548.90 E-7        0.01   16.46 E-4    7.74 E-4    0.9
+
+
+
+     56.3634      1344.00 E-7        1.66   11.44 E-4    2.97 E-4    2.3
+
+
+
+     56.9682      1763.00 E-7        1.26   11.81 E-4    2.12 E-4    2.5
+
+
+
+     57.6125      2141.00 E-7        0.91   12.21 E-4    0.94 E-4    3.7
+
+
+
+     58.3239      2386.00 E-7        0.62   12.66 E-4   –0.55 E-4   –3.1
+
+
+
+     58.4466      1457.00 E-7        0.08   14.49 E-4    5.97 E-4    0.8
+                                                                                                     13
+
+
+
+
+                                               TABLE 2
+
+
+
+
+                           fi             b1               b2           b3
+                         (GHz)         (kHz/hPa)                     (GHz/hPa)
+
+
+
+                        122.235         0.0109            2.143       27.84 E-4
+
+
+
+
+                        183.310         0.2300            0.653       31.64 E-4
+
+
+
+
+                        325.153         0.1540            1.515       29.70 E-4
+
+
+
+
+Spectroscopic parameters for water-vapour lines
+
+       The dry air continuum arises from the non-resonant Debye spectrum of oxygen below
+10 GHz and a pressure-induced nitrogen attenuation above 100 GHz.
+                                                   (20)
+where d is the width parameter for the Debye spectrum:
+                                                                                                   (21)
+         The wet continuum, , is included to account for the fact that measurements of water vapour
+attenuation are generally in excess of those predicted using the theory described by equations (15) to
+(19), plus a term to include the effects of higher-frequency water-vapour lines not included in the
+reduced line base.
+                                                                                                   (22)
+        Note that if the full line base is employed, the second term in equation (22) is not required.
+        To calculate gaseous attenuation along a vertical path through the atmosphere, it generally
+suffices to divide the atmosphere into horizontal layers 1 km thick, assigning to each layer a
+pressure, temperature and water-vapour partial pressure, for example from the reference standard
+atmosphere in Recommendation 835, and to sum the attenuations for each layer.
+        For elevation angles other than the zenith, the total one-way attenuation through the
+atmosphere is considered by means of a path extension factor, s, by which the attenuation is
+multiplied.
+14
+
+        For a stable, spherically-symmetric and horizontally-stratified atmosphere, and at elevation
+angles, y, between 10° and 90°, the increase in path length through the atmosphere follows a
+cosecant law, i.e.:
+                                                                                                 (23)
+         At elevation angles below about 10°, however, the refractive index of the atmosphere and
+the curvature of the Earth’s surface must be considered, and the path length extension factor for each
+layer of the atmosphere should be determined from:
+                                                                                                 (24)
+where:
+         ni : index of refraction at altitude hi,
+         nj : index of refraction at altitude hj and
+         a : radius of the Earth (6 370 km).
+                                                                                                 15
+
+
+        To take account properly of refractive bending at very low elevation angles, y should be
+recalculated along the path, according to
+                                                                                               (25)
+        Note that there will also be a small contribution to the index of refraction, n, from the
+frequency-dependent refractive dispersion, although this is generally less than 1% of the frequency-
+independent index as given in Recommendation 453, at frequencies below 350 GHz.
+
+
+                                       _________________
+16
+17
+

@@ -1,0 +1,327 @@
+                                                              Rec. ITU-R P.453-7                                                       1
+
+                                                    RECOMMENDATION ITU-R P.453-7
+
+                                         THE RADIO REFRACTIVE INDEX: ITS FORMULA
+                                                  AND REFRACTIVITY DATA
+                                                             (Question ITU-R 201/3)
+                                                                                       (1970-1986-1990-1992-1994-1995-1997-1999)
+Rec. ITU-R P.453-7
+
+
+
+
+The ITU Radiocommunication Assembly,
+
+                     considering
+a)                   the necessity of utilizing a single formula for calculation of the index of refraction of the atmosphere;
+b)                   the need for reference data on refractivity and refractivity gradients all over the world;
+c)                   the necessity to have a mathematical method to express the statistical distribution of refractivity gradients,
+
+                     recommends
+1                    that the atmospheric radio refractive index, n, be computed by means of the formula given in Annex 1;
+2          that refractivity data given on world charts in Annex 1 should be used, except if more reliable local data are
+available;
+3                    that the statistical distribution of refractivity gradients be computed using the method given in Annex 1.
+
+
+
+
+                                                                    ANNEX 1
+
+
+
+1                    The formula for the radio refractive index
+The atmospheric radio refractive index, n, can be computed by the following formula:
+
+                                                              n = 1 + N × 10–6                                                        (1)
+where:
+          N : radio refractivity expressed by:
+
+                                                                          77 .6           e
+                                               N = Ndry + N wet =                P + 4 810                                          (2)
+                                                                           T              T
+
+with the “dry term” of radio refractivity given by:
+
+                                                                            P
+                                                                Ndry = 77.6 T                                                         (3)
+
+and the “wet term” by:
+
+                                                                                     e
+                                                           Nwet = 3.732 × 105                                                         (4)
+                                                                                     T2
+
+where:
+          P : atmospheric pressure (hPa)
+          e : water vapour pressure (hPa)
+          T : absolute temperature (K).
+2                                                   Rec. ITU-R P.453-7
+
+This expression may be used for all radio frequencies; for frequencies up to 100 GHz, the error is less than 0.5%. For
+representative profiles of temperature, pressure and water vapour pressure see Recommendation ITU-R P.835.
+For ready reference, the relationship between water vapour pressure e and relative humidity is given by:
+
+                                                             H es
+                                                         e = 100                                                        (5)
+
+with:
+
+                                                   es = a exp 
+                                                                     bt 
+                                                                                                                        (6)
+                                                                  t + c
+where:
+     H : relative humidity (%)
+     t : Celsius temperature (°C)
+     es : saturation vapour pressure (hPa) at the temperature t (°C) and the coefficients a, b, c, are:
+                  for water                                      for ice
+                  a =     6.1121                                 a =       6.1115
+                  b =    17.502                                  b =    22.452
+                  c = 240.97                                     c = 272.55
+                  (valid between –20° to +50°,                   (valid between –50° to 0°,
+                  with an accuracy of ± 0.20%)                   with an accuracy of ± 0.20%)
+
+Vapour pressure e is obtained from the water vapour density ρ using the equation:
+
+                                                         ρT
+                                                  e =                   hPa                                             (7)
+                                                        216.7
+
+where ρ is given in g/m3. Representative values of ρ are given in Recommendation ITU-R P.836.
+
+
+2         Surface refractivity and height dependence
+It has been found that the long-term mean dependence of the refractive index n upon the height h is well expressed by an
+exponential law:
+
+                                        n(h) = 1 + N0 × 10–6 × exp (–h/h0)                                              (8)
+where:
+     N0 : average value of atmospheric refractivity extrapolated to sea level
+     h0 : scale height (km).
+N0 and h0 can be determined statistically for different climates. For reference purposes a global mean of the height
+profile of refractivity may be defined by:
+
+                                                         N0 = 315
+
+                                                        h0 = 7.35 km
+These numerical values apply only for terrestrial paths.
+This reference profile may be used to compute the value of refractivity Ns at the Earth’s surface from N0 as follows:
+
+                                                   Ns = N0 exp (–hs/h0)                                                 (9)
+where:
+     hs : height of the Earth’s surface above sea level (km).
+It is to be noted, however, that the contours of Figs. 1 and 2 were derived using a value of h0 equal to 9.5 km.
+                                                  Rec. ITU-R P.453-7                                                     3
+
+
+
+
+                                                                                                       0453-01
+FIGURE 1..[0453-01]
+
+For Earth-satellite paths, the refractive index at any height is obtained using equations (1), (2) and (7) above, together
+with the appropriate values for the parameters given in Recommendation ITU-R P.835, Annex 1. The refractive indices
+thus obtained may then be used for numerical modelling of ray paths through the atmosphere.
+
+(Note that the exponential profile in equation (9) may also be used for quick and approximate estimates of refractivity
+gradient near the Earth’s surface and of the apparent boresight angle, as given in § 4.2 of Recommen-
+dation ITU-R P.834.)
+
+
+
+3         Vertical refractivity gradients
+The vertical gradient of radio refractivity in the lowest layer of the atmosphere is an important parameter for the
+estimation of path clearance and propagation effects such as ducting, surface reflection and multipath on terrestrial
+line-of-sight links.
+
+Figures 3 to 6 present isopleths of monthly mean decrease (i.e. lapse) in radio refractivity over a 1 km layer from the
+surface. The change in radio refractivity, ∆N, was calculated from:
+
+                                                    ∆N = Ns – N1                                                     (10)
+
+where N1 is the radio refractivity at a height of 1 km above the surface of the Earth. The ∆N values were not reduced to a
+reference surface.
+
+Refractivity gradient statistics for the lowest 100 m from the surface of the Earth are used to estimate the probability of
+occurrence of ducting and multipath conditions. Where more reliable local data are not available, the charts in Figs. 7
+to 10 give such statistics for the world.
+4                     Rec. ITU-R P.453-7
+
+
+
+
+                                           0453-02
+
+
+
+
+FIGURE 2..[0453-02]
+                                        Rec. ITU-R P.453-7             5
+
+
+
+
+                                                             0453-03
+
+
+
+
+FIGURES 3-4..[0453-3-4] = PAGE PLEINE
+6                                       Rec. ITU-R P.453-7
+
+
+
+
+                                                             0453-05
+
+
+
+FIGURES 5-6..[0453-5-6] = PAGE PLEINE
+                                          Rec. ITU-R P.453-7                                    7
+
+
+
+                                                 FIGURE 7
+                         Percentage of time gradient ≤ – 100 (N-units/km): February
+
+
+
+
+                                                 FIGURE 8
+                           Percentage of time gradient ≤ – 100 (N-units/km): May
+
+
+
+
+                                                                                      0453-07
+
+
+
+FIGURES 7-8..[0453-7-8] = PAGE PLEINE
+8                                         Rec. ITU-R P.453-7
+
+
+                                                 FIGURE 9
+                           Percentage of time gradient ≤ – 100 N-units/km: August
+
+
+
+
+                                                FIGURE 10
+                         Percentage of time gradient ≤ – 100 N-units/km: November
+
+
+
+
+                                                                                    0453-09
+
+
+
+FIGURES 9-10..[0453-9-10] = PAGE PLEINE
+                                                    Rec. ITU-R P.453-7                                                     9
+
+4         Statistical distribution of refractivity gradients
+
+It is possible to estimate the complete statistical distribution of refractivity gradients near the surface of the Earth over
+the lowest 100 m of the atmosphere from the median value Med of the refractivity gradient and the ground level
+refractivity value Ns for the location being considered.
+
+The median value Med of the refractivity gradient distribution may be computed from the probability P0 that the
+refractivity gradient is lower than or equal to Dn using the following expression:
+
+                                                           Dn + k1
+                                            Med =                              − k1                                    (11)
+                                                       (1 / P0 − 1)1 / E0
+
+where:
+
+                                                    E0 = log10 ( | Dn | )
+
+                                                          k1 = 30
+
+Equation (11) is valid for the interval –300 N-units/km ≤ Dn ≤ –40 N-units/km.
+
+If this probability P0 corresponding to any given Dn value of refractivity gradient is not known for the location under
+study, it is possible to derive P0 from the world maps in Figs. 7 to 10 which give the percentage of time during which the
+refractivity gradient over the lowest 100 m of the atmosphere is less than or equal to –100 N-units/km.
+
+Where more reliable local data are not available, Ns may be derived from the global sea level refractivity N0 maps of
+Figs. 1 and 2 and equation (9).
+
+For Dn ≤ Med, the cumulative probability P1 of Dn may be obtained from:
+
+                                                                   1
+                                       P1 =                                                                            (12)
+                                                                                      E
+                                                   Dn − Med       
+                                                                         1
+
+                                              1 +                
+                                                              + k 2 k3 
+                                                                  
+                                                     B           
+
+where:
+
+                                                     0.3 Med − Ns + 210
+                                              B =
+                                                              2
+
+                                                  E1 = log10 ( F + 1)
+
+                                                        2 × Dn − Med
+                                                F =
+                                                                   6.5
+                                                           B
+                                                                       + 1
+                                                           67 
+
+                                                               1 .6 B
+                                                        k2 =
+                                                               120
+
+                                                                120
+                                                        k3 =
+                                                                 B
+
+Equation (12) is valid for values of Med > –120 N-units/km and
+for the interval –300 N-units/km < Dn < 50 N-units/km.
+10                                               Rec. ITU-R P.453-7
+
+For Dn > Med, the cumulative probability P2 of Dn is computed from:
+
+                                                                  1
+                                   P2 = 1 −                                                                     (13)
+                                                                               E
+                                                   Dn − Med      
+                                                                        1
+
+                                              1 +               
+                                                              + k2 k4 
+                                                                 
+                                                     B          
+
+where:
+
+                                                  0.3 Med − Ns + 210
+                                           B =
+                                                           2
+
+                                               E1 = log10 ( F + 1)
+
+                                                    2 × Dn − Med
+                                              F =
+                                                                6.5
+                                                        B
+                                                                    + 1
+                                                        67 
+
+                                                                      2.4
+                                                       100 
+                                                  k4 =     
+                                                        B 
+
+Equation (13) is valid for values of Med > –120 N-units/km and for the interval –300 N-units/km < Dn < 50 N-units/km.
+

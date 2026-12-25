@@ -1,0 +1,1205 @@
+                                          Rec. ITU-R P.453-9                                            1
+
+
+                            RECOMMENDATION ITU-R P.453-9
+
+             The radio refractive index: its formula and refractivity data
+                                        (Question ITU-R 201/3)
+
+
+                                            (1970-1986-1990-1992-1994-1995-1997-1999-2001-2003)
+
+The ITU Radiocommunication Assembly,
+         considering
+a)     the necessity of using a single formula for calculation of the index of refraction of the
+atmosphere;
+b)       the need for reference data on refractivity and refractivity gradients all over the world;
+c)       the necessity to have a mathematical method to express the statistical distribution of
+refractivity gradients,
+         recommends
+1      that the atmospheric radio refractive index, n, be computed by means of the formula given
+in Annex 1;
+2       that refractivity data given on world charts and global numerical maps in Annex 1 should
+be used, except if more reliable local data are available;
+3      that the statistical distribution of refractivity gradients be computed using the method given
+in Annex 1;
+4      that in the absence of local data on temperature and relative humidity, the global numerical
+map of the wet term of the surface radio refractivity exceeded for 50% of the year described in
+Annex 1, § 2.2 be used (see Fig. 3).
+
+
+
+
+                                                Annex 1
+
+
+1        The formula for the radio refractive index
+The atmospheric radio refractive index, n, can be computed by the following formula:
+                                           n = 1 + N × 10–6                                           (1)
+where:
+                N:     radio refractivity expressed by:
+                                             77 .6            e
+                         N = Ndry + Nwet =          P + 4 810       (N-units)                     (2)
+                                              T               T
+with the dry term, Ndry, of radio refractivity given by:
+                                                            P
+                                             Ndry = 77 .6                                             (3)
+                                                            T
+2                                       Rec. ITU-R P.453-9
+
+and the wet term, Nwet, by:
+
+                                                             e
+                                       Nwet = 3.732 × 105                                         (4)
+                                                             T2
+
+where:
+
+               P:     atmospheric pressure (hPa)
+
+               e:     water vapour pressure (hPa)
+
+               T:     absolute temperature (K).
+
+This expression may be used for all radio frequencies; for frequencies up to 100 GHz, the error is
+less than 0.5%. For representative profiles of temperature, pressure and water vapour pressure see
+Recommendation ITU-R P.835.
+
+For ready reference, the relationship between water vapour pressure e and relative humidity is given
+by:
+
+                                                   H es
+                                               e = 100                hPa                         (5)
+
+with:
+
+                                                    bt 
+                                        es = a exp                  hPa                         (6)
+                                                    t + c
+
+where:
+
+               H:     relative humidity (%)
+
+                t:    Celsius temperature (°C)
+
+               es :   saturation vapour pressure (hPa) at the temperature t (°C) and the coefficients
+                      a, b, c, are:
+
+                      for water                                     for ice
+
+                      a =     6.1121                                a =       6.1115
+
+                      b = 17.502                                    b = 22.452
+
+                      c = 240.97                                    c = 272.55
+
+                      (valid between –20° to +50°,                  (valid between –50° to 0°,
+                      with an accuracy of ± 0.20%)                  with an accuracy of ± 0.20%)
+
+Vapour pressure e is obtained from the water vapour density ρ using the equation:
+
+                                               ρT
+                                        e=                hPa                                     (7)
+                                              216.7
+
+where ρ is given in g/m3. Representative values of ρ are given in Recommendation ITU-R P.836.
+                                           Rec. ITU-R P.453-9                                      3
+
+2        Surface refractivity and height dependence
+
+2.1      Refractivity as a function of height
+
+It has been found that the long-term mean dependence of the refractive index n upon the height h is
+well expressed by an exponential law:
+
+                                n(h) = 1 + N0 × 10–6 × exp (–h/h0)                               (8)
+
+where:
+              N0 :    average value of atmospheric refractivity extrapolated to sea level
+               h0 :   scale height (km).
+
+N0 and h0 can be determined statistically for different climates. For reference purposes a global
+mean of the height profile of refractivity may be defined by:
+
+                                                N0 = 315
+
+                                              h0 = 7.35 km
+
+These numerical values apply only for terrestrial paths.
+
+This reference profile may be used to compute the value of refractivity Ns at the Earth’s surface
+from N0 as follows:
+
+                                           Ns = N0 exp (–hs/h0)                                  (9)
+
+where:
+               hs :   height of the Earth’s surface above sea level (km).
+
+It is to be noted, however, that the contours of Figs. 1 and 2 were derived using a value of h0
+equal to 9.5 km. Figures 1 and 2 were derived from a 5-year data set (1955-1959) from about
+1 000 surface stations. (Figures 1 and 2 are not available in numerical form.)
+
+For Earth-satellite paths, the refractive index at any height is obtained using equations (1), (2)
+and (7) above, together with the appropriate values for the parameters given in Recommendation
+ITU-R P.835, Annex 1. The refractive indices thus obtained may then be used for numerical
+modelling of ray paths through the atmosphere.
+
+(Note that the exponential profile in equation (9) may also be used for quick and approximate
+estimates of refractivity gradient near the Earth’s surface and of the apparent boresight angle, as
+given in § 4.3 of Recommendation ITU-R P.834.)
+
+2.2      Wet term of the surface refractivity
+
+Figure 3 shows for easy reference the median value (50%) of the wet term of the surface refractivity
+exceeded for the average year. Data file ESANWET.TXT contains the numerical data.
+
+The wet term of the surface refractivity was derived from two years (1992-1993) of initialization
+data of the numerical weather forecast of the European Centre for Medium-range Weather Forecast
+(ECMWF).
+4                                       Rec. ITU-R P.453-9
+
+NOTE 1 – The data file ESANWET.TXT has a resolution of 1.5° in both latitude and longitude. The
+companion data files ESALAT.TXT and ESALON.TXT contain respectively the latitudes and longitudes of
+the corresponding entries (gridpoints) in data file ESANWET.TXT.
+
+The data range from 0° to 360° in longitude and from +90° to –90° in latitude. For a location
+different from the gridpoints, the wet term of the refractivity at the desired location can be derived
+by performing a bi-linear interpolation on the values at the four closest gridpoints.
+The data files can be obtained from the Radiocommunication Bureau (BR).
+
+
+
+
+                                               FIGURE 1
+                                   Monthly mean values of N0: February
+
+
+
+
+                                                                                            0453-01
+    Rec. ITU-R P.453-9                         5
+
+
+
+
+            FIGURE 2
+Monthly mean values of N 0: August
+
+
+
+
+                                     0453-02
+                                                                                                                                         6
+                                                                       FIGURE 3
+                                         Wet term of the surface refractivity (ppm) exceeded for 50% of the year
+
+
+
+                      80
+
+
+
+                      60
+
+
+
+
+                      40
+
+
+
+                      20
+
+
+
+                       0
+
+
+
+
+Latitude (degrees)
+                     –20
+                                                                                                                                         Rec. ITU-R P.453-9
+
+
+
+
+                     –40
+
+
+
+                     –60
+
+
+
+
+                     –80
+
+
+                           –150   –100              –50                    0                     50                100   150
+                                                                   Longitude (degrees)                                         0453-03
+                                        Rec. ITU-R P.453-9                                            7
+
+3       Vertical refractivity gradients
+
+The statistics of the vertical gradient of radio refractivity in the lowest layer of the atmosphere are
+important parameters for the estimation of path clearance and propagation associated effects such as
+ducting on transhorizon paths, surface reflection and multipath fading and distortion on terrestrial
+line-of-sight links.
+
+
+3.1     In the first kilometre of the atmosphere
+
+Figures 4 to 7 present isopleths of monthly mean decrease (i.e. lapse) in radio refractivity over a
+1 km layer from the surface. The change in radio refractivity, ∆N, was calculated from:
+
+
+                                           ∆N = Ns – N1                                           (10)
+
+
+where N1 is the radio refractivity at a height of 1 km above the surface of the Earth. The ∆N values
+were not reduced to a reference surface. Figures 4 to 7 were derived from a 5-year data set
+(1955-1959) from 99 radiosonde sites. (Figures 4 to 7 are not available in numerical form.).
+
+
+3.2     In the lowest atmospheric layer
+
+
+Refractivity gradient statistics for the lowest 100 m from the surface of the Earth are used to
+estimate the probability of occurrence of ducting and multipath conditions. Where more reliable
+local data are not available, the charts in Figs. 8 to 11 give such statistics for the world which were
+derived from a 5-year data set (1955-1959) from 99 radiosonde sites. (Figures 8 to 11 are not
+available in numerical form.)
+
+
+Figures 12 to 16 show for easy reference the refractivity gradient in the lowest 65 m of the
+atmosphere, dN1. Datafiles DNDZ_xx.TXT contain the numerical data shown in these Figures.
+
+
+The refractivity gradient was derived from two years (1992-1993) of initialization data (4 times a
+day) of the numerical weather forecast of the ECMWF.
+
+NOTE 1 – The data files DNDZ_xx.TXT have a resolution of 1.5° in both latitude and longitude. The
+companion data files DNDZLAT.TXT and DNDZLON.TXT contain respectively, the latitudes and
+longitudes of the corresponding entries (gridpoints) in data files DNDZ_xx.TXT.
+
+
+The data range from 0° to 360° in longitude and from +90° to –90° in latitude. For a location
+different from the gridpoints, the refractivity gradient at the desired location can be derived by
+performing a bi-linear interpolation on the values at the four closest gridpoints.
+
+
+The data files can be obtained from the BR.
+8        Rec. ITU-R P.453-9
+
+
+
+
+                FIGURE 4
+    Monthly mean values of ∆N: February
+
+
+
+
+                FIGURE 5
+      Monthly mean values of ∆N: May
+
+
+
+
+                                          0453-045
+     Rec. ITU-R P.453-9                          9
+
+
+
+
+            FIGURE 6
+ Monthly mean values of ∆N: August
+
+
+
+
+            FIGURE 7
+Monthly mean values of ∆N: November
+
+
+
+
+                                      0453-067
+10                 Rec. ITU-R P.453-9
+
+
+
+
+                            FIGURE 8
+     Percentage of time gradient ≤ –100 (N-units/km): February
+
+
+
+
+                           FIGURE 9
+      Percentage of time gradient ≤ –100 (N-units/km): May
+
+
+
+
+                                                                 0453-089
+               Rec. ITU-R P.453-9                                       11
+
+
+
+                       FIGURE 10
+ Percentage of time gradient ≤ –100 (N-units/km): August
+
+
+
+
+                       FIGURE 11
+Percentage of time gradient ≤ –100 (N-units/km): November
+
+
+
+
+                                                            0453-1011
+                                                                                                                                                                                                                                                  12
+                                                                                                                                          F IG U R E 1 2
+                                                                                   R e fr a c tiv ity g r a d ie n t n o t e x c e e d e d fo r 1 %     o f th e a v e r a g e y e a r in th e lo w e s t 6 5 m
+
+                                                                                          ( T h is is th e p a r a m e te r r e f e r r e d to a s d N 1 in R e c o m m e n d a tio n I T U - R P .5 3 0 )
+
+
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0
+
+                                                                                                                                                              - 7 0 0
+                                                               - 2 0 0
+                                 2 0
+
+
+
+                                       0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                                                                                  Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+                                                                                                                                                                                                              - 4 0 0
+
+                                8 0
+
+                                           - 7 0 0                                      - 7 0 0                                                         - 7 - 70 00 0
+                                                      1 5 0              1 0 0                             5 0                                  0                                5 0                            1 0 0   1 5 0
+                                                                                                                                    L o n g itu d e (d e g re e s )                                                                0 4 5 3 -1 2
+                                                                                                                               F IG U R E 1 3
+                                                                       R e fr a c tiv ity g r a d ie n t n o t e x c e e d e d fo r 1 0 %     o f th e a v e r a g e y e a r in th e lo w e s t 6 5 m
+
+
+
+                                 8 0
+                                                                                                                                                                                                                                    - 1 0 0
+
+                                 6 0
+
+
+
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                    0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                                                                                   Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+
+                                        -1 0 0
+                                4 0
+                                                                                                                                                                                                - 1 0 0
+                                                                                                                                                                                                                  - 1 0 0
+
+
+                                6 0
+
+
+                                                   - 1 0 0
+                                8 0
+
+
+                                          1 5 0              1 0 0                              5 0                                  0                                5 0                              1 0 0             1 5 0
+                                                                                                                         L o n g itu d e (d e g re e s )                                                                            0 4 5 3 -1 3
+                                                                                                                                                                                                                                                   13
+                                                                                                                                                                                                                            14
+
+                                                                                                                    F IG U R E 1 4
+                                                            R e fr a c tiv ity g r a d ie n t n o t e x c e e d e d fo r 5 0 %    o f th e a v e r a g e y e a r in th e lo w e s t 6 5 m
+
+
+                                                                                       - 4 0
+                                 8 0                                              - 1 0 0
+
+
+                                 6 0
+
+
+
+
+                                                                                                                                                                                            -6 0
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                    0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                                                            Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+
+
+                                         1 5 0    1 0 0                              5 0                                 0                                5 0                             1 0 0   1 5 0
+                                                                                                             L o n g itu d e (d e g re e s )                                                                 0 4 5 3 -1 4
+                                                                                                                              F IG U R E 1 5
+                                                                      R e fr a c tiv ity g r a d ie n t n o t e x c e e d e d fo r 9 0 %    o f th e a v e r a g e y e a r in th e lo w e s t 6 5 m
+
+                                                   - 2 0                                                                                                                                                        - 2 0
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0
+                                        - 2 0
+
+
+
+
+                                                -2 0
+                                 2 0
+
+
+
+                                    0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                                                                       Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+
+
+                                                   1 5 0    1 0 0                              5 0                                 0                                5 0                            1 0 0   1 5 0
+                                                                                                                       L o n g itu d e (d e g re e s )                                                                  0 4 5 3 -1 5
+                                                                                                                                                                                                                                       15
+                                                                                                                                                                                                                                                    16
+
+                                                                                                                                             F IG U R E 1 6
+                                                                                     R e fr a c tiv ity g r a d ie n t n o t e x c e e d e d fo r 9 9 %    o f th e a v e r a g e y e a r in th e lo w e s t 6 5 m
+
+                                           3 0
+                                 8 0
+
+
+
+
+                                                                     3 0
+                                 6 0
+
+
+
+
+                                                   1 0 0
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                       0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                                                                                    Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+
+                                           - 2 0                                                                                                                                                                                     - 2 0
+                                                            1 5 0          1 0 0                              5 0                                 0                                5 0                            1 0 0   1 5 0
+                                                                                                                                      L o n g itu d e (d e g re e s )                                                                0 4 5 3 -1 6
+                                               Rec. ITU-R P.453-9                                   17
+
+4        Statistical distribution of refractivity gradients
+
+It is possible to estimate the complete statistical distribution of refractivity gradients near the
+surface of the Earth over the lowest 100 m of the atmosphere from the median value Med of the
+refractivity gradient and the ground level refractivity value, Ns, for the location being considered.
+
+The median value, Med, of the refractivity gradient distribution may be computed from the
+probability, P0, that the refractivity gradient is lower than or equal to Dn using the following
+expression:
+
+                                                        Dn + k1
+                                             Med =                         − k1                  (11)
+                                                     (1 / P0 − 1)1/E0
+
+where:
+              E0 = log10 ( | Dn | )
+
+              k1 = 30.
+
+Equation (11) is valid for the interval –300 N-units/km ≤ Dn ≤ – 40 N-units/km. If this probability P0
+corresponding to any given Dn value of refractivity gradient is not known for the location under
+study, it is possible to derive P0 from the world maps in Figs. 8 to 11 which give the percentage of
+time during which the refractivity gradient over the lowest 100 m of the atmosphere is less than or
+equal to −100 N-units/km.
+
+Where more reliable local data are not available, Ns may be derived from the global sea level
+refractivity N0 maps of Figs. 1 and 2 and equation (9).
+
+For Dn ≤ Med, the cumulative probability P1 of Dn may be obtained from:
+
+                                                              1
+                                      P1 =                                                       (12)
+                                                                                  E
+                                                  Dn − Med          1
+                                             1 +          + k 2  k3 
+                                                     B            
+
+where:
+
+                                                  0.3 Med − Ns + 210
+                                             B=
+                                                          2
+
+                                                  E1 = log10 ( F + 1)
+
+                                                     2 × Dn − Med
+                                                F=
+                                                                6.5
+                                                       B
+                                                                    +1
+                                                        67 
+
+                                                             1.6 B
+                                                     k2 =
+                                                             120
+
+                                                             120
+                                                      k3 =
+                                                              B
+18                                          Rec. ITU-R P.453-9
+
+Equation (12) is valid for values                of      Med > 120 N-units/km      and   for   the   interval
+−300 N-units/km < Dn < 50 N-units/km.
+
+For Dn > Med, the cumulative probability P2 of Dn is computed from:
+
+
+                                                                1                                       (13)
+                                 P2 = 1 −
+                                                                              E
+                                                 Dn − Med          1
+                                            1 +          + k 2  k 4 
+                                                    B            
+
+where:
+
+                                              0.3 Med − Ns + 210
+                                       B=
+                                                      2
+
+
+                                             E1 = log10 ( F + 1)
+
+
+                                                 2 × Dn − Med
+                                            F=
+                                                               6.5
+                                                      B
+                                                                   +1
+                                                       67 
+
+
+                                                                 2.4
+                                                    100 
+                                               k4 =     
+                                                     B 
+
+
+Equation (13) is valid for values                of     Med > –120 N-units/km      and   for   the   interval
+−300 N-units/km < Dn < 50 N-units/km.
+
+
+
+
+5        Surface and elevated ducts
+Atmospheric ducts may cause deep slow fading, strong signal enhancement, and multipath fading
+on terrestrial line-of-sight links and may also be the cause of significant interference on
+transhorizon paths. It is therefore of interest to describe the occurrence of ducts and their structure.
+This section gives statistics derived from 20 years (1977-1996) of radiosonde observations from
+661 sites.
+Ducts are described in terms of modified refractivity defined as:
+
+
+                                  M(h) = N(h) + 157h                   (M-units)                        (14)
+
+
+where h (km) is the height.
+                                            Rec. ITU-R P.453-9                                     19
+
+Figure 17 illustrates the modified refractivity as a function of height above ground and the
+definitions of duct types. Ducts can be of three types: surface based, elevated-surface, and elevated
+ducts. Due to rather few cases of elevated-surface ducts in comparison with surface ducts, the
+statistics have been derived by combining these two types into one group called surface ducts.
+Surface ducts are characterized by their strength, Ss (M-units) or Es (M-units), and their thickness,
+St (m) or Et (m). Two additional parameters are used to characterize elevated ducts: namely, the
+base height of the duct Eb (m), and Em (m), the height within the duct of maximum M.
+
+
+
+
+                                                  FIGURE 17
+                       Definition of parameters describing a) surface, b) elevated surface
+                                             and c) elevated ducts
+
+
+                             h                        a)       b)           c)
+
+
+
+
+                                                                                 Em
+                                                                 Et
+
+
+
+
+                                                                      Eb
+                                                 St
+                                 St
+
+
+
+
+                                                                                  M
+                                       Ss              Ss              Es
+
+                                                                             0453-17
+
+
+
+
+Figures 18 to 25 present, for easy reference, the data contained in the datafiles mentioned in the
+caption of the Figures. The surface and elevated-surface ducts have been combined in the statistics,
+due to the rather few cases of elevated-surface ducts.
+
+The data range from 0° to 360° in longitude and from +90° to –90° in latitude with a 1.5°
+resolution. For a location different from the gridpoints, the parameter of interest at the desired
+location can be derived by performing a bi-linear interpolation on the values at the four closest
+gridpoints.
+
+The data files can be obtained from the BR.
+                                                                                                                                                                                             20
+                                                                                                F IG U R E 1 8
+                                                                            F ile n a m e : S _ O C C U R R E N C E .T X T
+
+                                                                       A v e ra g e y e a r su rfa c e d u c t o c c u rre n c e , S p (% )
+
+                                            1
+                                 8 0
+                                                                                                             6
+
+                                 6 0
+                                                                                  6
+
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                       0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                             Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+                                                                                                                                                                1 0
+
+
+                                6 0
+
+
+
+                                8 0                                                                                                                3
+                                                                                                                                                                                  3
+                                            1 5 0    1 0 0    5 0                                     0                                    5 0       1 0 0         1 5 0
+                                                                                          L o n g itu d e (d e g re e s )                                                     0 4 5 3 -1 8
+                                                                                              F IG U R E 1 9
+                                                                              F ile n a m e : S _ S T R E N G T H .T X T
+
+                                                               A v e ra g e y e a r s u rfa c e d u c t m e a n s tre n g th , S s (M -u n its )
+
+
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                       0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                  Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+
+
+                                            1 5 0    1 0 0      5 0                                 0                                  5 0      1 0 0   1 5 0
+                                                                                        L o n g itu d e (d e g re e s )                                            0 4 5 3 -1 9
+                                                                                                                                                                                  21
+                                                                                                  F IG U R E 2 0
+                                                                                                                                                                                   22
+
+                                                                                 F ile n a m e : S _ T H I C K N E S S .T X T
+
+                                                                      A v e ra g e y e a r s u rfa c e d u c t m e a n th ic k n e s s , S t (m )
+
+
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                    0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                   Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+                                              5 0
+
+                                8 0
+
+                                        5 0
+                                                 1 5 0    1 0 0    5 0                                  0                                  5 0   1 0 0   1 5 0
+                                                                                            L o n g itu d e (d e g re e s )                                         0 4 5 3 -2 0
+                                                                                          F IG U R E 2 1
+                                                                      F ile n a m e : E _ O C C U R R E N C E .T X T
+
+                                                                A v e ra g e y e a r e le v a te d d u c t o c c u rre n c e , E p (% )
+                                                                                                                 1                                      1
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                    0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                   Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+                                                                                                  1
+
+                                8 0
+
+                                                                                                                                            1
+                                         1 5 0    1 0 0    5 0                                     0                               5 0       1 0 0       1 5 0
+                                                                                    L o n g itu d e (d e g re e s )                                                 0 4 5 3 -2 1
+                                                                                                                                                                                   23
+                                                                                                                                                                                          24
+                                                                                                     F IG U R E 2 2
+                                                                                     F ile n a m e : E _ S T R E N G T H .T X T
+
+                                                                     A v e ra g e y e a r e le v a te d d u c t m e a n s tre n g th , E s (M -u n its )
+
+
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0       1 0
+
+
+
+                                 2 0
+
+
+
+                                       0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                          Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+
+
+                                                  1 5 0    1 0 0       5 0                                 0                                  5 0       1 0 0   1 5 0
+                                                                                               L o n g itu d e (d e g re e s )                                             0 4 5 3 -2 2
+                                                                                         F IG U R E 2 3
+                                                                        F ile n a m e : E _ T H I C K N E S S .T X T
+
+                                                            A v e ra g e y e a r e le v a te d d u c t m e a n th ic k n e s s , E t (m )
+
+
+                                 8 0
+
+
+                                                                                                                             1 5 0
+                                 6 0                                                                                                                1 5 0
+
+                                                                                                            1 5 0
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                    0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                              Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+
+
+                                         1 5 0    1 0 0    5 0                                 0                                  5 0    1 0 0      1 5 0
+                                                                                   L o n g itu d e (d e g re e s )                                             0 4 5 3 -2 3
+                                                                                                                                                                              25
+                                                                                                                                                                                        26
+                                                                                                F IG U R E 2 4
+                                                                                     F ile n a m e : E _ B A S E .T X T
+
+                                                               A v e ra g e y e a r e le v a te d d u c t m e a n b o tto m   h e ig h t, E b (m )
+
+                                                                                                                                                                     8 0 0
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0
+
+
+
+                                 2 0
+
+
+
+                                       0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                                        Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+
+
+                                            1 5 0    1 0 0       5 0                                  0                                5 0        1 0 0   1 5 0
+                                                                                          L o n g itu d e (d e g re e s )                                                0 4 5 3 -2 4
+                                                                                                F IG U R E 2 5
+                                                                                    F ile n a m e : E _ M A X _ M .T X T
+
+                                                               A v e ra g e y e a r e le v a te d d u c t m e a n c o u p lin g h e ig h t, E m (m )
+
+
+                                 8 0
+
+
+
+                                 6 0
+
+
+
+                                 4 0
+
+
+
+                                                                                                                                                       1 0 0 0
+                                 2 0
+
+
+
+                                       0
+
+
+
+
+L a titu d e (d e g re e s )
+                                                                                                                                                                            1 5 0 0
+                                                                                                                                                                                                     Rec. ITU-R P.453-9
+
+
+
+
+                                2 0
+
+
+
+                                4 0
+
+
+
+                                6 0
+
+
+
+                                8 0
+                                                                                                                                                             8 0 0
+
+
+                                            1 5 0    1 0 0        5 0                                 0                                 5 0                   1 0 0   1 5 0
+                                                                                          L o n g itu d e (d e g re e s )                                                             0 4 5 3 -2 5
+                                                                                                                                                                                                     27
+

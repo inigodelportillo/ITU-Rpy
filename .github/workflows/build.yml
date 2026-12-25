@@ -107,6 +107,8 @@ jobs:
         python -m build
         twine check dist/*
         python - <<'EOF'
+        import tarfile
+        import zipfile
         from pathlib import Path
         max_bytes = 5 * 1024 * 1024
         artifacts = list(Path("dist").glob("*"))
@@ -115,6 +117,14 @@ jobs:
             size = artifact.stat().st_size
             print(f"{artifact.name}: {size / (1024 * 1024):.2f} MB")
             assert size < max_bytes, f"{artifact.name} exceeds 5 MB limit ({size} bytes)"
+            if artifact.suffix == ".whl":
+                with zipfile.ZipFile(artifact) as zf:
+                    members = zf.namelist()
+            else:
+                with tarfile.open(artifact) as tf:
+                    members = tf.getnames()
+            forbidden = [m for m in members if m.startswith("recs/") or "/recs/" in m or m.lower().endswith(".pdf")]
+            assert not forbidden, f"{artifact.name} unexpectedly includes archived recommendations: {forbidden[:5]}"
         EOF
     - name: Cache ITU-R datasets
       uses: actions/cache@v4

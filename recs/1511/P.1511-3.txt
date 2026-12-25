@@ -1,0 +1,329 @@
+                              International Telecommunication Union
+Recommendations                           Radiocommunication Sector
+
+
+
+
+    Recommendation ITU-R P.1511-3
+    (08/2024)
+    P Series: Radiowave propagation
+
+    Topography for Earth-space
+    propagation modelling
+ii                                                Rec. ITU-R P.1511-3
+
+
+                                                          Foreword
+
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the radio-
+frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without limit
+of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Resolution
+ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent holders are
+available from https://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the Common Patent
+Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                   (Also available online at https://www.itu.int/publ/R-REC/en)
+
+     Series                                                           Title
+     BO          Satellite delivery
+     BR          Recording for production, archival and play-out; film for television
+     BS          Broadcasting service (sound)
+     BT          Broadcasting service (television)
+     F           Fixed service
+     M           Mobile, radiodetermination, amateur and related satellite services
+     P           Radiowave propagation
+     RA          Radio astronomy
+     RS          Remote sensing systems
+     S           Fixed-satellite service
+     SA          Space applications and meteorology
+     SF          Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM          Spectrum management
+     SNG         Satellite news gathering
+     TF          Time signals and frequency standards emissions
+     V           Vocabulary and related subjects
+
+
+
+
+ Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2024
+
+
+                                                          © ITU 2024
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                        Rec. ITU-R P.1511-3                                            1
+
+
+                          RECOMMENDATION ITU-R P.1511-3
+                   Topography for Earth-space propagation modelling
+                                       (Question ITU-R 214/3)
+                                                                               (2001-2015-2019-2024)
+
+Scope
+This Recommendation provides global topographic data, information on geographic coordinates, and
+topographic height data for the prediction of propagation effects for Earth-space paths in ITU-R P-series
+Recommendations.
+
+
+Keywords
+Topography, geographic coordinates, geodetic height, orthometric height, ellipsoid, geoid, geoid
+undulation
+
+The ITU Radiocommunication Assembly,
+         considering
+a)       that information on ground topography is needed for the prediction of attenuation and
+scattering;
+b)      that the information is needed for all locations of the globe, especially when regional or
+continental calculations are necessary,
+         recommends
+1       that the data in Annex 1 should be used to obtain the topographic height of the surface of the
+Earth above mean sea level when no local data or data with better spatial resolution are available;
+2        that the method in Annex 1 should be used to convert the height above the WGS 84 ellipsoid
+to the height above the WGS 84 geoid (i.e. the height above mean sea level), or vice versa, when no
+local data or data with better resolution are available;
+3        that the method in Annex 1 should be used to calculate the look angles and range between
+two stations in geodetic coordinates.
+Acronyms/Abbreviations
+EGM      Earth Gravitational Model
+WGS      World Geodetic System
+Related ITU-R Recommendations
+Recommendation ITU-R P.618
+Recommendation ITU-R P.676
+Recommendation ITU-R P.836
+Recommendation ITU-R P.1144
+Recommendation ITU-R P.2145
+
+
+   Radiocommunication Study Group 3 made editorial amendments to this Recommendation in the year 2025
+    in accordance with Resolution ITU-R 1.
+2                                                          Rec. ITU-R P.1511-3
+
+NOTE – The latest revision/edition of the Recommendation should be used.
+List of symbols
+𝑎                   semi-major (equatorial) radius
+𝑏                   semi-minor (polar) radius
+𝑓                   flattening factor
+Φ                   geocentric latitude
+φ                   geodetic latitude
+R(φ)                geocentric Earth radius as a function of geodetic latitude
+𝑅1                  average Earth radius
+𝑅2                  radius of a sphere of equal area of the Earth
+𝑅3                  radius of a sphere of equal volume of the Earth
+ℎ𝐸𝐺𝑀2008            geoid undulation (height of the WGS 84 geoid relative to the WGS 84 ellipsoid)
+ℎ𝑒𝑙𝑙𝑖𝑝𝑠𝑜𝑖𝑑          geodetic height above the WGS 84 ellipsoid
+ℎ𝑔𝑒𝑜𝑖𝑑              orthometric height above the WGS 84 geoid
+𝑅𝑥𝑦𝑧                3-dimensional rotation matrix
+𝑁𝑠                  radius of curvature in the prime vertical at the target geodetic latitude
+𝑁𝑔                  radius of curvature in the prime vertical at the origin geodetic latitude
+λ                   longitude (position relative to the prime reference meridian)
+α                   geodetic azimuth angle
+υ                   geodetic elevation angle
+𝑅                   free-space slant range
+
+
+
+                                                         TABLE OF CONTENTS
+                                                                                                                                               Page
+
+Annex 1 ....................................................................................................................................     3
+
+1        Topography .....................................................................................................................        3
+      1.1         Topographic height ...............................................................................................             3
+
+2        WGS 84 Earth coordinate system ...................................................................................                      4
+      2.1         WGS 84 reference ellipsoid ..................................................................................                  4
+      2.2         WGS 84 reference geoid .......................................................................................                 5
+
+3        Calculation of look angles and range between two stations in geodetic coordinates .....                                                 6
+                                        Rec. ITU-R P.1511-3                                           3
+
+
+                                              Annex 1
+
+1       Topography
+The following sections provide methods to predict or calculate the heights of three different Earth
+surfaces:
+Topographic height: Topographic height, described in § 1.1, is the height of the physical surface of
+the Earth above mean sea level, which may be highly irregular. For land, this is the landmass
+topography, and, for water (e.g. ocean, lake, sea), this is the surface of the water.
+WGS 84 reference ellipsoid: The WGS 84 reference ellipsoid, described in § 2, is a simple
+approximation of the figure and gravity field of the Earth. The WGS 84 ellipsoid approximates mean
+sea level to within ±100 m. Typical radionavigation system receivers report heights relative to the
+WGS 84 reference ellipsoid.
+WGS 84 reference geoid: The WGS 84 reference geoid, described in § 2, is a combination of the
+WGS 84 reference ellipsoid and the Earth gravitational model EGM2008, which characterizes the
+undulation of the equipotential surface of the gravity field of the Earth. The WGS 84 reference geoid
+is the standard reference for mean sea level.
+
+1.1     Topographic height
+Topographic height is defined as the height of the surface of the Earth above mean sea level. The
+values of topographic height (m) are an integral part of this Recommendation and are available in the
+form of a digital map provided in the file R-REC-P1511-3-1.zip within the supplement file R-REC-
+P.1511-3-202408-I!!ZIP-E.
+Topographic height data are provided on a 1/12° grid in both latitude and longitude. The topographic
+height of a location different from a grid point, can be obtained by performing a bi-cubic interpolation
+of the values at the sixteen closest grid points, as described in Annex 1 of Recommendation ITU-R
+P.1144.
+A global map of the topographic height of surface of the Earth above mean sea level is shown in
+Fig. 1.
+4                                         Rec. ITU-R P.1511-3
+
+                                                   FIGURE 1
+                     Topographic height of the surface of the Earth above mean sea level (km)
+
+
+
+
+Information on coastlines and country borders can be obtained from the ITU Digitized World Map
+that is available from the BR.
+
+
+2       WGS 84 Earth coordinate system
+The WGS 84 Earth coordinate system represents the surface of the Earth as a geoid, which is an
+equipotential gravitational surface that approximates mean sea level. The geoid is a combination of a
+reference ellipsoid and an Earth Gravitation Model (EGM).
+Unless otherwise specified, the latitudes and longitudes in ITU-R P-series Recommendations are
+geodetic rather than geocentric; i.e. the latitudes and longitudes defined by the WGS 84 ellipsoid.
+
+2.1     WGS 84 reference ellipsoid
+The WGS 84 reference ellipsoid is defined by its (equatorial) semi-major axis, 𝑎, where
+a = 6 378.137 km, and flattening factor, 𝑓, where f = 1/298.257 223 563.
+The (polar) semi-minor axis, 𝑏, is defined as 𝑏 = 𝑎 (1 − 𝑓), in which case, b ≈ 6 356.752 314 245 km.
+The geocentric Earth radius 𝑅(φ) at geodetic latitude φ is:
+                                                   (𝑎2 cos φ)2 +(𝑏2 sin φ)2
+                                      𝑅(φ) = √ (𝑎 cos φ)2+(𝑏 sin φ)2                              (1)
+
+For a location on the surface of the WGS 84 reference ellipsoid, the relation between geocentric
+latitude Φ and geodetic latitude φ is:
+                                          tan Φ = (1 − 𝑓)2 tan φ                                  (2)
+                                            Rec. ITU-R P.1511-3                                                5
+
+In addition, three Earth radii measures are defined as follows:
+
+                                    Term                       Notation        Value (km)
+                   Average Earth radius                           𝑅1        6 371.008 771 4
+                   Radius of a sphere of equal area               𝑅2        6 371.007 181 0
+                   Radius of a sphere of equal volume             𝑅3        6 371.000 790 0
+
+
+The average Earth radius is defined as the average of the three semi-axes; i.e. (2𝑎 + 𝑏)/3. 𝑅1 , 𝑅2 ,
+and 𝑅3 are all well-approximated by 6 371.0 km.
+
+2.2        WGS 84 reference geoid
+Unless otherwise specified, the height in ITU-R P-series Recommendations is the height above mean
+sea level defined by the WGS 84 geoid. The height difference between the WGS 84 geoid and the
+WGS 84 ellipsoid is the geoid undulation, ℎ𝐸𝐺𝑀2008 , defined by the 2008 version of the U.S. National
+Geospatial-Intelligence Agency (NGA) Earth Gravitational Model, EGM2008.
+For any location, the height above the ellipsoid, ℎ𝑒𝑙𝑙𝑖𝑝𝑠𝑜𝑖𝑑 , the height above the geoid, ℎ𝑔𝑒𝑜𝑖𝑑 , and
+ℎ𝐸𝐺𝑀2008 are related by:
+                                       ℎ𝑒𝑙𝑙𝑖𝑝𝑠𝑜𝑖𝑑 = ℎ𝐸𝐺𝑀2008 + ℎ𝑔𝑒𝑜𝑖𝑑                                         (3)
+or
+                                       ℎ𝑔𝑒𝑜𝑖𝑑 = ℎ𝑒𝑙𝑙𝑖𝑝𝑠𝑜𝑖𝑑 − ℎ𝐸𝐺𝑀2008                                         (4)
+For practical simplicity, typical radionavigation system receivers report heights relative to the
+WGS 84 ellipsoid, ℎ𝑒𝑙𝑙𝑖𝑝𝑠𝑜𝑖𝑑 . Equation (4) can be used to convert a height above the WGS 84 ellipsoid
+to a height above the WGS 84 geoid.
+The values of ℎ𝐸𝐺𝑀2008 (m) in a tide-free1 system are an integral part of this Recommendation and
+are available in the form of a digital map provided in the file R-REC-P1511-3-2.zip contained in the
+supplement file R-REC-P.1511-3-202408-I!!ZIP-E.
+The data are provided on a 1/12° grid in both latitude and longitude. For a location different from the
+grid points, ℎ𝐸𝐺𝑀2008 at the desired location can be obtained by performing a bi-cubic interpolation
+of the values at the sixteen closest grid points, as described in Annex 1 of Recommendation ITU-R
+P.1144.
+A global map of ℎ𝐸𝐺𝑀2008 is shown in Fig. 2, and the maximum absolute value of ℎ𝐸𝐺𝑀2008 is ~100 m.
+Some P-series integral data products that reference heights above mean sea level have been derived
+using EGM96, the 1996 version of the U.S. National Geospatial-Intelligence Agency (NGA) Earth
+Gravitational Model rather than EGM2008. While EGM2008 represents significant improvements
+relative to EGM96 in both spatial resolution and accuracy, the global rms difference between
+EGM2008 and EGM96 is less than 1 m.
+
+
+
+
+1    A tide-free system ignores the deformation of the Earth and the tidal effects of the Sun and the Moon.
+6                                       Rec. ITU-R P.1511-3
+
+                                                FIGURE 2
+                               Geoid undulation, 𝒉𝑬𝑮𝑴𝟐𝟎𝟎𝟖 , from EGM2008 (m)
+
+
+
+
+3        Calculation of look angles and range between two stations in geodetic coordinates
+The free-space look angles and free-space slant range between two stations in geodetic coordinates
+can be calculated as follows, where:
+             φ𝑔 :    Origin geodetic latitude
+              λ𝑔 :   Origin longitude
+              ℎ𝑔 :   Origin height above mean sea level (e.g. above the WGS 84 reference ellipsoid)
+                     (km)
+             φ𝑠 :    Target geodetic latitude
+             λ𝑠 :    Target longitude
+              ℎ𝑠 :   Target height above mean sea level (e.g. above the WGS 84 reference ellipsoid)
+                     (km)
+               α:    free-space geodetic azimuth angle from the origin location to the target location
+               𝜈:    free-space geodetic elevation angle from the origin location to the target location
+               R:    free-space slant range between the origin location and target location
+and 𝑎 and 𝑓 are defined in § 2.1.
+Step 1: Calculate:
+                                           𝑥     𝑥𝑠      𝑥𝑔
+                                          [𝑦] = [𝑦𝑠 ] − [𝑦𝑔 ]                                    (5)
+                                           𝑧     𝑧𝑠      𝑧𝑔
+where:
+                                 𝑥𝑔       (𝑁𝑔 + ℎ𝑔 ) cos φ𝑔 cos λ𝑔
+                                [𝑦𝑔 ] = [ (𝑁𝑔 + ℎ𝑔 ) cos φ𝑔 sin λ𝑔 ]                             (6)
+                                 𝑧𝑔
+                                         [𝑁𝑔 (1 − 𝑓)2 + ℎ𝑔 ] sin φ𝑔
+                                         Rec. ITU-R P.1511-3                                               7
+
+                                    𝑥𝑠       (𝑁𝑠 + ℎ𝑠 ) cos φ𝑠 cos λ𝑠
+                                   [𝑦𝑠 ] = [ (𝑁𝑠 + ℎ𝑠 ) cos φ𝑠 sin λ𝑠 ]                              (7)
+                                    𝑧𝑠      [𝑁𝑠 (1 − 𝑓)2 + ℎ𝑠 ] sin φ𝑠
+and
+                                                          𝑎
+                                        𝑁𝑔 =                                                        (8a)
+                                                √1−(2𝑓−𝑓 2 ) sin2 (φ𝑔 )
+                                                          𝑎
+                                         𝑁𝑠 =                                                       (8b)
+                                                √1−(2𝑓−𝑓 2 ) sin2(φ𝑠 )
+
+Step 2: Calculate:
+                                             𝑒             𝑥
+                                            [𝑛] = [𝑅𝑥𝑦𝑧 ] [𝑦]                                        (9)
+                                             𝑢             𝑧
+where:
+                                       − sin λ𝑔              cos λ𝑔           0
+                        [𝑅𝑥𝑦𝑧 ] = [− sin φ𝑔 cos λ𝑔       − sin φ𝑔 sin λ𝑔   cos φ𝑔 ]                 (10)
+                                    cos φ𝑔 cos λ𝑔         cos φ𝑔 sin λ𝑔    sin φ𝑔
+Step 3: Then, 𝜈 , the elevation (i.e. the vertical) angle at the origin in the plane containing the geodetic
+vertical (i.e. normal to the ellipsoid) measured from the local geodetic horizon; α, the azimuth angle
+at the origin in the plane of the local geodetic horizon measured clockwise from geodetic north; and
+R, the free-space slant range between the origin and the target are
+                                                              𝑢
+                                            𝜈 = tan−1 √𝑒 2                                          (11)
+                                                             +𝑛2
+                                                          −1 𝑒
+                                                α = tan                                             (12)
+                                                              𝑛
+
+                                       𝑅 = √𝑥 2 + 𝑦 2 + 𝑧 2        (km)                             (13)
+      𝑦
+tan−1 𝑥 should be calculated using the four-quadrant inverse tangent function atan2(𝑦, 𝑥) which
+calculates the counter clockwise angle between the positive 𝑥-axis and the ray from the origin to the
+point (𝑥, 𝑦) in the Cartesian plane. By convention, atan2(0,0) = 0.
+NOTE – Matlab and Octave implement these calculations using the function geodetic2aer.
+

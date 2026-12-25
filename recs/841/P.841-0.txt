@@ -1,0 +1,158 @@
+                                                             Rec. 841                                                1
+
+                                                RECOMMENDATION 841
+
+                    CONVERSION OF ANNUAL STATISTICS TO WORST-MONTH STATISTICS
+
+                                                           (Question 2/5)
+                                                                                                                (1992)
+Rec. 841
+
+
+
+
+The CCIR,
+
+           considering
+a)      that for design of radiocommunication systems the required statistics of propagation effects pertain to the
+worst-month period of reference;
+b)       that the reference statistics for many radiometeorological data and propagation prediction methods is “the
+long-term average annual” distribution;
+c)       that consequently there is a need for a model that provides for the conversion of the “annual” to the “worst-
+month” statistics,
+
+           recommends
+          that the model given in Annex 1 be used for the conversion of the average annual time percentage of excess to
+the average annual worst-month time percentage of excess.
+
+
+
+
+                                                             ANNEX 1
+
+1.       The average annual worst-month time percentage of excess, pw, is calculated from the average annual time
+percentage of excess p by use of the conversion factor Q:
+
+                                                             pw = Q p                                              (1)
+
+
+where 1 < Q < 12, and both p and pw refer to the same threshold levels.
+
+2.         Q is a two parameter (Q1, β) function of p (%):
+
+
+
+                              12
+                                                                                               1
+                                                                                            Q1 β
+                                                                                     p <  12  %
+                             
+                                                                     for
+
+
+                                                                                1
+
+                              Qp     1
+                                          –β
+                                                                     for
+                                                                              Q
+                                                                             1  β < p < 3%
+                                                                             12 
+                      Q(p) =
+                                                                                                                  (2)
+
+                              Q3     1
+                                          –β
+                                                                     for      03% < p < 30%
+
+                                              log(Q1 3–β)
+
+                              Q  30p       log(0.3)
+                                                                              30% < p
+                                     1
+                                                                     for
+2                                                              Rec. 841
+
+3.      The calculation of the average annual time percentage of excess from the given value of the average annual
+worst-month time percentage of excess is done through the inverse relationship:
+
+                                                             p = pw / Q                                           (3)
+
+
+and the dependence of Q on pw can be easily derived from the above given dependence of Q on p. The resulting
+relationship for 12 p0 < pw(%) < Q1 3(1−β) is (p0 = (Q1/12)1/β):
+
+                                                              1 / (1 – β)   –β(1 – β)
+                                                       Q = Q1               pw                                    (4)
+
+
+4.                For global planning purposes the following values for the parameters Q1 and β should be used:
+
+                                                       Q1 = 2.85,       β = 0.13
+
+
+(see Fig. 1). This leads to the following relationship between p and pw:
+
+                                                       p(%) = 0.30 pw(%)1.15                                      (5)
+
+
+for 1.9 × 10−4 < pw(%) < 7.8.
+
+
+
+
+                                                                                                       D01-sc
+
+
+FIGURE 1   [D01] = 12 cm
+
+
+
+5.        For more precision the values of Q1 and β for the different climatic regions and various propagation effects
+given in Table 1 should be used where appropriate.
+6.        For trans-horizon mixed path the β and Q1 values are calculated from those values for sea and land given in
+Table 1, through linear interpolation using the fractions of the link traversing sea and land respectively as weights.
+                                                Rec. 841                                                    3
+
+                                                TABLE 1
+                    β and Q1 values for various propagation effects and locationsP
+
+
+                   Rain effect        Rain effect          Multipath       Trans-horizon    Trans-horizon
+                   terrestrial        slant path                               land              sea
+
+Global          0.13; 2.85         0.13; 2.85          0.13; 2.85        0.13; 2.85        0.13; 2.85
+CANADA          0.08; 4.3
+Prairie&North
+CANADA          0.10; 2.7
+Coast&G.Lake
+CANADA          0.13; 3.0
+Cent.&Mount.
+USA                                0.15; 2.7
+Virginia
+JAPAN           0.20; 3.0
+Tokyo
+JAPAN                              0.15; 4.0
+Yamaguchi
+JAPAN                              0.15; 2.7
+Kashima
+CONGO           0.25; 1.5
+EUROPE          0.13; 3.0          0.16; 3.1           0.13; 4.0         0.18; 3.3         0.11; 5.0
+North West
+EUROPE          0.14; 2.6          0.16; 3.1
+Mediterranean
+EUROPE          0.15; 3.0          0.16; 3.8           0.12; 5.0
+Nordic
+EUROPE          0.15; 3.0          0.16; 3.8
+Alpine
+EUROPE          0.18; 2.6
+Poland
+EUROPE          0.14; 3.6
+Russia
+INDONESIA       0.22; 1.7
+
+
+
+
+                                        _________________
+

@@ -1,0 +1,366 @@
+4                                                             Rec. 525
+
+                                                  TABLE I - Classification o f Texts
+
+
+                                                                                                                        Study
+                                                                                                   Question(l)
+                      Subject                    Recommendation               Report                                 Programmed )
+                                                                                                     refers
+                                                                                                                         refers
+
+
+         Chairman’s Introduction
+
+    5 A Texts o f general interest                  525                    227-2
+                                                    311-3
+
+    5B   Effects o f the ground                     368-3                  714                       1-2/5             1A-1/5
+         (including ground-wave                     526                    715
+         propagation)                               527                    229-3
+                                                                           2364
+                                                                           336-1
+                                                                           716
+                                                                           717
+
+    5C   Effects of the                             3 104                  563-1                      2-3/5
+         atmosphere                                 369-2                  718                        3-2/5
+         (radiometeorology)                         453                    719
+                                                                           720
+                                                                           721
+                                                                           722
+                                                                           723
+
+    5D   Aspects relative to                        370-3                  2394                       7-1/5             7B-1/5
+         the broadcasting and                       528                    567-1                                        7C/5
+         mobile services                            529                    228-2                                        7 D/5
+         (terrestrial and                                                  562-1                                        7E-1/5
+         satellite)                                                        565-1                                        7F-1/5
+
+    5E   Aspects relative to the                    530
+         terrestrial fixed                                                  338-3                     5-3/5             5A-3/5
+         service                                                            238-3                                       5B-1/5
+
+    5F   Aspects relative to                                               426-2                      5-3/5             5C-3/5
+         space telecommunication                                           564-1
+         systems (point-to-point
+         and space research)
+
+    5G Propagation factors                          452-2                   724                       5-3/5              5D-3/5
+       in interference                                                      569-1                                        5E-3/5
+
+
+
+        (1)           Questions and Study Programmes are listed here with reference to the Sections to which they apply. However, in this present
+volume they are not to be found in those Sections but are collected together at the end of the book for ease of reference.
+
+
+
+
+                                                  RECOMMENDATION 525
+
+                                     CALCULATION OF FREE-SPACE ATTENUATION
+                                                                                                                                  (1978)
+The CCIR,
+
+          CONSIDERING
+
+          that free-space propagation is basic to radio-engineering,
+
+          UNANIM OUSLY RECOMMENDS
+
+          that the methods in Annex I be used for the calculation of attenuation in free-space.
+                                                         Rec. 525                                                    5
+
+                                                        ANNEX I
+
+1.     Introduction
+        As free-space propagation is often used as a reference in other CCIR texts, this Annex lists certain
+relevant formulae, together with nomograms for rough graphical calculations which may be useful in many cases.
+
+
+2.     Basic formulae
+        Free-space propagation may be calculated in two different ways, each of which is adapted to a particular
+type of service.
+2.1      If there is a transmitter serving several randomly distributed receivers (broadcasting, mobile service), the
+field is calculated at some appropriate distance from the transmitter, and in a given direction, by the expression:
+
+
+                                                       E =                                                          (!)
+                                                                a
+in which:
+       E    is the field strength
+        P   the effective isotropic radiated power, and
+        d   the distance
+       Expression (1) is often replaced by (2) which uses practical units:
+
+
+                                                   *,„V/m = 173lf ™                                                 (2)
+                                                                    “ km
+       These two relations are shown in Fig. 1.
+       The concept of cymomotive force may be used for broadcasting purposes. It is obtained by multiplying E
+and d in expression (1). Its dimension is voltage.
+2.2   With a point-to-point link it is preferable to calculate the free-space attenuation between isotropic
+antennae, also known as the basic transmission loss, as follows:
+
+                                                    Lb = 20 log | ^ |                                               (3)
+
+in which:
+        Lb is the basic transmission loss in dB
+        d   the distance
+       X    the wavelength, and
+        d and X are expressed in the same unit.
+        Expression (3) can also be written using the frequency instead of the wavelength.
+                                         Lb = 32.45 + 20 log / MHz + 20 log dkm                                     (4)
+        Expressions (3)and (4) are shown          in Fig. 2.
+2.3   There are also relations between the characteristics of a plane wave (or a wave which can be treated as a
+plane wave) at a point:
+
+                                                    S = * L = **L                                                   (5)
+                                                       120n    X2
+in which:
+        5    is the power flux-density
+        E   the field strength
+        Pr the power received by an isotropic antenna located at this point
+        X    the wavelength
+        Expression (5) is shown in Fig. 3.
+
+
+                                                     BIBLIOGRAPHY
+
+
+BOITHIAS, L. [1972] Calcul p a r nomogrammes de la propagation des ondes. Four language edition. Eyrolles, Paris.
+6                                Rec. 525
+
+
+
+
+                                                          Equivalent isotropic
+      Distance             Free-space field                 radiated power
+    km                                    ±T        dB(pV/m)     1   MW
+                                                               8004
+         44                 V/m 1i r 120                       6004
+                               800;
+         5i                    600                             400 4
+         6-=                                                   300-r
+         7-=                    400
+                                300 - 1 1 0                    200-j
+         8-
+         9                      200 -==
+         10-4                                                  1004 - kW
+                                                                80j=
+                           mV/m 100   100                       604
+                                 80;
+                                 60-3                           404
+                                                                30 -
+      204                        40
+                                 30       -    90               204
+
+       30                        20 4 -
+                                                                10
+                                                                 8
+      40                                       80                6
+      50                                                         4
+      60                                                         3
+      70                                  - 70                   2
+      80
+      90                           2 4 -
+      100                                                        1
+                                                               8004
+                                   1:          60              6004
+                                800
+                                600                            4004
+                                                               300
+     200 -                      400
+                                               50              200 4
+                                300       -
+
+
+
+     300 -=                     200 4 £
+                                                               100       W
+                                                                80 4
+     400                   uV/m 100            40               604
+                                 80
+     500                                                        404
+                                 60^                            30-=
+     600
+                                 40                             20-i
+     700                         30            30
+     800
+     900                         20
+    1000                                                        10 4 -
+                                                                 84
+                                  10:          20                64
+                                   8-
+                                   6-                            44
+                                                                 3—
+    2000 4                         4-                            24
+                                   3- - 10
+                                   2-
+    3000 -f                                                      14 -
+                                                               8004
+    4000 4                         1•                          6004
+                                 0, 8 :
+    5000-=                       0,6 ;                         4004
+    6000 -E                                                    300
+                                 0,4-
+    7000                         0,3 -         10              200-i
+    8000 -
+    9000 4                       0,2-
+    10000 ^                                                    100-3- mW
+
+               FIGURE 1 - Electro-magnetic field in free space
+                                Rec. 525                                 7
+
+
+
+
+                Attenuation between
+ Distance        isotropic antennae        Frequency        Wavelength
+  p- 2 km            dB        -t-               20 -
+
+                          70 - r
+  =- 3                                           30 -       10 m
+                                                            9
+      i- 4                                       40 -       8
+                                                         7
+        5                 80                     50 J    6
+        6                                        60 -    5
+        7                                        70 -
+        8                                                4
+                                                 80 -
+        9                 90 - r                 90 -
+        10                                  MHz 100 - =- 3
+
+
+                       100
+  -     20                                      200 -=
+
+                       110 - r
+  i- 30                                         300         1
+                                                            90
+        40                                      400         80
+                                                            70
+        50             120 - r                  500         60
+        60                                      600         50
+        70                                      700
+        80                                      800 i r 40
+        90             130 - r                  900
+        100                                    1000     30
+
+
+                       140                                  20
+
+  =- 200
+
+                       150
+  =-    300                                                 10 cm
+                                                            9
+  I- 400                                          4         8
+                                                            7
+  i- 500               160                        5         6
+  j- 600                                          6
+  i-7 0 0                                         7
+  I- 800                                          8
+  I- 900               170 - r                    9
+     1000                                    GHz 10      P- 3
+
+
+                      180 - r
+  =- 2000                                        20
+
+                      190
+  E- 3000                                        30 - l r
+
+  I- 4000                                        40
+        5000          200                        50
+        6000                                     60
+        7000                                     70
+        8000                                     80
+        9000          210 - r                    90
+        10000                                   100         3 mm
+
+FIGURE 2 - Free-space attenuation between isotropic antennae
+                                           Rec. 525
+
+
+
+
+                                            Power received
+  Power                           Voltage     at isotropic
+ density Field                 received across antenna
+dB(W/m2) MV/m                     50 ohms         dBW          Frequency           Wavelength
+                                             3
+  -8 0 -       -   2000
+                                             2 -- --— 70                 30        10 m
+
+                                     mV      1                           40
+                                                                                   8
+                                           800;
+               |- 1000                     600                           50        6
+                                           400                           60        5
+             - I - 800
+                                           300                                     4
+      -9 0 - 5-
+             = 600                                    -9 0               80
+                                           200 - -
+               i- 500                                            MHz 100 s i - 3
+             z \ - 400               pV 100
+                                         80 :
+                                                      -1 0 0
+               I- 300                    60 -3
+                                            40                          200 -
+                                            30
+  -1 0 0 -     r- 200                                 -110
+                                            20 -IF
+                                                                        300 -z     1
+                                            10 s                                   80
+                                                                        400- f c
+                                                      -120
+             - r   100                        6 -=                      500        60
+                                             4                          600        50
+             11- 80
+                                             3-                                    40
+                                                                        800
+      ■110 — =- 60                           2 —~ -130
+                                                                  GHz     1        30
+             i t 50
+             z [ - 40                         1
+                                            0,8       -140                         20
+                   30
+                                            0,6
+                                            0,4
+                                            0,3
+  -   120-     -   20                              : - -150
+                                            0,2
+                                                                          3 -E = 10 cm
+
+                                             0,1                                   8
+                                           0,08;      -160
+             z r 10                        0,06                                    6
+                                                                                   5
+             II- 8                         0,04
+                                           0,03                                    4
+      -130     L6                                : - -170
+                                           0,02 -J;
+             ■ir 5
+             I h 4                         0,01
+                                          0,008       -180
+                                          0,006
+             ~=- 3
+                                          0,004                          20
+                                          0,003
+  -140 -       - 2                                    -190
+                                          0,002
+                                                                         30 i = 1
+                                                                                   0,8
+                                          0,001                          40
+                                       0,0008         -2 0 0
+                                       0,0006                            50        0,6
+             -r 1
+                                                                         60        0,5
+               L 0,8                   0,0004 ^ r
+
+                          FIGURE 3 - Characteristics o f a plane wave
+

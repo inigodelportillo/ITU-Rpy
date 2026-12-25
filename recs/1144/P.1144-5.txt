@@ -1,0 +1,407 @@
+              Recommendation ITU-R P.1144-5
+                                     (10/2009)
+
+
+
+Guide to the application of the propagation
+          methods of Radiocommunication
+                              Study Group 3
+
+
+
+
+                                    P Series
+                       Radiowave propagation
+ii                                                Rec. ITU-R P.1144-5
+
+
+                                                          Foreword
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the
+radio-frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without
+limit of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                   Policy on Intellectual Property Right (IPR)
+ITU-R policy on IPR is described in the Common Patent Policy for ITU-T/ITU-R/ISO/IEC referenced in Annex 1 of
+Resolution ITU-R 1. Forms to be used for the submission of patent statements and licensing declarations by patent
+holders are available from http://www.itu.int/ITU-R/go/patents/en where the Guidelines for Implementation of the
+Common Patent Policy for ITU-T/ITU-R/ISO/IEC and the ITU-R patent information database can also be found.
+
+
+
+
+                                           Series of ITU-R Recommendations
+                                    (Also available online at http://www.itu.int/publ/R-REC/en)
+
+     Series                                                            Title
+
+     BO            Satellite delivery
+     BR            Recording for production, archival and play-out; film for television
+     BS            Broadcasting service (sound)
+     BT            Broadcasting service (television)
+     F             Fixed service
+     M             Mobile, radiodetermination, amateur and related satellite services
+     P             Radiowave propagation
+     RA            Radio astronomy
+     RS            Remote sensing systems
+     S             Fixed-satellite service
+     SA            Space applications and meteorology
+     SF            Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM            Spectrum management
+     SNG           Satellite news gathering
+     TF            Time signals and frequency standards emissions
+     V             Vocabulary and related subjects
+
+
+
+
+     Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2009
+
+
+                                                          © ITU 2009
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                           Rec. ITU-R P.1144-5                                                 1
+
+
+
+                            RECOMMENDATION ITU-R P.1144-5
+
+                   Guide to the application of the propagation methods
+                         of Radiocommunication Study Group 3
+
+                                                                        (1995-1999-2001-2001-2007-2009)
+
+
+
+Scope
+This Recommendation provides a guide to the Recommendations of Radiocommunication Study Group 3
+which contain propagation prediction methods. It advises users on the most appropriate methods for
+particular applications as well as the limits, required input information, and output for each of these methods.
+
+
+
+The ITU Radiocommunication Assembly,
+         considering
+a)     that there is a need to assist users of the ITU-R Recommendations P Series (developed by
+Radiocommunication Study Group 3),
+         recommends
+1       that the information contained in Table 1 be used for guidance on the application of the
+various propagation methods contained in the ITU-R Recommendations P Series (developed by
+Radiocommunication Study Group 3);
+2       that the information contained in Table 2 and Annex 1 be used for guidance on the use of
+the various digital maps of geophysical parameters necessary for the application of the propagation
+methods in recommends 1 above.
+NOTE 1 – For each of the ITU-R Recommendations in Table 1, there are associated information columns to
+indicate:
+Application: the service(s) or application for which the Recommendation is intended.
+Type: the situation to which the Recommendation applies, such as point-to-point, point-to-area, line-of-
+sight, etc.
+Output: the output parameter value produced by the method of the Recommendation, such as path loss.
+Frequency: the applicable frequency range of the Recommendation.
+Distance: the applicable distance range of the Recommendation.
+% time: the applicable time percentage values or range of values of the Recommendation; % time is
+the percentage of time that the predicted signal is exceeded during an average year.
+% location: the applicable per cent location range of the Recommendation; % location is the percentage
+of locations within, say, a square with 100 to 200 m sides that the predicted signal is exceeded.
+Terminal height: the applicable terminal antenna height range of the Recommendation.
+Input data: a list of parameters used by the method of the Recommendation; the list is ordered by the
+importance of the parameter and, in some instances, default values may be used.
+The information, as shown in Table 1, is already provided in the Recommendations themselves;
+however, the Table allows users to quickly scan the capabilities (and limitations) of the
+Recommendations without the requirement to search through the text.
+2                                                                                         Rec. ITU-R P.1144-5
+                                                                                                TABLE 1
+                                                                  ITU-R radiowave propagation prediction methods
+
+     Method         Application            Type            Output               Frequency           Distance            % time           % location       Terminal height                Input data
+
+Rec. ITU-R P.368   All services      Point-to-point   Field strength        10 kHz to 30 MHz     1 to 10 000 km    Not applicable     Not applicable   Ground-based             Frequency
+                                                                                                                                                                                Ground conductivity
+
+Rec. ITU-R P.452   Services          Point-to-point   Path loss             100 MHz to 50 GHz    Not specified but 0.001 to 50        Not applicable   No limits specified      Path profile data
+                   employing                                                                     up to and beyond Average year and                                              Frequency
+                   stations on the                                                               the radio horizon worst month                                                  Percentage time
+                   surface of the                                                                                                                                               Tx antenna height
+                   Earth;                                                                                                                                                       Rx antenna height
+                   interference                                                                                                                                                 Latitude and longitude of Tx
+                                                                                                                                                                                Latitude and longitude of Rx
+                                                                                                                                                                                Meteorological data
+
+Rec. ITU-R P.528   Aeronautical      Point-to-area    Path loss             125 MHz to 15 GHz    0 to 1 800 km     5, 50, 95          Not applicable   H1: 15 m to 20 km        Distance
+                   mobile                                                                        (for aeronautical                                     H2: 1 to 20 km           Tx height
+                                                                                                 applications                                                                   Frequency
+                                                                                                 0 km horizontal                                                                Rx height
+                                                                                                 distance does not                                                              Percentage time
+                                                                                                 mean 0 km path
+                                                                                                 length)
+
+Rec. ITU-R P.530   Line-of-sight     Point-to-point   Path loss             Approximately        Up to 200 km if   All percentages of Not applicable   High enough to ensure Distance
+                   fixed links       line-of-sight    Diversity             150 MHz to 40 GHz    line-of-sight     time in clear-air                   specified path clearance Tx height
+                                                      improvement                                                  conditions;                                                  Frequency
+                                                      (clear air                                                   1 to 0.001 in                                                Rx height
+                                                      conditions)                                                  precipitation                                                Percentage time
+                                                      XPD                                                          conditions(1)                                                Path obstruction data
+                                                      Outage                                                                                                                    Climate data
+                                                      Error                                                                                                                     Terrain information
+                                                      performance
+
+Rec. ITU-R P.533   Broadcasting      Point-to-point   Basic MUF             2 to 30 MHz          0 to 40 000 km    All percentages    Not applicable   Not applicable           Latitude and longitude of Tx
+                   Fixed                              Sky-wave field                                                                                                            Latitude and longitude of Rx
+                   Mobile                             strength                                                                                                                  Sunspot number
+                                                      Available                                                                                                                 Month
+                                                      receiver power                                                                                                            Time(s) of day
+                                                      Signal-to-noise                                                                                                           Frequencies
+                                                      ratio                                                                                                                     Tx power
+                                                      LUF                                                                                                                       Tx antenna type
+                                                      Circuit reliability                                                                                                       Rx antenna type
+                                                                                     Rec. ITU-R P.1144-5                                                                                                    3
+                                                                                     TABLE 1 (continued)
+
+     Method         Application           Type            Output            Frequency          Distance            % time              % location       Terminal height             Input data
+
+Rec. ITU-R P.534   Fixed            Point-to-point   Field strength    30 to 100 MHz        0 to 4 000 km     0 to 50               Not applicable   Not applicable        Distance
+                   Mobile           via sporadic E                                                                                                                         Frequency
+                   Broadcasting
+
+Rec. ITU-R P.617   Trans-horizon    Point-to-point   Path loss         > 30 MHz             100 to 1 000 km   20, 50, 90, 99,       Not applicable   No limits specified   Frequency
+                   fixed links                                                                                and 99.9                                                     Tx antenna gain
+                                                                                                                                                                           Rx antenna gain
+                                                                                                                                                                           Path geometry
+
+Rec. ITU-R P.618   Satellite        Point-to-point   Path loss         1 to 55 GHz          Any practical     0.001-5 for           Not applicable   No limit              Meteorological data
+                                                     Diversity gain                         orbit height      attenuation;                                                 Frequency
+                                                     and (for                                                 0.001-1 for XPD                                              Elevation angle
+                                                     precipitation                                                                                                         Height of earth station
+                                                     condition) XPD                                                                                                        Separation and angle
+                                                                                                                                                                           between earth station sites
+                                                                                                                                                                           (for diversity gain)
+                                                                                                                                                                           Antenna diameter and
+                                                                                                                                                                           efficiency (for scintillation)
+                                                                                                                                                                           Polarization angle (for XPD)
+
+Rec. ITU-R P.620   Earth station    Coordination     Distance of which 100 MHz to 105 GHz   Up to 1 200 km    0.001 to 50           Not applicable   No limits specified   Minimum basic transmission
+                   frequency        distance         the required                                                                                                          loss
+                   coordination                      propagation loss                                                                                                      Frequency
+                                                     is achieved                                                                                                           Percentage of time
+                                                                                                                                                                           Earth-station elevation angle
+
+Rec. ITU-R P.679   Broadcast        Point-to-area    Path loss         0.5 to 5.1 GHz       Any practical     Not applicable        No limits        No limits specified   Frequency
+                   satellite                         Effect of local                        orbit height                            specified                              Elevation angle
+                                                     environment                                                                                                           Features of local
+                                                                                                                                                                           environment
+
+Rec. ITU-R P.680   Maritime         Point-to-point   Sea-surface       0.8-8 GHz            Any practical     To 0.001% via         Not applicable   No limit              Frequency
+                   mobile satellite                  fading                                 orbit height      Rice-Nakagami                                                Elevation angle
+                                                     Fade duration                                            distribution                                                 Maximum antenna boresight
+                                                     Interference                                             Limit of 0.01%                                               gain
+                                                     (adjacent                                                for interference(1)
+                                                     satellite)
+
+Rec. ITU-R P.681   Land mobile      Point-to-point   Path fading       0.8 to 20 GHz        Any practical     Not applicable        Not applicable   No limit              Frequency
+                   satellite                         Fade duration                          orbit height      Percentage of                                                Elevation angle
+                                                     Non-fade                                                 distance travelled                                           Percentage of distance
+                                                     duration                                                 1 to 80%(1)                                                  travelled
+                                                                                                                                                                           Approximate level of optical
+                                                                                                                                                                           shadowing
+4                                                                                          Rec. ITU-R P.1144-5
+                                                                                           TABLE 1 (continued)
+
+     Method          Application           Type                Output             Frequency             Distance            % time          % location       Terminal height               Input data
+
+Rec. ITU-R P.682    Aeronautical     Point-to-point       Sea-surface        1 to 2 GHz (sea-        Any practical     To 0.001% via     Not applicable   No limit for sea-surface Frequency
+                    mobile satellite                      fading             surface fading)         orbit height      Rice-Nakagami                      fading                   Elevation angle
+                                                          Multipath from                                               distribution(1)                                             Polarization
+                                                          ground and         1 to 3 GHz (multipath                                                        Up to 1 km for ground Maximum antenna boresight
+                                                          aircraft during    from ground)                                                                 reflection during        gain
+                                                          landing                                                                                         landing                  Antenna height
+
+Rec. ITU-R P.684    Fixed            Point-to-point       Sky-wave field     30 to 150 kHz           0 to 16 000 km    50                Not applicable   Not applicable          Latitude and longitude of Tx
+                    Mobile           Point-to-area        strength                                                                                                                Latitude and longitude of Rx
+                                                                                                                                                                                  Distance
+                                                                                                                                                                                  Tx power
+                                                                                                                                                                                  Frequency
+                                                                                                                                                                                  Ground constants
+                                                                                                                                                                                  Season
+                                                                                                                                                                                  Sunspot number
+                                                                                                                                                                                  Hour of day
+
+Rec. ITU-R P.843    Fixed            Point-to-point via   Received power     30 to 100 MHz           100 to 1 000 km   0 to 5            Not applicable   Not applicable          Frequency
+                    Mobile           meteor-burst         Burst rate                                                                                                              Distance
+                    Broadcasting                                                                                                                                                  Tx power
+                                                                                                                                                                                  Antenna gains
+
+Rec. ITU-R P.1147   Broadcasting     Point-to-area        Sky-wave field     0.15 to 1.7 MHz         50 to 12 000 km   1, 10, 50         Not applicable   Not applicable          Latitude and longitude of Tx
+                                                          strength                                                                                                                Latitude and longitude of Rx
+                                                                                                                                                                                  Distance
+                                                                                                                                                                                  Sunspot number
+                                                                                                                                                                                  Tx power
+                                                                                                                                                                                  Frequency
+
+Rec. ITU-R P.1238   Mobile           In-building          Path loss          900 MHz to 100 GHz Within buildings       Not applicable    Not applicable   Base: about 2-3 m       Frequency
+                    RLAN             propagation          Delay spread                                                                                    Mobile: about 0.5-3 m   Distance
+                                     methods                                                                                                                                      Floor and wall factors
+
+Rec. ITU-R P.1410   Broadband        Point-to-area        Coverage           3 to 60 GHz             0-5 km            0.001 to 1 (for   Up to 100        No limit; 0-300 m       Frequency
+                    radio access                          Temporal                                                     calculating                        (typical)               Cell size
+                                                          coverage                                                     reduction in                                               Terminal heights
+                                                          reduction due to                                             coverage due to                                            Building height statistical
+                                                          rain                                                         rain)                                                      parameters
+                                                                                                Rec. ITU-R P.1144-5                                                                                               5
+                                                                                                   TABLE 1 (end)
+     Method            Application            Type                Output              Frequency           Distance            % time         % location       Terminal height              Input data
+Rec. ITU-R P.1411     Mobile            Short-path          Path loss            300 MHz to 100 GHz < 1 km               Not applicable   Not applicable   Base: about 4-50 m      Frequency
+                                        propagation         Delay spread                                                                                   Mobile: about 0.5-3 m   Distance
+                                        methods                                                                                                                                    Street dimensions
+                                                                                                                                                                                   Structure heights
+Rec. ITU-R P.1546     Terrestrial       Point-to-area       Field strength       30 to 3 000 MHz      1 to 1 000 km      1 to 50          1 to 99          Tx/base: effective      Terrain height and ground
+                      services                                                                                                                             height from less than   cover (optional)
+                                                                                                                                                           0 m to 3 000 m          Path classification
+                                                                                                                                                           Rx/mobile: ≥ 1 m        Distance
+                                                                                                                                                                                   Tx antenna height
+                                                                                                                                                                                   Frequency
+                                                                                                                                                                                   Percentage time
+                                                                                                                                                                                   Rx antenna height
+                                                                                                                                                                                   Terrain clearance angle
+                                                                                                                                                                                   Percentage locations
+                                                                                                                                                                                   Refractivity gradient
+Rec. ITU-R P.1622     Satellite optical Point-to-point      Absorption loss  20 to 375 THz            Far-field Earth-   Not applicable   Not applicable   No limit                Wavelength
+                      links                                 Scattering loss                           to-space optical                                                             Terminal height
+                                                            Background noise                          links                                                                        Elevation angle
+                                                            Amplitude                                                                                                              Turbulence structure
+                                                            scintillation                                                                                                          parameter
+                                                            Angle of arrival
+                                                            Beam wander
+                                                            Beam spreading
+Rec. ITU-R P.1623     Satellite         Point-to-point      Fade duration,       10 to 50 GHz         Any practical      Not applicable   Not applicable   No limit                Frequency
+                                                            fade slope                                orbit height                                                                 Elevation angle
+                                                                                                                                                                                   Attenuation threshold
+                                                                                                                                                                                   Filter bandwidth
+Rec. ITU-R P.1812     Terrestrial       Point-to-area       Field strength       30 MHz to 3 000 MHz Not specified but 1 to 50            1 to 99          No limit                Path profile data
+                      services                                                                       up to and beyond                                                              Frequency
+                                                                                                     the radio horizon                                                             Percentage time
+                                                                                                                                                                                   Tx antenna height
+                                                                                                                                                                                   Rx antenna height
+                                                                                                                                                                                   Latitude and longitude of Tx
+                                                                                                                                                                                   Latitude and longitude of Rx
+                                                                                                                                                                                   Meteorological data
+Rec. ITU-R P.1814     Terrestrial       Point-to-point      Absorption loss  20 to 375 THz            No limit           Not applicable   Not applicable   No limit                Wavelength
+                      optical links                         Scattering loss                                                                                                        Visibility (in fog)
+                                                            Background noise                                                                                                       Path length
+                                                            Amplitude                                                                                                              Turbulence structure
+                                                            scintillation                                                                                                          parameter
+                                                            Beam spreading
+ (1) Time percentage of outage; for service availability, subtract value from 100.
+6                                                                                  Rec. ITU-R P.1144-5
+                                                                                       TABLE 2
+                                                                 ITU-R digital maps of geophysical parameters
+                                                                                          Spatial
+ Recommendation                                                                       interpolation    Interpolation in    Interpolation of
+                                       Description                 Grid resolution                                                                              File names
+     ITU-R                                                                               required        probability         the variable
+                                                                                      (see Annex 1)
+
+P.839                  Mean annual 0°C isotherm height (km)          1.5° × 1.5°        Bi-linear       Not applicable      Not applicable    ESA0HEIGHT.TXT
+                       (zerodeg)
+
+P.837                  Rain rate exceedance probability (%)        1.125° × 1.125°      Bi-linear       Not applicable      Not applicable    ESARAIN_xxx_v5.TXT; xxx = PR6,
+                       (rain rate)                                                                                                            BETA, MT
+
+P.1511                 Topographic altitude (a.m.s.l.) (km)          0.5° × 0.5°        Bi-cubic        Not applicable      Not applicable    TOPO0DOT5.TXT
+                       (altitude)
+
+P.836                  Total columnar water vapour exceedance      1.125° × 1.125°     Bi-linear(1)      Logarithmic            Linear        ESAWVC_xx_v4.TXT; xx = 01, 02, 03, 05,
+                       probability (%) (IWVC)                                                                                                 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95,
+                                                                                                                                              99
+
+P.836                  Surface water vapour density exceedance     1.125° × 1.125°     Bi-linear(1)      Logarithmic            Linear        SURF_WV_xx_v4.TXT; xx = 01, 02, 03,
+                       probability (%) (Rho)                                                                                                  05, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90,
+                                                                                                                                              95, 99
+
+P.836                  Water vapour scale height                   1.125° × 1.125°      Bi-linear        Logarithmic            Linear        VSCH_xx_v4.TXT; xx = 01, 02, 03, 05, 1,
+                                                                                                                                              2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99
+
+P.1510                 Mean annual surface temperature               1.5° × 1.5°        Bi-linear       Not applicable      Not applicable    ESATEMP.TXT
+                       (temperature)
+
+P.453                  Median value of the wet term of the           1.5° × 1.5°        Bi-linear       Not applicable      Not applicable    ESANWET.TXT
+                       refractivity (Nwet)
+
+P.840                  Columnar cloud liquid water exceedance      1.125° × 1.125°      Bi-linear        Logarithmic            Linear        ESAWREDP_xx_v4.TXT; xx = 01, 02, 03,
+                       probability (%) (CLW)                                                                                                  05, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90,
+                                                                                                                                              95, 99
+
+P.840                  Statistical distribution of total cloud     1.125° × 1.125°      Bi-linear       Not applicable      Not applicable    WRED_LOGNORMAL_MEAN_v4.TXT,
+                       liquid water content                                                                                                   WRED_LOGNORMAL_STDEV_v4.TXT,
+                                                                                                                                              and
+                                                                                                                                              WRED_LOGNORMAL_PCLW_v4.TXT
+
+IWVC: integrated water vapour content.
+(1)
+      The variables at the surrounding grid points are scaled to the desired altitude prior to spatial interpolation per the scaling procedure in the applicable Recommendation.
+                                       Rec. ITU-R P.1144-5                                       7
+
+
+For easy reference, Fig. 1 shows the relationship between the geophysical maps (black boxes) and
+propagation effects (white boxes).
+
+
+
+
+                                             Annex 1
+
+
+1       Bi-linear interpolation
+
+
+
+
+Given: Values at four surrounding grid points: I(R,C), I(R,C + 1), I(R + 1,C), and I(R + 1,C + 1).
+Problem: Determine I(r,c), where r is a fractional row number and c is a fractional column number,
+using bi-linear interpolation.
+Solution: Calculate:
+                                  I(r,c) = I(R,C) [(R + 1 – r)(C + 1 – c)]
+                                         + I(R + 1,C) [(r – R)(C + 1 – c)]
+                                         + I(R,C + 1) [(R + 1 – r)(c – C)]
+                                         + I(R + 1,C + 1) [(r – R)(c – C)]
+8                                          Rec. ITU-R P.1144-5
+
+2        Bi-cubic interpolation
+
+
+
+
+Given: Values at 16 surrounding grid points:
+         I(R,C), I(R,C + 1), I(R,C + 2), I(R,C + 3),
+         I(R + 1,C), I(R + 1,C + 1), I(R + 1,C + 2), I(R + 1,C + 3),
+         I(R + 2,C), I(R + 2,C + 1), I(R + 2,C + 2), I(R + 2,C + 3),
+         I(R + 3,C), I(R + 3,C + 1), I(R + 3,C + 2), I(R + 3,C + 3).
+Problem: Calculate I(r,c), where r is a fractional row number and c is a fractional column number,
+using bi-cubic interpolation.
+Solution:
+Step 1: For each row, x, where x = {r, r + 1, r + 2, r + 3}, compute the interpolated value at the
+desired fractional column c as:
+                                                    C +3
+                                      RI ( X , c) = ∑ I ( X , j ) K (c − j )
+                                                    j =C
+
+where:
+                              ⎧ (a + 2) δ 3 − (a + 3) δ 2 + 1
+                              ⎪⎪ 3                                        for   0 ≤ δ ≤1
+                                             2
+                    K ( δ ) = ⎨ a δ − 5a δ + 8a δ − 4 a                   for   1≤ δ ≤2
+                               ⎪0                                         for   2≤ δ
+                               ⎪⎩
+
+and
+                                                    a = –0.5
+Step 2: Calculate I(r,c) by interpolating the one-dimensional interpolations, RI(R,c), RI(R + 1,c),
+RI(R + 2,c), and RI(R + 3,c) in the same manner as the row interpolations.
+

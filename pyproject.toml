@@ -65,6 +65,8 @@ Source = "https://github.com/inigodelportillo/ITU-Rpy"
 version = { attr = "itur.__version__.__version__" }
 
 [tool.setuptools.packages.find]
+# Only package `itur*`; top-level `recs/` (archived ITU-R PDFs/TXTs) is
+# intentionally excluded from both wheel and sdist distributions.
 include = ["itur*"]
 
 [tool.setuptools.package-data]

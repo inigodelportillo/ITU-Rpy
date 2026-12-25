@@ -1,0 +1,517 @@
+                               International Telecommunication Union
+Recommendations                            Radiocommunication Sector
+
+
+
+
+    Recommendation ITU-R P.2108-2
+    (11/2026)
+    P Series: Radio-wave propagation
+
+    Prediction of clutter loss
+ii                                                Rec. ITU-R P.2108-2
+
+
+                                                          Foreword
+
+The role of the Radiocommunication Sector is to ensure the rational, equitable, efficient and economical use of the radio-
+frequency spectrum by all radiocommunication services, including satellite services, and carry out studies without limit
+of frequency range on the basis of which Recommendations are adopted.
+The regulatory and policy functions of the Radiocommunication Sector are performed by World and Regional
+Radiocommunication Conferences and Radiocommunication Assemblies supported by Study Groups.
+
+
+
+                                    INTELLECTUAL PROPERTY RIGHTS
+ITU draws attention to the possibility that the practice or implementation of this Recommendation may involve the use
+of a claimed Intellectual Property Right. ITU takes no position concerning the evidence, validity or applicability of
+claimed Intellectual Property Rights, whether asserted by ITU members or others outside of the Recommendation
+development process.
+As of the date of approval of this Recommendation, ITU had received notice of intellectual property, protected by patents,
+which may be required to implement this Recommendation. However, implementers are cautioned that this may not
+represent the latest information and are therefore strongly urged to consult the appropriate ITU-R patent information
+available at https://www.itu.int/en/ITU-R/study-groups/Pages/itu-r-patent-information.aspx.
+
+
+
+                                           Series of ITU-R Recommendations
+                                   (Also available online at https://www.itu.int/publ/R-REC/en)
+
+     Series                                                           Title
+     BO          Satellite delivery
+     BR          Recording for production, archival and play-out; film for television
+     BS          Broadcasting service (sound)
+     BT          Broadcasting service (television)
+     F           Fixed service
+     M           Mobile, radiodetermination, amateur and related satellite services
+     P           Radio-wave propagation
+     RA          Radio astronomy
+     RS          Remote sensing systems
+     S           Fixed-satellite service
+     SA          Space applications and meteorology
+     SF          Frequency sharing and coordination between fixed-satellite and fixed service systems
+     SM          Spectrum management
+     SNG         Satellite news gathering
+     TF          Time signals and frequency standards emissions
+     V           Vocabulary and related subjects
+
+
+
+ Note: This ITU-R Recommendation was approved in English under the procedure detailed in Resolution ITU-R 1.
+
+
+                                                                                                          Electronic Publication
+                                                                                                                  Geneva, 2026
+                                                          © ITU 2026
+All rights reserved. No part of this publication may be reproduced, by any means whatsoever, without written permission of ITU.
+                                          Rec. ITU-R P.2108-2                                                1
+
+
+
+
+                            RECOMMENDATION ITU-R P.2108-2
+                                      Prediction of clutter loss
+                                                                                          (2017-2021-2026)
+
+Scope
+This Recommendation provides methods for estimating loss through clutter at frequencies between 30 MHz
+and 100 GHz.
+
+
+Keywords
+Clutter, attenuation, shielding, terrestrial, Earth-space, aeronautical
+Related ITU Recommendations, Reports
+Recommendation ITU-R P.341 – The concept of transmission loss for radio links
+Recommendation ITU-R P.452 – Prediction procedure for the evaluation of interference between stations on
+      the surface of the Earth at frequencies above about 100 MHz
+Recommendation ITU-R P.833 – Attenuation in vegetation
+Recommendation ITU-R P.1057 – Probability distributions relevant to radiowave propagation modelling
+Recommendation ITU-R P.1411 – Propagation data and prediction methods for the planning of short-range
+      outdoor radiocommunication systems and radio local area networks in the frequency range 300 MHz
+      to 100 GHz
+Recommendation ITU-R P.1812 – A path-specific propagation prediction method for point-to-area terrestrial
+      services in the frequency range 30 MHz to 6 GHz
+Recommendation ITU-R P.2040 – Effects of building materials and structures on radiowave propagation above
+      about 100 MHz
+Recommendation ITU-R P.2109 – Prediction of building entry loss
+Report ITU-R P.2402 – A method to predict the statistics of clutter loss for earth-space and aeronautical paths
+NOTE – In every case the latest edition of the Recommendation/Reports in force should be used.
+
+The ITU Radiocommunication Assembly,
+         considering
+a)       that, for system planning and interference assessment it may be necessary to account for the
+attenuation suffered by radio waves in passing over or between buildings;
+b)      that, where a terrestrial station may be shielded by buildings a detailed calculation for a
+general case could be difficult to formulate, and losses due to clutter should be considered dependant
+on the deployment scenario;
+c)      that, where terrestrial stations are in motion the clutter environment of the radio path would
+be variable,
+         recognizing
+a)     that Recommendation ITU-R P.1411 contains data and models for short-range radio system,
+mainly within an urban environment from 300 MHz to 100 GHz;
+2                                                      Rec. ITU-R P.2108-2
+
+b)       that Recommendation ITU-R P.2040 contains basic expressions for reflection from and
+penetration through building materials, and a harmonised representation of building material
+electrical properties above about 100 MHz;
+c)       that Recommendation ITU-R P.452 contains a prediction method for the evaluation of
+interference between stations on the surface of the Earth at frequencies from about 0.1 GHz to
+50 GHz, accounting for both clear-air and hydrometeor scattering interference mechanisms;
+d)       that Recommendation ITU-R P.1812 describes a propagation prediction method suitable for
+terrestrial point-to-area services in the frequency range 30 MHz to 6 000 MHz;
+e)       that Recommendation ITU-R P.833 presents several models to enable the user to evaluate
+the effect of vegetation on radio-wave signals between 30 MHz and 60 GHz;
+f)      that Recommendation ITU-R P.2109 provides a statistical model for building entry loss for
+frequencies between about 80 MHz and 100 GHz,
+         recommends
+that the material in Annex 1 should be considered to estimate clutter loss, taking into account clutter
+conditions and environments.
+
+
+
+
+                                                                 Annex 1
+
+                  Clutter loss model – Description of the calculation method
+
+                                                     TABLE OF CONTENTS
+                                                                                                                                          Page
+
+1     Introduction ....................................................................................................................     3
+      1.1        Definitions of clutter and clutter loss ..................................................................                 3
+2     Model selection...............................................................................................................        3
+3     Clutter loss models .........................................................................................................         4
+      3.1        Height gain terminal correction model ...............................................................                      4
+                 3.1.1        Input parameters ...................................................................................          4
+                 3.1.2        Model description.................................................................................            5
+      3.2        Statistical clutter loss model for terrestrial paths ................................................                      6
+                 3.2.1        Input parameters ...................................................................................          6
+                 3.2.2        Model description.................................................................................            6
+      3.3        Earth-space and aeronautical statistical clutter loss model .................................                              7
+                 3.3.1        Input parameters ...................................................................................          7
+                 3.3.2        Model description.................................................................................            8
+                                          Rec. ITU-R P.2108-2                                                  3
+
+1           Introduction
+This Recommendation describes a set of models that can be used for estimating the loss due to clutter
+for a number of different environments. These models can be used as an end correction to long
+distance or over the rooftop models.
+This Recommendation defines categories for clutter environments and provides methods for
+estimating losses between the rooftop and a terminal within the clutter.
+Statistical models are to be used when precise knowledge of the radio path is not known such as the
+width of streets, heights of buildings, depth of vegetation.
+
+1.1         Definitions of clutter and clutter loss
+“Clutter” is described here in the context of ITU-R P-Series Recommendations.
+Clutter refers to objects, such as buildings or vegetation, which are on the surface of the Earth but not
+actually terrain. Clutter around a radio transmitter/receiver terminal can have a significant effect on
+the overall propagation. It is normally the clutter closest to the terminal that has most effect on the
+propagation, but the actual distance will depend on the nature of the clutter and the radio parameters.
+Clutter loss models in this Recommendation are statistical in nature. As an end correction for a long-
+path propagation model, “Clutter loss” is defined as the difference in the transmission loss or basic
+transmission loss1 with and without the presence of terminal clutter at either end of the path with all
+other path details being the same. Short-path propagation models take into account the effect of clutter
+along the full length of the path.
+
+
+2           Model selection
+The appropriate model should be selected based on frequency, environment around the terminal and
+path type, a summary of models is given in Table 1.
+
+                                                 TABLE 1
+                                           Summary of models
+                                        Frequency range
+    Terminal environment       Ref.                                          Description
+                                            (GHz)
+    Terminal below             § 3.1         0.03 – 3      End loss correction to be added to basic
+    representative clutter                                 transmission loss calculated to/from the
+    height                                                 representative clutter height used.
+                                                           Can be applied to both transmit and receive
+                                                           end of path.
+    Terrestrial terminal       § 3.2         0.5 – 67      A statistical model which can be applied for
+    within the clutter                                     modelling the clutter loss distribution for urban
+                                                           and suburban environments. This correction
+                                                           may be applied to both ends of the path.
+
+
+
+
+1    Definitions of “transmission loss” and “basic transmission loss” are given in Recommendation
+     ITU-R P.341.
+4                                         Rec. ITU-R P.2108-2
+
+                                              TABLE 1 (end)
+                                         Frequency range
+    Terminal environment      Ref.                                              Description
+                                             (GHz)
+ One terminal is within       § 3.3         0.5 – 100          A statistical distribution of clutter loss not
+ the clutter and the other                                     exceeded for percentage locations for angles of
+ is a satellite, aeroplane                                     elevation between 0 and 90 degrees.
+ or other platform above
+ the surface of the Earth.
+
+
+
+3         Clutter loss models
+A number of methods are described in the following sections. In each section, there is a description
+of the model and its appropriate application, the input parameters required and a calculation method.
+
+3.1       Height gain terminal correction model
+This method gives the median of losses due to different terminal surroundings. The possible
+mechanisms include obstruction loss and reflections due to clutter objects at the representative height,
+and scattering and reflection from the ground and smaller clutter objects. When using a computer
+implementation, with terrain profile extracted from a digital terrain model, and with the terminal
+surroundings defined by a clutter category, it is not practicable to identify individual mechanisms.
+The method used here distinguishes between two general cases: for woodland and urban categories.
+It is assumed that the dominant mechanism is diffraction over clutter. For other categories, it is
+assumed that reflection or scattering dominates.
+An additional loss, Ah, is calculated which can be added to the basic transmission loss of a path
+calculated above the clutter, therefore basic transmission loss should be calculated to/from the height
+of the representative clutter height used. This model can be applied to both transmitting and receiving
+ends of the path.
+Frequency range:         0.03 to 3 GHz
+3.1.1     Input parameters
+Input parameters are given in Table 2.
+
+                                                   TABLE 2
+                      Height gain terminal correction model input parameters
+                              Input                     Symbol             Default value
+               Frequency (GHz)                             f                      –
+               Antenna height (m)                         h                       –
+               Street width (m)                           ws                     27
+               Representative clutter height (m)          R                 See Table 3
+               Clutter type                               –                       –
+
+
+The clutter type is used to determine the Ah calculation method as shown in Table 3.
+                                           Rec. ITU-R P.2108-2                                             5
+
+                                                  TABLE 3
+                        Default information for representative clutter height, R
+                               (where local information is not available)
+                  Clutter type                   R (m)                Ah calculation method
+            Water/sea                              10                      Equation (2b)
+            Open/rural                             10                      Equation (2b)
+            Suburban                               10                      Equation (2a)
+            Urban/trees/forest                     15                      Equation (2a)
+            Dense urban                            20                      Equation (2a)
+
+
+3.1.2    Model description
+The method uses an approximation to the single knife-edge diffraction loss as a function of the
+dimensionless parameter, ν, given by:
+                            𝐽(ν) = 6.9 + 20 log (√(ν − 0.1)2 + 1 + ν − 0.1)                              (1)
+Note that J(−0.78)  0, and this defines the lower limit at which this approximation should be used.
+J(ν) is set to zero for ν ≤ −0.78.
+When the transmitter or receiver antenna is located below the height R representative of ground cover
+surrounding the transmitter or receiver, estimates of the additional loss, Ah, is calculated as follows.
+Where available, representative clutter heights based on accurate clutter height information should be
+used but if this is not available information is given in Table 3. The method for modelling losses at
+the transmitter and receiver is identical.
+If h  R then Ah = 0.
+If h < R then Ah can take one of two forms, depending on clutter type (see Table 3):
+                                      𝐴ℎ = 𝐽(𝑣) − 6.03                dB                                (2a)
+or:
+                                     𝐴ℎ = −𝐾ℎ2 log(ℎ/𝑅)               dB                                (2b)
+J(ν) is calculated using equation (1).
+The terms ν and Kh2 are given by:
+                                            ν = 𝐾𝑛𝑢 √ℎ𝑑𝑖𝑓 θ𝑐𝑙𝑢𝑡                                         (2c)
+                                         ℎ𝑑𝑖𝑓 = 𝑅 − ℎ             m                                     (2d)
+                                                   ℎ
+                                   θ𝑐𝑙𝑢𝑡 = tan−1 ( 𝑤𝑑𝑖𝑓 )          degrees                              (2e)
+                                                        𝑠
+
+                                          𝐾ℎ2 = 21.8 + 6.2 log(𝑓)                                        (2f)
+                                              𝐾𝑛𝑢 = 0.342√𝑓                                             (2g)
+where:
+               f:       frequency (GHz)
+              ws :      relates to the width of the street (metres). This should be set to 27 unless there is
+                        specific local information available.
+The form of equation (2a) represents Fresnel diffraction loss over an obstacle and would be applied
+to clutter categories such as buildings. In particular urban clutter would be of this type.
+6                                        Rec. ITU-R P.2108-2
+
+Equation (2b) represents the height gain function due to the proximity of the ground in more open
+locations. Where specular ground reflection occurs, this is typical of signal variations below the first
+two-ray interference maximum. Where specular reflection does not occur the variations below R are
+typical of those due to shadowing by minor objects and irregularities.
+
+3.2     Statistical clutter loss model for terrestrial paths
+This section gives equations that gives a statistical distribution of clutter loss. The model can be
+applied for urban and suburban clutter loss modelling provided terminal heights are well below the
+clutter height as indicated in Table 1. It is noted that measurements used in the development of this
+model used terminal heights up to 6 metres above ground.
+An additional loss, Lctt, is calculated which can be added to the transmission loss or basic transmission
+loss. Clutter loss will vary depending on clutter type, location within the clutter and movement in the
+clutter. If the transmission loss or basic transmission loss has been calculated using a model (e.g.
+Recommendation ITU-R P.1411) that inherently accounts for clutter over the entire path, then the
+method below should not be applied.
+Frequency range:               0.5 to 67 GHz
+Minimum path length:           0.25 km (for the correction to be applied at only one end of the path)
+                               1.0 km (for the correction to be applied at both ends of the path)
+Percentage locations range: 0 < p < 100
+3.2.1   Input parameters
+Input parameters are given in Table 4.
+
+                                                TABLE 4
+               Statistical clutter loss model for terrestrial paths input parameters
+                                    Input                  Symbol          Unit
+                      Frequency                                 f          GHz
+                      Distance                                  d           km
+                      Percentage of locations                   p           %
+
+3.2.2   Model description
+The clutter loss not exceeded for p% of locations for the terrestrial-to-terrestrial path, Lctt, is limited
+by equation (6) and is given by:
+               𝐿𝑐𝑡𝑡 = −5 log10 (10−0.2𝐿𝑙 + 10−0.2𝐿𝑠 ) − σ𝑐𝑏 𝑄 −1 (𝑝/100)                   dB         (3a)
+        σ𝑐𝑏 = √(σ𝑙 2 10−0.2𝐿𝑙 + σ𝑠 2 10−0.2𝐿𝑠 )⁄(10−0.2𝐿𝑙 + 10−0.2𝐿𝑠 )                dB              (3b)
+where Q–1(p/100) is the inverse complementary normal distribution function, and
+                      𝐿𝑙 = −2 log10 (10−5 log10 (𝑓)−12.5 + 10−16.5 )              dB                  (4a)
+                                             σ𝑙 = 4        dB                                         (4b)
+                       𝐿𝑠 = 32.98 + 23.9 log10 (𝑑) + 3 log10 (𝑓)                 dB                   (5a)
+                                            σ𝑠 = 6           dB                                       (5b)
+
+where d is the total path length.
+                                         Rec. ITU-R P.2108-2                                         7
+
+The clutter loss must not exceed a maximum value given by:
+                                   𝐿𝑐𝑡𝑡 𝑀𝑎𝑥 = 𝐿𝑐𝑡𝑡 2𝑘𝑚                  dB                          (6)
+
+where 𝐿𝑐𝑡𝑡 2𝑘𝑚 is the clutter loss calculated for d = 2 km.
+Figure 1 shows the median clutter losses for different frequencies calculated by equation (3).
+
+                                                  FIGURE 1
+                                   Median clutter loss for terrestrial paths
+
+
+
+
+3.3     Earth-space and aeronautical statistical clutter loss model
+This section provides equations to calculate the statistical distribution of clutter loss where one end
+of the interference path is within man-made clutter, and the other is a satellite, aeroplane, or other
+platform above the surface of the Earth.
+An additional loss, Lces, is calculated which can be added to the basic transmission loss of a path
+calculated.
+The model is applicable for urban and suburban clutter loss modelling and assumes terminals with
+isotropic antennas.
+The general assumptions underlying this model and other cases are described in Report ITU-R
+P.2402.
+Frequency range:               0.5 GHz to 100 GHz
+Elevation angle range:         0 to 90 degrees
+Percentage locations range:    0 < p < 100
+Ground station height:         ≥1m
+Scenarios:                     low-rise, mid-rise, high-rise.
+3.3.1   Input parameters
+Input parameters are given in Table 5.
+8                                         Rec. ITU-R P.2108-2
+
+                                                 TABLE 5
+                           Earth-space clutter loss model input parameters
+                                  Input                    Symbol                     Unit
+                     Frequency                                   f                    GHz
+                     Elevation angle                             θ                   degrees
+                     Percentage of locations                     p                     %
+                     Ground station height                       h                     m
+                     Median clutter height                      hm                     m
+
+
+This model is applicable to scenarios where the median clutter height falls within the range shown in
+Table 6.
+
+                                                 TABLE 6
+                                        Model input parameters
+                           Scenario                        Median clutter height
+                                                                   (m)
+               Low-rise                                                   hm ≤ 8
+               Mid-rise                                                8 < hm ≤ 20
+               High-rise                                                 hm > 20
+
+
+3.3.2    Model description
+The model builds on knowledge of typical clutter loss ranges for Fresnel clear line-of-sight (FcLoS),
+Fresnel obstructed line-of-sight (FoLoS) and non-line-of-sight (NLoS), and empirical probabilities of
+each state of a given link. Further note that the probability of LoS, 𝑝𝐿𝑜𝑆 = 𝑝𝐹𝑐𝐿𝑜𝑆 + 𝑝𝐹𝑜𝐿𝑜𝑆 , where the
+probability values, 𝑝𝐿𝑜𝑆 , 𝑝𝐹𝑐𝐿𝑜𝑆 , 𝑝𝐹𝑜𝐿𝑜𝑆 , and subsequently mentioned 𝑝𝐹𝑐𝐿𝑜𝑆|𝐿𝑜𝑆 denote percentages,
+with the range of 0 to 100. The LoS probability is obtained as:
+                                                                      θ+𝐶𝑒
+                                                                 −𝑘
+                                                           1−𝑒         90
+                                 𝑝𝐿𝑜𝑆 = max [0, 𝑉𝑚𝑎𝑥 (                90+𝐶𝑒   )] %                   (7)
+                                                                 −𝑘
+                                                           1−𝑒          90
+
+where:
+                                                     ℎ+𝑎   𝑐𝑘
+                                               𝑘 = ( 𝑏 𝑘)                                          (8a)
+                                                       𝑘
+
+                                               𝐶𝑒 = 𝑎𝐶 ℎ + 𝑏𝐶                                      (8b)
+                                       𝑉𝑚𝑎𝑥 = min(𝑎𝑉 ℎ + 𝑏𝑉 , 100)                                 (8c)
+with parameters for each scenario according to Table 7.
+                                               Rec. ITU-R P.2108-2                                                                           9
+
+                                                          TABLE 7
+                                𝒑𝑳𝒐𝑺 parameters for equations (7) and (8)
+                                         𝒌                                                   𝑪𝒆                         𝑽𝒎𝒂𝒙
+                        𝒂𝒌               𝒃𝒌                 𝒄𝒌                    𝒂𝑪                 𝒃𝑪          𝒂𝑽               𝒃𝑽
+ Low-rise               4.9             6.7                 2.6                  0.19                0           1.4              74
+ Mid-rise               −2.6            6.6                 2.0                  0.42               −6.7         0.15             97
+ High-rise              2.4             7.0                 1.0                  0.19               −2.7         0.15             98
+
+
+Further the probability of Fresnel zone clearance conditioned on LoS is obtained as:
+                                                                                           θ+𝐶′𝑒
+                                                                                       −𝑘′
+                                                     ′     1−𝑒       90
+                               𝑝𝐹𝑐𝐿𝑜𝑆|𝐿𝑜𝑆 = max [0, 𝑉𝑚𝑎𝑥 (         90+𝐶′𝑒
+                                                                          )] %                                                              (9)
+                                                               −𝑘′
+                                                           1−𝑒       90
+
+where:
+                                                                            ′
+                                                     𝑘 ′ = 𝑎𝑘′ 𝑒 𝑏𝑘ℎ                                                                  (10a)
+                                                      ′
+                                                     ′ 𝑏𝑐2 ℎ    ′ 𝑏𝑐4 ℎ ′                     ′
+                               𝐶𝑒′ = (𝑓 × 109 )𝑎𝑐 + 𝑏𝑐1 𝑒    + 𝑏𝑐3 𝑒    + 𝑐𝑐′                                                         (10b)
+                                     ′
+                                    𝑉𝑚𝑎𝑥 = min(𝑎𝑉′ ℎ + 𝑏𝑉′ , 0)𝑓 −0.55 + 100                                                          (10c)
+with parameters for each scenario according to Table 8.
+
+                                                          TABLE 8
+                             𝒑𝑭𝒄𝑳𝒐𝑺|𝑳𝒐𝑺 parameters for equations (9) and (10)
+
+                        𝒌′                                                      𝑪′𝒆                                           𝑽′𝒎𝒂𝒙
+                  𝒂′𝒌         𝒃′𝒌        𝒂′𝒄         𝒃′𝒄𝟏             𝒃′𝒄𝟐            𝒃′𝒄𝟑         𝒃′𝒄𝟒    𝒄′𝒄          𝒂′𝑽           𝒃′𝑽
+ Low-rise         6.0         0.07      0.15         5.4          −0.3                 3.2         0.07    −27          1.6       −17
+ Mid-rise         3.6         0.05      0.17         13           −0.2                 3.7         0.05    −41          1         −21
+ High-rise        5.0        0.003      0.17         32.6         0.012               −23.9        −0.07   −41          1         −18
+
+
+Thus, the probability of a link being Fresnel clear,
+                                                                  𝑝
+                                       𝑝𝐹𝑐𝐿𝑜𝑆 = 𝑝𝐿𝑜𝑆 ⋅ 𝐹𝑐𝐿𝑜𝑆|𝐿𝑜𝑆                              %                                        (11)
+                                                         100
+
+For the NLoS conditions, the clutter loss can be calculated by:
+                                               𝑝−𝑝
+                                      𝑃 = 100−𝑝𝐿𝑜𝑆                                                                                    (12a)
+                                                     𝐿𝑜𝑆
+
+                  𝐿𝑐𝑒𝑠 (𝑝𝐿𝑜𝑆 < 𝑝 < 100) = max(μ + σ ⋅ 𝑄 −1 (1 − 𝑃), 6)                                                                (12b)
+where 𝑄 −1 (𝑃) is the inverse complementary cumulative normal distribution function, as described in
+Recommendation ITU-R P.1057, clause 3 ‘Normal probability distribution’, with the mean value of
+μ and standard deviation of σ, which can be calculated by the following equations:
+                                                                         90−θ
+                                      μ = α1 + β1 ln (1 + [ 90 ]) + 𝑓 γ1                                                              (13a)
+                                                                            90−θ
+                                      σ = α2 + β2 ln (1 + [ 90 ]) + 𝑓 γ2                                                              (13b)
+10                                      Rec. ITU-R P.2108-2
+
+with parameters according to Table 9.
+
+                                                 TABLE 9
+                                𝛍 and 𝛔 parameters for equation (13)
+                𝛂                                   𝛃                                               𝛄
+       𝛂𝟏                 𝛂𝟐              𝛃𝟏                 𝛃𝟐                   𝛄𝟏                    𝛄𝟐
+      8.54              0.056            17.57              6.32                 0.63                   0.19
+
+
+For the FoLoS condition the clutter loss is approximated by a uniformly distributed random variable,
+U(0,6):
+                                                             6
+                         𝐿𝑐𝑒𝑠 (𝑝𝐹𝑐𝐿𝑜𝑆 < 𝑝 ≤ 𝑝𝐿𝑜𝑆 ) = 𝑝                  (𝑝 − 𝑝𝐹𝑐𝐿𝑜𝑆 )                          (14)
+                                                         𝐿𝑜𝑆 − 𝑝𝐹𝑐𝐿𝑜𝑆
+
+This linear approximation is a simplification of the function for the first Fresnel zone interference,
+which corresponds to the Fresnel zone assumption in the line-of-sight probability equations in
+equation (9).
+Finally, for the FcLoS condition the clutter loss for LoS condition is obtained according to:
+                                                             𝑝                           𝑝
+                    𝐿𝑐𝑒𝑠 (0 < 𝑝 ≤ 𝑝𝐹𝑐𝐿𝑜𝑆 ) = θ1 exp (θ2 𝑝           ) + σ1 exp (σ2 𝑝            )              (15)
+                                                            𝐹𝑐𝐿𝑜𝑆                       𝐹𝑐𝐿𝑜𝑆
+
+with parameters according to Table 10.
+
+                                                 TABLE 10
+                          Parameters for LoS clutter loss in equation (15)
+                         𝛉𝟏                𝛉𝟐                    𝛔𝟏                𝛔𝟐
+                       −3.542           −155.1               −1.06               −6.342
+
+
+Joining all three conditions, the resulting clutter loss, Lces, can be obtained by the following piecewise
+function:
+                                equation (15)      when       (0 < 𝑝 ≤ 𝑝𝐹𝑐𝐿𝑜𝑆 )
+                        𝐿𝑐𝑒𝑠 = {equation (14)      when      (𝑝𝐹𝑐𝐿𝑜𝑆 < 𝑝 ≤ 𝑝𝐿𝑜𝑆 )                              (16)
+                                equation (12)      when       (𝑝𝐿𝑜𝑆 < 𝑝 < 100)
+                 Rec. ITU-R P.2108-2                              11
+
+                          FIGURE 2
+Cumulative distribution of clutter loss not exceeded for 3 GHz
+
+
+
+
+                          FIGURE 3
+Cumulative distribution of clutter loss not exceeded for 30 GHz
+
