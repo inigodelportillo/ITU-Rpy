@@ -7,7 +7,7 @@ from scipy import stats
 from itur.models.itu453 import map_wet_term_radio_refractivity, water_vapour_pressure, wet_term_radio_refractivity
 from itur.models.itu837 import rainfall_probability, rainfall_rate
 from itur.models.itu838 import rain_specific_attenuation
-from itur.models.itu839 import rain_height
+from itur.models.itu839 import isoterm_0, rain_height
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import (
     EPSILON,
@@ -59,10 +59,10 @@ class _ITU618:
     * P.618-09 (08/07) (Superseded)
     * P.618-08 (04/03) (Superseded)
     * P.618-07 (02/01) (Superseded)
+    * P.618-06 (10/99) (Superseded)
 
     Versions that need to be implemented:
 
-    * P.618-06
     * P.618-05
     * P.618-04
     * P.618-03
@@ -107,8 +107,8 @@ class _ITU618:
             self.instance = _ITU618_8()
         elif version == 7:
             self.instance = _ITU618_7()
-        #        elif version == 6:
-        #            self.instance = _ITU618_6()
+        elif version == 6:
+            self.instance = _ITU618_6()
         #        elif version == 5:
         #            self.instance = _ITU618_5()
         #        elif version == 4:
@@ -196,6 +196,10 @@ class _ITU618_13:
         self.__version__ = 13
 
     @classmethod
+    def _rain_height(cls, lat, lon):
+        return rain_height(lat, lon).value
+
+    @classmethod
     def rain_attenuation(cls, lat, lon, f, el, hs=None, p=0.01, R001=None, tau=45, Ls=None, rain_rate_mode="approx"):
         if np.logical_or(p < 0.001, p > 5).any():
             warnings.warn(
@@ -212,7 +216,7 @@ class _ITU618_13:
             hs = topographic_altitude(lat, lon).to(u.km).value
 
         # Step 1: Compute the rain height (hr) based on ITU - R P.839
-        hr = rain_height(lat, lon).value
+        hr = cls._rain_height(lat, lon)
 
         # Step 2: Compute the slant path length
         dh = hr - hs
@@ -801,6 +805,19 @@ class _ITU618_7(_ITU618_8):
         self.link = "https://www.itu.int/rec/R-REC-P.618-7-200102-S/en"
 
 
+class _ITU618_6(_ITU618_7):
+    def __init__(self):
+        self.__version__ = 6
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.618-6-199910-S/en"
+
+    @classmethod
+    def _rain_height(cls, lat, lon):
+        # P.618-6 §2.2.1.1 Step 1: rain height h'R is equivalent to h0 from P.839
+        return isoterm_0(lat, lon).value
+
+
 __model = _ITU618()
 
 
@@ -824,6 +841,7 @@ def change_version(new_version):
         * 9: Activates recommendation ITU-R P.618-9 (08/07) (Superseded)
         * 8: Activates recommendation ITU-R P.618-8 (04/03) (Superseded)
         * 7: Activates recommendation ITU-R P.618-7 (02/01) (Superseded)
+        * 6: Activates recommendation ITU-R P.618-6 (10/99) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
