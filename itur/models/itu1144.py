@@ -130,8 +130,14 @@ def is_regular_grid(lats_o: NumberLike, lons_o: NumberLike) -> bool:
     if lats_o.shape[0] < 2 or lats_o.shape[1] < 2:
         return False
 
-    # Orthogonality check: latitudes constant along rows, longitudes along cols
-    if not (np.allclose(np.diff(lats_o, axis=1), 0, atol=1e-7) and np.allclose(np.diff(lons_o, axis=0), 0, atol=1e-7)):
+    # Orthogonality check: latitudes constant along rows, longitudes along cols.
+    # Scale the tolerance with the grid spacing so skewed tiny-step grids are
+    # not misclassified as regular.
+    lat_step = float(np.max(np.abs(np.diff(lats_o, axis=0))))
+    lon_step = float(np.max(np.abs(np.diff(lons_o, axis=1))))
+    lat_tol = min(1e-7, 1e-5 * max(lat_step, 1e-15))
+    lon_tol = min(1e-7, 1e-5 * max(lon_step, 1e-15))
+    if not (np.allclose(np.diff(lats_o, axis=1), 0, atol=lat_tol) and np.allclose(np.diff(lons_o, axis=0), 0, atol=lon_tol)):
         return False
 
     Delta_lons = np.unique(np.diff(lons_o, axis=1))
@@ -147,6 +153,12 @@ def is_regular_grid(lats_o: NumberLike, lons_o: NumberLike) -> bool:
 
 def _check_regular_grid(lats_o, lons_o):
     return is_regular_grid(lats_o, lons_o)
+
+
+def _masked_mul(values, weights):
+    """Multiply ``values * weights`` while treating zero weights as exact 0.0."""
+    with np.errstate(invalid="ignore"):
+        return np.where(weights == 0, 0.0, values * weights)
 
 
 def _prepare_ascending_regular_grid(lats_o, lons_o, values):
@@ -175,44 +187,109 @@ def _nearest_2D_interpolator_reg(lats_o, lons_o, values):
 
 
 def _nearest_2D_interpolator_arb(lats_o, lons_o, values):
-    return lambda x: griddata(
-        (np.ascontiguousarray(lats_o.ravel()), np.ascontiguousarray(lons_o.ravel())),
-        np.ascontiguousarray(values.ravel()),
-        (x[:, 0], x[:, 1]),
-        "nearest",
-    )
+    pts = (np.ascontiguousarray(lats_o.ravel()), np.ascontiguousarray(lons_o.ravel()))
+    vals = np.ascontiguousarray(values.ravel())
+
+    def interpolator(x):
+        x_arr = np.atleast_2d(x)
+        return griddata(pts, vals, (x_arr[..., 0], x_arr[..., 1]), "nearest")
+
+    return interpolator
 
 
 def _bilinear_2D_interpolator_reg(lats_o, lons_o, values):
     lat_axis, lon_axis, vals = _prepare_ascending_regular_grid(lats_o, lons_o, values)
-    f = RegularGridInterpolator(
-        (lat_axis, lon_axis),
-        vals,
-        method="linear",
-        bounds_error=False,
-    )
-    return f
+    if vals.shape[0] != lat_axis.shape[0] or vals.shape[1] != lon_axis.shape[0]:
+        raise ValueError(f"values shape {vals.shape[:2]} does not match grid shape ({lat_axis.shape[0]}, {lon_axis.shape[0]})")
+    if np.all(np.isfinite(vals)):
+        return RegularGridInterpolator(
+            (lat_axis, lon_axis),
+            vals,
+            method="linear",
+            bounds_error=False,
+        )
+
+    lat_min, lat_max = lat_axis[0], lat_axis[-1]
+    lon_min, lon_max = lon_axis[0], lon_axis[-1]
+    n_lat, n_lon = lat_axis.shape[0], lon_axis.shape[0]
+
+    def interpolator(xi):
+        xi_arr = np.asarray(xi, dtype=float)
+        squeeze_scalar = xi_arr.ndim == 1
+        if squeeze_scalar:
+            xi_arr = xi_arr[np.newaxis, :]
+        out_shape = xi_arr.shape[:-1] + vals.shape[2:]
+        flat = xi_arr.reshape(-1, 2)
+        lat = flat[:, 0]
+        lon = flat[:, 1]
+
+        oob = ~np.isfinite(lat) | ~np.isfinite(lon) | (lat < lat_min) | (lat > lat_max) | (lon < lon_min) | (lon > lon_max)
+        i = np.clip(np.searchsorted(lat_axis, lat, side="right") - 1, 0, n_lat - 2)
+        j = np.clip(np.searchsorted(lon_axis, lon, side="right") - 1, 0, n_lon - 2)
+        lat0, lat1 = lat_axis[i], lat_axis[i + 1]
+        lon0, lon1 = lon_axis[j], lon_axis[j + 1]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.where(oob, 0.0, (lat - lat0) / (lat1 - lat0))
+            s = np.where(oob, 0.0, (lon - lon0) / (lon1 - lon0))
+        if vals.ndim > 2:
+            extra = (1,) * (vals.ndim - 2)
+            t = t.reshape((-1, *extra))
+            s = s.reshape((-1, *extra))
+            oob_mask = oob.reshape((-1, *extra))
+        else:
+            oob_mask = oob
+        res = (
+            _masked_mul(vals[i, j], (1.0 - t) * (1.0 - s))
+            + _masked_mul(vals[i + 1, j], t * (1.0 - s))
+            + _masked_mul(vals[i, j + 1], (1.0 - t) * s)
+            + _masked_mul(vals[i + 1, j + 1], t * s)
+        )
+        res = np.where(oob_mask, np.nan, res)
+        if squeeze_scalar:
+            return res[0]
+        return res.reshape(out_shape)
+
+    return interpolator
+
+
+def _arb_griddata_interpolator(lats_o, lons_o, values, method):
+    pts_lat = np.ascontiguousarray(lats_o.ravel())
+    pts_lon = np.ascontiguousarray(lons_o.ravel())
+    vals = np.ascontiguousarray(values.ravel())
+    has_nonfinite = not np.all(np.isfinite(vals))
+
+    def interpolator(x):
+        x_arr = np.atleast_2d(x)
+        q_lat = x_arr[..., 0]
+        q_lon = x_arr[..., 1]
+        res = griddata((pts_lat, pts_lon), vals, (q_lat, q_lon), method)
+        if has_nonfinite:
+            flat_lat = np.asarray(q_lat).ravel()
+            flat_lon = np.asarray(q_lon).ravel()
+            flat_res = np.asarray(res).ravel().copy()
+            for idx in range(flat_lat.size):
+                if np.isnan(flat_res[idx]):
+                    match = np.where((pts_lat == flat_lat[idx]) & (pts_lon == flat_lon[idx]) & np.isfinite(vals))[0]
+                    if match.size > 0:
+                        flat_res[idx] = vals[match[0]]
+            res = flat_res.reshape(np.shape(res))
+        return res
+
+    return interpolator
 
 
 def _bilinear_2D_interpolator_arb(lats_o, lons_o, values):
-    return lambda x: griddata(
-        (np.ascontiguousarray(lats_o.ravel()), np.ascontiguousarray(lons_o.ravel())),
-        np.ascontiguousarray(values.ravel()),
-        (x[:, 0], x[:, 1]),
-        "linear",
-    )
+    return _arb_griddata_interpolator(lats_o, lons_o, values, "linear")
 
 
 def _bicubic_2D_interpolator_arb(lats_o, lons_o, values):
-    return lambda x: griddata(
-        (np.ascontiguousarray(lats_o.ravel()), np.ascontiguousarray(lons_o.ravel())),
-        np.ascontiguousarray(values.ravel()),
-        (x[:, 0], x[:, 1]),
-        "cubic",
-    )
+    return _arb_griddata_interpolator(lats_o, lons_o, values, "cubic")
 
 
 def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
+    if values.shape[:2] != lats_o.shape:
+        raise ValueError(f"values shape {values.shape[:2]} does not match grid shape {lats_o.shape}")
+
     # Ensure strictly ascending latitude and longitude axes for searchsorted
     if lats_o[-1, 0] < lats_o[0, 0]:
         lats_o = lats_o[::-1, :]
@@ -246,8 +323,10 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
 
     def interpolator(vect):
         vect_arr = np.atleast_2d(vect)
-        lat = vect_arr[:, 0]
-        lon = vect_arr[:, 1]
+        out_shape = vect_arr.shape[:-1]
+        flat = vect_arr.reshape(-1, 2)
+        lat = flat[:, 0]
+        lon = flat[:, 1]
 
         out_of_bounds = (
             ~np.isfinite(lat) | ~np.isfinite(lon) | (lat < lat_min) | (lat > lat_max) | (lon < lon_min) | (lon > lon_max)
@@ -275,17 +354,41 @@ def _bicubic_2D_interpolator_reg(lats_o, lons_o, values):
         wr3 = K(r - (R + 3))
         wr_sum = wr0 + wr1 + wr2 + wr3
 
-        RI_Rc = values[R, C] * wc0 + values[R, C + 1] * wc1 + values[R, C + 2] * wc2 + values[R, C + 3] * wc3
-        RI_R1c = values[R + 1, C] * wc0 + values[R + 1, C + 1] * wc1 + values[R + 1, C + 2] * wc2 + values[R + 1, C + 3] * wc3
-        RI_R2_c = values[R + 2, C] * wc0 + values[R + 2, C + 1] * wc1 + values[R + 2, C + 2] * wc2 + values[R + 2, C + 3] * wc3
-        RI_R3_c = values[R + 3, C] * wc0 + values[R + 3, C + 1] * wc1 + values[R + 3, C + 2] * wc2 + values[R + 3, C + 3] * wc3
+        RI_Rc = (
+            _masked_mul(values[R, C], wc0)
+            + _masked_mul(values[R, C + 1], wc1)
+            + _masked_mul(values[R, C + 2], wc2)
+            + _masked_mul(values[R, C + 3], wc3)
+        )
+        RI_R1c = (
+            _masked_mul(values[R + 1, C], wc0)
+            + _masked_mul(values[R + 1, C + 1], wc1)
+            + _masked_mul(values[R + 1, C + 2], wc2)
+            + _masked_mul(values[R + 1, C + 3], wc3)
+        )
+        RI_R2_c = (
+            _masked_mul(values[R + 2, C], wc0)
+            + _masked_mul(values[R + 2, C + 1], wc1)
+            + _masked_mul(values[R + 2, C + 2], wc2)
+            + _masked_mul(values[R + 2, C + 3], wc3)
+        )
+        RI_R3_c = (
+            _masked_mul(values[R + 3, C], wc0)
+            + _masked_mul(values[R + 3, C + 1], wc1)
+            + _masked_mul(values[R + 3, C + 2], wc2)
+            + _masked_mul(values[R + 3, C + 3], wc3)
+        )
 
         # Normalize by weight sum (identically 1.0 in interior, >= 1.0 in outer ring)
         # so partition of unity holds even in the unpadded outer 1-cell ring.
         with np.errstate(divide="ignore", invalid="ignore"):
-            res = (RI_Rc * wr0 + RI_R1c * wr1 + RI_R2_c * wr2 + RI_R3_c * wr3) / (wc_sum * wr_sum)
+            res = (
+                _masked_mul(RI_Rc, wr0) + _masked_mul(RI_R1c, wr1) + _masked_mul(RI_R2_c, wr2) + _masked_mul(RI_R3_c, wr3)
+            ) / (wc_sum * wr_sum)
         res = np.where(out_of_bounds, np.nan, res)
-        return res
+        if vect_arr.ndim == 2:
+            return res
+        return res.reshape(out_shape + values.shape[2:])
 
     return interpolator
 
@@ -319,9 +422,26 @@ class _ITU1144_13_:
 
     @staticmethod
     def bilinear_trapezoidal_interpolation(lat, lon, lat0, lat1, lon_a, lon_b, lon_c, lon_d, x_a, x_b, x_c, x_d):
+        # Unwrap longitudes across the antimeridian (+/-180 deg) when the cell wraps.
+        raw_span = np.maximum(
+            np.maximum(np.abs(lon_b - lon_a), np.abs(lon_c - lon_a)),
+            np.maximum(np.abs(lon_d - lon_a), np.abs(lon - lon_a)),
+        )
+        if np.any(raw_span > 180.0):
+            lon_ref = lon_a
+            lon_b = np.where(raw_span > 180.0, lon_ref + (lon_b - lon_ref + 180.0) % 360.0 - 180.0, lon_b)
+            lon_c = np.where(raw_span > 180.0, lon_ref + (lon_c - lon_ref + 180.0) % 360.0 - 180.0, lon_c)
+            lon_d = np.where(raw_span > 180.0, lon_ref + (lon_d - lon_ref + 180.0) % 360.0 - 180.0, lon_d)
+            lon = np.where(raw_span > 180.0, lon_ref + (lon - lon_ref + 180.0) % 360.0 - 180.0, lon)
+
         t = (lat - lat0) / (lat1 - lat0)
         s = (lon - lon_a + t * (lon_a - lon_c)) / (lon_b - lon_a + t * (lon_a - lon_c + lon_d - lon_b))
-        return (1.0 - s) * (1.0 - t) * x_a + (1.0 - s) * t * x_c + s * (1.0 - t) * x_b + t * s * x_d
+        return (
+            _masked_mul(x_a, (1.0 - s) * (1.0 - t))
+            + _masked_mul(x_c, (1.0 - s) * t)
+            + _masked_mul(x_b, s * (1.0 - t))
+            + _masked_mul(x_d, t * s)
+        )
 
     def gaussian_quadrature_nodes_weights(self, n):
         if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or int(n) < 1:
@@ -369,25 +489,73 @@ class _ITU1144_13_:
         X, W = self.gaussian_quadrature_nodes_weights(n)
         half_len = 0.5 * (b - a)
         mid = 0.5 * (a + b)
+        if hasattr(half_len, "unit") and hasattr(mid, "to"):
+            mid = mid.to(half_len.unit)
         X_prime = mid + half_len * X
         W_prime = half_len * W
-        values = np.asarray(func(X_prime))
-        if values.ndim == 0:
-            values = np.broadcast_to(values, X_prime.shape)
-        return np.tensordot(W_prime, values, axes=([0], [0]))
+        try:
+            values = func(X_prime)
+        except (TypeError, ValueError):
+            elems = [func(xi) for xi in X_prime]
+            if hasattr(elems[0], "unit"):
+                unit = elems[0].unit
+                values = np.array([e.to_value(unit) for e in elems]) * unit
+            else:
+                values = np.asarray(elems)
+        val_unit = getattr(values, "unit", None)
+        w_unit = getattr(W_prime, "unit", None)
+        val_arr = np.asarray(values.value if val_unit is not None else values)
+        w_arr = np.asarray(W_prime.value if w_unit is not None else W_prime)
+        if val_arr.ndim == 0:
+            val_arr = np.broadcast_to(val_arr, w_arr.shape)
+        result = np.tensordot(w_arr, val_arr, axes=([0], [0]))
+        if w_unit is not None and val_unit is not None:
+            return result * (w_unit * val_unit)
+        if w_unit is not None:
+            return result * w_unit
+        if val_unit is not None:
+            return result * val_unit
+        return result
 
     def gaussian_quadrature_2d(self, func, a, b, c, d, n=32):
         X, W = self.gaussian_quadrature_nodes_weights(n)
-        W_prime = 0.5 * (b - a) * W
-        X_prime = 0.5 * (a + b) + 0.5 * (b - a) * X
-        Y_prime = 0.5 * (d - c) * W
-        Z_prime = 0.5 * (c + d) + 0.5 * (d - c) * X
+        half_x = 0.5 * (b - a)
+        mid_x = 0.5 * (a + b)
+        if hasattr(half_x, "unit") and hasattr(mid_x, "to"):
+            mid_x = mid_x.to(half_x.unit)
+        half_z = 0.5 * (d - c)
+        mid_z = 0.5 * (c + d)
+        if hasattr(half_z, "unit") and hasattr(mid_z, "to"):
+            mid_z = mid_z.to(half_z.unit)
+        W_prime = half_x * W
+        X_prime = mid_x + half_x * X
+        Y_prime = half_z * W
+        Z_prime = mid_z + half_z * X
         xx, zz = np.meshgrid(X_prime, Z_prime, indexing="ij")
-        values = np.asarray(func(xx, zz))
-        if values.ndim == 0:
-            values = np.broadcast_to(values, xx.shape)
-        weights_2d = np.outer(W_prime, Y_prime)
-        return np.tensordot(weights_2d, values, axes=([0, 1], [0, 1]))
+        try:
+            values = func(xx, zz)
+        except (TypeError, ValueError):
+            rows = [[func(X_prime[i], Z_prime[j]) for j in range(len(Z_prime))] for i in range(len(X_prime))]
+            if hasattr(rows[0][0], "unit"):
+                unit = rows[0][0].unit
+                values = np.array([[e.to_value(unit) for e in row] for row in rows]) * unit
+            else:
+                values = np.asarray(rows)
+        val_unit = getattr(values, "unit", None)
+        wx_unit = getattr(W_prime, "unit", None)
+        wy_unit = getattr(Y_prime, "unit", None)
+        val_arr = np.asarray(values.value if val_unit is not None else values)
+        wx_arr = np.asarray(W_prime.value if wx_unit is not None else W_prime)
+        wy_arr = np.asarray(Y_prime.value if wy_unit is not None else Y_prime)
+        if val_arr.ndim == 0:
+            val_arr = np.broadcast_to(val_arr, (wx_arr.shape[0], wy_arr.shape[0]))
+        weights_2d = np.outer(wx_arr, wy_arr)
+        result = np.tensordot(weights_2d, val_arr, axes=([0, 1], [0, 1]))
+        total_unit = None
+        for u_part in (wx_unit, wy_unit, val_unit):
+            if u_part is not None:
+                total_unit = u_part if total_unit is None else total_unit * u_part
+        return result * total_unit if total_unit is not None else result
 
 
 class _ITU1144_12_(_ITU1144_13_):
