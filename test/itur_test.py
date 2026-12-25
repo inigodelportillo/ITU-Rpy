@@ -128,7 +128,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
 
-        for i in range(1, 6):
+        for i in range(1, 5):
             self.assertRaises(ValueError, models.itu676.change_version, i)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
@@ -2005,7 +2005,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [6, 7, 8, 9, 10, 11, 12, 13]
+        self.versions = [5, 6, 7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -2251,6 +2251,47 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         self.assertAlmostEqual(gw_v6_22, gw_v7_22, places=12)
         # At low pressure right on the P.676-6 line centre, v6 peaks slightly higher than v7
         self.assertGreater(gw_v6_841, gw_v7_841)
+
+    def test_v5_exact_and_approx(self):
+        models.itu676.change_version(5)
+        # Annex 1 exact vs Annex 2 approx agree within ~15% in window regions
+        for f in (10.0, 30.0, 90.0, 150.0, 220.0):
+            g0_ex = models.itu676.gamma0_exact(f, 1003.0, 7.5, 288.15).value
+            g0_ap = models.itu676.gamma0_approx(f, 1013.0, 7.5, 288.15).value
+            gw_ex = models.itu676.gammaw_exact(f, 1003.0, 7.5, 288.15).value
+            gw_ap = models.itu676.gammaw_approx(f, 1013.0, 7.5, 288.15).value
+            self.assertAlmostEqual(g0_ap, g0_ex, delta=max(0.15 * g0_ex, 0.005))
+            self.assertAlmostEqual(gw_ap, gw_ex, delta=max(0.15 * gw_ex, 0.005))
+
+        # 54-66 GHz oxygen band (both N=0 and N=-15 branches) is positive and peaks near 60 GHz
+        g0_56 = models.itu676.gamma0_approx(56.0, 1013.0, 7.5, 288.0).value
+        g0_60 = models.itu676.gamma0_approx(60.0, 1013.0, 7.5, 288.0).value
+        g0_64 = models.itu676.gamma0_approx(64.0, 1013.0, 7.5, 288.0).value
+        self.assertGreater(g0_60, g0_56)
+        self.assertGreater(g0_60, g0_64)
+        self.assertAlmostEqual(g0_60, 15.42, places=10)
+
+        # Equivalent heights Eqs. (25)-(26): 10 km in 56.7-63.3 GHz, independent of pressure
+        h0_60, hw_60 = models.itu676.slant_inclined_path_equivalent_height(60.0, 1013.0).value
+        self.assertEqual(h0_60, 10.0)
+        self.assertAlmostEqual(
+            hw_60,
+            1.65
+            * (1 + 1.61 / ((60 - 22.23) ** 2 + 2.91) + 3.33 / ((60 - 183.3) ** 2 + 4.58) + 1.90 / ((60 - 325.1) ** 2 + 3.34)),
+            places=10,
+        )
+
+        # Inclined path enforces 2 km altitude limit in P.676-5
+        with self.assertRaises(ValueError):
+            models.itu676.gaseous_attenuation_inclined_path(22.235, 30.0, 7.5, 1013.0, 288.15, 0.5, 3.0)
+
+        # Annex 2 §2.3 Eq. (37): Aw = V_t * gamma_w(rho) / rho
+        gw_22 = models.itu676.gammaw_approx(22.235, 1013.0, 7.5, 288.15).value
+        aw_22 = models.itu676.zenit_water_vapour_attenuation(
+            40.0, -3.0, 50.0, 22.235, V_t=20.0, h=0.0, P=1013.0, rho=7.5, T=288.15
+        ).value
+        self.assertAlmostEqual(aw_22, 20.0 * gw_22 / 7.5, places=10)
+        self.assertEqual(models.itu676.zenit_water_vapour_attenuation(40.0, -3.0, 50.0, 22.235, V_t=0.0, h=0.0).value, 0.0)
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):
