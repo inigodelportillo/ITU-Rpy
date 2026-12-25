@@ -6,7 +6,7 @@ from astropy import units as u
 from itur.models import itu2145
 from itur.models.itu453 import radio_refractive_index
 from itur.models.itu835 import standard_pressure, standard_temperature, standard_water_vapour_density
-from itur.models.itu836 import total_water_vapour_content
+from itur.models.itu836 import surface_water_vapour_density, total_water_vapour_content
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
@@ -106,6 +106,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-5 (02/01) (Superseded)
        * P.676-6 (03/05) (Superseded)
        * P.676-7 (02/07) (Superseded)
        * P.676-8 (10/09) (Superseded)
@@ -121,7 +122,6 @@ class __ITU676__:
        * P.676-2 (10/95) (Superseded)
        * P.676-3 (08/97) (Superseded)
        * P.676-4 (10/99) (Superseded)
-       * P.676-5 (02/01) (Superseded)
 
     """
 
@@ -145,8 +145,8 @@ class __ITU676__:
             self.instance = _ITU676_7_()
         elif version == 6:
             self.instance = _ITU676_6_()
-        #        elif version == 5:
-        #            self.instance = _ITU676_5()
+        elif version == 5:
+            self.instance = _ITU676_5_()
         #        elif version == 4:
         #            self.instance = _ITU676_4()
         #        elif version == 3:
@@ -198,7 +198,7 @@ class __ITU676__:
     def zenit_water_vapour_attenuation(self, lat, lon, p, f, V_t=None, h=None, P=None, rho=None, T=None):
         # Abstract method to compute the water vapour attenuation over the
         # slant path
-        if self.instance.__version__ >= 13:
+        if self.instance.__version__ >= 13 or self.instance.__version__ <= 5:
             fcn = np.vectorize(
                 self.instance.zenit_water_vapour_attenuation, excluded=[0, 1, 4, 5, 6, 7, 8], otypes=[np.ndarray]
             )
@@ -1576,6 +1576,329 @@ class _ITU676_6_(_ITU676_7_):
         self.link = "https://www.itu.int/rec/R-REC-P.676-6-200503-S/en"
 
 
+class _ITU676_5_(_ITU676_6_):
+    _ox = load_data(dataset_dir / "676/v2_lines_oxygen.txt", skip_header=1)
+    f_ox = _ox[:, 0]
+    a1 = _ox[:, 1]
+    a2 = _ox[:, 2]
+    a3 = _ox[:, 3]
+    a4 = _ox[:, 4]
+    a5 = _ox[:, 5]
+    a6 = _ox[:, 6]
+
+    _wv = load_data(dataset_dir / "676/v2_lines_water_vapour.txt", skip_header=1)
+    f_wv = _wv[:, 0]
+    b1 = _wv[:, 1]
+    b2 = _wv[:, 2]
+    b3 = _wv[:, 3]
+    b4 = _wv[:, 4]
+    b5 = _wv[:, 5]
+    b6 = _wv[:, 6]
+    del _ox, _wv
+
+    _ver_label = "P.676-5"
+    _eta2_rt_exp = 0.8491
+    _el_min_cosecant = 5.0
+    _max_inclined_h = 2.0
+    _has_low_el_slant_approx = False
+
+    def __init__(self):
+        self.__version__ = 5
+        self.year = 2001
+        self.month = 2
+        self.link = "https://www.itu.int/rec/R-REC-P.676-5-200102-S/en"
+
+    @classmethod
+    def gamma0_exact(cls, f, p, rho, T):
+        # P.676-2..5 Annex 1 Eqs. (1)-(9): no Doppler broadening, dry p in delta,
+        # d = 5.6e-4*(p + 1.1*e)*theta, nitrogen factor (1 - 1.2e-5*f^1.5)
+        theta = 300.0 / T
+        e = rho * T / 216.7
+        f_ox = cls.f_ox
+
+        D_f_ox = cls.a3 * 1e-4 * (p * (theta ** (0.8 - cls.a4)) + 1.1 * e * theta)
+        delta_ox = (cls.a5 + cls.a6 * theta) * 1e-4 * p * theta**0.8
+
+        F_i_ox = (
+            f
+            / f_ox
+            * (
+                (D_f_ox - delta_ox * (f_ox - f)) / ((f_ox - f) ** 2 + D_f_ox**2)
+                + (D_f_ox - delta_ox * (f_ox + f)) / ((f_ox + f) ** 2 + D_f_ox**2)
+            )
+        )
+        Si_ox = cls.a1 * 1e-7 * p * theta**3 * np.exp(cls.a2 * (1 - theta))
+        N_pp_ox = Si_ox * F_i_ox
+
+        d = 5.6e-4 * (p + 1.1 * e) * theta
+        N_d_pp = f * p * theta**2 * (6.14e-5 / (d * (1 + (f / d) ** 2)) + 1.4e-12 * (1 - 1.2e-5 * f**1.5) * p * theta**1.5)
+        return 0.1820 * f * (N_pp_ox.sum() + N_d_pp)
+
+    @classmethod
+    def gammaw_exact(cls, f, p, rho, T):
+        # P.676-2..5 Annex 1 Eqs. (1)-(6) and (10): no Doppler broadening + explicit wet continuum
+        theta = 300.0 / T
+        e = rho * T / 216.7
+        f_wv = cls.f_wv
+
+        D_f_wv = cls.b3 * 1e-4 * (p * theta**cls.b4 + cls.b5 * e * theta**cls.b6)
+        F_i_wv = f / f_wv * (D_f_wv / ((f_wv - f) ** 2 + D_f_wv**2) + D_f_wv / ((f_wv + f) ** 2 + D_f_wv**2))
+        Si_wv = cls.b1 * 1e-1 * e * theta**3.5 * np.exp(cls.b2 * (1 - theta))
+        N_pp_wv = Si_wv * F_i_wv
+
+        N_w_pp = f * (3.57 * theta**7.5 * e + 0.113 * p) * 1e-7 * e * theta**3
+        return 0.1820 * f * (N_pp_wv.sum() + N_w_pp)
+
+    @classmethod
+    def gamma0_approx(cls, f, P, rho, T):
+        # P.676-4/5 Annex 2 Eqs. (22a)-(22s)
+        rp = P / 1013.0
+        rt = 288.0 / T
+
+        g54_p = 2.128 * rp**1.4954 * rt ** (-1.6032) * np.exp(-2.5280 * (1 - rt))
+        g54 = 2.136 * rp**1.4975 * rt ** (-1.5852) * np.exp(-2.5196 * (1 - rt))
+        g57 = 9.984 * rp**0.9313 * rt**2.6732 * np.exp(0.8563 * (1 - rt))
+        g60 = 15.42 * rp**0.8595 * rt**3.6178 * np.exp(1.1521 * (1 - rt))
+        g63 = 10.63 * rp**0.9298 * rt**2.3284 * np.exp(0.6287 * (1 - rt))
+        g66 = 1.944 * rp**1.6673 * rt ** (-3.3583) * np.exp(-4.1612 * (1 - rt))
+        g66_p = 1.935 * rp**1.6657 * rt ** (-3.3714) * np.exp(-4.1643 * (1 - rt))
+
+        eta1 = 6.7665 * rp ** (-0.5050) * rt**0.5106 * np.exp(1.5663 * (1 - rt)) - 1.0
+        eta2 = 27.8843 * rp ** (-0.4908) * rt**cls._eta2_rt_exp * np.exp(0.5496 * (1 - rt)) - 1.0
+        a = np.log(eta2 / eta1) / np.log(3.5)
+        b = (4.0**a) / eta1
+
+        xi1 = 6.9575 * rp ** (-0.3461) * rt**0.2535 * np.exp(1.3766 * (1 - rt)) - 1.0
+        xi2 = 42.1309 * rp ** (-0.3068) * rt**1.2023 * np.exp(2.5147 * (1 - rt)) - 1.0
+        c = np.log(xi2 / xi1) / np.log(3.5)
+        d = (4.0**c) / xi1
+
+        f_arr = np.asarray(f, dtype=float)
+
+        def fcn_le_54():
+            return (
+                (7.34 * rp**2 * rt**3) / (f_arr**2 + 0.36 * rp**2 * rt**2) + (0.3429 * b * g54_p) / ((54.0 - f_arr) ** a + b)
+            ) * (f_arr**2 * 1e-3)
+
+        def fcn_54_66():
+            N = np.where(f_arr <= 60.0, 0.0, -15.0)
+            poly = (
+                (54.0 ** (-N)) * np.log(g54) * (f_arr - 57.0) * (f_arr - 60.0) * (f_arr - 63.0) * (f_arr - 66.0) / 1944.0
+                - (57.0 ** (-N)) * np.log(g57) * (f_arr - 54.0) * (f_arr - 60.0) * (f_arr - 63.0) * (f_arr - 66.0) / 486.0
+                + (60.0 ** (-N)) * np.log(g60) * (f_arr - 54.0) * (f_arr - 57.0) * (f_arr - 63.0) * (f_arr - 66.0) / 324.0
+                - (63.0 ** (-N)) * np.log(g63) * (f_arr - 54.0) * (f_arr - 57.0) * (f_arr - 60.0) * (f_arr - 66.0) / 486.0
+                + (66.0 ** (-N)) * np.log(g66) * (f_arr - 54.0) * (f_arr - 57.0) * (f_arr - 60.0) * (f_arr - 63.0) / 1944.0
+            )
+            return np.exp(poly * (f_arr**N))
+
+        def fcn_66_120():
+            return (
+                (0.2296 * d * g66_p) / ((f_arr - 66.0) ** c + d)
+                + (0.286 * rp**2 * rt**3.8) / ((f_arr - 118.75) ** 2 + 2.97 * rp**2 * rt**1.6)
+            ) * (f_arr**2 * 1e-3)
+
+        def fcn_ge_120():
+            return (
+                3.02e-4 * rp**2 * rt**3.5
+                + (1.5827 * rp**2 * rt**3) / ((f_arr - 66.0) ** 2)
+                + (0.286 * rp**2 * rt**3.8) / ((f_arr - 118.75) ** 2 + 2.97 * rp**2 * rt**1.6)
+            ) * (f_arr**2 * 1e-3)
+
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.where(
+                f_arr <= 54.0,
+                fcn_le_54(),
+                np.where(f_arr < 66.0, fcn_54_66(), np.where(f_arr < 120.0, fcn_66_120(), fcn_ge_120())),
+            )
+
+    @classmethod
+    def gammaw_approx(cls, f, P, rho, T):
+        # P.676-4/5 Annex 2 Eqs. (23a)-(23i)
+        rp = P / 1013.0
+        rt = 288.0 / T
+        xi_w1 = 0.9544 * rp * rt**0.69 + 0.0061 * rho
+        xi_w2 = 0.95 * rp * rt**0.64 + 0.0067 * rho
+        xi_w3 = 0.9561 * rp * rt**0.67 + 0.0059 * rho
+        xi_w4 = 0.9543 * rp * rt**0.68 + 0.0061 * rho
+        xi_w5 = 0.955 * rp * rt**0.68 + 0.006 * rho
+
+        g22 = 1.0 + ((f - 22.235) / (f + 22.235)) ** 2
+        g557 = 1.0 + ((f - 557.0) / (f + 557.0)) ** 2
+        g752 = 1.0 + ((f - 752.0) / (f + 752.0)) ** 2
+
+        return (
+            (
+                3.13e-2 * rp * rt**2
+                + 1.76e-3 * rho * rt**8.5
+                + rt**2.5
+                * (
+                    (3.84 * xi_w1 * g22 * np.exp(2.23 * (1 - rt))) / ((f - 22.235) ** 2 + 9.42 * xi_w1**2)
+                    + (10.48 * xi_w2 * np.exp(0.7 * (1 - rt))) / ((f - 183.31) ** 2 + 9.48 * xi_w2**2)
+                    + (0.078 * xi_w3 * np.exp(6.4385 * (1 - rt))) / ((f - 321.226) ** 2 + 6.29 * xi_w3**2)
+                    + (3.76 * xi_w4 * np.exp(1.6 * (1 - rt))) / ((f - 325.153) ** 2 + 9.22 * xi_w4**2)
+                    + (26.36 * xi_w5 * np.exp(1.09 * (1 - rt))) / ((f - 380.0) ** 2)
+                    + (17.87 * xi_w5 * np.exp(1.46 * (1 - rt))) / ((f - 448.0) ** 2)
+                    + (883.7 * xi_w5 * g557 * np.exp(0.17 * (1 - rt))) / ((f - 557.0) ** 2)
+                    + (302.6 * xi_w5 * g752 * np.exp(0.41 * (1 - rt))) / ((f - 752.0) ** 2)
+                )
+            )
+            * f**2
+            * rho
+            * 1e-4
+        )
+
+    @classmethod
+    def gaseous_attenuation_approximation(cls, f, el, rho, P, T):
+        if np.any(f > 350):
+            warnings.warn(
+                "The approximated method to compute "
+                f"the gaseous attenuation in Recommendation ITU-R {cls._ver_label} "
+                "is only recommended for frequencies below 350 GHz",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        el_low_bound = 0.0 if cls._has_low_el_slant_approx else cls._el_min_cosecant
+        if el is not None and (np.any(el < el_low_bound) or np.any(el > 90)):
+            warnings.warn(
+                "The approximated method to compute "
+                f"the gaseous attenuation in Recommendation ITU-R {cls._ver_label} "
+                f"is only recommended for elevation angles between "
+                f"{int(el_low_bound)} and 90 degrees",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        gamma0 = cls.gamma0_approx(f, P, rho, T)
+        gammaw = cls.gammaw_approx(f, P, rho, T)
+        return gamma0, gammaw
+
+    @classmethod
+    def slant_inclined_path_equivalent_height(cls, f, P, rho=None, T=None):
+        # P.676-4/5 Annex 2 Eqs. (25a)-(25d) and (26)
+        f_arr = np.asarray(f, dtype=float)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            h0_le_567 = (
+                5.386
+                - 3.32734e-2 * f_arr
+                + 1.87185e-3 * f_arr**2
+                - 3.52087e-5 * f_arr**3
+                + 83.26 / ((f_arr - 60.0) ** 2 + 1.2)
+            )
+            h0_633_985 = f_arr * (0.039581 - 1.19751e-3 * f_arr + 9.14810e-6 * f_arr**2) / (
+                1.0 - 0.028687 * f_arr + 2.07858e-4 * f_arr**2
+            ) + 90.6 / ((f_arr - 60.0) ** 2)
+            h0_ge_985 = 5.542 - 1.76414e-3 * f_arr + 3.05354e-6 * f_arr**2 + 6.815 / ((f_arr - 118.75) ** 2 + 0.321)
+
+            h0 = np.where(
+                f_arr <= 56.7,
+                h0_le_567,
+                np.where(f_arr < 63.3, 10.0, np.where(f_arr < 98.5, h0_633_985, h0_ge_985)),
+            )
+
+        hw = 1.65 * (
+            1.0
+            + 1.61 / ((f_arr - 22.23) ** 2 + 2.91)
+            + 3.33 / ((f_arr - 183.3) ** 2 + 4.58)
+            + 1.90 / ((f_arr - 325.1) ** 2 + 3.34)
+        )
+        return h0, hw
+
+    @classmethod
+    def gaseous_attenuation_slant_path(cls, f, el, rho, P, T, V_t=None, h=None, mode="approx"):
+        if mode == "approx":
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(f, el, rho, P, T)
+            e = rho * T / 216.7
+            h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
+
+            if V_t is not None:
+                Aw = cls.zenit_water_vapour_attenuation(None, None, None, f, V_t=V_t, h=h, P=P, rho=rho, T=T)
+            else:
+                Aw = gammaw * hw
+
+            if cls._has_low_el_slant_approx and 0.0 <= el < cls._el_min_cosecant:
+                Re = 8500.0
+                el_rad = np.deg2rad(el)
+
+                def F(x):
+                    return 1.0 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
+
+                xo = np.tan(el_rad) * np.sqrt(Re / h0)
+                xw = np.tan(el_rad) * np.sqrt(Re / hw)
+                gw_eff = Aw / hw if V_t is not None else gammaw
+                return (np.sqrt(Re) / np.cos(el_rad)) * (gamma0 * np.sqrt(h0) * F(xo) + gw_eff * np.sqrt(hw) * F(xw))
+
+            A0 = gamma0 * h0
+            return (A0 + Aw) / np.sin(np.deg2rad(el))
+
+        return super().gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=V_t, h=h, mode=mode)
+
+    @classmethod
+    def gaseous_attenuation_inclined_path(cls, f, el, rho, P, T, h1, h2, mode="approx"):
+        if h1 > cls._max_inclined_h or h2 > cls._max_inclined_h:
+            raise ValueError(
+                "Both the transmitter and the receiver must be at "
+                f"altitude of less than {cls._max_inclined_h:g} km above the sea level. "
+                f"Current altitude Tx: {h1:.2f} km, Rx: {h2:.2f} km"
+            )
+
+        h_low, h_high = (h1, h2) if h1 <= h2 else (h2, h1)
+
+        if mode == "approx":
+            rho = rho * np.exp(h_low / 2)
+            gamma0, gammaw = cls.gaseous_attenuation_approximation(f, el, rho, P, T)
+        else:
+            gamma0 = cls.gamma0_exact(f, P, rho, T)
+            gammaw = cls.gammaw_exact(f, P, rho, T)
+
+        e = rho * T / 216.7
+        h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
+
+        if cls._el_min_cosecant < el <= 90:
+            h0_p = h0 * (np.exp(-h_low / h0) - np.exp(-h_high / h0))
+            hw_p = hw * (np.exp(-h_low / hw) - np.exp(-h_high / hw))
+            return (gamma0 * h0_p + gammaw * hw_p) / np.sin(np.deg2rad(el))
+
+        def F(x):
+            return 1 / (0.661 * x + 0.339 * np.sqrt(x**2 + 5.51))
+
+        el1 = el
+        Re = 8500
+        el2 = np.rad2deg(np.arccos(np.clip(((Re + h_low) / (Re + h_high)) * np.cos(np.deg2rad(el1)), -1.0, 1.0)))
+
+        def xi(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / h0)
+
+        def xi_p(eli, hi):
+            return np.tan(np.deg2rad(eli)) * np.sqrt((Re + hi) / hw)
+
+        def eq_33(h_num, h_den, el_ang, x):
+            return np.sqrt(Re + h_num) * F(x) * np.exp(-h_num / h_den) / np.cos(np.deg2rad(el_ang))
+
+        A = gamma0 * np.sqrt(h0) * (
+            eq_33(h_low, h0, el1, xi(el1, h_low)) - eq_33(h_high, h0, el2, xi(el2, h_high))
+        ) + gammaw * np.sqrt(hw) * (eq_33(h_low, hw, el1, xi_p(el1, h_low)) - eq_33(h_high, hw, el2, xi_p(el2, h_high)))
+        return A
+
+    @classmethod
+    def zenit_water_vapour_attenuation(cls, lat, lon, p, f, V_t=None, h=None, P=None, rho=None, T=None):
+        # P.676-3..5 Annex 2 §2.3: A_w(p) = V_t(p) * gamma_w(rho) / rho
+        if V_t is None:
+            V_t = total_water_vapour_content(lat, lon, p, h).value
+        V_t_arr = np.asarray(V_t, dtype=float)
+        if rho is None:
+            rho = surface_water_vapour_density(lat, lon, 50.0, h).value if lat is not None and lon is not None else 7.5
+        if P is None:
+            P = 1013.0
+        if T is None:
+            T = 288.15
+        rho_arr = np.asarray(rho, dtype=float)
+        rho_safe = np.where(rho_arr > 0, rho_arr, 7.5)
+        gammaw_approx_vect = np.vectorize(cls.gammaw_approx)
+        gw = gammaw_approx_vect(f, P, rho_safe, T)
+        return np.where(V_t_arr <= 0, 0.0, V_t_arr * gw / rho_safe)
+
+
 __model = __ITU676__()
 
 
@@ -1599,6 +1922,7 @@ def change_version(new_version):
         * 8: Activates recommendation ITU-R P.676-8 (10/09) (Superseded)
         * 7: Activates recommendation ITU-R P.676-7 (02/07) (Superseded)
         * 6: Activates recommendation ITU-R P.676-6 (03/05) (Superseded)
+        * 5: Activates recommendation ITU-R P.676-5 (02/01) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)
