@@ -106,6 +106,7 @@ class __ITU676__:
 
     Available versions include:
 
+       * P.676-4 (10/99) (Superseded)
        * P.676-5 (02/01) (Superseded)
        * P.676-6 (03/05) (Superseded)
        * P.676-7 (02/07) (Superseded)
@@ -121,7 +122,6 @@ class __ITU676__:
        * P.676-1 (03/92) (Superseded)
        * P.676-2 (10/95) (Superseded)
        * P.676-3 (08/97) (Superseded)
-       * P.676-4 (10/99) (Superseded)
 
     """
 
@@ -147,8 +147,8 @@ class __ITU676__:
             self.instance = _ITU676_6_()
         elif version == 5:
             self.instance = _ITU676_5_()
-        #        elif version == 4:
-        #            self.instance = _ITU676_4()
+        elif version == 4:
+            self.instance = _ITU676_4_()
         #        elif version == 3:
         #            self.instance = _ITU676_3()
         #        elif version == 2:
@@ -1899,6 +1899,20 @@ class _ITU676_5_(_ITU676_6_):
         return np.where(V_t_arr <= 0, 0.0, V_t_arr * gw / rho_safe)
 
 
+class _ITU676_4_(_ITU676_5_):
+    _ver_label = "P.676-4"
+    # Literal printed Eq. (22o) exponent in P.676-4 (corrected to +0.8491 in P.676-5)
+    _eta2_rt_exp = -0.8491
+    _el_min_cosecant = 10.0
+    _has_low_el_slant_approx = True
+
+    def __init__(self):
+        self.__version__ = 4
+        self.year = 1999
+        self.month = 10
+        self.link = "https://www.itu.int/rec/R-REC-P.676-4-199910-S/en"
+
+
 __model = __ITU676__()
 
 
@@ -1923,6 +1937,7 @@ def change_version(new_version):
         * 7: Activates recommendation ITU-R P.676-7 (02/07) (Superseded)
         * 6: Activates recommendation ITU-R P.676-6 (03/05) (Superseded)
         * 5: Activates recommendation ITU-R P.676-5 (02/01) (Superseded)
+        * 4: Activates recommendation ITU-R P.676-4 (10/99) (Superseded)
     """
     global __model
     __model = __ITU676__(new_version)

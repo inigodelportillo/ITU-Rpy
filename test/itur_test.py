@@ -123,7 +123,7 @@ class TestVersions(HermeticTestCase):
         for i in range(1, 2):
             self.assertRaises(ValueError, models.itu839.change_version, i)
 
-        for i in range(1, 5):
+        for i in range(1, 4):
             self.assertRaises(ValueError, models.itu676.change_version, i)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
@@ -1368,7 +1368,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [5, 6, 7, 8, 9, 10, 11, 12, 13]
+        self.versions = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -1416,7 +1416,8 @@ class TestFunctionsRecommendation676(HermeticTestCase):
             )
             models.itu676.gaseous_attenuation_inclined_path(f, el_low, rho, P, T, h1=h1, h2=h2, mode="approx")
             models.itu676.gaseous_attenuation_inclined_path(f, el_low, rho, P, T, h1=h1, h2=h2, mode="exact")
-        assert len(w) > 0
+        if models.itu676.get_version() >= 5:
+            assert len(w) > 0
 
         models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None, mode="approx")
         models.itu676.gaseous_attenuation_slant_path(f, el, rho, P, T, V_t=None, h=None, mode="exact")
@@ -1655,6 +1656,39 @@ class TestFunctionsRecommendation676(HermeticTestCase):
         ).value
         self.assertAlmostEqual(aw_22, 20.0 * gw_22 / 7.5, places=10)
         self.assertEqual(models.itu676.zenit_water_vapour_attenuation(40.0, -3.0, 50.0, 22.235, V_t=0.0, h=0.0).value, 0.0)
+
+    def test_v4_low_elevation_and_eq22o(self):
+        # Eq. (22o) literal print rt**(-0.8491) matches v5 at T=288 K (rt=1) and differs at T=258 K
+        models.itu676.change_version(5)
+        g0_v5_288 = models.itu676.gamma0_approx(45.0, 1013.0, 7.5, 288.0).value
+        g0_v5_258 = models.itu676.gamma0_approx(45.0, 1013.0, 7.5, 258.0).value
+        with warnings.catch_warnings(record=True) as w_v5:
+            warnings.simplefilter("always")
+            a_v5_el3 = models.itu676.gaseous_attenuation_slant_path(22.235, 3.0, 7.5, 1013.0, 288.0, mode="approx").value
+        self.assertGreater(len(w_v5), 0)
+
+        models.itu676.change_version(4)
+        g0_v4_288 = models.itu676.gamma0_approx(45.0, 1013.0, 7.5, 288.0).value
+        g0_v4_258 = models.itu676.gamma0_approx(45.0, 1013.0, 7.5, 258.0).value
+        self.assertAlmostEqual(g0_v4_288, g0_v5_288, places=12)
+        self.assertGreater(g0_v4_258, g0_v5_258 * 1.10)
+
+        # Eq. (32) low-elevation slant path (0 <= el < 10 deg) is finite, positive, and smaller than flat cosecant
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            a_v4_el3 = models.itu676.gaseous_attenuation_slant_path(22.235, 3.0, 7.5, 1013.0, 288.0, mode="approx").value
+            a_v4_el0 = models.itu676.gaseous_attenuation_slant_path(22.235, 0.0, 7.5, 1013.0, 288.0, mode="approx").value
+        self.assertEqual(len(w), 0)
+        self.assertGreater(a_v4_el3, 0.0)
+        self.assertLess(a_v4_el3, a_v5_el3)
+        self.assertTrue(np.isfinite(a_v4_el0))
+        self.assertGreater(a_v4_el0, a_v4_el3)
+
+        # Negative elevation emits RuntimeWarning
+        with warnings.catch_warnings(record=True) as w_neg:
+            warnings.simplefilter("always")
+            models.itu676.gaseous_attenuation_slant_path(22.235, -1.0, 7.5, 1013.0, 288.0, mode="approx")
+        self.assertGreater(len(w_neg), 0)
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):
