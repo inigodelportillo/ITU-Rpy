@@ -64,10 +64,10 @@ class _ITU618:
     * P.618-08 (04/03) (Superseded)
     * P.618-07 (02/01) (Superseded)
     * P.618-06 (10/99) (Superseded)
+    * P.618-05 (05/97) (Superseded)
 
     Versions that need to be implemented:
 
-    * P.618-05
     * P.618-04
     * P.618-03
     * P.618-02
@@ -113,8 +113,8 @@ class _ITU618:
             self.instance = _ITU618_7()
         elif version == 6:
             self.instance = _ITU618_6()
-        #        elif version == 5:
-        #            self.instance = _ITU618_5()
+        elif version == 5:
+            self.instance = _ITU618_5()
         #        elif version == 4:
         #            self.instance = _ITU618_4()
         #        elif version == 3:
@@ -822,6 +822,89 @@ class _ITU618_6(_ITU618_7):
         return isoterm_0(lat, lon).value
 
 
+class _ITU618_5(_ITU618_6):
+    def __init__(self):
+        self.__version__ = 5
+        self.year = 1997
+        self.month = 5
+        self.link = "https://www.itu.int/rec/R-REC-P.618-5-199705-S/en"
+
+    @classmethod
+    def _rain_height(cls, lat, lon):
+        # P.618-5 §2.2.1.1 Step 1 Eq. (4): latitude-dependent effective rain height (km)
+        lat_arr = np.asarray(lat, dtype=float)
+        return np.where(
+            lat_arr > 23.0,
+            5.0 - 0.075 * (lat_arr - 23.0),
+            np.where(
+                lat_arr >= -21.0,
+                5.0,
+                np.where(lat_arr >= -71.0, 5.0 + 0.1 * (lat_arr + 21.0), 0.0),
+            ),
+        )
+
+    @classmethod
+    def rain_attenuation(cls, lat, lon, f, el, hs=None, p=0.01, R001=None, tau=45, Ls=None, rain_rate_mode="approx"):
+        # Recommendation ITU-R P.618-3 through P.618-5 §2.2.1.1:
+        # Valid for frequencies up to 30 GHz and 0.001% <= p <= 1%.
+        if np.logical_or(p < 0.001, p > 1.0).any():
+            warnings.warn(
+                "The method to compute the rain attenuation in "
+                "Recommendation ITU-R P.618-3 through P.618-5 is only valid for "
+                "unavailability values between 0.001% and 1%",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
+        Re = 8500  # Effective radius of the Earth (8500 km)
+
+        if hs is None:
+            hs = topographic_altitude(lat, lon).to(u.km).value
+
+        # Step 1: Effective rain height h_R (km)
+        hr = cls._rain_height(lat, lon)
+
+        # Step 2: Slant-path length L_s below rain height (Eqs. 5 & 6)
+        dh = hr - hs
+        dh_pos = np.maximum(dh, 0.0)
+        if Ls is None:
+            Ls = np.where(
+                el >= 5,
+                dh_pos / np.sin(np.deg2rad(el)),
+                2.0 * dh_pos / (np.sqrt(np.sin(np.deg2rad(el)) ** 2 + 2.0 * dh_pos / Re) + np.sin(np.deg2rad(el))),
+            )
+
+        # Step 3: Horizontal projection L_G (Eq. 7)
+        Lg = np.abs(Ls * np.cos(np.deg2rad(el)))
+
+        # Step 4: Rainfall rate R_0.01 (mm/h) exceeded for 0.01% of an average year
+        if R001 is None:
+            R001 = rainfall_rate(lat, lon, 0.01, mode=rain_rate_mode).to(u.mm / u.hr).value
+
+        # Step 5: Reduction factor r_0.01 (Eq. 8; cap R_0.01 at 100 mm/h)
+        R001_eff = np.minimum(np.maximum(R001, 0.0), 100.0)
+        L0 = 35.0 * np.exp(-0.015 * R001_eff)
+        r001 = 1.0 / (1.0 + Lg / L0)
+
+        # Step 6: Specific attenuation gamma_R (Eq. 9)
+        gammar = rain_specific_attenuation(np.maximum(R001, 0.0), f, el, tau).to(u.dB / u.km).value
+
+        # Step 7: Predicted attenuation exceeded for 0.01% of an average year (Eq. 10)
+        A001 = gammar * Ls * r001
+
+        # Step 8: Attenuation for other percentages 0.001% <= p <= 1% (Eq. 11)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            p_arr = np.asarray(p, dtype=float)
+            A = np.where(
+                p_arr == 0.01,
+                A001,
+                A001 * 0.12 * p_arr ** (-(0.546 + 0.043 * np.log10(p_arr))),
+            )
+            A = np.where((dh <= 0) | (R001 <= 0) | (A001 <= 0), 0.0, A)
+
+        return A
+
+
 __model = _ITU618()
 
 
@@ -846,6 +929,7 @@ def change_version(new_version: int) -> None:
         * 8: Activates recommendation ITU-R P.618-8 (04/03) (Superseded)
         * 7: Activates recommendation ITU-R P.618-7 (02/01) (Superseded)
         * 6: Activates recommendation ITU-R P.618-6 (10/99) (Superseded)
+        * 5: Activates recommendation ITU-R P.618-5 (05/97) (Superseded)
     """
     global __model
     __model = _ITU618(new_version)
