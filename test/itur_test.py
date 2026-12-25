@@ -128,7 +128,7 @@ class TestVersions(HermeticTestCase):
         self.assertRaises(ValueError, models.itu839.change_version, -1)
         self.assertRaises(ValueError, models.itu839.change_version, 5)
 
-        self.assertRaises(ValueError, models.itu676.change_version, 1)
+        self.assertRaises(ValueError, models.itu676.change_version, 0)
         self.assertRaises(ValueError, models.itu676.change_version, 14)
 
         for i in (0, 1, 11):
@@ -2004,7 +2004,7 @@ class TestFunctionsRecommendation676(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        self.versions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 
     @staticmethod
     def test_all_functions_676():
@@ -2407,6 +2407,32 @@ class TestFunctionsRecommendation676(HermeticTestCase):
             models.itu676.zenit_water_vapour_attenuation(40.0, -3.0, 50.0, 22.235, V_t=20.0, h=0.0)
         with self.assertRaises(NotImplementedError):
             models.itu676.gaseous_attenuation_slant_path(22.235, 30.0, 7.5, 1013.0, 288.15, V_t=20.0, mode="approx")
+
+    def test_v1_liebe1985_reduced_line_base(self):
+        # P.676-1 uses Liebe (1985) 34 O2 + 3 H2O reduced line base, closely matching P.676-2 up to 350 GHz
+        models.itu676.change_version(2)
+        g0_v2_60 = models.itu676.gamma0_exact(60.0, 1003.0, 7.5, 288.15).value
+        gw_v2_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+        g0_v2_ap = models.itu676.gamma0_approx(30.0, 1013.0, 7.5, 288.15).value
+
+        models.itu676.change_version(1)
+        g0_v1_60 = models.itu676.gamma0_exact(60.0, 1003.0, 7.5, 288.15).value
+        gw_v1_22 = models.itu676.gammaw_exact(22.235, 1003.0, 7.5, 288.15).value
+        g0_v1_ap = models.itu676.gamma0_approx(30.0, 1013.0, 7.5, 288.15).value
+
+        # Main-body Gibbins approx is identical to v2
+        self.assertAlmostEqual(g0_v1_ap, g0_v2_ap, places=12)
+        # Annex 1 reduced line base matches v2 within ~5% at 60 GHz and 22.235 GHz (confirming 22.235 GHz fix)
+        self.assertAlmostEqual(g0_v1_60, g0_v2_60, delta=0.05 * g0_v2_60)
+        self.assertAlmostEqual(gw_v1_22, gw_v2_22, delta=0.02 * gw_v2_22)
+        # Eq. (4a) fixed: h0 = 6.0 km for f < 57 GHz
+        h0_30, _ = models.itu676.slant_inclined_path_equivalent_height(30.0, 1013.0).value
+        self.assertEqual(h0_30, 6.0)
+        # Frequencies > 350 GHz emit RuntimeWarning in reduced Annex 1 model
+        with warnings.catch_warnings(record=True) as w_hi:
+            warnings.simplefilter("always")
+            models.itu676.gamma0_exact(400.0, 1003.0, 7.5, 288.15)
+        self.assertGreater(len(w_hi), 0)
 
 
 class TestFunctionsRecommendation678(HermeticTestCase):
