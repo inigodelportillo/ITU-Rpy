@@ -120,7 +120,7 @@ class TestVersions(HermeticTestCase):
             self.assertRaises(ValueError, models.itu530.change_version, i)
         self.assertRaises(ValueError, models.itu530.change_version, 20)
 
-        for i in range(1, 5):
+        for i in range(1, 4):
             self.assertRaises(ValueError, models.itu618.change_version, i)
         self.assertRaises(ValueError, models.itu618.change_version, 15)
 
@@ -1262,7 +1262,7 @@ class TestFunctionsRecommendation618(HermeticTestCase):
 
     def setUp(self):
         super().setUp()
-        self.versions = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        self.versions = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
     def test_all_functions_618(self, version=14):
 
@@ -1892,6 +1892,58 @@ class TestFunctionsRecommendation618(HermeticTestCase):
             3.0,
             52.5,
             14.5,
+        )
+
+    def test_p618_4(self):
+        # P.618-4 (10/1995): differs from P.618-5 only in Eq. (4) effective rain height h_R:
+        # symmetric in |lat|: 3.0 + 0.028 |lat| (|lat| < 36°), 4.0 - 0.075 (|lat| - 36) (|lat| >= 36°).
+        models.itu618.change_version(5)
+        r5_eq = models.itu618.rain_attenuation(0.0, 0.0, 14.25, 30.0, hs=0.1, p=0.01, R001=50.0).value
+        s5 = models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value
+        x5 = models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value
+
+        models.itu618.change_version(4)
+        self.assertEqual(models.itu618.get_version(), 4)
+
+        # Analytical verification at equator (h_R=3.0), mid-low (|lat|=20), boundary (36), high (50)
+        for lat, hr_exp in [
+            (0.0, 3.0),
+            (20.0, 3.0 + 0.028 * 20.0),
+            (-20.0, 3.0 + 0.028 * 20.0),
+            (36.0, 4.0),
+            (-36.0, 4.0),
+            (50.0, 4.0 - 0.075 * (50.0 - 36.0)),
+            (-50.0, 4.0 - 0.075 * (50.0 - 36.0)),
+        ]:
+            dh = hr_exp - 0.1
+            ls_exp = dh / np.sin(np.deg2rad(30.0))
+            lg_exp = ls_exp * np.cos(np.deg2rad(30.0))
+            r_fac = 1.0 / (1.0 + lg_exp / (35.0 * np.exp(-0.015 * 50.0)))
+            gamma_r = models.itu838.rain_specific_attenuation(50.0, 14.25, 30.0, 45.0).value
+            expected = gamma_r * ls_exp * r_fac
+            got = models.itu618.rain_attenuation(lat, 0.0, 14.25, 30.0, hs=0.1, p=0.01, R001=50.0, tau=45.0).value
+            self.assertAlmostEqual(got, expected, places=10)
+
+        # Equator attenuation is lower in v4 (h_R = 3.0 km) than in v5 (h_R = 5.0 km)
+        r4_eq = models.itu618.rain_attenuation(0.0, 0.0, 14.25, 30.0, hs=0.1, p=0.01, R001=50.0).value
+        self.assertLess(r4_eq, r5_eq)
+
+        # Symmetric across Northern and Southern hemispheres
+        r4_n = models.itu618.rain_attenuation(42.0, 0.0, 14.25, 30.0, hs=0.1, p=0.1, R001=30.0).value
+        r4_s = models.itu618.rain_attenuation(-42.0, 0.0, 14.25, 30.0, hs=0.1, p=0.1, R001=30.0).value
+        self.assertAlmostEqual(r4_n, r4_s, places=12)
+
+        # High polar latitude (|lat| = 90° -> h_R = -0.05 <= hs) -> 0.0 dB
+        self.assertEqual(models.itu618.rain_attenuation(90.0, 0.0, 14.25, 30.0, hs=0.0, p=0.01, R001=20.0).value, 0.0)
+
+        # Scintillation & XPD parity with v5 and NotImplementedError on newer methods
+        self.assertAlmostEqual(models.itu618.scintillation_attenuation(40.4, -3.7, 14.25, 35.0, 0.1, 1.2).value, s5, places=12)
+        self.assertAlmostEqual(
+            models.itu618.rain_cross_polarization_discrimination(10.0, 14.25, 35.0, 0.01, 45.0).value, x5, places=12
+        )
+        self.assertRaises(NotImplementedError, models.itu618.rain_attenuation_probability, 40.4, -3.7, 35.0)
+        self.assertRaises(
+            NotImplementedError, models.itu618.fit_rain_attenuation_to_lognormal, 40.4, -3.7, 20.0, 35.0, 0.1, 5.0, 45.0
         )
 
 
