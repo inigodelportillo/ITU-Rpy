@@ -36,15 +36,30 @@ def _prepare_sample_count(value, name_val, units=None):
     float, so ``Ts=1 * u.s`` would otherwise reach numpy as ``1.0`` and fail
     with an opaque ``TypeError: slice indices must be integers``.
     """
+    if isinstance(value, bool | np.bool_):
+        raise TypeError(f"{name_val} must be a positive whole number, got {type(value).__name__}: {value}")
     if units is not None:
         value = prepare_quantity(value, units, name_val)
-    value = getattr(value, "value", value)
+    elif isinstance(value, u.Quantity):
+        value = prepare_quantity(value, u.dimensionless_unscaled, name_val)
 
     if np.ndim(value) != 0:
         raise ValueError(f"{name_val} must be a scalar, got shape {np.shape(value)}")
-    if value <= 0 or value != int(value):
+    scalar = value.item() if isinstance(value, np.generic | np.ndarray) else value
+    if isinstance(scalar, bool) or not isinstance(scalar, int | float):
+        raise TypeError(f"{name_val} must be a positive whole number, got {type(value).__name__}: {value}")
+    if isinstance(scalar, float) and (not np.isfinite(scalar) or scalar != int(scalar)):
         raise ValueError(f"{name_val} must be a positive whole number, got {value}")
-    return int(value)
+    if scalar <= 0:
+        raise ValueError(f"{name_val} must be a positive whole number, got {value}")
+    return int(scalar)
+
+
+def _validate_slant_elevation(el):
+    """Validate that a slant-path elevation angle lies in (0, 90] degrees."""
+    el_arr = np.asarray(el, dtype=float)
+    if np.any(~np.isfinite(el_arr) | (el_arr <= 0.0) | (el_arr > 90.0)):
+        raise ValueError(f"Elevation angle must be in (0, 90] degrees, got {el}")
 
 
 class __ITU1853:
@@ -197,20 +212,35 @@ class _ITU1853_2:
     @classmethod
     def oxygen_attenuation(cls, lat, lon, f, el, hs=None, T=None, P=None, rho=None):
         """Annual mean oxygen slant-path attenuation A_O (dB) per Annex 1 §2.2."""
+        _validate_slant_elevation(el)
         lat_arr = prepare_input_array(lat)
         lon_arr = prepare_input_array(lon)
         Tm = surface_mean_temperature(lat, lon).value if T is None else float(T)
         P_val = float(np.ravel(cls.annual_mean_surface_pressure(lat_arr, lon_arr))[0]) if P is None else float(P)
         rho_val = float(np.ravel(cls.annual_mean_water_vapour_density(lat_arr, lon_arr))[0]) if rho is None else float(rho)
         e = Tm * rho_val / 216.7
-        Pd = P_val - e
+        Pd = max(P_val - e, 0.0)
         go = gamma0_exact(f, Pd, rho_val, Tm).value
         ho, _ = slant_inclined_path_equivalent_height(f, Pd, rho_val, Tm).value
-        return float(ho * go / np.sin(np.deg2rad(el)))
+        if hs is not None:
+            hs_val = float(hs)
+            if not np.isfinite(hs_val):
+                raise ValueError(f"Station height hs must be finite, got {hs}")
+            # P_Annual is already at the local topographic surface altitude, so
+            # shift relative to it when P is inferred from the digital map.
+            if P is None:
+                h_ref = float(topographic_altitude(lat, lon).to(u.km).value)
+                dh = hs_val - h_ref
+            else:
+                dh = hs_val
+            if ho > 0.0:
+                ho = ho * np.exp(-dh / ho)
+        return float(max(ho * go / np.sin(np.deg2rad(el)), 0.0))
 
     @classmethod
     def _water_vapour_attenuation_coefficients(cls, lat, lon, f, el, hs=None):
         """Weibull parameters (k_WV, lambda_WV) per Annex 1 §3.1.2 Steps SS_WV_1..4."""
+        _validate_slant_elevation(el)
         ps = np.array([0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50], dtype=float)
         lat_arr = prepare_input_array(lat)
         lon_arr = prepare_input_array(lon)
@@ -327,6 +357,7 @@ class _ITU1853_2:
     @classmethod
     def cloud_attenuation_synthesis(cls, lat, lon, f, el, Ns, Ts=1, n=None, filter_params=None, discard_count=0):
         """Synthesize slant-path cloud attenuation A_C(kTs) (dB) per Annex 1 §4.1."""
+        _validate_slant_elevation(el)
         m_ilwc, sigma_ilwc, P_ilwc = lognormal_approximation_coefficient(lat, lon)
         Kl = float(specific_attenuation_coefficients(f, 273.15))
         sin_el = np.sin(np.deg2rad(el))
@@ -430,6 +461,12 @@ class _ITU1853_2:
         D = np.asarray(D_km, dtype=float)
         if D.ndim != 2 or D.shape[0] != D.shape[1]:
             raise ValueError(f"Distance matrix D_km must be square (M x M), got shape {D.shape}")
+        if not np.all(np.isfinite(D)):
+            raise ValueError("Distance matrix D_km must contain only finite values.")
+        if np.any(D < 0.0):
+            raise ValueError("Distance matrix D_km must be non-negative.")
+        if not np.allclose(D, D.T, rtol=1e-9, atol=1e-12):
+            raise ValueError("Distance matrix D_km must be symmetric.")
         comp = component.strip().lower().replace("-", "_").replace(" ", "_")
         if comp in ("water_vapour", "water_vapor", "wv"):
             r_g = 0.29 * np.exp(-D / 38.0) + 0.71 * np.exp(-D / 900.0)
@@ -446,6 +483,9 @@ class _ITU1853_2:
                 + g2**2 * (1.0 - rho2**2) / (1.0 - rho2**2)
                 + 2.0 * g1 * g2 * np.sqrt((1.0 - rho1**2) * (1.0 - rho2**2)) / (1.0 - rho1 * rho2)
             )
+            # P.1853-2 Eq. (20) uses 4-digit rounded weights, giving denom < 1 at short Ts;
+            # clamping to >= 1 preserves positive definiteness as a convex combination of r_g and I.
+            denom = max(float(denom), 1.0)
             rn = r_g / denom
         elif comp in ("rain", "ra", "total"):
             r_g = 0.59 * np.exp(-D / 31.0) + 0.41 * np.exp(-D / 800.0)
@@ -453,6 +493,7 @@ class _ITU1853_2:
             rho2 = np.exp(-cls._BETA_R2 * Ts)
             g1, g2 = cls._GAMMA_R1, cls._GAMMA_R2
             denom = g1**2 + g2**2 + 2.0 * g1 * g2 * np.sqrt((1.0 - rho1**2) * (1.0 - rho2**2)) / (1.0 - rho1 * rho2)
+            denom = max(float(denom), 1.0)
             rn = r_g / denom
         else:
             raise ValueError(f"Unknown component {component!r}; expected 'water_vapour', 'cloud', or 'rain'.")
@@ -498,11 +539,12 @@ class _ITU1853_2:
         n_total = int(Ns * Ts + t_disc)
         n = _rng.normal(0.0, 1.0, n_total)
 
+        hs_user = hs
         if hs is None:
             hs = topographic_altitude(lat, lon).to(u.km).value
 
         # Step SS_TOT_2: Constant annual mean oxygen attenuation A_O
-        Ao_scalar = self.oxygen_attenuation(lat, lon, f, el, hs=hs, P=P, rho=rho)
+        Ao_scalar = self.oxygen_attenuation(lat, lon, f, el, hs=hs_user, P=P, rho=rho)
 
         # Step SS_TOT_3: Water vapour attenuation time series A_WV and Gaussian process G_WV
         Av, G_wv = self.water_vapour_attenuation_synthesis(
@@ -611,8 +653,8 @@ class _ITU1853_1:
         # filter
         rho = np.exp(-beta * Ts)
         X = lfilter([np.sqrt(1 - rho**2)], [1, -rho], n, 0)
-        # D4: Compute Y_rain
-        Y_rain = np.exp(m + sigma * X)
+        # D4: Compute Y_rain (cap exponent below log(float64.max) to prevent overflow on extreme inputs)
+        Y_rain = np.exp(np.minimum(m + sigma * X, 700.0))
         # D5: Compute Arain
         A_rain = np.maximum(Y_rain - A_offset, 0)
 
@@ -695,7 +737,7 @@ class _ITU1853_1:
         G_c = gamma_1 * X_1 + gamma_2 * X_2
         # Step D5: Compute L(kTs) (kg/m^2) using tail-safe isf(Q(Gc)/Pcwl)
         above = G_c > alpha
-        tail_prob = np.where(above, stats.norm.sf(G_c) / Pcwl, 0.5)
+        tail_prob = np.where(above, np.clip(stats.norm.sf(G_c) / Pcwl, 1e-15, 1.0 - 1e-15), 0.5)
         L = np.where(above, np.exp(m + sigma * stats.norm.isf(tail_prob)), 0.0)
 
         # D6: Discard the first 500 000 s of samples from the synthesized series
@@ -1450,8 +1492,8 @@ def annual_mean_surface_pressure(lat: NumberLike, lon: NumberLike) -> u.Quantity
     https://www.itu.int/rec/R-REC-P.1853/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
     lon = np.mod(lon, 360)
     val = __model.annual_mean_surface_pressure(lat, lon)
     return prepare_output_array(val, type_output) * u.hPa
@@ -1480,8 +1522,8 @@ def annual_mean_water_vapour_density(lat: NumberLike, lon: NumberLike) -> u.Quan
     https://www.itu.int/rec/R-REC-P.1853/en
     """
     type_output = get_input_type(lat)
-    lat = prepare_input_array(lat)
-    lon = prepare_input_array(lon)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
     lon = np.mod(lon, 360)
     val = __model.annual_mean_water_vapour_density(lat, lon)
     return prepare_output_array(val, type_output) * u.g / u.m**3
