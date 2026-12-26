@@ -10,6 +10,17 @@ from itur._typing import NumberLike
 from itur.utils import prepare_quantity
 
 
+def _to_float_array(value: Any, name: str) -> np.ndarray[Any, np.dtype[np.floating[Any]]]:
+    """Convert an input value to a float ndarray, rejecting None and filling masks with NaN."""
+    if value is None:
+        raise TypeError(f"{name} cannot be None.")
+    if np.ma.isMaskedArray(value):
+        return np.asarray(np.ma.filled(value.astype(float), np.nan), dtype=float)
+    if hasattr(value, "mask") and hasattr(value, "filled"):
+        return np.asarray(value.astype(float).filled(np.nan), dtype=float)
+    return np.asarray(value, dtype=float)
+
+
 class __ITU838__:
     """Specific attenuation model for rain for use in prediction methods.
 
@@ -42,11 +53,11 @@ class __ITU838__:
 
     def rain_specific_attenuation_coefficients(self, f, el, tau):
         # Abstract method to compute rain specific attenuation coefficients
-        f_arr = np.asarray(f, dtype=float)
-        el_arr = np.asarray(el, dtype=float)
-        tau_arr = np.asarray(tau, dtype=float)
+        f_arr = _to_float_array(f, "Frequency")
+        el_arr = _to_float_array(el, "Elevation angle")
+        tau_arr = _to_float_array(tau, "Polarization tilt angle")
 
-        f_max = 1000.0 if self.__version__ >= 2 else 400.0
+        f_max = 1000.0 if self.__version__ >= 3 else 400.0
         finite_pos = np.isfinite(f_arr) & (f_arr > 0)
         if np.any(finite_pos & ((f_arr < 1.0) | (f_arr > f_max))):
             warnings.warn(
@@ -57,7 +68,7 @@ class __ITU838__:
             )
 
         invalid_f = (~np.isfinite(f_arr)) | (f_arr <= 0)
-        f_safe = np.where(invalid_f, 1.0, f_arr)
+        f_safe = np.clip(np.where(invalid_f, 1.0, f_arr), 1.0, f_max)
         k, alpha = self.instance.rain_specific_attenuation_coefficients(f_safe, el_arr, tau_arr)
         k = np.where(invalid_f, np.nan, k)
         alpha = np.where(invalid_f, np.nan, alpha)
@@ -67,8 +78,8 @@ class __ITU838__:
 
     def rain_specific_attenuation(self, R, f, el, tau):
         # Abstract method to compute rain specific attenuation
+        R_arr = _to_float_array(R, "Rain rate")
         k, alpha = self.rain_specific_attenuation_coefficients(f, el, tau)
-        R_arr = np.asarray(R, dtype=float)
         invalid_R = (~np.isfinite(R_arr)) | (R_arr < 0)
         R_safe = np.where(invalid_R | (R_arr == 0), 1.0, R_arr)
         res = np.where(
