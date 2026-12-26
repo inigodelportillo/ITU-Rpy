@@ -79,7 +79,8 @@ _N_LON = 1441  # -180.0 to +180.0 in steps of 0.25 deg
 def _resolve_p_bounds(p):
     """Resolve exceedance probability ``p`` into ``(p_below, p_above, is_exact)``.
 
-    Returns ``(None, None, False)`` for non-finite or non-positive numeric ``p``.
+    Returns ``(None, None, False)`` for non-finite, non-positive, or ``> 100``
+    numeric ``p``.
     """
     if p is None:
         return "mean", "mean", True
@@ -92,7 +93,7 @@ def _resolve_p_bounds(p):
         )
 
     p_val = float(p)
-    if not np.isfinite(p_val) or p_val <= 0:
+    if not np.isfinite(p_val) or p_val <= 0 or p_val > 100:
         return None, None, False
 
     if p_val < _AVAILABLE_P[0] or p_val > _AVAILABLE_P[-1]:
@@ -135,7 +136,14 @@ def _sample_four_corners(grid, R, C):
 
 def _bilinear_combine(corners, w00, w10, w01, w11):
     """Combine 4 surrounding corner values using ITU-R P.1144 bilinear weights."""
-    return corners[0] * w00 + corners[1] * w10 + corners[2] * w01 + corners[3] * w11
+    # Skip zero-weight corners so inf * 0.0 does not produce NaN at exact grid
+    # nodes when extreme negative altitude overflows exponential scaling.
+    result = np.zeros_like(w00, dtype=float)
+    for corner, weight in zip(corners, (w00, w10, w01, w11), strict=True):
+        active = weight != 0.0
+        if np.any(active):
+            result[active] += corner[active] * weight[active]
+    return result
 
 
 def __interpolator_2145__(model, map_getter, scale_height_getter, scaling_mode, lat, lon, p, alt=None):
@@ -168,7 +176,10 @@ def __interpolator_2145__(model, map_getter, scale_height_getter, scaling_mode, 
 
     invalid = ~np.isfinite(lat_f) | ~np.isfinite(lon_f) | (lat_f < -90.0) | (lat_f > 90.0)
     lat_safe = np.where(invalid, 0.0, np.clip(lat_f, -90.0, 90.0))
-    lon_safe = np.where(invalid, 0.0, np.mod(lon_f + 180.0, 360.0) - 180.0)
+    lon_safe = np.zeros_like(lon_f, dtype=float)
+    valid = ~invalid
+    if np.any(valid):
+        lon_safe[valid] = np.mod(lon_f[valid] + 180.0, 360.0) - 180.0
 
     # Grid indices for the 0.25 deg grid: lat in [-90, 90], lon in [-180, 180]
     r = (lat_safe + 90.0) / _LATLON_STEP
@@ -203,7 +214,13 @@ def __interpolator_2145__(model, map_getter, scale_height_getter, scaling_mode, 
         scaled_b = _scale_grid_values(corners_b, sch_corners, alt_f, z_corners, scaling_mode)
         val_b = _bilinear_combine(scaled_b, w00, w10, w01, w11)
         p_num = float(p)
-        res = val_b + (val_a - val_b) * ((np.log(p_num) - np.log(p_below)) / (np.log(p_above) - np.log(p_below)))
+        w_p = (np.log(p_num) - np.log(p_below)) / (np.log(p_above) - np.log(p_below))
+        both_inf = np.isinf(val_a) & np.isinf(val_b) & (np.sign(val_a) == np.sign(val_b))
+        res = np.empty_like(val_a, dtype=float)
+        res[both_inf] = val_a[both_inf]
+        not_both_inf = ~both_inf
+        if np.any(not_both_inf):
+            res[not_both_inf] = val_b[not_both_inf] + (val_a[not_both_inf] - val_b[not_both_inf]) * w_p
 
     res = np.where(invalid | np.isnan(res), np.nan, np.maximum(res, 0.0))
     return res.reshape(out_shape)
@@ -407,8 +424,11 @@ def _prepare_inputs(lat, lon, p, alt):
         type_output = get_input_type(lat)
 
     lat_arr = prepare_input_array(lat_val)
-    lon_arr = np.mod(prepare_input_array(lon_val) + 180.0, 360.0) - 180.0
+    lon_arr = prepare_input_array(lon_val)
     alt_arr = prepare_input_array(alt_val)
+    for name, arr in (("Latitude", lat_arr), ("Longitude", lon_arr), ("Altitude", alt_arr)):
+        if arr is not None and np.iscomplexobj(arr):
+            raise TypeError(f"{name} must be real-valued, not complex.")
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
     else:
