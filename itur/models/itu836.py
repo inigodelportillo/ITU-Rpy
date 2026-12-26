@@ -32,6 +32,16 @@ def _load_836_interpolator(path_lat, path_lon, path_values):
     return bilinear_2D_interpolator(lats, lons, vals)
 
 
+def _normalize_longitude(lon_arr: np.ndarray | None) -> np.ndarray:
+    """Wrap finite longitudes to [0, 360) without warning on inf/NaN."""
+    if lon_arr is None:
+        raise TypeError("Longitude cannot be None.")
+    lon_f = np.asarray(lon_arr, dtype=float)
+    out = np.full(lon_f.shape, np.nan, dtype=float)
+    np.mod(lon_f, 360.0, out=out, where=np.isfinite(lon_f))
+    return out
+
+
 def __interpolator_836__(self, data, lat, lon, p, alt=None, alt_res_fcn=topographic_altitude):
     if alt is None:
         lat_b, lon_b = np.broadcast_arrays(lat, lon)
@@ -435,7 +445,7 @@ def surface_water_vapour_density(lat: NumberLike, lon: NumberLike, p: NumberLike
     else:
         type_output = get_input_type(lat)
     lat_arr = prepare_input_array(lat_val)
-    lon_arr = np.mod(prepare_input_array(lon_val), 360)
+    lon_arr = _normalize_longitude(prepare_input_array(lon_val))
     alt_arr = prepare_input_array(alt_val)
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
@@ -487,7 +497,7 @@ def total_water_vapour_content(lat: NumberLike, lon: NumberLike, p: NumberLike, 
     else:
         type_output = get_input_type(lat)
     lat_arr = prepare_input_array(lat_val)
-    lon_arr = np.mod(prepare_input_array(lon_val), 360)
+    lon_arr = _normalize_longitude(prepare_input_array(lon_val))
     alt_arr = prepare_input_array(alt_val)
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
