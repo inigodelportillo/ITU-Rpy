@@ -149,21 +149,28 @@ class _ITU2108_1:
         d = np.asarray(d, dtype=float)
         p = np.asarray(p, dtype=float)
 
-        L_l = -2.0 * np.log10(10.0 ** (-5.0 * np.log10(f) - 12.5) + 10.0 ** (-16.5))
+        ln10 = np.log(10.0)
         sigma_l = 4.0
         sigma_s = 6.0
         q_inv = np.sqrt(2.0) * erfinv(1.0 - 2.0 * p / 100.0)
 
-        def _eval_at_d(d_val):
-            L_s = 32.98 + 23.9 * np.log10(d_val) + 3.0 * np.log10(f)
-            w_l = 10.0 ** (-0.2 * L_l)
-            w_s = 10.0 ** (-0.2 * L_s)
-            sigma_cb = np.sqrt((sigma_l**2 * w_l + sigma_s**2 * w_s) / (w_l + w_s))
-            return -5.0 * np.log10(w_l + w_s) - sigma_cb * q_inv
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            L_l = -2.0 * np.logaddexp((-5.0 * np.log10(f) - 12.5) * ln10, -16.5 * ln10) / ln10
 
-        L_ctt = _eval_at_d(d)
-        L_ctt_max = _eval_at_d(2.0)
-        return np.minimum(L_ctt, L_ctt_max)
+            def _eval_at_d(d_val):
+                L_s = 32.98 + 23.9 * np.log10(d_val) + 3.0 * np.log10(f)
+                a = -0.2 * L_l
+                b = -0.2 * L_s
+                m = np.maximum(a, b)
+                u_l = np.where(a == m, 1.0, 10.0 ** (a - m))
+                u_s = np.where(b == m, 1.0, 10.0 ** (b - m))
+                u_sum = u_l + u_s
+                sigma_cb = np.sqrt((sigma_l**2 * u_l + sigma_s**2 * u_s) / u_sum)
+                return -5.0 * (m + np.log10(u_sum)) - sigma_cb * q_inv
+
+            L_ctt = _eval_at_d(d)
+            L_ctt_max = _eval_at_d(2.0)
+            return np.minimum(L_ctt, L_ctt_max)
 
     @staticmethod
     def los_probability(el, h, h_m):
@@ -225,29 +232,39 @@ class _ITU2108_2(_ITU2108_1):
     def _table7_params(h_m):
         low = h_m <= 8.0
         mid = (h_m > 8.0) & (h_m <= 20.0)
-        ak = np.where(low, 4.9, np.where(mid, -2.6, 2.4))
-        bk = np.where(low, 6.7, np.where(mid, 6.6, 7.0))
-        ck = np.where(low, 2.6, np.where(mid, 2.0, 1.0))
-        aC = np.where(low, 0.19, np.where(mid, 0.42, 0.19))
-        bC = np.where(low, 0.0, np.where(mid, -6.7, -2.7))
-        aV = np.where(low, 1.4, np.where(mid, 0.15, 0.15))
-        bV = np.where(low, 74.0, np.where(mid, 97.0, 98.0))
+        is_nan = np.isnan(h_m)
+
+        def _sel(v_low, v_mid, v_high):
+            return np.where(is_nan, np.nan, np.where(low, v_low, np.where(mid, v_mid, v_high)))
+
+        ak = _sel(4.9, -2.6, 2.4)
+        bk = _sel(6.7, 6.6, 7.0)
+        ck = _sel(2.6, 2.0, 1.0)
+        aC = _sel(0.19, 0.42, 0.19)
+        bC = _sel(0.0, -6.7, -2.7)
+        aV = _sel(1.4, 0.15, 0.15)
+        bV = _sel(74.0, 97.0, 98.0)
         return ak, bk, ck, aC, bC, aV, bV
 
     @staticmethod
     def _table8_params(h_m):
         low = h_m <= 8.0
         mid = (h_m > 8.0) & (h_m <= 20.0)
-        akp = np.where(low, 6.0, np.where(mid, 3.6, 5.0))
-        bkp = np.where(low, 0.07, np.where(mid, 0.05, 0.003))
-        aCp = np.where(low, 0.15, np.where(mid, 0.17, 0.17))
-        bC1p = np.where(low, 5.4, np.where(mid, 13.0, 32.6))
-        bC2p = np.where(low, -0.3, np.where(mid, -0.2, 0.012))
-        bC3p = np.where(low, 3.2, np.where(mid, 3.7, -23.9))
-        bC4p = np.where(low, 0.07, np.where(mid, 0.05, -0.07))
-        cCp = np.where(low, -27.0, np.where(mid, -41.0, -41.0))
-        aVp = np.where(low, 1.6, np.where(mid, 1.0, 1.0))
-        bVp = np.where(low, -17.0, np.where(mid, -21.0, -18.0))
+        is_nan = np.isnan(h_m)
+
+        def _sel(v_low, v_mid, v_high):
+            return np.where(is_nan, np.nan, np.where(low, v_low, np.where(mid, v_mid, v_high)))
+
+        akp = _sel(6.0, 3.6, 5.0)
+        bkp = _sel(0.07, 0.05, 0.003)
+        aCp = _sel(0.15, 0.17, 0.17)
+        bC1p = _sel(5.4, 13.0, 32.6)
+        bC2p = _sel(-0.3, -0.2, 0.012)
+        bC3p = _sel(3.2, 3.7, -23.9)
+        bC4p = _sel(0.07, 0.05, -0.07)
+        cCp = _sel(-27.0, -41.0, -41.0)
+        aVp = _sel(1.6, 1.0, 1.0)
+        bVp = _sel(-17.0, -21.0, -18.0)
         return akp, bkp, aCp, bC1p, bC2p, bC3p, bC4p, cCp, aVp, bVp
 
     def los_probability(self, el, h, h_m):
@@ -264,20 +281,20 @@ class _ITU2108_2(_ITU2108_1):
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             ratio_exp = (1.0 - np.exp(-k * (el + C_e) / 90.0)) / (1.0 - np.exp(-k * (90.0 + C_e) / 90.0))
             ratio_lin = (el + C_e) / (90.0 + C_e)
-            p_los = np.maximum(0.0, V_max * np.where(np.abs(k) >= 1e-6, ratio_exp, ratio_lin))
+            p_los = np.clip(V_max * np.where(np.abs(k) >= 1e-6, ratio_exp, ratio_lin), 0.0, 100.0)
         return p_los
 
     def _fresnel_clearance_given_los(self, f, el, h, h_m):
         """Annex 1 §3.3.2 conditional Fresnel clearance probability p_{FcLoS|LoS} (%) (Eqs. 9-10)."""
         akp, bkp, aCp, bC1p, bC2p, bC3p, bC4p, cCp, aVp, bVp = self._table8_params(h_m)
         V_max_p = np.minimum(aVp * h + bVp, 0.0) * (f ** (-0.55)) + 100.0
-        C_e_p = ((f * 1e9) ** aCp) + bC1p * np.exp(bC2p * h) + bC3p * np.exp(bC4p * h) + cCp
-        k_p = akp * np.exp(bkp * h)
 
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            C_e_p = ((f * 1e9) ** aCp) + bC1p * np.exp(bC2p * h) + bC3p * np.exp(bC4p * h) + cCp
+            k_p = akp * np.exp(bkp * h)
             ratio_exp = (1.0 - np.exp(-k_p * (el + C_e_p) / 90.0)) / (1.0 - np.exp(-k_p * (90.0 + C_e_p) / 90.0))
             ratio_lin = (el + C_e_p) / (90.0 + C_e_p)
-            p_fc_given_los = np.maximum(0.0, V_max_p * np.where(np.abs(k_p) >= 1e-6, ratio_exp, ratio_lin))
+            p_fc_given_los = np.clip(V_max_p * np.where(np.abs(k_p) >= 1e-6, ratio_exp, ratio_lin), 0.0, 100.0)
         return p_fc_given_los
 
     def fresnel_clearance_probability(self, f, el, h, h_m):
@@ -316,13 +333,14 @@ class _ITU2108_2(_ITU2108_1):
             l_nlos = np.maximum(mu + sigma * finv, 6.0)
 
             # FcLoS branch (0 < p <= p_FcLoS), Eq. (15), Table 10
-            ratio_fc = np.where(p_fclos > 0.0, p / p_fclos, 0.0)
+            ratio_fc = np.where((p_fclos > 0.0) & (p >= 0.0), p / p_fclos, 0.0)
             l_fclos = -3.542 * np.exp(-155.1 * ratio_fc) - 1.06 * np.exp(-6.342 * ratio_fc)
 
             # FoLoS branch (p_FcLoS < p <= p_LoS), Eq. (14)
             l_folos = 6.0 * (p - p_fclos) / (p_los - p_fclos)
 
-        return np.where(p > p_los, l_nlos, np.where(p <= p_fclos, l_fclos, l_folos))
+        l_ces = np.where(p > p_los, l_nlos, np.where(p <= p_fclos, l_fclos, l_folos))
+        return np.where((p < 0.0) | (p > 100.0) | np.isnan(p), np.nan, l_ces)
 
 
 __model = __ITU2108__()
