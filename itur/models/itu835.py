@@ -121,13 +121,26 @@ def _open_era5_memmaps(period, data_dir=None):
 
 
 def _normalize_era5_lat_lon(lat, lon):
-    """Validate latitude in [-90, 90] and normalize longitude to [-180, 180]."""
+    """Validate latitude in [-90, 90] and normalize finite longitude to [-180, 180]."""
     lat_f = float(lat)
     lon_f = float(lon)
     if not (-90.0 <= lat_f <= 90.0):
         raise ValueError(f"Latitude must be in [-90, 90] deg, got {lat_f}.")
+    if not np.isfinite(lon_f):
+        raise ValueError(f"Longitude must be finite, got {lon_f}.")
     lon_norm = 180.0 if lon_f == 180.0 else (lon_f + 180.0) % 360.0 - 180.0
     return lat_f, lon_norm
+
+
+def _select_latitude_band(lat, low_val, mid_val, high_val):
+    """Select low (<22 deg), mid (22..45 deg), or high (45..90 deg) band; NaN for invalid lat."""
+    abs_lat = np.abs(np.asarray(lat, dtype=float))
+    out = np.where(
+        abs_lat < 22,
+        low_val,
+        np.where(abs_lat < 45, mid_val, high_val),
+    )
+    return np.where(np.isnan(abs_lat) | (abs_lat > 90.0), np.nan, out)
 
 
 def _interp_vertical_column(h_km, z_col, t_col, p_col, wv_col):
@@ -300,6 +313,8 @@ class _ITU835_6:
                 ),
             )
 
+            T = np.where(h <= -6356.766, np.nan, T)
+
         return T + dT
 
     @staticmethod
@@ -378,6 +393,8 @@ class _ITU835_6:
                     ),
                 ),
             )
+
+            P = np.where(h <= -6356.766, np.nan, P)
 
         return P
 
@@ -638,52 +655,54 @@ class _ITU835_6:
     def temperature(self, lat, h, season="summer"):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
         if season == "summer":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_temperature(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_temperature_summer(h), self.high_latitude_temperature_summer(h)),
+                self.mid_latitude_temperature_summer(h),
+                self.high_latitude_temperature_summer(h),
             )
         if season == "winter":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_temperature(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_temperature_winter(h), self.high_latitude_temperature_winter(h)),
+                self.mid_latitude_temperature_winter(h),
+                self.high_latitude_temperature_winter(h),
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
     def pressure(self, lat, h, season="summer"):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
         if season == "summer":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_pressure(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_pressure_summer(h), self.high_latitude_pressure_summer(h)),
+                self.mid_latitude_pressure_summer(h),
+                self.high_latitude_pressure_summer(h),
             )
         if season == "winter":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_pressure(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_pressure_winter(h), self.high_latitude_pressure_winter(h)),
+                self.mid_latitude_pressure_winter(h),
+                self.high_latitude_pressure_winter(h),
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
     def water_vapour_density(self, lat, h, season="summer"):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-6."""
         if season == "summer":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_water_vapour(h),
-                np.where(
-                    np.abs(lat) < 45, self.mid_latitude_water_vapour_summer(h), self.high_latitude_water_vapour_summer(h)
-                ),
+                self.mid_latitude_water_vapour_summer(h),
+                self.high_latitude_water_vapour_summer(h),
             )
         if season == "winter":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_water_vapour(h),
-                np.where(
-                    np.abs(lat) < 45, self.mid_latitude_water_vapour_winter(h), self.high_latitude_water_vapour_winter(h)
-                ),
+                self.mid_latitude_water_vapour_winter(h),
+                self.high_latitude_water_vapour_winter(h),
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
@@ -884,39 +903,50 @@ class _ITU835_5:
     def standard_temperature(h, T_0=288.15):
         """ """
         H = np.array([0, 11, 20, 32, 47, 51, 71, 85])
-        T = np.array([0, -71.5, -71.5, -59.5, -17.5, -17.5, -73.5, -101.5]) + T_0
+        dT_layers = np.array([0, -71.5, -71.5, -59.5, -17.5, -17.5, -73.5, -101.5])
+        h_arr = np.asarray(h, dtype=float)
+        T_0_arr = np.asarray(T_0, dtype=float)
 
-        return np.interp(h, H, T)
+        return np.interp(h_arr, H, dT_layers) + T_0_arr
 
     @staticmethod
     def standard_pressure(h, T_0=288.15, P_0=1013.25):
         """ """
         H = [0, 11, 20, 32, 47, 51, 71, 85]
         L = [-6.5, 0, 1, 2.8, 0, -2.8, -2]
-        T = np.array([0, -71.5, -71.5, -59.5, -17.5, -17.5, -73.5, -101.5]) + T_0
+        dT_layers = [0.0, -71.5, -71.5, -59.5, -17.5, -17.5, -73.5, -101.5]
 
         h_arr = np.asarray(h, dtype=float)
-        orig_shape = h_arr.shape
-        h_flat = h_arr.ravel()
-        num_splits = np.minimum(np.searchsorted(H, h_flat), 7)
+        T_0_arr = np.asarray(T_0, dtype=float)
+        P_0_arr = np.asarray(P_0, dtype=float)
+        h_b, t0_b, p0_b = np.broadcast_arrays(h_arr, T_0_arr, P_0_arr)
 
-        ret = np.full(h_flat.shape, float(P_0), dtype=float)
-        for ret_i, n_split in enumerate(num_splits):
-            n = int(n_split)
-            P = np.zeros(n + 1)
-            P[0] = P_0
-            for i in range(n):
-                h_p = h_flat[ret_i] if i == (n - 1) else H[i + 1]
+        is_scalar = h_arr.ndim == 0 and T_0_arr.ndim == 0 and P_0_arr.ndim == 0
+        if h_b.size == 0:
+            return np.empty(h_b.shape, dtype=float)
+
+        T = [t0_b + dT for dT in dT_layers]
+        P = [p0_b]
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            for i in range(7):
                 if L[i] != 0:
-                    P[i + 1] = P[i] * (T[i] / (T[i] + L[i] * (h_p - H[i]))) ** (34.163 / L[i])
+                    P.append(P[i] * (T[i] / (T[i] + L[i] * (H[i + 1] - H[i]))) ** (34.163 / L[i]))
                 else:
-                    P[i + 1] = P[i] * np.exp(-34.163 * (h_p - H[i]) / T[i])
+                    P.append(P[i] * np.exp(-34.163 * (H[i + 1] - H[i]) / T[i]))
 
-            ret[ret_i] = P[-1]
+            ret = p0_b.astype(float, copy=True)
+            for i in range(7):
+                in_layer = (h_b > H[i]) & (h_b <= H[i + 1])
+                if L[i] != 0:
+                    layer_p = P[i] * (T[i] / (T[i] + L[i] * (h_b - H[i]))) ** (34.163 / L[i])
+                else:
+                    layer_p = P[i] * np.exp(-34.163 * (h_b - H[i]) / T[i])
+                ret = np.where(in_layer, layer_p, ret)
 
-        if orig_shape == ():
-            return float(ret[0])
-        return ret.reshape(orig_shape)
+        ret = np.where(~np.isfinite(h_b) | (h_b > 85.0), np.nan, ret)
+        if is_scalar:
+            return float(ret)
+        return ret
 
     def standard_water_vapour_density(self, h, h_0=2, rho_0=7.5):
         """ """
@@ -1177,52 +1207,54 @@ class _ITU835_5:
     def temperature(self, lat, h, season="summer"):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
         if season == "summer":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_temperature(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_temperature_summer(h), self.high_latitude_temperature_summer(h)),
+                self.mid_latitude_temperature_summer(h),
+                self.high_latitude_temperature_summer(h),
             )
         if season == "winter":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_temperature(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_temperature_winter(h), self.high_latitude_temperature_winter(h)),
+                self.mid_latitude_temperature_winter(h),
+                self.high_latitude_temperature_winter(h),
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
     def pressure(self, lat, h, season="summer"):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
         if season == "summer":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_pressure(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_pressure_summer(h), self.high_latitude_pressure_summer(h)),
+                self.mid_latitude_pressure_summer(h),
+                self.high_latitude_pressure_summer(h),
             )
         if season == "winter":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_pressure(h),
-                np.where(np.abs(lat) < 45, self.mid_latitude_pressure_winter(h), self.high_latitude_pressure_winter(h)),
+                self.mid_latitude_pressure_winter(h),
+                self.high_latitude_pressure_winter(h),
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
     def water_vapour_density(self, lat, h, season="summer"):
         """Sections 2, 3, and 4 of Recommendation ITU-R P.835-5."""
         if season == "summer":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_water_vapour(h),
-                np.where(
-                    np.abs(lat) < 45, self.mid_latitude_water_vapour_summer(h), self.high_latitude_water_vapour_summer(h)
-                ),
+                self.mid_latitude_water_vapour_summer(h),
+                self.high_latitude_water_vapour_summer(h),
             )
         if season == "winter":
-            return np.where(
-                np.abs(lat) < 22,
+            return _select_latitude_band(
+                lat,
                 self.low_latitude_water_vapour(h),
-                np.where(
-                    np.abs(lat) < 45, self.mid_latitude_water_vapour_winter(h), self.high_latitude_water_vapour_winter(h)
-                ),
+                self.mid_latitude_water_vapour_winter(h),
+                self.high_latitude_water_vapour_winter(h),
             )
         raise ValueError("The value for argument 'season' is not correct. Valid values are 'summer' and 'winter'.")
 
