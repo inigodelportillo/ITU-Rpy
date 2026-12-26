@@ -197,7 +197,7 @@ class _ITU837_7:
         # each location
         out = np.empty(len(P0anual), dtype=float)
         for i, P0_i in enumerate(P0anual):
-            if np.isnan(P0_i) or np.isnan(p) or p <= 0:
+            if np.isnan(P0_i) or np.isnan(p) or p <= 0 or p > 100:
                 out[i] = np.nan
             elif p >= P0_i or P0_i == 0:
                 out[i] = 0.0
@@ -234,8 +234,9 @@ class _ITU837_7:
             P_r_ge_Rii = P0ii * stats.norm.sf((log_R + 0.7938 - np.log(rii)) / 1.26)
             p_exceed = np.sum(Nii * P_r_ge_Rii, axis=-1) / 365.25
 
-        p_exceed = np.where(R_b.ravel() <= 0, P0anual, p_exceed)
-        p_exceed = np.where(np.isnan(P0anual) | np.isnan(R_b.ravel()), np.nan, p_exceed)
+        R_flat = R_b.ravel()
+        p_exceed = np.where(R_flat == 0, P0anual, p_exceed)
+        p_exceed = np.where(np.isnan(P0anual) | np.isnan(R_flat) | (R_flat < 0), np.nan, p_exceed)
         return p_exceed.reshape(lat_b.shape)
 
     def monthly_rainfall_probability(self, lat_d, lon_d, m):
@@ -304,7 +305,7 @@ class _ITU837_8(_ITU837_7):
         """
         P0_m, r_m = self._single_month_rain_params(lat_d, lon_d, m)
         p_val = float(p)
-        if np.isnan(p_val) or p_val <= 0:
+        if np.isnan(p_val) or p_val <= 0 or p_val > 100:
             return np.full(lat_d.shape, np.nan, dtype=float)
 
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -326,8 +327,8 @@ class _ITU837_8(_ITU837_7):
             log_R = np.where(R_f > 0, np.log(R_f), -np.inf)
             p_exceed = P0_m * stats.norm.sf((log_R + 0.7938 - np.log(r_m)) / 1.26)
 
-        p_exceed = np.where(R_f <= 0, P0_m, p_exceed)
-        p_exceed = np.where(np.isnan(P0_m) | np.isnan(R_f), np.nan, p_exceed)
+        p_exceed = np.where(R_f == 0, P0_m, p_exceed)
+        p_exceed = np.where(np.isnan(P0_m) | np.isnan(R_f) | (R_f < 0), np.nan, p_exceed)
         return p_exceed.reshape(lat_b.shape)
 
 
@@ -430,7 +431,7 @@ class _ITU837_6:
 
             # Return NaN for invalid inputs/OOB, 0 where p >= P0 or P0 <= 0
             Rp = np.where(
-                np.isnan(P0) | np.isnan(p) | (p <= 0),
+                np.isnan(P0) | np.isnan(p) | (p <= 0) | (p > 100),
                 np.nan,
                 np.where((p >= P0) | (P0 <= 0), 0.0, computeRp(P0, Mc, Ms)),
             )
@@ -445,24 +446,35 @@ class _ITU837_6:
         Mc = Beta * Mt
         Ms = (1 - Beta) * Mt
 
-        with np.errstate(divide="ignore", invalid="ignore"):
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             P0 = np.where(Pr6 > 0, Pr6 * (1 - np.exp(-0.0079 * (Ms / Pr6))), 0.0)
             P0 = np.where(np.isnan(Pr6) | np.isnan(Ms), np.nan, P0)
             a = 1.09
             b = (Mc + Ms) / (21797 * P0)
             c = 26.02 * b
-            R_pos = np.maximum(R_b, 0.0)
+            # Since c = 26.02 * b >= b >= 0, (1 + b * R) / (1 + c * R) >= 1 / 26.02.
+            # For R >= 2e4 mm/h (or +inf), a * R / 26.02 > 837 so P0 * exp(-exponent)
+            # underflows to 0.0 in float64 without risking inf / inf -> NaN overflow.
+            underflows_to_zero = (R_b >= 2e4) | np.isposinf(R_b)
+            R_safe = np.where(underflows_to_zero | (R_b <= 0), 0.0, R_b)
+            b_R = b * R_safe
+            c_R = c * R_safe
+            ratio = np.where(
+                np.isinf(b_R) | np.isinf(c_R),
+                1.0 / 26.02,
+                (1.0 + b_R) / (1.0 + c_R),
+            )
             p_exceed = np.where(
                 P0 > 0,
                 np.where(
-                    np.isposinf(R_pos),
-                    0.0,
-                    P0 * np.exp(-a * R_pos * (1 + b * R_pos) / (1 + c * R_pos)),
+                    R_b == 0,
+                    P0,
+                    np.where(underflows_to_zero, 0.0, P0 * np.exp(-a * R_safe * ratio)),
                 ),
                 0.0,
             )
 
-        p_exceed = np.where(np.isnan(P0) | np.isnan(R_b), np.nan, p_exceed)
+        p_exceed = np.where(np.isnan(P0) | np.isnan(R_b) | (R_b < 0), np.nan, p_exceed)
         return p_exceed.reshape(lat_b.shape)
 
     def monthly_rainfall_probability(self, lat_d, lon_d, m):
