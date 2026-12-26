@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 from astropy import units as u
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 from scipy.special import erfc
 
 from itur._typing import NumberLike
@@ -84,6 +84,12 @@ class _ITU1623_1_:
 
     @classmethod
     def fade_duration(cls, D_arr, A, el, f, T_tot):
+        D_arr = np.asarray(D_arr, dtype=float)
+        A = np.asarray(A, dtype=float)
+        el = np.asarray(el, dtype=float)
+        f = np.asarray(f, dtype=float)
+        T_tot = np.asarray(T_tot, dtype=float)
+
         if np.any(f < 10) or np.any(f > 50):
             warnings.warn(
                 "The method to compute fade duration parameters "
@@ -102,7 +108,6 @@ class _ITU1623_1_:
                 stacklevel=2,
             )
 
-        D_arr = np.asarray(D_arr, dtype=float)
         if np.any(D_arr < 1):
             warnings.warn(
                 "The method to compute fade duration parameters "
@@ -112,19 +117,30 @@ class _ITU1623_1_:
                 stacklevel=2,
             )
 
+        invalid_D = ~np.isfinite(D_arr) | (D_arr <= 0)
+        invalid_A = ~np.isfinite(A) | (A <= 0)
+        invalid_el = ~np.isfinite(el) | (el <= 0)
+        invalid_f = ~np.isfinite(f) | (f <= 0)
+        invalid = invalid_D | invalid_A | invalid_el | invalid_f
+
+        D_safe = np.where(invalid_D, 1.0, D_arr)
+        A_safe = np.where(invalid_A, 1.0, A)
+        el_safe = np.where(invalid_el, 1.0, el)
+        f_safe = np.where(invalid_f, 1.0, f)
+
         # Step 1: Calculate the mean duration D0 of the log-normal
         # distribution of the fraction of fading time due to fades of long
         # duration, given that the attenuation is greater than A:
-        D_0 = 80 * (el ** (-0.4)) * (f ** (1.4)) * (A ** (-0.39))  # seconds
+        D_0 = 80 * (el_safe ** (-0.4)) * (f_safe ** (1.4)) * (A_safe ** (-0.39))  # seconds
 
         # Step 2: Calculate the standard deviation σ of the lognormal
         # distribution of the fraction of fading time due to fades of long
         # duration:
-        sigma = 1.85 * (f ** (-0.05)) * (A ** (-0.027))
+        sigma = 1.85 * (f_safe ** (-0.05)) * (A_safe ** (-0.027))
 
         # Step 3: Calculate the exponent γ of the power-law distribution of
         # the fraction of fading time due to fades of short duration:
-        gamma = 0.055 * (f**0.65) * (A ** (-0.003))
+        gamma = 0.055 * (f_safe**0.65) * (A_safe ** (-0.003))
 
         # Step 4: Calculate the boundary between short and long fade
         # durations, Dt:
@@ -144,9 +160,6 @@ class _ITU1623_1_:
 
         # Step 7: Calculate the probability of occurrence of fade events
         # duration d longer than D given that attenuation a is greater than A:
-        invalid_D = ~np.isfinite(D_arr) | (D_arr <= 0)
-        D_safe = np.where(invalid_D, 1.0, D_arr)
-
         Q_ratio_p = Qfunc(np.log(D_safe / D_2) / sigma) / Qfunc(np.log(D_t / D_2) / sigma)
 
         p = np.where(
@@ -165,8 +178,8 @@ class _ITU1623_1_:
             ((1 - k) * Q_ratio_F),
         )
 
-        p = np.where(invalid_D, np.nan, p)
-        F = np.where(invalid_D, np.nan, F)
+        p = np.where(invalid, np.nan, p)
+        F = np.where(invalid, np.nan, F)
 
         # Step 9: Compute N(D,A), The total number of fades of duration d
         # longer than D for a given threshold A.
@@ -175,73 +188,153 @@ class _ITU1623_1_:
         N_tot = T_tot * (k / gamma) * ((1 - gamma) / (D_t ** (1 - gamma)))
 
         # Compute number of fades N(D,A)
-        N = N_tot * p
+        N = np.where(invalid, np.nan, N_tot * p)
 
         # Compute T(d > D|a > A), total fading time due to fades of duration d
         # longer than D for the threshold A:
-        T = T_tot * F
+        T = np.where(invalid, np.nan, T_tot * F)
 
-        return np.array([p, F, N, T])
+        return np.array(np.broadcast_arrays(p, F, N, T))
 
     @classmethod
     def fade_slope(cls, z, A, f_B, delta_t):
+        z = np.asarray(z, dtype=float)
+        A = np.asarray(A, dtype=float)
+        f_B = np.asarray(f_B, dtype=float)
+        delta_t = np.asarray(delta_t, dtype=float)
+
+        invalid_A = A < 0
+        invalid_f_B = f_B <= 0
+        invalid_delta_t = delta_t < 0
+        invalid_sigma = invalid_A | invalid_f_B | invalid_delta_t
+
+        A_safe = np.where(invalid_A, 1.0, A)
+        f_B_safe = np.where(invalid_f_B, 1.0, f_B)
+        delta_t_safe = np.where(invalid_delta_t, 1.0, delta_t)
+
         # Step 1: Calculate F (Eq. 18: sqrt(2*pi^2 / (1/f_B^b + (2*delta_t)^b)^(1/b)))
         b = 2.3
-        F = np.sqrt((2 * np.pi**2) / ((1 / f_B**b) + (2 * delta_t) ** b) ** (1 / b))  # eq. 18
+        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+            F = np.sqrt((2 * np.pi**2) / ((1 / f_B_safe**b) + (2 * delta_t_safe) ** b) ** (1 / b))  # eq. 18
 
         # Step 2: Calculate STD of the conditional fade slope
         # s is a parameter which depends on climate and elevation angle; an
         # overall average value in Europe and the United States of America,
         # at elevations between 10° and 50°, is s = 0.01
         s = 0.01
-        sigma_z = s * F * A
+        sigma_z = np.where(invalid_sigma, np.nan, s * F * A_safe)
 
-        if np.all(np.asarray(sigma_z) == 0):
-            z_arr = np.asarray(z, dtype=float)
-            p = np.where(z_arr == 0, np.inf, 0.0)
-            P = np.where(z_arr < 0, 1.0, np.where(z_arr > 0, 0.0, 0.5))
-            P2 = np.where(z_arr == 0, 1.0, 0.0)
-            if np.ndim(z) == 0:
-                return float(p), float(P), float(P2), sigma_z
-            return p, P, P2, sigma_z
+        z_b, sigma_z_b = np.broadcast_arrays(z, sigma_z)
+        is_zero = sigma_z_b == 0
+        sigma_safe = np.where(is_zero, 1.0, sigma_z_b)
 
-        # Step 3a: Calculate the conditional probability density function (Eq. 20)
-        z_over_sigmaz = z / sigma_z
-        abs_z_over_sigmaz = np.abs(z) / sigma_z
-        p = 2 / (np.pi * sigma_z * (1 + z_over_sigmaz**2) ** 2)  # eq. 20
+        # Dirac delta limit when sigma_z == 0 (e.g., A == 0), preserving NaN in z
+        z_nan = np.isnan(z_b)
+        p_zero = np.where(z_nan, np.nan, np.where(z_b == 0, np.inf, 0.0))
+        P_zero = np.where(z_nan, np.nan, np.where(z_b < 0, 1.0, np.where(z_b > 0, 0.0, 0.5)))
+        P2_zero = np.where(z_nan, np.nan, np.where(z_b == 0, 1.0, 0.0))
 
-        # Step 3b: Calculate P(ζ | A), the conditional complementary cumulative
-        # distribution function that fade slope ζ is exceeded for attenuation A:
-        P = 0.5 - z_over_sigmaz / (np.pi * (1 + z_over_sigmaz**2)) - (np.arctan(z_over_sigmaz) / np.pi)
+        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+            # Step 3a: Calculate the conditional probability density function (Eq. 20)
+            z_over_sigmaz = z_b / sigma_safe
+            abs_z_over_sigmaz = np.abs(z_b) / sigma_safe
+            u_sq = z_over_sigmaz**2
+            p_pos = 2.0 / (np.pi * sigma_safe * (1.0 + u_sq) ** 2)  # eq. 20
 
-        # Step 3b2: Calculate P(|ζ| | A), the conditional probability that the
-        # absolute value of fade slope ζ is exceeded for attenuation A:
-        P2 = 1 - 2 * abs_z_over_sigmaz / (np.pi * (1 + abs_z_over_sigmaz**2)) - (2 * np.arctan(abs_z_over_sigmaz) / np.pi)
+            # Step 3b: Calculate P(ζ | A), the conditional complementary cumulative
+            # distribution function that fade slope ζ is exceeded for attenuation A:
+            term = np.where(np.isinf(z_over_sigmaz), 0.0, z_over_sigmaz / (np.pi * (1.0 + u_sq)))
+            P_pos = 0.5 - term - (np.arctan(z_over_sigmaz) / np.pi)
 
+            # Step 3b2: Calculate P(|ζ| | A), the conditional probability that the
+            # absolute value of fade slope ζ is exceeded for attenuation A:
+            abs_term = np.where(np.isinf(abs_z_over_sigmaz), 0.0, abs_z_over_sigmaz / (np.pi * (1.0 + u_sq)))
+            P2_pos = 1.0 - 2.0 * abs_term - (2.0 * np.arctan(abs_z_over_sigmaz) / np.pi)
+
+        p = np.where(is_zero, p_zero, p_pos)
+        P = np.where(is_zero, P_zero, P_pos)
+        P2 = np.where(is_zero, P2_zero, P2_pos)
+
+        if z.ndim == 0 and sigma_z.ndim == 0:
+            return float(p), float(P), float(P2), float(sigma_z)
+        if sigma_z.ndim == 0:
+            return p, P, P2, float(sigma_z)
         return p, P, P2, sigma_z
 
     @classmethod
     def fade_depth(cls, N_target, D_target, A, PofA, el, f):
-        # Sort (A, PofA) by ascending attenuation so np.interp is always valid
         A_arr = np.asarray(A, dtype=float)
         PofA_arr = np.asarray(PofA, dtype=float)
-        order = np.argsort(A_arr)
-        A_sorted = A_arr[order]
-        log10_PofA = np.log10(PofA_arr[order])
+        if A_arr.ndim != 1 or PofA_arr.ndim != 1:
+            raise ValueError("A and PofA must be 1-D arrays.")
+        if A_arr.size == 0 or PofA_arr.size == 0:
+            raise ValueError("A and PofA must be non-empty 1-D arrays.")
+        if A_arr.shape != PofA_arr.shape:
+            raise ValueError(f"A and PofA must have the same shape, got {A_arr.shape} and {PofA_arr.shape}.")
 
-        a_lo = max(float(A_sorted[0]), 1e-12)
-        a_hi = float(A_sorted[-1])
+        el_arr = np.asarray(el, dtype=float)
+        f_arr = np.asarray(f, dtype=float)
+        if el_arr.size != 1 or f_arr.size != 1:
+            raise ValueError("el and f must be scalar values in fade_depth.")
+        el_scalar = float(el_arr.item())
+        f_scalar = float(f_arr.item())
 
         # Each (N_target, D_target) pair is an independent bounded 1-D root
         # problem on [a_lo, a_hi]. Broadcast the targets and solve each pair.
         n_target, d_target = np.broadcast_arrays(np.atleast_1d(N_target), np.atleast_1d(D_target))
 
+        def _nan_result():
+            if np.ndim(N_target) == 0 and np.ndim(D_target) == 0:
+                return float(np.nan)
+            return np.full(n_target.shape, np.nan, dtype=float)
+
+        if not (np.all(np.isfinite(A_arr)) and np.all(np.isfinite(PofA_arr))) or np.any(PofA_arr < 0):
+            warnings.warn(
+                "A and PofA must contain finite values with non-negative probabilities.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return _nan_result()
+
+        # Sort (A, PofA) by ascending attenuation so np.interp is always valid,
+        # and restrict to strictly positive probabilities to avoid log10(0) = -inf jumps.
+        order = np.argsort(A_arr)
+        A_sorted = A_arr[order]
+        PofA_sorted = PofA_arr[order]
+        pos = PofA_sorted > 0
+        if not np.any(pos):
+            warnings.warn(
+                "PofA contains no positive probability values; cannot solve fade depth.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return _nan_result()
+
+        A_pos = A_sorted[pos]
+        log10_PofA = np.log10(PofA_sorted[pos])
+
+        a_lo = max(float(A_pos[0]), 1e-12)
+        a_hi = float(A_pos[-1])
+        if a_hi <= 0 or a_lo > a_hi:
+            warnings.warn(
+                "Attenuation table contains no valid positive values; cannot solve fade depth.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return _nan_result()
+
         def solve(n_t, d_t):
             def delta_N_events(x):
-                P_it = 10 ** np.interp(x, A_sorted, log10_PofA)
+                P_it = 10 ** np.interp(x, A_pos, log10_PofA)
                 T_tot_it = (P_it / 100.0) * 365.25 * 86400.0
-                _, _, N_it, _ = cls.fade_duration(np.atleast_1d(d_t), x, el, f, T_tot_it)
+                _, _, N_it, _ = cls.fade_duration(np.atleast_1d(d_t), x, el_scalar, f_scalar, T_tot_it)
                 return float(n_t - N_it.item())
+
+            def delta_N_events_vec(x_arr):
+                P_it = 10 ** np.interp(x_arr, A_pos, log10_PofA)
+                T_tot_it = (P_it / 100.0) * 365.25 * 86400.0
+                _, _, N_it, _ = cls.fade_duration(d_t, x_arr, el_scalar, f_scalar, T_tot_it)
+                return n_t - N_it
 
             f_lo = delta_N_events(a_lo)
             f_hi = delta_N_events(a_hi)
@@ -249,7 +342,61 @@ class _ITU1623_1_:
                 return a_lo
             if f_hi == 0.0:
                 return a_hi
-            if not (np.isfinite(f_lo) and np.isfinite(f_hi)) or f_lo * f_hi > 0:
+            if not (np.isfinite(f_lo) and np.isfinite(f_hi)):
+                warnings.warn(
+                    f"Target N={n_t} at D={d_t} s is outside the reachable fade depth range [{a_lo}, {a_hi}] dB.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                return np.nan
+            if f_lo * f_hi > 0:
+                if a_lo < a_hi:
+                    knots = A_pos[(A_pos > a_lo) & (A_pos < a_hi)]
+                    x_grid = np.unique(
+                        np.concatenate(
+                            [
+                                np.geomspace(a_lo, a_hi, 256),
+                                np.linspace(a_lo, a_hi, 128),
+                                knots,
+                            ]
+                        )
+                    )
+                    vals = delta_N_events_vec(x_grid)
+                    zero_idx = np.flatnonzero(vals == 0.0)
+                    if zero_idx.size > 0:
+                        return float(x_grid[zero_idx[-1]])
+                    sign_changes = np.flatnonzero((vals[:-1] * vals[1:]) < 0)
+                    if sign_changes.size > 0:
+                        # Prefer the rightmost bracket (falling limb of N(A), i.e. the
+                        # minimum margin above which N(A) stays below N_target).
+                        idx = int(sign_changes[-1])
+                        return float(brentq(delta_N_events, x_grid[idx], x_grid[idx + 1], xtol=1e-12, rtol=1e-12))
+                    finite_idx = np.flatnonzero(np.isfinite(vals))
+                    if finite_idx.size > 0:
+                        if f_lo > 0:
+                            best = int(finite_idx[np.argmin(vals[finite_idx])])
+                            lo_b = float(x_grid[max(best - 1, 0)])
+                            hi_b = float(x_grid[min(best + 1, x_grid.size - 1)])
+                            opt = minimize_scalar(delta_N_events, bounds=(lo_b, hi_b), method="bounded")
+                            if opt.success and np.isfinite(opt.fun) and opt.fun <= 0.0:
+                                if opt.fun == 0.0:
+                                    return float(opt.x)
+                                if np.isfinite(vals[min(best + 1, x_grid.size - 1)]):
+                                    return float(brentq(delta_N_events, float(opt.x), hi_b, xtol=1e-12, rtol=1e-12))
+                                if np.isfinite(vals[max(best - 1, 0)]):
+                                    return float(brentq(delta_N_events, lo_b, float(opt.x), xtol=1e-12, rtol=1e-12))
+                        else:
+                            best = int(finite_idx[np.argmax(vals[finite_idx])])
+                            lo_b = float(x_grid[max(best - 1, 0)])
+                            hi_b = float(x_grid[min(best + 1, x_grid.size - 1)])
+                            opt = minimize_scalar(lambda x: -delta_N_events(x), bounds=(lo_b, hi_b), method="bounded")
+                            if opt.success and np.isfinite(opt.fun) and -opt.fun >= 0.0:
+                                if opt.fun == 0.0:
+                                    return float(opt.x)
+                                if np.isfinite(vals[min(best + 1, x_grid.size - 1)]):
+                                    return float(brentq(delta_N_events, float(opt.x), hi_b, xtol=1e-12, rtol=1e-12))
+                                if np.isfinite(vals[max(best - 1, 0)]):
+                                    return float(brentq(delta_N_events, lo_b, float(opt.x), xtol=1e-12, rtol=1e-12))
                 warnings.warn(
                     f"Target N={n_t} at D={d_t} s is outside the reachable fade depth range [{a_lo}, {a_hi}] dB.",
                     RuntimeWarning,
