@@ -4,11 +4,19 @@ import warnings
 
 import numpy as np
 from astropy import units as u
-from scipy.interpolate import RegularGridInterpolator
 from scipy.special import erfc
 
 from itur._typing import NumberLike
-from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.models.itu1144 import bilinear_interp_2d_regular
+from itur.utils import (
+    dataset_dir,
+    get_input_type,
+    load_data,
+    normalize_longitude,
+    prepare_input_array,
+    prepare_output_array,
+    prepare_quantity,
+)
 
 
 class __ITU678__:
@@ -80,17 +88,12 @@ class _ITU678_3_:
             lats_pad = np.ascontiguousarray(np.concatenate(([-90.0], lats_1d, [90.0])))
             lons_1d = np.ascontiguousarray(lons[0, :])
             vals_pad = np.ascontiguousarray(np.vstack((south_pole, vals_asc, north_pole)))
-            self._climatic_ratio_data = RegularGridInterpolator(
-                (lats_pad, lons_1d),
-                vals_pad,
-                method="linear",
-                bounds_error=False,
-            )
+            self._climatic_ratio_data = (lats_pad, lons_1d, vals_pad)
 
+        lats_pad, lons_1d, vals_pad = self._climatic_ratio_data
         lat_arr = np.asarray(lat, dtype=float)
-        lon_arr = np.mod(np.asarray(lon, dtype=float), 360.0)
-        lat_b, lon_b = np.broadcast_arrays(lat_arr, lon_arr)
-        return self._climatic_ratio_data(np.array([lat_b.ravel(), lon_b.ravel()]).T).reshape(lat_b.shape)
+        lon_arr = normalize_longitude(lon)
+        return bilinear_interp_2d_regular(lats_pad, lons_1d, vals_pad, lat_arr, lon_arr)
 
     def _variance_of_estimation_scalar(self, p_val):
         if np.isnan(p_val):
@@ -226,11 +229,33 @@ class _ITU678_3_:
         """
         p_arr = np.asarray(p, dtype=float)
         pr_arr = np.asarray(pr, dtype=float)
+        invalid_pr = ~np.isnan(pr_arr) & (~np.isfinite(pr_arr) | (pr_arr < 0.0) | (pr_arr > 1.0))
+        if np.any(invalid_pr):
+            bad_val = float(pr_arr[invalid_pr].flat[0])
+            raise ValueError(
+                f"Annual probability of exceedance pr={bad_val} is outside the valid domain [0, 1]. "
+                "ITU-R P.678 expects a fraction in [0, 1], not a percentage."
+            )
         # Eq. (8): ℜ = Q((p_ℜ − p) / σ(p)) = 0.5 · erfc((p_ℜ − p) / (√2 · σ(p)))
         # NOTE: σ(p) is the *standard deviation* — the square root of the variance
         #       returned by inter_annual_variability().
         sigma = np.sqrt(self.inter_annual_variability(p_arr, lat, lon))
-        return 0.5 * erfc((pr_arr - p_arr) / (sigma * np.sqrt(2)))
+        p_b, pr_b, sigma_b = np.broadcast_arrays(p_arr, pr_arr, sigma)
+        diff = pr_b - p_b
+        denom = sigma_b * np.sqrt(2.0)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            # When finite sigma underflows to 0.0 (e.g., subnormal p), take the
+            # analytical limit as sigma -> 0+: pr == p yields 0.5 (50%).
+            z = np.where(
+                denom > 0.0,
+                diff / denom,
+                np.where(
+                    np.isnan(diff) | np.isnan(denom),
+                    np.nan,
+                    np.where(diff == 0.0, 0.0, np.where(diff > 0.0, np.inf, -np.inf)),
+                ),
+            )
+        return 0.5 * erfc(z)
 
 
 class _ITU678_2_(_ITU678_3_):
