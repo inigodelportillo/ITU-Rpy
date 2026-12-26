@@ -133,7 +133,7 @@ class _ITU839_2_:
                 ),
             ),
         )
-        return np.where(np.abs(lat_d) > 90, np.nan, h0)
+        return np.where(np.isnan(lat_d) | (np.abs(lat_d) > 90), np.nan, h0)
 
     def rain_height(self, lat_d, lon_d):
         r"""
@@ -146,17 +146,25 @@ class _ITU839_2_:
 
             h_r = 3.2 - 0.075 (\phi - 35) \qquad \text{for} \qquad
             35 \le \phi \le 70 \quad \text{(km)}
+
+        Notes
+        -----
+        ITU-R P.839-1/-2 does not specify a western longitude bound for
+        "North America and Europe west of 60° E longitude". This
+        implementation wraps longitudes to ``[-180°, 180°)`` and applies the
+        regional formula for ``lon < 60°``, producing a 0.9 km step
+        discontinuity at both ``60° E`` and the ``±180°`` antimeridian for
+        ``35° <= lat <= 70°``.
         """
         h0 = self.isoterm_0(lat_d, lon_d)
         lon_signed = ((lon_d + 180.0) % 360.0) - 180.0
-        return np.where(
-            np.logical_and(
-                np.logical_and(35 <= lat_d, lat_d <= 70),
-                lon_signed < 60.0,
-            ),
+        in_lat_band = np.logical_and(35 <= lat_d, lat_d <= 70)
+        hr = np.where(
+            np.logical_and(in_lat_band, lon_signed < 60.0),
             3.2 - 0.075 * (lat_d - 35.0),
             h0,
         )
+        return np.where(np.logical_and(in_lat_band, ~np.isfinite(lon_d)), np.nan, hr)
 
 
 class _ITU839_1_(_ITU839_2_):
@@ -270,12 +278,18 @@ def rain_height(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     r"""
     Estimate the annual mean rain height for propagation prediction.
 
-    The mean annual rain height above mean sea level, :math:`h_R`,
-    may be obtained from the 0° C isotherm as:
+    For ITU-R P.839-3 and P.839-4, the mean annual rain height above mean
+    sea level, :math:`h_R`, is obtained from the 0° C isotherm height as:
 
     .. math::
 
       h_R = h_0 + 0.36 \qquad \text{km}
+
+    Earlier versions differ: P.839-0 uses :math:`h_R = h_0` globally, and
+    P.839-1/-2 use :math:`h_R = 3.2 - 0.075 (\phi - 35) = h_0 - 0.9` km for
+    ``35° <= lat <= 70°`` with wrapped longitudes in ``[-180°, 60°)`` (leaving
+    a 0.9 km step at both ``60° E`` and the ``±180°`` antimeridian) and
+    :math:`h_R = h_0` elsewhere.
 
     Parameters
     ----------
