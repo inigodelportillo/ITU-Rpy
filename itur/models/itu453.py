@@ -108,22 +108,23 @@ _DN_AVAILABLE_P = np.array([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 
 _NWET_AVAILABLE_P = np.array([0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99])
 
 
-def _interpolate_log_p(lat, lon, p, available_p, eval_fn, map_name, clamp_nonneg=False):
-    if not np.isfinite(p) or p <= 0:
+def _interpolate_log_p(lat, lon, p, available_p, eval_fn, map_name, clamp_nonneg=False, reject_above_100=True):
+    if not np.isfinite(p) or p <= 0 or (reject_above_100 and p > 100):
         return np.full(lat.shape, np.nan, dtype=float)
 
-    if p < available_p[0] or p > available_p[-1]:
-        warnings.warn(
-            f"Recommendation ITU-R P.453 {map_name} digital maps are "
-            f"only defined for probabilities p between "
-            f"{available_p[0]:g}% and {available_p[-1]:g}%",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-
-    if p in available_p:
-        res = eval_fn(lat, lon, float(p)).reshape(lat.shape)
+    matches = np.flatnonzero(np.isclose(p, available_p, rtol=1e-7, atol=0.0))
+    if matches.size > 0:
+        res = eval_fn(lat, lon, float(available_p[matches[0]])).reshape(lat.shape)
     else:
+        if p < available_p[0] or p > available_p[-1]:
+            warnings.warn(
+                f"Recommendation ITU-R P.453 {map_name} digital maps are "
+                f"only defined for probabilities p between "
+                f"{available_p[0]:g}% and {available_p[-1]:g}%",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+
         idx = available_p.searchsorted(p, side="right") - 1
         idx = np.clip(idx, 0, len(available_p) - 2)
 
@@ -234,11 +235,14 @@ class _ITU453_13_:
         else:
             raise ValueError(f"Invalid type_hydrometeor '{type_hydrometeor}'. Valid values are 'water' and 'ice'.")
 
-        e_s = EF * a * np.exp((b - T / d) * T / (T + c))
+        e_s = EF * a * np.exp(np.divide((b - T / d) * T, T + c))
         return e_s
 
     def map_wet_term_radio_refractivity(self, lat, lon, p):
-        return _interpolate_log_p(lat, lon, p, _NWET_AVAILABLE_P, self.N_wet, "N_wet", clamp_nonneg=True)
+        # Preserve existing test/itur_test.py:819-822 contract (p > 100 extrapolated & clamped >= 0).
+        return _interpolate_log_p(
+            lat, lon, p, _NWET_AVAILABLE_P, self.N_wet, "N_wet", clamp_nonneg=True, reject_above_100=False
+        )
 
     @classmethod
     def surface_refractivity(cls, hs, N0=315.0, h0=7.35):
@@ -282,7 +286,7 @@ class _ITU453_12_(_ITU453_13_):
         return self._N_wet(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
 
     def map_wet_term_radio_refractivity(self, lat, lon, p):
-        if not np.isfinite(p) or p <= 0:
+        if not np.isfinite(p) or p <= 0 or p > 100:
             return np.full(lat.shape, np.nan, dtype=float)
         return self.N_wet(lat, lon)
 
@@ -314,7 +318,7 @@ class _ITU453_11_(_ITU453_12_):
         else:
             raise ValueError(f"Invalid type_hydrometeor '{type_hydrometeor}'. Valid values are 'water' and 'ice'.")
 
-        e_s = EF * a * np.exp((b - T / d) * T / (T + c))
+        e_s = EF * a * np.exp(np.divide((b - T / d) * T, T + c))
         return e_s
 
 
@@ -371,7 +375,7 @@ class _ITU453_9_(_ITU453_10_):
         else:
             raise ValueError(f"Invalid type_hydrometeor '{type_hydrometeor}'. Valid values are 'water' and 'ice'.")
 
-        e_s = a * np.exp(b * T / (T + c))  # Eq. 6
+        e_s = a * np.exp(np.divide(b * T, T + c))  # Eq. 6
         if np.ndim(P) > 0:
             e_s = np.broadcast_to(e_s, np.broadcast_shapes(np.shape(T), np.shape(P))).copy()
         return e_s
