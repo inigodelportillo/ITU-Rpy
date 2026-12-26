@@ -13,6 +13,7 @@ from itur.utils import (
     get_input_type,
     load_data,
     load_data_interpolator,
+    normalize_longitude,
     prepare_input_array,
     prepare_output_array,
     prepare_quantity,
@@ -435,7 +436,7 @@ def surface_water_vapour_density(lat: NumberLike, lon: NumberLike, p: NumberLike
     else:
         type_output = get_input_type(lat)
     lat_arr = prepare_input_array(lat_val)
-    lon_arr = np.mod(prepare_input_array(lon_val), 360)
+    lon_arr = normalize_longitude(prepare_input_array(lon_val))
     alt_arr = prepare_input_array(alt_val)
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
@@ -487,7 +488,7 @@ def total_water_vapour_content(lat: NumberLike, lon: NumberLike, p: NumberLike, 
     else:
         type_output = get_input_type(lat)
     lat_arr = prepare_input_array(lat_val)
-    lon_arr = np.mod(prepare_input_array(lon_val), 360)
+    lon_arr = normalize_longitude(prepare_input_array(lon_val))
     alt_arr = prepare_input_array(alt_val)
     if alt_arr is None:
         lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
