@@ -490,7 +490,8 @@ def elevation_angle(
     -------
     elevation : numpy.ndarray
         Elevation angle between the satellite and each point in
-        ``(lat_grid, lon_grid)`` (degrees).
+        ``(lat_grid, lon_grid)`` (degrees). It is negative where the
+        satellite is below the horizon.
 
     References
     ----------
@@ -510,6 +511,7 @@ def elevation_angle(
 
     # Compute the elevation angle as described in
     gamma = np.arccos(np.clip(np.sin(lat2) * np.sin(lat1) + np.cos(lat1) * np.cos(lat2) * np.cos(lon2 - lon1), -1, 1))
-    elevation = np.arccos(np.sin(gamma) / np.sqrt(1 + (RE / rs) ** 2 - 2 * (RE / rs) * np.cos(gamma)))  # In radians
+    # arctan2 keeps the sign: the elevation is negative beyond the horizon (cos(gamma) < RE / rs)
+    elevation = np.arctan2(np.cos(gamma) - RE / rs, np.sin(gamma))  # In radians
 
     return np.rad2deg(elevation)

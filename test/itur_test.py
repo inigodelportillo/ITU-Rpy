@@ -521,6 +521,29 @@ class TestIturUtils(HermeticTestCase):
         )
         np.testing.assert_allclose(val, np.array([[1565.10909922], [3106.12677679]]))
 
+    def test_elevation_angle_against_vectors(self):
+        """Compare with the angle between the local vertical and the line of sight, on both sides of the horizon."""
+
+        def unit(lat, lon):
+            lat, lon = np.deg2rad(lat), np.deg2rad(lon)
+            return np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=-1)
+
+        radius = 6371.0
+        lat, lon = np.meshgrid(np.arange(-85, 86, 17.0), np.arange(-175, 176, 25.0))
+        for h, lat_s, lon_s in ((550, 40, -3), (1200, -60, 150), (35786, 0, -77)):
+            up = unit(lat, lon)
+            sight = (radius + h) * unit(lat_s, lon_s) - radius * up
+            expected = np.rad2deg(np.arcsin(np.sum(sight * up, axis=-1) / np.linalg.norm(sight, axis=-1)))
+            self.assertTrue((expected < 0).any() and (expected > 0).any())
+            np.testing.assert_allclose(itur.utils.elevation_angle(h, lat_s, lon_s, lat, lon), expected, atol=1e-6)
+
+        # Overhead, and seen from the opposite side of the Earth
+        np.testing.assert_allclose(itur.utils.elevation_angle(35786, 0, 0, [0, 0], [0, 180]), [90, -90], atol=1e-6)
+
+        # A moving satellite and one station, with units
+        el = itur.utils.elevation_angle(550 * itur.u.km, 0, np.array([0.0, 40.0]), 0, 0)
+        self.assertTrue(el[0] > 89.9 and el[1] < 0)
+
     def test_distance_method_dispatch(self):
         from unittest import mock
 
