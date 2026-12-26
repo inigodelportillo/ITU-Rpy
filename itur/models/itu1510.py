@@ -1,11 +1,38 @@
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 from astropy import units as u
 
 from itur._typing import IntLike, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
+
+
+def _validate_coordinate(value: Any, name: str) -> None:
+    """Reject None, boolean, and complex coordinates before array coercion."""
+    if value is None:
+        raise TypeError(f"{name} cannot be None.")
+    if isinstance(value, (bool, np.bool_)):
+        raise TypeError(f"{name} must be real numeric values, got boolean {value!r}.")
+    if isinstance(value, (complex, np.complexfloating)):
+        raise TypeError(f"{name} must be real numeric values, got complex {value!r}.")
+    if isinstance(value, u.Quantity):
+        _validate_coordinate(value.value, name)
+        return
+    if isinstance(value, np.ndarray):
+        if value.dtype == np.bool_:
+            raise TypeError(f"{name} must be real numeric values, got boolean array.")
+        if np.issubdtype(value.dtype, np.complexfloating):
+            raise TypeError(f"{name} must be real numeric values, got complex array.")
+        if value.dtype == object:
+            for item in value.flat:
+                _validate_coordinate(item, name)
+        return
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            _validate_coordinate(item, name)
 
 
 class __ITU1510__:
@@ -21,6 +48,8 @@ class __ITU1510__:
     # ITU-R P.1510 recommendation.
 
     def __init__(self, version=1):
+        if isinstance(version, (bool, np.bool_)) or not isinstance(version, (int, np.integer)):
+            raise TypeError(f"Version must be an integer, got {version!r}.")
         if version == 1:
             self.instance = _ITU1510_1_()
         elif version == 0:
@@ -42,6 +71,10 @@ class __ITU1510__:
 
     def surface_month_mean_temperature(self, lat, lon, m):
         # Abstract method to compute the monthly surface mean temperature
+        if isinstance(self.instance, _ITU1510_0_):
+            return self.instance.surface_month_mean_temperature(lat, lon, m)
+        if isinstance(m, u.Quantity):
+            raise TypeError(f"Month index m must be an integer between 1 and 12, got {m!r}.")
         fcn = np.vectorize(self.instance.surface_month_mean_temperature, excluded=[0, 1], otypes=[np.ndarray])
         return np.array(fcn(lat, lon, m).tolist())
 
@@ -177,6 +210,8 @@ def surface_mean_temperature(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     [1] Mean surface temperature:
     https://www.itu.int/rec/R-REC-P.1510/en
     """
+    _validate_coordinate(lat, "Latitude")
+    _validate_coordinate(lon, "Longitude")
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, "Latitude")
     lon_val = prepare_quantity(lon, u.deg, "Longitude")
@@ -221,6 +256,8 @@ def surface_month_mean_temperature(lat: NumberLike, lon: NumberLike, m: IntLike)
     [1] Mean surface temperature:
     https://www.itu.int/rec/R-REC-P.1510/en
     """
+    _validate_coordinate(lat, "Latitude")
+    _validate_coordinate(lon, "Longitude")
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, "Latitude")
     lon_val = prepare_quantity(lon, u.deg, "Longitude")
