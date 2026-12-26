@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from astropy import units as u
 from scipy.special import erfinv
@@ -45,6 +47,8 @@ class __ITU2109__:
     """
 
     def __init__(self, version=2):
+        if isinstance(version, bool) or not isinstance(version, (int, np.integer)):
+            raise TypeError(f"Version {version!r} must be an integer (0, 1, or 2).")
         if version == 2:
             self.instance = _ITU2109_2()
         elif version == 1:
@@ -74,12 +78,23 @@ class _ITU2109_2:
     @staticmethod
     def building_entry_loss(f, el, p, building_type):
         """Annex 1 §3 building entry loss model (Eqs. 1-10, Table 1)."""
+        if f is None:
+            raise TypeError("Frequency 'f' must not be None.")
+        if el is None:
+            raise TypeError("Elevation angle 'el' must not be None.")
+        if p is None:
+            raise TypeError("Probability 'p' must not be None.")
+
         f = np.asarray(f, dtype=float)
         el = np.asarray(el, dtype=float)
         p = np.asarray(p, dtype=float)
 
-        if np.any((p <= 0.0) | (p >= 100.0)):
-            raise ValueError("Probability 'p' must lie strictly between 0 and 100 (%).")
+        if np.any(~np.isfinite(f) | (f <= 0.0)):
+            raise ValueError("Frequency 'f' must be finite and strictly positive (GHz).")
+        if np.any(~np.isfinite(el)):
+            raise ValueError("Elevation angle 'el' must be finite (deg).")
+        if np.any(~np.isfinite(p) | (p <= 0.0) | (p >= 100.0)):
+            raise ValueError("Probability 'p' must be finite and lie strictly between 0 and 100 (%).")
 
         r_c, s_c, t_c, u_c, v_c, w_c, x_c, y_c, z_c = _TABLE_1_COEFFS[building_type]
         log_f = np.log10(f)
@@ -90,6 +105,22 @@ class _ITU2109_2:
         mu_2 = w_c + x_c * log_f  # Eq. (6)
         sigma_1 = u_c + v_c * log_f  # Eq. (7)
         sigma_2 = y_c + z_c * log_f  # Eq. (8)
+
+        if np.any((sigma_1 <= 0.0) | (sigma_2 <= 0.0)):
+            warnings.warn(
+                "Recommendation ITU-R P.2109 is only applicable for frequencies "
+                "between about 0.08 GHz and 100 GHz; extrapolated frequency yields "
+                "non-positive sigma_1 or sigma_2 in Eqs. (7)-(8), so monotonicity "
+                "in probability 'p' is not preserved.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+        elif np.any((f < 0.08) | (f > 100.0)):
+            warnings.warn(
+                "Recommendation ITU-R P.2109 is only applicable for frequencies between about 0.08 GHz and 100 GHz.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
 
         P = p / 100.0
         F_inv = np.sqrt(2.0) * erfinv(2.0 * P - 1.0)
