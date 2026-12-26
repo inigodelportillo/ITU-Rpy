@@ -5,7 +5,15 @@ from astropy import units as u
 
 from itur._typing import IntLike, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.utils import (
+    get_input_type,
+    load_data_interpolator,
+    prepare_input_array,
+    prepare_output_array,
+    prepare_quantity,
+    require_int,
+    validate_real_numeric,
+)
 
 
 class __ITU1510__:
@@ -21,6 +29,7 @@ class __ITU1510__:
     # ITU-R P.1510 recommendation.
 
     def __init__(self, version=1):
+        version = require_int(version, "Version")
         if version == 1:
             self.instance = _ITU1510_1_()
         elif version == 0:
@@ -42,6 +51,10 @@ class __ITU1510__:
 
     def surface_month_mean_temperature(self, lat, lon, m):
         # Abstract method to compute the monthly surface mean temperature
+        if isinstance(self.instance, _ITU1510_0_):
+            return self.instance.surface_month_mean_temperature(lat, lon, m)
+        if isinstance(m, u.Quantity):
+            raise TypeError(f"Month index m must be an integer between 1 and 12, got {m!r}.")
         fcn = np.vectorize(self.instance.surface_month_mean_temperature, excluded=[0, 1], otypes=[np.ndarray])
         return np.array(fcn(lat, lon, m).tolist())
 
@@ -177,6 +190,8 @@ def surface_mean_temperature(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     [1] Mean surface temperature:
     https://www.itu.int/rec/R-REC-P.1510/en
     """
+    validate_real_numeric(lat, "Latitude")
+    validate_real_numeric(lon, "Longitude")
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, "Latitude")
     lon_val = prepare_quantity(lon, u.deg, "Longitude")
@@ -221,6 +236,8 @@ def surface_month_mean_temperature(lat: NumberLike, lon: NumberLike, m: IntLike)
     [1] Mean surface temperature:
     https://www.itu.int/rec/R-REC-P.1510/en
     """
+    validate_real_numeric(lat, "Latitude")
+    validate_real_numeric(lon, "Longitude")
     type_output = get_input_type(lat)
     lat_val = prepare_quantity(lat, u.deg, "Latitude")
     lon_val = prepare_quantity(lon, u.deg, "Longitude")
