@@ -378,8 +378,8 @@ class _ITU833_10:
 
     def maximum_woodland_attenuation(self, f_mhz, environment=None, A1=None, alpha=None):
         f_arr = np.asarray(f_mhz, dtype=np.float64)
-        if np.any(f_arr <= 0):
-            raise ValueError("Frequency must be strictly positive.")
+        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
+            raise ValueError("Frequency must be finite and strictly positive.")
         if A1 is None or alpha is None:
             env_key = self._DEFAULT_AM_ENVIRONMENT if environment is None else _normalize_key(environment)
             if env_key not in self._AM_VALID_ENVIRONMENTS:
@@ -390,17 +390,25 @@ class _ITU833_10:
             env_a1, env_alpha = _AM_ENVIRONMENTS[env_key]
             A1 = env_a1 if A1 is None else A1
             alpha = env_alpha if alpha is None else alpha
-        return float(A1) * (f_arr ** float(alpha))
+        a1_arr = np.asarray(A1, dtype=np.float64)
+        alpha_arr = np.asarray(alpha, dtype=np.float64)
+        if np.any(~np.isfinite(a1_arr)) or np.any(a1_arr < 0):
+            raise ValueError("Coefficient A1 must be finite and non-negative.")
+        if np.any(~np.isfinite(alpha_arr)):
+            raise ValueError("Exponent alpha must be finite.")
+        return a1_arr * (f_arr**alpha_arr)
 
     @staticmethod
     def woodland_attenuation(d, gamma, A_m):
         d_arr = np.asarray(d, dtype=np.float64)
         g_arr = np.asarray(gamma, dtype=np.float64)
         am_arr = np.asarray(A_m, dtype=np.float64)
-        if np.any(d_arr < 0):
-            raise ValueError("Vegetation path length d must be non-negative.")
-        if np.any(am_arr <= 0):
-            raise ValueError("Maximum attenuation A_m must be strictly positive.")
+        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
+            raise ValueError("Vegetation path length d must be finite and non-negative.")
+        if np.any(~np.isfinite(g_arr)) or np.any(g_arr < 0):
+            raise ValueError("Specific attenuation gamma must be finite and non-negative.")
+        if np.any(~np.isfinite(am_arr)) or np.any(am_arr <= 0):
+            raise ValueError("Maximum attenuation A_m must be finite and strictly positive.")
         return am_arr * (1.0 - np.exp(-d_arr * g_arr / am_arr))
 
     @staticmethod
@@ -425,10 +433,12 @@ class _ITU833_10:
         f_arr = np.asarray(f_mhz, dtype=np.float64)
         d_arr = np.asarray(d, dtype=np.float64)
         el_arr = np.asarray(el, dtype=np.float64)
-        if np.any(f_arr <= 0):
-            raise ValueError("Frequency must be strictly positive.")
-        if np.any(d_arr <= 0):
-            raise ValueError("Vegetation depth d must be strictly positive.")
+        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
+            raise ValueError("Frequency must be finite and strictly positive.")
+        if np.any(~np.isfinite(d_arr)) or np.any(d_arr <= 0):
+            raise ValueError("Vegetation depth d must be finite and strictly positive.")
+        if np.any(~np.isfinite(el_arr)) or np.any(el_arr < 0):
+            raise ValueError("Elevation angle el must be finite and non-negative.")
 
         key = _normalize_key(tree_type)
         use_seasonal = month is not None or key in _TABLE3_SEASONAL
@@ -436,8 +446,8 @@ class _ITU833_10:
             if month is None:
                 raise ValueError(f"Tree type {tree_type!r} uses the seasonal model (Eq. 5) and requires 'month' (1..12).")
             m_arr = np.asarray(month, dtype=np.float64)
-            if np.any((m_arr < 1) | (m_arr > 12)):
-                raise ValueError("Month must be between 1 and 12.")
+            if np.any(~np.isfinite(m_arr)) or np.any((m_arr < 1) | (m_arr > 12)):
+                raise ValueError("Month must be finite and between 1 and 12.")
             hemi = hemisphere.strip().lower()
             if hemi in ("north", "northern", "n"):
                 k_h = np.abs(m_arr - 6.5)
@@ -455,8 +465,11 @@ class _ITU833_10:
             A_v = defaults["A"] if A is None else float(A)
             E_v = defaults["E"] if E is None else float(E)
             G_v = defaults["G"] if G is None else float(G)
+            if np.any(el_arr + E_v <= 0):
+                raise ValueError("Elevation angle el must satisfy el + E > 0.")
             B_v = cls._seasonal_exponent_B(f_arr, k_h) if B is None else np.asarray(B, dtype=np.float64)
-            return A_v * (f_arr**B_v) * np.log10(d_arr) * ((el_arr + E_v) ** G_v) - 4.0
+            # Eq. (5) subtracts a constant 4.0 dB; clamp passive excess loss to >= 0 dB
+            return np.maximum(A_v * (f_arr**B_v) * np.log10(d_arr) * ((el_arr + E_v) ** G_v) - 4.0, 0.0)
 
         # Non-seasonal Eq. (3)-(4) (Austria pine Table 2 or explicit A, B, C, E, G)
         if key != "austria_pine" and any(v is None for v in (A, B, C, E, G)):
@@ -469,6 +482,8 @@ class _ITU833_10:
         C_v = _TABLE2_PINE["C"] if C is None else float(C)
         E_v = _TABLE2_PINE["E"] if E is None else float(E)
         G_v = _TABLE2_PINE["G"] if G is None else float(G)
+        if np.any(el_arr + E_v <= 0):
+            raise ValueError("Elevation angle el must satisfy el + E > 0.")
         return A_v * (f_arr**B_v) * (d_arr**C_v) * ((el_arr + E_v) ** G_v)
 
     @classmethod
@@ -476,10 +491,12 @@ class _ITU833_10:
         f_arr = np.asarray(f_mhz, dtype=np.float64)
         el_arr = np.asarray(el, dtype=np.float64)
         p_arr = np.asarray(p, dtype=np.float64)
-        if np.any(f_arr <= 0):
-            raise ValueError("Frequency must be strictly positive.")
-        if np.any((p_arr <= 0) | (p_arr > 100)):
-            raise ValueError("Exceedance percentage p must be in (0, 100].")
+        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
+            raise ValueError("Frequency must be finite and strictly positive.")
+        if np.any(~np.isfinite(el_arr)) or np.any(el_arr < 0):
+            raise ValueError("Elevation angle el must be finite and non-negative.")
+        if np.any(~np.isfinite(p_arr)) or np.any((p_arr <= 0) | (p_arr > 100)):
+            raise ValueError("Exceedance percentage p must be finite and in (0, 100].")
 
         key = _normalize_key(tree_type)
         defaults = _TABLE3_SEASONAL.get(key)
@@ -490,21 +507,29 @@ class _ITU833_10:
         A_v = defaults["A"] if A is None else float(A)
         E_v = defaults["E"] if E is None else float(E)
         G_v = defaults["G"] if G is None else float(G)
+        if np.any(el_arr + E_v <= 0):
+            raise ValueError("Elevation angle el must satisfy el + E > 0.")
 
         d = 243.0 * (p_arr / 100.0) * ((el_arr + 1.0) ** -0.93047) + 1.0
         k_h = 5.5 - 5.0 * p_arr / 100.0
         B = cls._seasonal_exponent_B(f_arr, k_h)
-        return A_v * (f_arr**B) * np.log10(d) * ((el_arr + E_v) ** G_v) - 4.0 * (p_arr / 100.0) + 0.4
+        # Eq. (6) subtracts 4*(p/100) dB; clamp passive excess loss to >= 0 dB
+        return np.maximum(A_v * (f_arr**B) * np.log10(d) * ((el_arr + E_v) ** G_v) - 4.0 * (p_arr / 100.0) + 0.4, 0.0)
 
     @staticmethod
     def single_tree_attenuation_below_1ghz(d, gamma, A_max=None):
         d_arr = np.asarray(d, dtype=np.float64)
         g_arr = np.asarray(gamma, dtype=np.float64)
-        if np.any(d_arr < 0):
-            raise ValueError("Vegetation path length d must be non-negative.")
+        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
+            raise ValueError("Vegetation path length d must be finite and non-negative.")
+        if np.any(~np.isfinite(g_arr)) or np.any(g_arr < 0):
+            raise ValueError("Specific attenuation gamma must be finite and non-negative.")
         a_et = d_arr * g_arr
         if A_max is not None:
-            a_et = np.minimum(a_et, np.asarray(A_max, dtype=np.float64))
+            amax_arr = np.asarray(A_max, dtype=np.float64)
+            if np.any(np.isnan(amax_arr)) or np.any(amax_arr < 0):
+                raise ValueError("Maximum excess attenuation A_max must be non-negative and not NaN.")
+            a_et = np.minimum(a_et, amax_arr)
         return a_et
 
     @staticmethod
@@ -516,8 +541,10 @@ class _ITU833_10:
             raise ValueError(
                 f"No RET table entries for species={species!r} with in_leaf={leaf_flag}. Available species: {valid}."
             )
-        freq_table = _RET_TABLES[(key, leaf_flag)]
         f_val = float(f_ghz)
+        if not math.isfinite(f_val) or f_val <= 0.0:
+            raise ValueError(f"Frequency must be finite and strictly positive, got {f_val}.")
+        freq_table = _RET_TABLES[(key, leaf_flag)]
         nearest_f = min(freq_table.keys(), key=lambda fk: abs(fk - f_val))
         alpha, beta, albedo, sigma_tau = freq_table[nearest_f]
         lai_in, lai_out, leaf_size = _RET_METADATA[key]
@@ -536,12 +563,12 @@ class _ITU833_10:
     @staticmethod
     def ret_scattered_attenuation(d, alpha, beta_deg, albedo, sigma_tau, bw_3db_deg, N=11, M=10):
         d_arr = np.asarray(d, dtype=np.float64)
-        if np.any(d_arr < 0):
-            raise ValueError("Vegetation depth d must be non-negative.")
-        if int(N) != N or int(N) < 3 or int(N) % 2 == 0:
-            raise ValueError(f"N must be an odd integer >= 3 (recommended 11 <= N <= 21), got {N}.")
-        if int(M) != M or int(M) < 1:
-            raise ValueError(f"M must be a positive integer, got {M}.")
+        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
+            raise ValueError("Vegetation depth d must be finite and non-negative.")
+        if isinstance(N, bool) or not isinstance(N, (int, np.integer)) or int(N) < 3 or int(N) % 2 == 0:
+            raise ValueError(f"N must be an odd integer >= 3 (recommended 11 <= N <= 21), got {N!r}.")
+        if isinstance(M, bool) or not isinstance(M, (int, np.integer)) or int(M) < 1:
+            raise ValueError(f"M must be a positive integer, got {M!r}.")
         N = int(N)
         M = int(M)
 
@@ -552,13 +579,18 @@ class _ITU833_10:
             raise ValueError(f"Forward-scatter ratio alpha must be in [0, 1], got {alpha_f}.")
         if not (0.0 <= W_f < 1.0):
             raise ValueError(f"Albedo W must be in [0, 1), got {W_f}.")
-        if sigma_f < 0.0:
-            raise ValueError(f"sigma_tau must be non-negative, got {sigma_f}.")
+        if not math.isfinite(sigma_f) or sigma_f < 0.0:
+            raise ValueError(f"sigma_tau must be finite and non-negative, got {sigma_f}.")
 
-        dg_R = np.deg2rad(0.6 * float(bw_3db_deg))
-        beta_S = np.deg2rad(0.6 * float(beta_deg))
-        if dg_R <= 0.0:
-            raise ValueError("Receive antenna 3 dB beamwidth must be strictly positive.")
+        beta_f = float(beta_deg)
+        bw_f = float(bw_3db_deg)
+        if not math.isfinite(beta_f) or beta_f < 0.0:
+            raise ValueError(f"Phase function beamwidth beta must be finite and non-negative, got {beta_f}.")
+        if not math.isfinite(bw_f) or bw_f <= 0.0 or bw_f >= 180.0:
+            raise ValueError(f"Receive antenna 3 dB beamwidth must be in (0, 180) degrees, got {bw_f}.")
+
+        dg_R = np.deg2rad(0.6 * bw_f)
+        beta_S = np.deg2rad(0.6 * beta_f)
 
         tau = sigma_f * d_arr
         tau_hat = (1.0 - alpha_f * W_f) * tau
@@ -622,14 +654,21 @@ class _ITU833_10:
         else:
             I2 = 0.0
 
+        # Clamp I_tot to <= 1.0 to avoid unphysical negative loss at wide beamwidths
+        # where the small-angle approximation (dg_R = 0.6 * bw_3db) breaks down.
         I_tot = np.maximum(np.exp(-tau) + I1 + I2, 1e-300)
-        return -10.0 * np.log10(I_tot)
+        return np.maximum(-10.0 * np.log10(I_tot), 0.0)
 
     @staticmethod
     def combine_single_tree_losses(L_sidea, L_sideb, L_top, L_ground, L_scat):
-        terms = [np.asarray(x, dtype=np.float64) for x in (L_sidea, L_sideb, L_top, L_ground, L_scat)]
-        total_power = sum(10.0 ** (-t / 10.0) for t in terms)
-        return -10.0 * np.log10(total_power)
+        terms = np.broadcast_arrays(*[np.asarray(x, dtype=np.float64) for x in (L_sidea, L_sideb, L_top, L_ground, L_scat)])
+        stacked = np.stack(terms, axis=0)
+        min_loss = np.min(stacked, axis=0)
+        finite_min = np.isfinite(min_loss)
+        safe_min = np.where(finite_min, min_loss, 0.0)
+        with np.errstate(over="ignore", under="ignore", divide="ignore", invalid="ignore"):
+            shifted_power = np.sum(10.0 ** (-(stacked - safe_min) / 10.0), axis=0)
+            return np.where(finite_min, safe_min - 10.0 * np.log10(shifted_power), min_loss)
 
     @staticmethod
     def seasonal_60ghz_attenuation_cdf(x, tree_type, season="summer"):
@@ -642,7 +681,8 @@ class _ITU833_10:
             )
         _, a, b = _TABLE11_WEIBULL_60GHZ[(key, seas)]
         x_arr = np.asarray(x, dtype=np.float64)
-        return np.where(x_arr <= 0.0, 0.0, 1.0 - np.exp(-((np.maximum(x_arr, 0.0) / a) ** b)))
+        with np.errstate(over="ignore"):
+            return np.where(x_arr <= 0.0, 0.0, 1.0 - np.exp(-((np.maximum(x_arr, 0.0) / a) ** b)))
 
     @staticmethod
     def seasonal_60ghz_angle_of_arrival_cdf(x, tree_type, season="summer"):
@@ -660,8 +700,8 @@ class _ITU833_10:
     @staticmethod
     def wind_fade_std(v):
         v_arr = np.asarray(v, dtype=np.float64)
-        if np.any(v_arr < 0):
-            raise ValueError("Wind speed v must be non-negative.")
+        if np.any(~np.isfinite(v_arr)) or np.any(v_arr < 0):
+            raise ValueError("Wind speed v must be finite and non-negative.")
         return v_arr / 4.0
 
     @staticmethod
@@ -872,17 +912,29 @@ class _ITU833_4(_ITU833_5):
         f_arr = np.asarray(f_ghz, dtype=np.float64)
         d_arr = np.asarray(d, dtype=np.float64)
         amin_arr = np.asarray(A_min, dtype=np.float64)
-        if np.any(f_arr <= 0):
-            raise ValueError("Frequency must be strictly positive.")
-        if np.any(d_arr < 0):
-            raise ValueError("Vegetation depth d must be non-negative.")
-        if np.any(amin_arr <= 0):
-            raise ValueError("Minimum illumination area A_min must be strictly positive.")
+        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
+            raise ValueError("Frequency must be finite and strictly positive.")
+        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
+            raise ValueError("Vegetation depth d must be finite and non-negative.")
+        if np.any(~np.isfinite(amin_arr)) or np.any(amin_arr <= 0):
+            raise ValueError("Minimum illumination area A_min must be finite and strictly positive.")
 
         a, b, c, k0, r_f, a0 = _DUAL_SLOPE_V3_V4_PARAMS[bool(in_leaf)]
         r0 = a * f_arr
         r_inf = b / (f_arr**c)
-        k = k0 - 10.0 * np.log10(a0 * (1.0 - np.exp(-amin_arr / a0)) * (1.0 - np.exp(-r_f * f_arr)))
+        if np.any(r0 <= r_inf):
+            raise ValueError(
+                "Empirical dual-slope model (ITU-R P.833-3/4) is outside its valid frequency domain "
+                "(initial slope R0 <= final slope R_inf; valid above 5 GHz)."
+            )
+        arg = a0 * (-np.expm1(-amin_arr / a0)) * (-np.expm1(-r_f * f_arr))
+        with np.errstate(divide="ignore"):
+            k = k0 - 10.0 * np.log10(arg)
+        if np.any(~np.isfinite(k)) or np.any(k <= 0):
+            raise ValueError(
+                "Empirical dual-slope model (ITU-R P.833-3/4) turnover constant k is non-positive or non-finite "
+                "for the given frequency and A_min."
+            )
         return r_inf * d_arr + k * (1.0 - np.exp(-(r0 - r_inf) * d_arr / k))
 
     @staticmethod
@@ -895,11 +947,20 @@ class _ITU833_4(_ITU833_5):
         theta_r = np.asarray(theta_R_deg, dtype=np.float64)
         hv_arr = np.asarray(h_v, dtype=np.float64)
         wv_arr = np.asarray(w_v, dtype=np.float64)
-        if np.any(r1_arr <= 0) or np.any(r2_arr <= 0) or np.any(hv_arr <= 0) or np.any(wv_arr <= 0):
-            raise ValueError("Distances r1, r2 and vegetation dimensions h_v, w_v must be strictly positive.")
+        if (
+            np.any(~np.isfinite(r1_arr))
+            or np.any(~np.isfinite(r2_arr))
+            or np.any(~np.isfinite(hv_arr))
+            or np.any(~np.isfinite(wv_arr))
+            or np.any(r1_arr <= 0)
+            or np.any(r2_arr <= 0)
+            or np.any(hv_arr <= 0)
+            or np.any(wv_arr <= 0)
+        ):
+            raise ValueError("Distances r1, r2 and vegetation dimensions h_v, w_v must be finite and strictly positive.")
         for ang in (phi_t, phi_r, theta_t, theta_r):
-            if np.any((ang <= 0) | (ang >= 180)):
-                raise ValueError("Antenna 3 dB beamwidths must be in (0, 180) degrees.")
+            if np.any(~np.isfinite(ang)) or np.any((ang <= 0) | (ang >= 180)):
+                raise ValueError("Antenna 3 dB beamwidths must be finite and in (0, 180) degrees.")
 
         h1 = 2.0 * r1_arr * np.tan(np.deg2rad(phi_t) / 2.0)
         h2 = 2.0 * r2_arr * np.tan(np.deg2rad(phi_r) / 2.0)
@@ -943,12 +1004,12 @@ class _ITU833_2(_ITU833_3):
         f_arr = np.asarray(f_ghz, dtype=np.float64)
         d_arr = np.asarray(d, dtype=np.float64)
         w_arr = np.asarray(W, dtype=np.float64)
-        if np.any(f_arr <= 0):
-            raise ValueError("Frequency must be strictly positive.")
-        if np.any(d_arr < 0):
-            raise ValueError("Vegetation depth d must be non-negative.")
-        if np.any(w_arr <= 0):
-            raise ValueError("Illumination width W must be strictly positive.")
+        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
+            raise ValueError("Frequency must be finite and strictly positive.")
+        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
+            raise ValueError("Vegetation depth d must be finite and non-negative.")
+        if np.any(~np.isfinite(w_arr)) or np.any(w_arr <= 0):
+            raise ValueError("Illumination width W must be finite and strictly positive.")
 
         a, b, c, k, r0, r_inf = _DUAL_SLOPE_V2_PARAMS[bool(in_leaf)]
         w_c = w_arr**c
@@ -962,12 +1023,24 @@ class _ITU833_2(_ITU833_3):
         b_tx = np.asarray(B_tx_deg, dtype=np.float64)
         b_rx = np.asarray(B_rx_deg, dtype=np.float64)
         omega_arr = np.asarray(omega, dtype=np.float64)
-        if np.any(r1_arr < 0) or np.any(r2_arr < 0) or np.any(d_arr < 0):
-            raise ValueError("Distances r1, r2 and vegetation depth d must be non-negative.")
-        if np.any(omega_arr <= 0):
-            raise ValueError("Physical vegetation width omega must be strictly positive.")
-        if np.any((b_tx <= 0) | (b_tx >= 90)) or np.any((b_rx <= 0) | (b_rx >= 90)):
-            raise ValueError("Antenna 3 dB beamwidths B_tx and B_rx must be in (0, 90) degrees.")
+        if (
+            np.any(~np.isfinite(r1_arr))
+            or np.any(~np.isfinite(r2_arr))
+            or np.any(~np.isfinite(d_arr))
+            or np.any(r1_arr < 0)
+            or np.any(r2_arr < 0)
+            or np.any(d_arr < 0)
+        ):
+            raise ValueError("Distances r1, r2 and vegetation depth d must be finite and non-negative.")
+        if np.any(~np.isfinite(omega_arr)) or np.any(omega_arr <= 0):
+            raise ValueError("Physical vegetation width omega must be finite and strictly positive.")
+        if (
+            np.any(~np.isfinite(b_tx))
+            or np.any(~np.isfinite(b_rx))
+            or np.any((b_tx <= 0) | (b_tx >= 90))
+            or np.any((b_rx <= 0) | (b_rx >= 90))
+        ):
+            raise ValueError("Antenna 3 dB beamwidths B_tx and B_rx must be finite and in (0, 90) degrees.")
 
         tan_tx = np.tan(np.deg2rad(b_tx))
         tan_rx = np.tan(np.deg2rad(b_rx))
@@ -1049,10 +1122,18 @@ def maximum_woodland_attenuation(
     [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
-    type_output = get_input_type(f)
+    ref_arg = f
+    if np.ndim(ref_arg) == 0:
+        for cand in (A1, alpha):
+            if cand is not None and np.ndim(cand) > 0:
+                ref_arg = cand
+                break
+    type_output = get_input_type(ref_arg)
     f_ghz = prepare_quantity(f, u.GHz, "Frequency")
     f_mhz = np.asarray(f_ghz, dtype=np.float64) * 1000.0
-    val = __model.maximum_woodland_attenuation(f_mhz, environment=environment, A1=A1, alpha=alpha)
+    a1_db = prepare_quantity(A1, u.dB, "A1")
+    alpha_val = prepare_quantity(alpha, u.dimensionless_unscaled, "alpha")
+    val = __model.maximum_woodland_attenuation(f_mhz, environment=environment, A1=a1_db, alpha=alpha_val)
     return prepare_output_array(val, type_output) * u.dB
 
 
@@ -1493,8 +1574,9 @@ def ret_scattered_attenuation(
     type_output = get_input_type(d)
     d_m = prepare_quantity(d, u.m, "Vegetation depth")
     beta_deg = prepare_quantity(beta, u.deg, "Phase function beamwidth")
+    sigma_inv_m = prepare_quantity(sigma_tau, 1 / u.m, "Combined absorption and scatter coefficient")
     bw_deg = prepare_quantity(bw_3db, u.deg, "Receive antenna 3 dB beamwidth")
-    val = __model.ret_scattered_attenuation(d_m, alpha, beta_deg, albedo, sigma_tau, bw_deg, N=N, M=M)
+    val = __model.ret_scattered_attenuation(d_m, alpha, beta_deg, albedo, sigma_inv_m, bw_deg, N=N, M=M)
     return prepare_output_array(val, type_output) * u.dB
 
 
