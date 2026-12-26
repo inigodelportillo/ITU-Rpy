@@ -229,7 +229,10 @@ class _ITU841_7:
         if self._global_trans_horizon_ns and reg == "global" and eff in ("trans_horizon_land", "trans_horizon_sea"):
             if N_s is None:
                 raise ValueError("Local surface refractivity N_s is required for global trans-horizon paths.")
-            Q_1 = 5.8 - 0.03 * np.exp(float(N_s) / 75.0)
+            ns = float(N_s)
+            if not np.isfinite(ns):
+                raise ValueError(f"Local surface refractivity N_s must be finite, got {N_s}.")
+            Q_1 = 1.0 if ns >= 75.0 * np.log(160.0) else float(np.clip(5.8 - 0.03 * np.exp(ns / 75.0), 1.0, 12.0))
             return Q_1, 0.13
 
         key = (reg, eff)
@@ -241,6 +244,8 @@ class _ITU841_7:
     def conversion_factor(p, Q_1=2.85, beta=0.13):
         """Compute conversion factor Q(p) per Annex 1 Equation (4)."""
         Q_1, beta = _validate_params(Q_1, beta)
+        if p is None:
+            raise TypeError("Annual exceedance probability 'p' must not be None.")
         p = np.asarray(p, dtype=float)
         if np.any((p < 0.0) | (p > 100.0)):
             raise ValueError("Annual exceedance probability 'p' must be within [0, 100] (%).")
@@ -249,20 +254,26 @@ class _ITU841_7:
         Q_3 = Q_1 * (3.0 ** (-beta))
         alpha = np.log(Q_3) / np.log(0.3)
 
-        with np.errstate(divide="ignore", invalid="ignore"):
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             p_pos = np.where(p > 0.0, p, 1.0)
             q_mid = Q_1 * (p_pos ** (-beta))
             q_hi = Q_3 * ((p_pos / 30.0) ** alpha)
 
         Q = np.where(
-            p <= p_0,
-            12.0,
-            np.where(p <= 3.0, q_mid, np.where(p <= 30.0, Q_3, q_hi)),
+            np.isnan(p),
+            np.nan,
+            np.where(
+                p <= p_0,
+                12.0,
+                np.where(p <= 3.0, q_mid, np.where(p <= 30.0, Q_3, q_hi)),
+            ),
         )
         return np.clip(Q, 1.0, 12.0)
 
     def annual_to_worst_month(self, p, Q_1=2.85, beta=0.13, cumulative=False):
         """Convert annual probability (%) to worst-month probability (%) (Eqs. 1-4)."""
+        if p is None:
+            raise TypeError("Probability 'p' must not be None.")
         p = np.asarray(p, dtype=float)
         if np.any((p < 0.0) | (p > 100.0)):
             raise ValueError("Probability must be within [0, 100] (%).")
@@ -275,6 +286,8 @@ class _ITU841_7:
     def worst_month_to_annual(p_w, Q_1=2.85, beta=0.13, cumulative=False):
         """Convert worst-month probability (%) to annual probability (%) (Eqs. 2-6)."""
         Q_1, beta = _validate_params(Q_1, beta)
+        if p_w is None:
+            raise TypeError("Probability 'p_w' must not be None.")
         p_w = np.asarray(p_w, dtype=float)
         if np.any((p_w < 0.0) | (p_w > 100.0)):
             raise ValueError("Probability must be within [0, 100] (%).")
@@ -283,27 +296,39 @@ class _ITU841_7:
         p_0 = (Q_1 / 12.0) ** (1.0 / beta)
         pw_0 = 12.0 * p_0
         Q_3 = Q_1 * (3.0 ** (-beta))
-        pw_3 = 3.0 * Q_3
-        pw_30 = 30.0 * Q_3
-        alpha = np.log(Q_3) / np.log(0.3)
 
-        with np.errstate(divide="ignore", invalid="ignore"):
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
             pw_pos = np.where(pw_exc > 0.0, pw_exc, 1.0)
             p_branch1 = pw_exc / 12.0
             p_branch2 = (pw_pos / Q_1) ** (1.0 / (1.0 - beta))
-            p_branch3 = pw_exc / Q_3
-            p_branch4 = 30.0 * ((pw_pos / pw_30) ** (1.0 / (1.0 + alpha))) if pw_30 < 100.0 else p_branch3
 
-        p_exc = np.where(
-            pw_exc <= pw_0,
-            p_branch1,
-            np.where(
-                pw_exc <= pw_3,
-                p_branch2,
-                np.where(pw_exc <= pw_30, p_branch3, p_branch4),
-            ),
-        )
-        p_exc = np.clip(p_exc, 0.0, 100.0)
+            if Q_3 < 1.0:
+                p_1 = min(float(Q_1 ** (1.0 / beta)), 3.0)
+                p_exc = np.where(
+                    pw_exc <= pw_0,
+                    p_branch1,
+                    np.where(pw_exc <= p_1, p_branch2, pw_exc),
+                )
+            else:
+                pw_3 = 3.0 * Q_3
+                pw_30 = 30.0 * Q_3
+                p_branch3 = pw_exc / Q_3
+                if pw_30 < 100.0:
+                    one_plus_alpha = np.log1p((pw_30 - 100.0) / 100.0) / np.log(0.3)
+                    p_branch4 = 100.0 * np.exp(np.log1p((pw_pos - 100.0) / 100.0) / one_plus_alpha)
+                else:
+                    p_branch4 = p_branch3
+                p_exc = np.where(
+                    pw_exc <= pw_0,
+                    p_branch1,
+                    np.where(
+                        pw_exc <= pw_3,
+                        p_branch2,
+                        np.where(pw_exc <= pw_30, p_branch3, p_branch4),
+                    ),
+                )
+
+        p_exc = np.where(np.isnan(pw_exc), np.nan, np.clip(p_exc, 0.0, 100.0))
         return (100.0 - p_exc) if cumulative else p_exc
 
 
