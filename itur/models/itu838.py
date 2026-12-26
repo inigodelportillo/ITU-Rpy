@@ -7,7 +7,7 @@ import numpy as np
 from astropy import units as u
 
 from itur._typing import NumberLike
-from itur.utils import prepare_quantity
+from itur.utils import as_real_float_array, prepare_quantity
 
 
 class __ITU838__:
@@ -42,11 +42,11 @@ class __ITU838__:
 
     def rain_specific_attenuation_coefficients(self, f, el, tau):
         # Abstract method to compute rain specific attenuation coefficients
-        f_arr = np.asarray(f, dtype=float)
-        el_arr = np.asarray(el, dtype=float)
-        tau_arr = np.asarray(tau, dtype=float)
+        f_arr = as_real_float_array(f, "Frequency", fill_masked_nan=True)
+        el_arr = as_real_float_array(el, "Elevation angle", fill_masked_nan=True)
+        tau_arr = as_real_float_array(tau, "Polarization tilt angle", fill_masked_nan=True)
 
-        f_max = 1000.0 if self.__version__ >= 2 else 400.0
+        f_max = 1000.0 if self.__version__ >= 3 else 400.0
         finite_pos = np.isfinite(f_arr) & (f_arr > 0)
         if np.any(finite_pos & ((f_arr < 1.0) | (f_arr > f_max))):
             warnings.warn(
@@ -57,7 +57,7 @@ class __ITU838__:
             )
 
         invalid_f = (~np.isfinite(f_arr)) | (f_arr <= 0)
-        f_safe = np.where(invalid_f, 1.0, f_arr)
+        f_safe = np.clip(np.where(invalid_f, 1.0, f_arr), 1.0, f_max)
         k, alpha = self.instance.rain_specific_attenuation_coefficients(f_safe, el_arr, tau_arr)
         k = np.where(invalid_f, np.nan, k)
         alpha = np.where(invalid_f, np.nan, alpha)
@@ -67,8 +67,8 @@ class __ITU838__:
 
     def rain_specific_attenuation(self, R, f, el, tau):
         # Abstract method to compute rain specific attenuation
+        R_arr = as_real_float_array(R, "Rain rate", fill_masked_nan=True)
         k, alpha = self.rain_specific_attenuation_coefficients(f, el, tau)
-        R_arr = np.asarray(R, dtype=float)
         invalid_R = (~np.isfinite(R_arr)) | (R_arr < 0)
         R_safe = np.where(invalid_R | (R_arr == 0), 1.0, R_arr)
         res = np.where(
