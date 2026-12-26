@@ -4,10 +4,16 @@ import numpy as np
 from astropy import units as u
 
 from itur._typing import NumberLike
-from itur.utils import get_input_type, prepare_output_array, prepare_quantity
+from itur.utils import as_real_float_array, get_input_type, prepare_output_array, prepare_quantity
 
 # Exact SI speed of light in vacuum (m/s)
 _SPEED_OF_LIGHT = 299792458.0
+_LOG10_4PI = np.log10(4.0 * np.pi)
+_LOG10_C = np.log10(_SPEED_OF_LIGHT)
+_LOG10_FSPL_FACTOR = _LOG10_4PI + 12.0 - _LOG10_C
+_SQRT_30_PER_KM = np.sqrt(30.0) * 1e-3
+_PFD_FACTOR = 1.0 / (4.0 * np.pi * 1e6)
+_PR_FACTOR = (_SPEED_OF_LIGHT / (4.0 * np.pi * 1e12)) ** 2
 
 
 class __ITU525__:
@@ -76,16 +82,13 @@ class _ITU525_5:
 
         Parameters ``f`` in GHz and ``d`` in km.
         """
-        f = np.asarray(f, dtype=float)
-        d = np.asarray(d, dtype=float)
+        f = as_real_float_array(f, "Frequency 'f'")
+        d = as_real_float_array(d, "Distance 'd'")
         if np.any(f <= 0.0):
             raise ValueError("Frequency 'f' must be strictly positive.")
         if np.any(d <= 0.0):
             raise ValueError("Distance 'd' must be strictly positive.")
-        f_hz = f * 1e9
-        d_m = d * 1e3
-        wavelength = _SPEED_OF_LIGHT / f_hz
-        return 20.0 * np.log10(4.0 * np.pi * d_m / wavelength)
+        return 20.0 * (np.log10(f) + np.log10(d) + _LOG10_FSPL_FACTOR)
 
     @staticmethod
     def free_space_radar_loss(f, d, sigma):
@@ -93,19 +96,16 @@ class _ITU525_5:
 
         Parameters ``f`` in GHz, ``d`` in km, ``sigma`` in m^2.
         """
-        f = np.asarray(f, dtype=float)
-        d = np.asarray(d, dtype=float)
-        sigma = np.asarray(sigma, dtype=float)
+        f = as_real_float_array(f, "Frequency 'f'")
+        d = as_real_float_array(d, "Distance 'd'")
+        sigma = as_real_float_array(sigma, "Radar cross-section 'sigma'")
         if np.any(f <= 0.0):
             raise ValueError("Frequency 'f' must be strictly positive.")
         if np.any(d <= 0.0):
             raise ValueError("Distance 'd' must be strictly positive.")
         if np.any(sigma <= 0.0):
             raise ValueError("Radar cross-section 'sigma' must be strictly positive.")
-        f_hz = f * 1e9
-        d_m = d * 1e3
-        wavelength = _SPEED_OF_LIGHT / f_hz
-        return 30.0 * np.log10(4.0 * np.pi) + 40.0 * np.log10(d_m) - 20.0 * np.log10(wavelength) - 10.0 * np.log10(sigma)
+        return 30.0 * _LOG10_4PI + 40.0 * (np.log10(d) + 3.0) + 20.0 * (np.log10(f) + 9.0 - _LOG10_C) - 10.0 * np.log10(sigma)
 
     @staticmethod
     def free_space_field_strength(eirp, d):
@@ -113,14 +113,13 @@ class _ITU525_5:
 
         Parameters ``eirp`` in W and ``d`` in km.
         """
-        eirp = np.asarray(eirp, dtype=float)
-        d = np.asarray(d, dtype=float)
+        eirp = as_real_float_array(eirp, "Transmitted e.i.r.p.")
+        d = as_real_float_array(d, "Distance 'd'")
         if np.any(eirp < 0.0):
             raise ValueError("Transmitted e.i.r.p. must be non-negative.")
         if np.any(d <= 0.0):
             raise ValueError("Distance 'd' must be strictly positive.")
-        d_m = d * 1e3
-        return np.sqrt(30.0 * eirp) / d_m
+        return (_SQRT_30_PER_KM * np.sqrt(eirp)) / d
 
     @staticmethod
     def free_space_power_flux_density(eirp, d):
@@ -128,14 +127,15 @@ class _ITU525_5:
 
         Parameters ``eirp`` in W and ``d`` in km.
         """
-        eirp = np.asarray(eirp, dtype=float)
-        d = np.asarray(d, dtype=float)
+        eirp = as_real_float_array(eirp, "Transmitted e.i.r.p.")
+        d = as_real_float_array(d, "Distance 'd'")
         if np.any(eirp < 0.0):
             raise ValueError("Transmitted e.i.r.p. must be non-negative.")
         if np.any(d <= 0.0):
             raise ValueError("Distance 'd' must be strictly positive.")
-        d_m = d * 1e3
-        return eirp / (4.0 * np.pi * d_m**2)
+        m_p, e_p = np.frexp(eirp)
+        m_d, e_d = np.frexp(d)
+        return np.ldexp((m_p * _PFD_FACTOR) / (m_d * m_d), e_p - 2 * e_d)
 
     @staticmethod
     def free_space_received_power(eirp, f, d):
@@ -143,19 +143,20 @@ class _ITU525_5:
 
         Parameters ``eirp`` in W, ``f`` in GHz, ``d`` in km.
         """
-        eirp = np.asarray(eirp, dtype=float)
-        f = np.asarray(f, dtype=float)
-        d = np.asarray(d, dtype=float)
+        eirp = as_real_float_array(eirp, "Transmitted e.i.r.p.")
+        f = as_real_float_array(f, "Frequency 'f'")
+        d = as_real_float_array(d, "Distance 'd'")
         if np.any(eirp < 0.0):
             raise ValueError("Transmitted e.i.r.p. must be non-negative.")
         if np.any(f <= 0.0):
             raise ValueError("Frequency 'f' must be strictly positive.")
         if np.any(d <= 0.0):
             raise ValueError("Distance 'd' must be strictly positive.")
-        f_hz = f * 1e9
-        d_m = d * 1e3
-        wavelength = _SPEED_OF_LIGHT / f_hz
-        return eirp * (wavelength / (4.0 * np.pi * d_m)) ** 2
+        m_p, e_p = np.frexp(eirp)
+        m_f, e_f = np.frexp(f)
+        m_d, e_d = np.frexp(d)
+        denom = m_f * m_d
+        return np.ldexp((m_p * _PR_FACTOR) / (denom * denom), e_p - 2 * (e_f + e_d))
 
 
 class _ITU525_4(_ITU525_5):
