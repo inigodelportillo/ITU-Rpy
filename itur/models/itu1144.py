@@ -171,8 +171,9 @@ def _prepare_ascending_regular_grid(lats_o, lons_o, values):
 
 def _masked_mul(values, weights):
     """Multiply ``values * weights`` while treating zero weights as exact 0.0."""
+    zero = 0.0 * values.unit if hasattr(values, "unit") else 0.0
     with np.errstate(invalid="ignore"):
-        return np.where(weights == 0, 0.0, values * weights)
+        return np.where(weights == 0, zero, values * weights)
 
 
 def masked_bilinear_combine(corners, weights):
@@ -440,12 +441,21 @@ class _ITU1144_13_:
             np.maximum(np.abs(lon_b - lon_a), np.abs(lon_c - lon_a)),
             np.maximum(np.abs(lon_d - lon_a), np.abs(lon - lon_a)),
         )
-        if np.any(raw_span > 180.0):
+        if hasattr(raw_span, "unit"):
+            from astropy import units as u
+
+            half_turn = (180.0 * u.deg).to(raw_span.unit)
+            full_turn = (360.0 * u.deg).to(raw_span.unit)
+        else:
+            half_turn = 180.0
+            full_turn = 360.0
+        wraps = raw_span > half_turn
+        if np.any(wraps):
             lon_ref = lon_a
-            lon_b = np.where(raw_span > 180.0, lon_ref + (lon_b - lon_ref + 180.0) % 360.0 - 180.0, lon_b)
-            lon_c = np.where(raw_span > 180.0, lon_ref + (lon_c - lon_ref + 180.0) % 360.0 - 180.0, lon_c)
-            lon_d = np.where(raw_span > 180.0, lon_ref + (lon_d - lon_ref + 180.0) % 360.0 - 180.0, lon_d)
-            lon = np.where(raw_span > 180.0, lon_ref + (lon - lon_ref + 180.0) % 360.0 - 180.0, lon)
+            lon_b = np.where(wraps, lon_ref + (lon_b - lon_ref + half_turn) % full_turn - half_turn, lon_b)
+            lon_c = np.where(wraps, lon_ref + (lon_c - lon_ref + half_turn) % full_turn - half_turn, lon_c)
+            lon_d = np.where(wraps, lon_ref + (lon_d - lon_ref + half_turn) % full_turn - half_turn, lon_d)
+            lon = np.where(wraps, lon_ref + (lon - lon_ref + half_turn) % full_turn - half_turn, lon)
 
         t = (lat - lat0) / (lat1 - lat0)
         s = (lon - lon_a + t * (lon_a - lon_c)) / (lon_b - lon_a + t * (lon_a - lon_c + lon_d - lon_b))

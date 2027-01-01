@@ -169,13 +169,6 @@ def test_is_regular_grid_sheared_and_random_fuzz() -> None:
         assert not bool(itu1144.is_regular_grid(lats_skew, lons))
 
 
-@pytest.mark.xfail(
-    reason=(
-        "is_regular_grid uses absolute atol=1e-7 in the orthogonality check (itu1144.py:134), "
-        "so a strongly skewed grid with step 1e-8 is misclassified as regular."
-    ),
-    strict=True,
-)
 def test_is_regular_grid_rejects_skewed_tiny_step_grid() -> None:
     lats, lons = _make_regular_grid(np.arange(4.0) * 1e-8, np.arange(4.0) * 1e-8)
     lats_skewed = lats + 0.5 * lons
@@ -360,14 +353,6 @@ def test_regular_interpolators_dtypes_and_tiny_grids() -> None:
 
 
 @pytest.mark.parametrize("bad_val", [np.nan, np.inf, -np.inf])
-@pytest.mark.xfail(
-    reason=(
-        "bicubic_2D_interpolator (_bicubic_2D_interpolator_reg, itu1144.py:278-286) multiplies "
-        "zero kernel weights K(±1)=K(±2)=0 by NaN/Inf stencil entries, turning exact finite "
-        "grid nodes adjacent to NaN/Inf cells into NaN via IEEE 0.0*NaN / 0.0*Inf."
-    ),
-    strict=True,
-)
 def test_bicubic_finite_node_adjacent_to_nonfinite_cell(bad_val: float) -> None:
     itu1144.change_version(13)
     lats, lons = _make_regular_grid(np.arange(5, dtype=float), np.arange(5, dtype=float))
@@ -380,14 +365,6 @@ def test_bicubic_finite_node_adjacent_to_nonfinite_cell(bad_val: float) -> None:
 
 
 @pytest.mark.parametrize("bad_val", [np.nan, np.inf, -np.inf])
-@pytest.mark.xfail(
-    reason=(
-        "bilinear_2D_interpolator (via RegularGridInterpolator linear, itu1144.py:186-194) "
-        "produces NaN on exact finite grid nodes whose selected cell contains NaN/Inf "
-        "(e.g. nodes (1,1), (1,2), (2,1) when cell (2,2) is NaN/Inf) due to 0.0*NaN / 0.0*Inf."
-    ),
-    strict=True,
-)
 def test_bilinear_finite_node_adjacent_to_nonfinite_cell(bad_val: float) -> None:
     itu1144.change_version(13)
     lats, lons = _make_regular_grid(np.arange(5, dtype=float), np.arange(5, dtype=float))
@@ -398,14 +375,6 @@ def test_bilinear_finite_node_adjacent_to_nonfinite_cell(bad_val: float) -> None
     np.testing.assert_allclose(got, 1.0, rtol=0.0, atol=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "_bicubic_2D_interpolator_reg (itu1144.py:248-250) indexes vect_arr[:, 0] and "
-        "vect_arr[:, 1] instead of vect_arr[..., 0] and vect_arr[..., 1], silently corrupting "
-        "3D+ query arrays of shape (..., 2) instead of matching element-wise evaluation."
-    ),
-    strict=True,
-)
 def test_bicubic_3d_query_matches_elementwise() -> None:
     itu1144.change_version(13)
     lats, lons = _make_regular_grid(np.arange(5, dtype=float), np.arange(5, dtype=float))
@@ -417,13 +386,6 @@ def test_bicubic_3d_query_matches_elementwise() -> None:
     np.testing.assert_allclose(got, expected, rtol=0.0, atol=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "_bicubic_2D_interpolator_reg (itu1144.py:215-288) does not validate that values.shape "
-        "matches lats_o.shape/lons_o.shape and silently interpolates (4, 4) data on a (5, 5) grid."
-    ),
-    strict=True,
-)
 def test_bicubic_rejects_mismatched_values_shape() -> None:
     itu1144.change_version(13)
     lats, lons = _make_regular_grid(np.arange(5, dtype=float), np.arange(5, dtype=float))
@@ -469,13 +431,6 @@ def test_arbitrary_grid_interpolators_and_griddata() -> None:
 
 
 @pytest.mark.parametrize("factory_name", ["nearest_2D_interpolator", "bilinear_2D_interpolator", "bicubic_2D_interpolator"])
-@pytest.mark.xfail(
-    reason=(
-        "Arbitrary-grid interpolators (itu1144.py:177-212) slice x[:, 0], x[:, 1] without "
-        "np.atleast_2d(x), raising TypeError on single 1D/tuple points unlike regular-grid interpolators."
-    ),
-    strict=True,
-)
 def test_arbitrary_grid_interpolator_accepts_tuple_point(factory_name: str) -> None:
     itu1144.change_version(13)
     lats, lons = _make_regular_grid(np.array([0.0, 1.0, 3.0, 6.0]), np.array([0.0, 2.0, 5.0, 9.0]))
@@ -485,13 +440,6 @@ def test_arbitrary_grid_interpolator_accepts_tuple_point(factory_name: str) -> N
 
 
 @pytest.mark.parametrize("factory_name", ["bilinear_2D_interpolator", "bicubic_2D_interpolator"])
-@pytest.mark.xfail(
-    reason=(
-        "Arbitrary-grid linear/cubic interpolators (scipy griddata) propagate NaN onto exact "
-        "finite nodes sharing a Delaunay simplex with a NaN vertex."
-    ),
-    strict=True,
-)
 def test_arbitrary_grid_finite_node_adjacent_to_nan(factory_name: str) -> None:
     itu1144.change_version(13)
     lats, lons = _make_regular_grid(np.array([0.0, 1.0, 3.0, 6.0]), np.array([0.0, 2.0, 5.0, 9.0]))
@@ -608,13 +556,6 @@ def test_bilinear_trapezoidal_continuity_and_degenerate_cells() -> None:
 
 
 @pytest.mark.parametrize("bad_val", [np.nan, np.inf, -np.inf])
-@pytest.mark.xfail(
-    reason=(
-        "bilinear_trapezoidal_interpolation (itu1144.py:324) multiplies zero weights by unused "
-        "corners, turning exact finite corners/edges into NaN via IEEE 0.0*NaN / 0.0*Inf."
-    ),
-    strict=True,
-)
 def test_bilinear_trapezoidal_finite_corner_and_edge_with_nonfinite_neighbor(bad_val: float) -> None:
     itu1144.change_version(13)
     got_corner = itu1144.bilinear_trapezoidal_interpolation(0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 5.0, 2.0, 3.0, bad_val)
@@ -623,13 +564,6 @@ def test_bilinear_trapezoidal_finite_corner_and_edge_with_nonfinite_neighbor(bad
     assert got_edge == pytest.approx(2.0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "bilinear_trapezoidal_interpolation (itu1144.py:323) does not unwrap longitudes across "
-        "the ±180° antimeridian, interpolating across 358° instead of 2°."
-    ),
-    strict=True,
-)
 def test_bilinear_trapezoidal_antimeridian_wrap() -> None:
     itu1144.change_version(13)
     got = itu1144.bilinear_trapezoidal_interpolation(0.0, 180.0, 0.0, 1.0, 179.0, -179.0, 179.0, -179.0, 0.0, 2.0, 0.0, 2.0)
@@ -767,26 +701,12 @@ def test_gaussian_quadrature_1d_and_2d_exactness_and_identities() -> None:
     )
 
 
-@pytest.mark.xfail(
-    reason=(
-        "gaussian_quadrature_1d docstring (itu1144.py:812) claims func may accept a scalar, "
-        "but lines 374/386 always pass full arrays, crashing on scalar-only callables like math.sin."
-    ),
-    strict=True,
-)
 def test_gaussian_quadrature_1d_scalar_only_callable() -> None:
     itu1144.change_version(13)
     got = float(itu1144.gaussian_quadrature_1d(math.sin, 0.0, np.pi, n=16))
     assert got == pytest.approx(2.0, abs=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "gaussian_quadrature_1d (itu1144.py:374) wraps func(X_prime) with np.asarray(...), "
-        "stripping Astropy Quantity units from the integrand."
-    ),
-    strict=True,
-)
 def test_gaussian_quadrature_1d_preserves_integrand_quantity_units() -> None:
     itu1144.change_version(13)
     got = itu1144.gaussian_quadrature_1d(lambda x: x * u.m, 0.0, 2.0, n=8)
@@ -794,14 +714,6 @@ def test_gaussian_quadrature_1d_preserves_integrand_quantity_units() -> None:
     assert got.to_value(u.m) == pytest.approx(2.0, abs=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "gaussian_quadrature_1d (itu1144.py:374) strips units from func(X_prime) while keeping "
-        "units on W_prime, yielding wrong units (m instead of m^3) and a 1e6x magnitude error "
-        "for mixed-unit bounds [0 m, 1 km]."
-    ),
-    strict=True,
-)
 def test_gaussian_quadrature_1d_quantity_bounds_units() -> None:
     itu1144.change_version(13)
     got = itu1144.gaussian_quadrature_1d(lambda x: x**2, 0.0 * u.m, 1.0 * u.km, n=8)
@@ -809,13 +721,6 @@ def test_gaussian_quadrature_1d_quantity_bounds_units() -> None:
     assert got.to_value(u.km**3) == pytest.approx(1.0 / 3.0, rel=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "gaussian_quadrature_2d (itu1144.py:386) strips units from func(xx, zz) while keeping "
-        "units on W_prime/Y_prime, returning <Quantity 9. m s> instead of 9. m^2 s^2."
-    ),
-    strict=True,
-)
 def test_gaussian_quadrature_2d_quantity_bounds_units() -> None:
     itu1144.change_version(13)
     got = itu1144.gaussian_quadrature_2d(lambda x, y: x * y, 0.0 * u.m, 2.0 * u.m, 0.0 * u.s, 3.0 * u.s, n=8)
