@@ -394,9 +394,9 @@ def compute_distance_earth_to_earth_haversine(
     """
     RE = 6371.0  # Radius of the Earth, km
 
-    lat1 = np.deg2rad(lat_grid)
+    lat1 = np.deg2rad(np.asarray(lat_grid, dtype=float))
     lat2 = np.deg2rad(lat_p)
-    lon1 = np.deg2rad(lon_grid)
+    lon1 = np.deg2rad(np.asarray(lon_grid, dtype=float))
     lon2 = np.deg2rad(lon_p)
 
     dlat = lat2 - lat1
@@ -503,9 +503,9 @@ def elevation_angle(
     rs = RE + h_km
 
     # Transform latitude_longitude values to radians
-    lat1 = np.deg2rad(lat_grid)
+    lat1 = np.deg2rad(np.asarray(lat_grid, dtype=float))
     lat2 = np.deg2rad(lat_s)
-    lon1 = np.deg2rad(lon_grid)
+    lon1 = np.deg2rad(np.asarray(lon_grid, dtype=float))
     lon2 = np.deg2rad(lon_s)
 
     # Compute the elevation angle as described in

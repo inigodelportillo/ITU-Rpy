@@ -35,7 +35,7 @@ def Qfunc(z: NumberLike) -> Any:
     q : float
         Value of the Q-function evaluated at z.
     """
-    return 0.5 * erfc(z / np.sqrt(2))
+    return 0.5 * erfc(np.asarray(z, dtype=float) / np.sqrt(2))
 
 
 class __ITU1623__:
