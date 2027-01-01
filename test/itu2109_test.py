@@ -1,21 +1,151 @@
-"""Regression tests for confirmed fuzz findings in itur.models.itu2109."""
-
-from __future__ import annotations
-
 import warnings
 
 import numpy as np
 import pytest
 from astropy import units as u
 
+from itur import models
 from itur.models import itu2109
 
+try:
+    from test.hermetic import HermeticTestCase
+except ImportError:
+    from hermetic import HermeticTestCase
 
-@pytest.fixture(autouse=True)
-def _restore_version():
-    original = itu2109.get_version()
-    yield
-    itu2109.change_version(original)
+
+class TestFunctionsRecommendation2109(HermeticTestCase):
+    MODEL_VERSIONS = {"itu2109": 2}
+
+    def setUp(self):
+        super().setUp()
+        self.versions = [2, 1, 0]
+
+    @staticmethod
+    def test_all_functions_2109():
+        models.itu2109.building_entry_loss(28.0 * u.GHz, el=0.0 * u.deg, p=50.0, building_type="traditional")
+        models.itu2109.building_entry_loss(28.0 * u.GHz, el=30.0 * u.deg, p=90.0, building_type="thermally-efficient")
+
+    def test_2109(self):
+        for version in self.versions:
+            models.itu2109.change_version(version)
+            self.test_all_functions_2109()
+            self.assertEqual(models.itu2109.get_version(), version)
+
+    def test_building_entry_loss_properties_units_and_validation(self):
+        # Thermally-efficient buildings have higher median loss than traditional
+        l_trad = models.itu2109.building_entry_loss(10.0, el=0.0, p=50.0, building_type="traditional")
+        l_te = models.itu2109.building_entry_loss(10.0, el=0.0, p=50.0, building_type="thermally-efficient")
+        self.assertGreater(l_te.value, l_trad.value)
+
+        # Elevation angle enters via |el| (symmetric for +/- elevation)
+        l_pos = models.itu2109.building_entry_loss(28.0, el=30.0, p=50.0)
+        l_neg = models.itu2109.building_entry_loss(28.0, el=-30.0, p=50.0)
+        l_rad = models.itu2109.building_entry_loss(28000.0 * u.MHz, el=np.deg2rad(30.0) * u.rad, p=0.5 * u.one)
+        self.assertAlmostEqual(l_pos.value, l_neg.value, places=12)
+        self.assertAlmostEqual(l_pos.value, l_rad.value, places=12)
+        self.assertGreater(l_pos.value, models.itu2109.building_entry_loss(28.0, el=0.0, p=50.0).value)
+
+        # Monotonicity in probability p and vectorized broadcasting
+        p_arr = np.array([1.0, 10.0, 50.0, 90.0, 99.0])
+        l_arr = models.itu2109.building_entry_loss(28.0, el=15.0, p=p_arr)
+        self.assertEqual(l_arr.shape, p_arr.shape)
+        self.assertTrue(np.all(np.diff(l_arr.value) > 0.0))
+
+        # Aliases and invalid inputs
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(5.0, building_type="te").value,
+            models.itu2109.building_entry_loss(5.0, building_type="thermally_efficient").value,
+            places=12,
+        )
+        with self.assertRaises(ValueError):
+            models.itu2109.building_entry_loss(5.0, building_type="glass")
+        with self.assertRaises(TypeError):
+            models.itu2109.building_entry_loss(5.0, building_type=1)
+        for bad_p in (0.0, 100.0, -5.0, 105.0):
+            with self.assertRaises(ValueError):
+                models.itu2109.building_entry_loss(5.0, p=bad_p)
+
+    def test_p2109_1_metadata_analytical_and_parity(self):
+        models.itu2109.change_version(1)
+        self.assertEqual(models.itu2109.get_version(), 1)
+        inst = getattr(models.itu2109, "__model").instance
+        self.assertEqual(inst.year, 2019)
+        self.assertEqual(inst.month, 8)
+        self.assertEqual(inst.link, "https://www.itu.int/rec/R-REC-P.2109-1-201908-S/en")
+
+        # Analytical closed-form checks at f=1 GHz (log10(f)=0), el=0, p=50% (F^-1=0)
+        expected_trad_1ghz = 10.0 * np.log10(10.0 ** (0.1 * 12.64) + 10.0 ** (0.1 * 9.1) + 10.0 ** (0.1 * -3.0))
+        expected_te_1ghz = 10.0 * np.log10(10.0 ** (0.1 * 28.19) + 10.0 ** (0.1 * 27.8) + 10.0 ** (0.1 * -3.0))
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(1.0, el=0.0, p=50.0, building_type="traditional").value,
+            expected_trad_1ghz,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(1.0, el=0.0, p=50.0, building_type="thermally-efficient").value,
+            expected_te_1ghz,
+            places=12,
+        )
+
+        # Non-zero elevation (el=30 deg -> L_e = 6.36 dB) at f=10 GHz (log10(f)=1), p=50%
+        expected_trad_10ghz_el30 = 10.0 * np.log10(
+            10.0 ** (0.1 * (12.64 + 3.72 + 0.96 + 0.212 * 30.0)) + 10.0 ** (0.1 * (9.1 - 3.0)) + 10.0 ** (0.1 * -3.0)
+        )
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(10.0, el=-30.0, p=50.0, building_type="traditional").value,
+            expected_trad_10ghz_el30,
+            places=12,
+        )
+
+        # Exact parity with P.2109-2 across frequencies, elevations, probabilities, and building types
+        f_grid = np.array([0.1, 1.0, 10.0, 28.0, 100.0])[:, None, None]
+        el_grid = np.array([0.0, 30.0, 60.0])[None, :, None]
+        p_grid = np.array([1.0, 50.0, 99.0])[None, None, :]
+        for btype in ("traditional", "thermally-efficient"):
+            models.itu2109.change_version(1)
+            v1 = models.itu2109.building_entry_loss(f_grid, el=el_grid, p=p_grid, building_type=btype).value
+            models.itu2109.change_version(2)
+            v2 = models.itu2109.building_entry_loss(f_grid, el=el_grid, p=p_grid, building_type=btype).value
+            np.testing.assert_array_equal(v1, v2)
+
+    def test_p2109_0_metadata_analytical_and_parity(self):
+        models.itu2109.change_version(0)
+        self.assertEqual(models.itu2109.get_version(), 0)
+        inst = getattr(models.itu2109, "__model").instance
+        self.assertEqual(inst.year, 2017)
+        self.assertEqual(inst.month, 6)
+        self.assertEqual(inst.link, "https://www.itu.int/rec/R-REC-P.2109-0-201706-S/en")
+
+        # Analytical closed-form checks across Fig. 1 frequency span (0.1 GHz, 1 GHz, 100 GHz) at p=50%
+        # f=0.1 GHz (log10(f)=-1), el=0, traditional: L_h = 12.64 - 3.72 + 0.96 = 9.88, mu_2 = 9.1 + 3.0 = 12.1
+        expected_trad_01ghz = 10.0 * np.log10(10.0 ** (0.1 * 9.88) + 10.0 ** (0.1 * 12.1) + 10.0 ** (0.1 * -3.0))
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(0.1, el=0.0, p=50.0, building_type="traditional").value,
+            expected_trad_01ghz,
+            places=12,
+        )
+        # f=100 GHz (log10(f)=2), el=45 deg, thermally-efficient:
+        # L_h = 28.19 - 6.00 + 33.92 = 56.11, L_e = 0.212 * 45 = 9.54, mu_2 = 27.8 - 5.8 = 22.0
+        expected_te_100ghz_el45 = 10.0 * np.log10(10.0 ** (0.1 * (56.11 + 9.54)) + 10.0 ** (0.1 * 22.0) + 10.0 ** (0.1 * -3.0))
+        self.assertAlmostEqual(
+            models.itu2109.building_entry_loss(100.0, el=45.0, p=50.0, building_type="thermally-efficient").value,
+            expected_te_100ghz_el45,
+            places=12,
+        )
+
+        # Exact parity across P.2109-0, P.2109-1, and P.2109-2
+        f_grid = np.array([0.08, 0.1, 1.0, 10.0, 28.0, 100.0])[:, None, None]
+        el_grid = np.array([0.0, 30.0, 60.0])[None, :, None]
+        p_grid = np.array([1.0, 50.0, 99.0])[None, None, :]
+        for btype in ("traditional", "thermally-efficient"):
+            models.itu2109.change_version(0)
+            v0 = models.itu2109.building_entry_loss(f_grid, el=el_grid, p=p_grid, building_type=btype).value
+            models.itu2109.change_version(1)
+            v1 = models.itu2109.building_entry_loss(f_grid, el=el_grid, p=p_grid, building_type=btype).value
+            models.itu2109.change_version(2)
+            v2 = models.itu2109.building_entry_loss(f_grid, el=el_grid, p=p_grid, building_type=btype).value
+            np.testing.assert_array_equal(v0, v1)
+            np.testing.assert_array_equal(v0, v2)
 
 
 class TestChangeVersionValidation:
