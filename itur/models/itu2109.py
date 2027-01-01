@@ -7,7 +7,7 @@ from astropy import units as u
 from scipy.special import erfinv
 
 from itur._typing import NumberLike
-from itur.utils import get_input_type, prepare_output_array, prepare_quantity
+from itur.utils import get_input_type, prepare_output_array, prepare_quantity, require_int
 
 _BUILDING_TYPE_ALIASES = {
     "traditional": "traditional",
@@ -47,8 +47,7 @@ class __ITU2109__:
     """
 
     def __init__(self, version=2):
-        if isinstance(version, bool) or not isinstance(version, (int, np.integer)):
-            raise TypeError(f"Version {version!r} must be an integer (0, 1, or 2).")
+        require_int(version, "Version")
         if version == 2:
             self.instance = _ITU2109_2()
         elif version == 1:
