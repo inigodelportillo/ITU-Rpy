@@ -310,10 +310,6 @@ def test_multipath_monotonicity_and_boundaries(version):
 
 
 @pytest.mark.parametrize("version", [18, 19])
-@pytest.mark.xfail(
-    reason="v18/v19 multipath_loss_for_A overflows to +inf when h_c < 0 and dN75 is high (itu530.py:201-207)",
-    strict=True,
-)
 def test_v18_v19_multipath_loss_for_A_overflow_bug(version):
     """multipath_loss_for_A should remain finite instead of overflowing to +inf."""
     itu530.change_version(version)
@@ -322,10 +318,6 @@ def test_v18_v19_multipath_loss_for_A_overflow_bug(version):
 
 
 @pytest.mark.parametrize("version", [18, 19])
-@pytest.mark.xfail(
-    reason="v18/v19 multipath_loss returns NaN instead of 100% when p0 overflows to +inf (itu530.py:212-233)",
-    strict=True,
-)
 def test_v18_v19_multipath_loss_nan_on_p0_overflow_bug(version):
     """multipath_loss explicitly clips to [0, 100]% and must not return NaN on p0=inf."""
     itu530.change_version(version)
@@ -501,13 +493,6 @@ def test_rain_attenuation_p001_exact_a001(version):
 
 
 @pytest.mark.parametrize("version", P001_OMITTED_VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "v16/v17 omit the p==0.01% A001 branch present in v5..15 and v18..19 "
-        "(itu530.py:534-535, 562), yielding ~0.19% error vs A001"
-    ),
-    strict=True,
-)
 def test_v16_v17_rain_attenuation_p001_inconsistency_bug(version):
     """v16/v17 should match v5..15/v18/v19 by returning A001 directly at p=0.01%."""
     itu530.change_version(version)
@@ -517,10 +502,6 @@ def test_v16_v17_rain_attenuation_p001_inconsistency_bug(version):
 
 
 @pytest.mark.parametrize("version", [5, 13, 14, 17, 18, 19])
-@pytest.mark.xfail(
-    reason="rain_attenuation(p=0.0) silently returns 0.0 dB via 0**(+inf) (itu530.py:281,534,734,796)",
-    strict=True,
-)
 def test_rain_attenuation_p_zero_returns_zero_bug(version):
     """At p=0%, rain attenuation must not silently drop to 0 dB below A(1%)."""
     itu530.change_version(version)

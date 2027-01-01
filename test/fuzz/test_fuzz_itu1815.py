@@ -319,10 +319,6 @@ def test_lognormal_parameters_validation_and_polar_arid(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:275: negative P_rain silently returns (nan, nan, 0.0%, inf) instead of raising ValueError",
-    strict=True,
-)
 def test_xfail_negative_p_rain_rejected(version: int) -> None:
     """P_rain < 0 should raise ValueError just like P_rain >= 100."""
     _set_version(version)
@@ -472,10 +468,6 @@ def test_joint_prob_antimeridian_poles_scalar_array_and_units(version: int) -> N
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:30-33,44 (_bvn_ccdf): LinAlgError for near-colocated d in ~[3e-14, 4e-8] km",
-    strict=True,
-)
 def test_xfail_joint_prob_near_zero_distance_linalg_crash(version: int) -> None:
     """Near-colocated separations (e.g. d=1e-10 km or dlat=1e-10 deg) crash with LinAlgError."""
     _set_version(version)
@@ -485,10 +477,6 @@ def test_xfail_joint_prob_near_zero_distance_linalg_crash(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:369-370 (_joint_prob_from_params): NaN thresholds silently coerced to -inf",
-    strict=True,
-)
 def test_xfail_joint_prob_nan_propagates(version: int) -> None:
     """NaN attenuation threshold should yield NaN, not Pr(A2 >= a2)."""
     _set_version(version)
@@ -498,10 +486,6 @@ def test_xfail_joint_prob_nan_propagates(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:781-782: params tuple strips Quantity units without converting to percent",
-    strict=True,
-)
 def test_xfail_joint_prob_params_unit_conversion(version: int) -> None:
     """3-tuple params with P_rain as dimensionless fraction (0.05) should equal 5%."""
     _set_version(version)
@@ -514,10 +498,6 @@ def test_xfail_joint_prob_params_unit_conversion(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:369-370: strictly negative a2 treated as -inf conditioned on rain at both sites",
-    strict=True,
-)
 def test_xfail_joint_prob_negative_threshold_marginal(version: int) -> None:
     """Since A2 >= 0 always, Pr(A1 >= 3, A2 >= -1) must equal marginal Pr(A1 >= 3)."""
     _set_version(version)
@@ -605,10 +585,6 @@ def test_differential_prob_bounds_monotone_additivity_and_validation(version: in
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:369-370: impossible event A2 <= -1 dB (or A2 <= A1 - 1e9) returns ~0.84% instead of 0%",
-    strict=True,
-)
 def test_xfail_differential_prob_impossible_negative_a2(version: int) -> None:
     """Pr(3 < A1 <= 7, A2 <= -1) and Pr(3 < A1 <= 7, A2 <= A1 - 1e9) must be 0%."""
     _set_version(version)
@@ -749,10 +725,6 @@ def test_xfail_differential_prob_colocated_d_threshold_zero(version: int) -> Non
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:916-917: params tuple strips Quantity units without converting to percent",
-    strict=True,
-)
 def test_xfail_differential_prob_params_unit_conversion(version: int) -> None:
     """4-tuple params with P_rain as dimensionless fraction (0.05) should equal 5%."""
     _set_version(version)
@@ -773,10 +745,6 @@ def test_xfail_differential_prob_params_unit_conversion(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", ALL_VERSIONS)
-@pytest.mark.xfail(
-    reason="Bug in itu1815.py:487-494,523: NaN c/d_threshold silently yields finite probability instead of NaN",
-    strict=True,
-)
 def test_xfail_differential_prob_nan_thresholds(version: int) -> None:
     """NaN c or d_threshold should return NaN rather than a finite probability."""
     _set_version(version)

@@ -323,10 +323,6 @@ def test_fade_duration_invalid_T_tot_and_broadcast_mismatch(version: int) -> Non
         itu1623.fade_duration(np.array([1.0, 10.0, 100.0]), np.array([5.0, 10.0]), 30.0, 20.0, 1.0e4)
 
 
-@pytest.mark.xfail(
-    reason="np.array([p, F, N, T]) raises ValueError when T_tot is an array and D, A, el, f are scalar or length-1",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize("D_in", [10.0, np.array([10.0])])
 def test_fade_duration_T_tot_array_broadcast_bug(version: int, D_in: float | np.ndarray) -> None:
@@ -336,10 +332,6 @@ def test_fade_duration_T_tot_array_broadcast_bug(version: int, D_in: float | np.
     assert out.shape == (4, 2)
 
 
-@pytest.mark.xfail(
-    reason="Scalar Python float A=0, el=0, or f=0 raises ZeroDivisionError in power expression",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize("kwargs", [{"A": 0.0}, {"el": 0.0}, {"f": 0.0}])
 def test_fade_duration_zero_scalar_raises_zerodivision(version: int, kwargs: dict[str, float]) -> None:
@@ -351,10 +343,6 @@ def test_fade_duration_zero_scalar_raises_zerodivision(version: int, kwargs: dic
     assert np.all(np.isnan(out))
 
 
-@pytest.mark.xfail(
-    reason="el=[0, 30] returns finite el-independent p[0] because D_t=inf forces D<=D_t, while F/N/T are NaN",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_fade_duration_zero_el_in_array_returns_finite_p(version: int) -> None:
     """An invalid el=0 element should yield NaN for p just like F, N, and T."""
@@ -365,10 +353,6 @@ def test_fade_duration_zero_el_in_array_returns_finite_p(version: int) -> None:
     assert np.isnan(p[0]) and np.isnan(F[0]) and np.isnan(N[0]) and np.isnan(T[0])
 
 
-@pytest.mark.xfail(
-    reason="Negative scalar A, el, or f produces complex128 outputs instead of NaN or ValueError",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize("kwargs", [{"A": -1.0}, {"el": -10.0}, {"f": -20.0}])
 def test_fade_duration_negative_inputs_produce_complex(version: int, kwargs: dict[str, float]) -> None:
@@ -491,10 +475,6 @@ def test_fade_slope_units_shapes_and_scalar_zero_A(version: int) -> None:
     assert (p_big, P_big, P2_big) == (0.0, 0.0, 0.0)
 
 
-@pytest.mark.xfail(
-    reason="Mixed A array containing both 0 and positive values divides by zero instead of using the point-mass branch",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_fade_slope_mixed_zero_A_array_bug(version: int) -> None:
     """Element A=0 in A=[0, 10] should match scalar A=0 instead of returning NaN."""
@@ -505,10 +485,6 @@ def test_fade_slope_mixed_zero_A_array_bug(version: int) -> None:
     assert np.isinf(p[0]) and P[0] == 0.5 and P2[0] == 1.0
 
 
-@pytest.mark.xfail(
-    reason="A=0 branch uses np.where comparisons that evaluate False for NaN, masking NaN as p=0.0, P=0.5, P2=0.0",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_fade_slope_zero_A_nan_z_bug(version: int) -> None:
     """fade_slope(NaN, A=0, ...) should propagate NaN to p, P, and P2."""
@@ -517,10 +493,6 @@ def test_fade_slope_zero_A_nan_z_bug(version: int) -> None:
     assert np.isnan(p) and np.isnan(P) and np.isnan(P2)
 
 
-@pytest.mark.xfail(
-    reason="z_over_sigmaz / (1 + z_over_sigmaz**2) evaluates inf/inf=NaN when z is +/-inf or z/sigma_z overflows",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize(("z", "A", "expected_P"), [(np.inf, 10.0, 0.0), (-np.inf, 10.0, 1.0), (1e300, 1e-300, 0.0)])
 def test_fade_slope_infinite_or_overflowing_z_bug(version: int, z: float, A: float, expected_P: float) -> None:
@@ -532,10 +504,6 @@ def test_fade_slope_infinite_or_overflowing_z_bug(version: int, z: float, A: flo
     assert p == 0.0 and P == expected_P and P2 == 0.0
 
 
-@pytest.mark.xfail(
-    reason="Scalar Python float f_B=1e300/delta_t=1e300 raise OverflowError and f_B=1e-300 raises ZeroDivisionError",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize(("f_B", "delta_t"), [(1e300, 2.0), (0.02, 1e300), (1e-300, 2.0)])
 def test_fade_slope_scalar_float_extreme_exponent_bug(version: int, f_B: float, delta_t: float) -> None:
@@ -545,10 +513,6 @@ def test_fade_slope_scalar_float_extreme_exponent_bug(version: int, f_B: float, 
     assert all(np.isfinite([p, P, P2, sz]))
 
 
-@pytest.mark.xfail(
-    reason="A=0 branch checks only np.ndim(z)==0, returning scalar p/P/P2 even when sigma_z is an array",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_fade_slope_all_zero_A_array_scalar_z_shape_bug(version: int) -> None:
     """When z is scalar and A=[0, 0], p, P, P2 should broadcast to shape (2,) like sigma_z."""
@@ -683,10 +647,6 @@ def test_fade_depth_units_broadcast_monotonicity_and_boundaries(version: int) ->
         assert np.isnan(itu1623.fade_depth(25.0, 60.0, np.array([10.0, 10.0]), np.array([1.0, 1.0]), 38.5, 28.0))
 
 
-@pytest.mark.xfail(
-    reason="PofA containing 0 produces log10(0)=-inf discontinuity so brentq returns a spurious root near the jump",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_fade_depth_zero_pofa_spurious_root_bug(version: int) -> None:
     """When PofA contains 0, fade_depth must not return a false root where N(a_est) != N_target."""
@@ -698,10 +658,6 @@ def test_fade_depth_zero_pofa_spurious_root_bug(version: int) -> None:
     assert np.isnan(a_est) or a_est > REF_A[9] + 1e-3
 
 
-@pytest.mark.xfail(
-    reason="Endpoint-only bracket check misses reachable interior roots on non-monotone N(A) curves",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_fade_depth_non_monotone_missed_root_bug(version: int) -> None:
     """fade_depth should find a valid root when N(A) peaks above N_target inside the domain."""
@@ -719,10 +675,6 @@ def test_fade_depth_non_monotone_missed_root_bug(version: int) -> None:
     assert np.isfinite(a_est)
 
 
-@pytest.mark.xfail(
-    reason="fade_depth does not validate len(A) == len(PofA): silently truncates PofA when len(A) < len(PofA)",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_fade_depth_mismatched_A_PofA_lengths_bug(version: int) -> None:
     """Mismatched A and PofA lengths must raise ValueError instead of silently dropping elements."""
@@ -746,10 +698,6 @@ def test_fade_depth_array_el_or_f_bug(version: int, mode: str) -> None:
     assert to_float_array(out).shape == (2,)
 
 
-@pytest.mark.xfail(
-    reason="fade_depth raises IndexError on empty or 0-D scalar A/PofA instead of ValueError",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize(("A_in", "P_in"), [(np.array([]), np.array([])), (10.0, 1.0)])
 def test_fade_depth_empty_or_scalar_cdf_bug(version: int, A_in: float | np.ndarray, P_in: float | np.ndarray) -> None:

@@ -131,19 +131,7 @@ def test_gamma_exact_zero_frequency(version: int) -> None:
     assert float(to_float_array(itu676.gammaw_exact(0.0, 1013.25, 7.5, 288.15))) == 0.0
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason="gamma0_exact divides by d=0 at vacuum P=0, rho=0 (itur676.py:55,1639,2205)",
-                strict=True,
-            ),
-        )
-        for v in ALL_VERSIONS
-    ],
-)
+@pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_gamma0_exact_vacuum_no_zero_division(version: int) -> None:
     """Vacuum (P=0, rho=0) should yield 0 dB/km rather than raising ZeroDivisionError."""
     itu676.change_version(version)
@@ -153,19 +141,7 @@ def test_gamma0_exact_vacuum_no_zero_division(version: int) -> None:
     assert val == 0.0
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason="gamma0_approx raises ZeroDivisionError at vacuum P=0, rho=0",
-                strict=True,
-            ),
-        )
-        for v in range(3, 14)
-    ],
-)
+@pytest.mark.parametrize("version", range(3, 14))
 def test_gamma0_approx_vacuum_no_zero_division(version: int) -> None:
     """Vacuum (P=0, rho=0) should yield 0 dB/km rather than raising ZeroDivisionError."""
     itu676.change_version(version)
@@ -175,10 +151,6 @@ def test_gamma0_approx_vacuum_no_zero_division(version: int) -> None:
     assert val == 0.0
 
 
-@pytest.mark.xfail(
-    reason="P.676-3 gammaw_approx divides by rp=P/1013 at P=0 (itur676.py:1969)",
-    strict=True,
-)
 def test_v3_gammaw_approx_vacuum_no_zero_division() -> None:
     """P.676-3 gammaw_approx should yield 0 dB/km at P=0, rho=0 rather than crashing."""
     itu676.change_version(3)
@@ -329,10 +301,6 @@ def test_zenit_wv_zero_and_negative_vt_clamped(version: int) -> None:
     np.testing.assert_array_equal(vals, 0.0)
 
 
-@pytest.mark.xfail(
-    reason="P.676-13 zenit_water_vapour_attenuation lacks V_t <= 0 guard (itur676.py:807)",
-    strict=True,
-)
 def test_v13_zenit_wv_negative_vt_clamped_to_zero() -> None:
     """P.676-13 zenit_water_vapour_attenuation should not return negative dB for negative V_t."""
     itu676.change_version(13)
@@ -340,10 +308,6 @@ def test_v13_zenit_wv_negative_vt_clamped_to_zero() -> None:
     assert val >= 0.0
 
 
-@pytest.mark.xfail(
-    reason="P.676-11 uses np.minimum(h, 4) instead of np.clip(h, 0, 4), producing NaN for h < 0 (itur676.py:1102)",
-    strict=True,
-)
 def test_v11_zenit_wv_negative_altitude_finite() -> None:
     """Negative terrestrial altitude (e.g. Dead Sea -0.43 km) should produce finite attenuation."""
     itu676.change_version(11)
@@ -353,25 +317,7 @@ def test_v11_zenit_wv_negative_altitude_finite() -> None:
     assert_all_finite(val, label="v11 zenit_wv h=-0.43")
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            11,
-            marks=pytest.mark.xfail(
-                reason="P.676-11 Eq. (37) specifies f <= 20 GHz but code uses f < 20 (itur676.py:1113)",
-                strict=True,
-            ),
-        ),
-        pytest.param(
-            12,
-            marks=pytest.mark.xfail(
-                reason="P.676-12 Eq. (49) specifies f <= 20 GHz but code uses f < 20 (itur676.py:526)",
-                strict=True,
-            ),
-        ),
-    ],
-)
+@pytest.mark.parametrize("version", [11, 12])
 def test_zenit_wv_f20_branch_uses_le(version: int) -> None:
     """At f = 20.0 GHz, Aw must stay on the 1 <= f <= 20 GHz branch (continuous from below)."""
     itu676.change_version(version)
@@ -383,19 +329,7 @@ def test_zenit_wv_f20_branch_uses_le(version: int) -> None:
     assert np.isclose(left, at, rtol=1e-3)
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason="t_ref+273.15 <= 0 K for tiny V_t gives NaN in theta**b (itu676.py:505,1092,1443)",
-                strict=True,
-            ),
-        )
-        for v in V_WITH_TREF_BUG
-    ],
-)
+@pytest.mark.parametrize("version", V_WITH_TREF_BUG)
 def test_zenit_wv_tiny_positive_vt_finite(version: int) -> None:
     """Tiny positive V_t (e.g. 1e-10 kg/m^2) should return finite non-negative attenuation."""
     itu676.change_version(version)
@@ -468,19 +402,7 @@ def test_slant_path_low_el_approx_finite(version: int) -> None:
     assert_monotone(els, arr, direction="non_increasing", label=f"v{version} slant low el")
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason="Single remaining layer at h=99.5 km causes scalar zip TypeError (v0-2) or n_n[1:] IndexError (v3-13)",
-                strict=True,
-            ),
-        )
-        for v in ALL_VERSIONS
-    ],
-)
+@pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_slant_exact_single_layer_no_crash(version: int) -> None:
     """gaseous_attenuation_slant_path(mode='exact') must not crash when only 1 layer remains (h=99.5 km)."""
     itu676.change_version(version)
@@ -499,19 +421,7 @@ def test_slant_path_vt_not_implemented_before_v3(version: int) -> None:
         itu676.gaseous_attenuation_slant_path(20.0, 30.0, 7.5, 1013.25, 288.15, V_t=25.0, mode="approx")
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason="P.676-6..12 check `if V_t is not None and h is not None`, silently ignoring V_t when h=None",
-                strict=True,
-            ),
-        )
-        for v in V_WITH_VT_IGNORED
-    ],
-)
+@pytest.mark.parametrize("version", V_WITH_VT_IGNORED)
 def test_slant_approx_vt_without_h_used(version: int) -> None:
     """Passing V_t=50.0 with h=None should affect slant-path attenuation rather than being silently ignored."""
     itu676.change_version(version)

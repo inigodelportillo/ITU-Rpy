@@ -75,11 +75,6 @@ def _check_grid_version(version: int) -> None:
     assert_non_negative(assert_all_finite(lred, label=f"v{version} Lred rand"), label=f"v{version} Lred")
     assert_non_negative(assert_all_finite(ca, label=f"v{version} ca rand"), label=f"v{version} ca")
 
-    # Random p vector (scalar lat/lon) for lognormal attenuation
-    caln = itu840.cloud_attenuation_lognormal(lats, lons, els, fs, ps)
-    assert caln.unit == u.dB
-    assert_non_negative(assert_all_finite(caln, label=f"v{version} caln rand"), label=f"v{version} caln")
-
     # Lognormal coefficients
     m, sigma, pclw = itu840.lognormal_approximation_coefficient(lats, lons)
     assert m.unit == u.dimensionless_unscaled
@@ -95,6 +90,21 @@ def _check_grid_version(version: int) -> None:
     else:
         # Legacy ESA map (v4-v8) contains 82 cells with Pclw > 100% (max 126.9988%).
         assert_in_range(pclw_arr, 0.0, 127.0, label=f"v{version} pclw legacy range")
+
+    # Random p vector for lognormal attenuation
+    caln = itu840.cloud_attenuation_lognormal(lats, lons, els, fs, ps)
+    assert caln.unit == u.dB
+    if version == 9:
+        assert_non_negative(assert_all_finite(caln, label=f"v{version} caln rand"), label=f"v{version} caln")
+    else:
+        # Legacy v4-v8 intentionally preserves NaN where mL is missing and PL > 0.02 (with p < PL).
+        caln_arr = to_float_array(caln)
+        expected_nan = np.isnan(to_float_array(m))[None, :] & (pclw_arr[None, :] > 0.02) & (ps[:, None] < pclw_arr[None, :])
+        assert np.array_equal(np.isnan(caln_arr), expected_nan), f"v{version} caln NaN mask mismatch"
+        assert_non_negative(
+            assert_all_finite(caln_arr[~expected_nan], label=f"v{version} caln finite"),
+            label=f"v{version} caln",
+        )
 
     # 2. Coarse full-globe grid check (no NaN Lred, including repaired row 1 in v4-v8)
     g_lat = np.linspace(-90.0, 90.0, 37)
@@ -472,22 +482,12 @@ def test_v9_pclw_clip_plateau_characterized() -> None:
     assert a_12 > 10.0
 
 
-@pytest.mark.xfail(
-    reason="Bug: np.vectorize in __ITU840__.specific_attenuation_coefficients omits otypes, "
-    "crashing on empty arrays with ValueError.",
-    strict=True,
-)
 def test_bug_kl_empty_array_crashes() -> None:
     _ensure_version(9)
     res = itu840.specific_attenuation_coefficients(np.array([]), 0.0)
     assert np.asarray(res).shape == (0,)
 
 
-@pytest.mark.xfail(
-    reason="Bug: specific_attenuation_coefficients lacks validation for T <= -273.15 C; "
-    "T=-273.15 produces div-by-zero/NaN (ZeroDivisionError on Python float).",
-    strict=True,
-)
 def test_bug_kl_absolute_zero_unvalidated() -> None:
     _ensure_version(9)
     with pytest.raises(ValueError):
@@ -519,12 +519,6 @@ def test_bug_v9_kl_negative_above_725_ghz() -> None:
         assert kl9(1000.0) > 0.0
 
 
-@pytest.mark.xfail(
-    reason="Bug: cloud_attenuation_lognormal broadcasts 1D p against the trailing axis of 2D "
-    "(lat, lon) instead of p.shape + lat.shape as columnar_content_reduced_liquid and "
-    "cloud_attenuation do.",
-    strict=True,
-)
 def test_bug_caln_2d_latlon_1d_p_broadcast_mismatch() -> None:
     _ensure_version(9)
     lat2 = np.array([[40.0, 40.0], [40.0, 40.0]])
@@ -533,11 +527,6 @@ def test_bug_caln_2d_latlon_1d_p_broadcast_mismatch() -> None:
     assert res.shape == (2, 2, 2)
 
 
-@pytest.mark.xfail(
-    reason="Bug: cloud_attenuation and cloud_attenuation_lognormal do not validate el > 90 deg; "
-    "el=180 returns ~1e15 dB and el=200 silently clamps negative sin(el) to 0.0 dB.",
-    strict=True,
-)
 @pytest.mark.parametrize("fn_name,el", [("ca", 180.0), ("ca", 200.0), ("caln", 180.0)])
 def test_bug_elevation_above_90_unvalidated_v9(fn_name: str, el: float) -> None:
     _ensure_version(9)
@@ -557,22 +546,12 @@ def test_bug_ca_negative_explicit_lred_clamped() -> None:
     assert np.isnan(val)
 
 
-@pytest.mark.xfail(
-    reason="Bug: __ITU840__.cloud_attenuation_lognormal omits ~np.isfinite(f) from bad_input "
-    "and replaces np.isnan(A) with 0.0, returning 0.0 dB for f=NaN instead of NaN.",
-    strict=True,
-)
 def test_bug_caln_nan_frequency_returns_zero_v9() -> None:
     _ensure_version(9)
     val = float(itu840.cloud_attenuation_lognormal(40.0, -70.0, 30.0, np.nan, 1.0).value)
     assert np.isnan(val)
 
 
-@pytest.mark.xfail(
-    reason="Bug: impossible exceedance probability p > 100% is not rejected (no NaN, no warning) "
-    "in cloud_attenuation_lognormal (v4-v9).",
-    strict=True,
-)
 def test_bug_p_above_100_unvalidated_v9() -> None:
     _ensure_version(9)
     val = float(itu840.cloud_attenuation_lognormal(40.0, -70.0, 30.0, 20.0, 150.0).value)
@@ -603,22 +582,12 @@ def test_v7_raw_lred_monotonic_and_seam_clean() -> None:
         prev = arr
 
 
-@pytest.mark.xfail(
-    reason="Bug: __ITU840__.cloud_attenuation_lognormal omits ~np.isfinite(f) from bad_input "
-    "and replaces np.isnan(A) with 0.0, returning 0.0 dB for f=NaN instead of NaN.",
-    strict=True,
-)
 def test_bug_caln_nan_frequency_returns_zero_v7() -> None:
     _ensure_version(7)
     val = float(itu840.cloud_attenuation_lognormal(40.0, -70.0, 30.0, np.nan, 1.0).value)
     assert np.isnan(val)
 
 
-@pytest.mark.xfail(
-    reason="Bug: cloud_attenuation_lognormal maps NaN mL/sigma grid cells to 0.0 dB via "
-    "np.isnan(mL) -> 0.0 even where Pclw > 50% (24 cells in v4-v8, e.g. (-18.0, 274.5)).",
-    strict=True,
-)
 def test_bug_caln_v4_v8_nan_m_high_pclw_returns_zero() -> None:
     _ensure_version(7)
     m, _s, pl = itu840.lognormal_approximation_coefficient(-18.0, 274.5)
@@ -729,23 +698,27 @@ def test_bug_kl_v1_v5_fs_zero_singularity() -> None:
     assert np.isfinite(val) and val > 0.0
 
 
-@pytest.mark.xfail(
-    reason="Bug: __ITU840__.cloud_attenuation_lognormal omits ~np.isfinite(f) from bad_input "
-    "and replaces np.isnan(A) with 0.0, returning 0.0 dB for f=NaN instead of NaN.",
-    strict=True,
-)
 def test_bug_caln_nan_frequency_returns_zero_v4() -> None:
     _ensure_version(4)
     val = float(itu840.cloud_attenuation_lognormal(40.0, -70.0, 30.0, np.nan, 1.0).value)
     assert np.isnan(val)
 
 
-@pytest.mark.xfail(
-    reason="Bug: impossible exceedance probability p > 100% is not rejected (no NaN, no warning) "
-    "in cloud_attenuation_lognormal (v4-v9) and v1 columnar_content_reduced_liquid.",
-    strict=True,
+@pytest.mark.parametrize(
+    "version,kind",
+    [
+        (4, "caln"),
+        pytest.param(
+            1,
+            "lred",
+            marks=pytest.mark.xfail(
+                reason="Bug: impossible exceedance probability p > 100% is not rejected (no NaN, no warning) "
+                "in v1 columnar_content_reduced_liquid.",
+                strict=True,
+            ),
+        ),
+    ],
 )
-@pytest.mark.parametrize("version,kind", [(4, "caln"), (1, "lred")])
 def test_bug_p_above_100_unvalidated_v4_v1(version: int, kind: str) -> None:
     _ensure_version(version)
     if kind == "lred":

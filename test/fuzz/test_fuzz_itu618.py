@@ -714,19 +714,12 @@ def test_dependency_version_matrix(pin_deps):
 
 
 # ---------------------------------------------------------------------------
-# Confirmed real bugs (strict xfail)
+# Previously confirmed real bugs (now fixed)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("version", RAIN_PROB_VERSIONS)
 @pytest.mark.parametrize(("p0", "el"), [(1e-12, 5.0), (1e-13, 10.0), (1e-15, 30.0)])
-@pytest.mark.xfail(
-    reason=(
-        "BUG-1 (itu618.py:330-336): scipy.stats.multivariate_normal.cdf underflows to 0.0 "
-        "for small positive P0, yielding c_B - P0**2 < 0 and NaN from fractional power (** P0)."
-    ),
-    strict=False,  # Older SciPy (e.g. Python 3.10) does not underflow multivariate_normal.cdf to 0.0.
-)
 def test_bug1_rain_attenuation_probability_small_p0_nan(version, p0, el, pin_deps):
     itu618.change_version(version)
     with warnings.catch_warnings():
@@ -736,26 +729,12 @@ def test_bug1_rain_attenuation_probability_small_p0_nan(version, p0, el, pin_dep
 
 
 @pytest.mark.parametrize("version", XPD_MODERN_VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "BUG-2 (itu618.py:424-474): rain_cross_polarization_discrimination crashes with "
-        "UnboundLocalError on 'V' when f=NaN because all frequency-range comparisons return False."
-    ),
-    strict=True,
-)
 def test_bug2_xpd_nan_frequency_crashes(version, pin_deps):
     itu618.change_version(version)
     val = itu618.rain_cross_polarization_discrimination(5.0, np.nan, 30.0, 0.01, 45.0)
     assert np.isnan(float(val.value))
 
 
-@pytest.mark.xfail(
-    reason=(
-        "BUG-3 (itu618.py:837-845): _ITU618_5._rain_height falls through all np.where branches "
-        "to 0.0 km when lat=NaN, causing rain_attenuation to silently return 0.0 dB instead of NaN."
-    ),
-    strict=True,
-)
 def test_bug3_v5_rain_attenuation_nan_lat_returns_zero(pin_deps):
     itu618.change_version(5)
     val = itu618.rain_attenuation(np.nan, 0.0, 20.0, 30.0, hs=0.0, p=0.01, R001=30.0)
@@ -763,13 +742,6 @@ def test_bug3_v5_rain_attenuation_nan_lat_returns_zero(pin_deps):
 
 
 @pytest.mark.parametrize("version", MODERN_RAIN_VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "BUG-4 (itu618.py:256-259, 618-621): When Ls=NaN, eta=NaN so (eta > el) is False in "
-        "np.where, silently substituting Delta_h/sin(el) instead of propagating NaN."
-    ),
-    strict=True,
-)
 def test_bug4_rain_attenuation_nan_ls_swallowed(version, pin_deps):
     itu618.change_version(version)
     val = itu618.rain_attenuation(40.0, 0.0, 20.0, 30.0, hs=0.0, p=0.01, R001=30.0, Ls=np.nan)
@@ -777,14 +749,6 @@ def test_bug4_rain_attenuation_nan_ls_swallowed(version, pin_deps):
 
 
 @pytest.mark.parametrize("version", SITE_DIV_VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "BUG-5 (itu618.py:348-359, 397-402): fit_rain_attenuation_to_lognormal returns (0.0, 0.0) "
-        "for NaN lat/P_k and site_diversity_rain_outage_probability returns 0.0% for NaN lat1/el1 "
-        "instead of propagating NaN."
-    ),
-    strict=True,
-)
 def test_bug5_lognormal_and_site_diversity_swallow_nan(version, pin_deps):
     itu618.change_version(version)
     sig_lat, m_lat = itu618.fit_rain_attenuation_to_lognormal(np.nan, 0.0, 20.0, 30.0, 0.0, 5.0, 45.0)
@@ -798,26 +762,12 @@ def test_bug5_lognormal_and_site_diversity_swallow_nan(version, pin_deps):
 
 @pytest.mark.parametrize("version", RAIN_PROB_VERSIONS)
 @pytest.mark.parametrize("bad_p0", [-0.1, 1.1, -np.inf, np.inf])
-@pytest.mark.xfail(
-    reason=(
-        "BUG-6 (itu618.py:313, 337): rain_attenuation_probability lacks [0, 1] validation for P0 "
-        "and silently clips out-of-range/infinite values to 0.0% or 100.0%."
-    ),
-    strict=True,
-)
 def test_bug6_rain_attenuation_probability_missing_p0_validation(version, bad_p0, pin_deps):
     itu618.change_version(version)
     with pytest.raises(ValueError):
         itu618.rain_attenuation_probability(20.0, 0.0, 30.0, hs=0.0, P0=bad_p0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "BUG-7 (itu618.py:606): _ITU618_12.rain_attenuation adds + EPSILON (1e-9) to P.837 R001 "
-        "when R001 is None, returning 5.616e-10 dB instead of 0.0 dB at dry/polar zero-rain sites."
-    ),
-    strict=True,
-)
 def test_bug7_v12_rain_attenuation_epsilon_nonzero_at_dry_site(pin_deps):
     itu618.change_version(12)
     val_none = float(itu618.rain_attenuation(-85.0, 0.0, 20.0, 30.0, hs=0.0, p=0.01, R001=None).value)

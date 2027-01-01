@@ -88,23 +88,7 @@ def test_valid_domain_random_fuzz(version: int) -> None:
     assert np.all(var_sub[fin_sub] >= sigma2_e[fin_sub])
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            2,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "Confirmed bug in itu678.py:83-88,93: RegularGridInterpolator linear mode "
-                    "multiplies zero-weighted NaN ocean neighbors by 0.0, returning NaN on "
-                    "5132/65542 (7.83%) exact finite land grid nodes in P.678-2"
-                ),
-                strict=True,
-            ),
-        ),
-        3,
-    ],
-)
+@pytest.mark.parametrize("version", VERSIONS)
 def test_exact_grid_nodes_match_map_all_finite(version: int) -> None:
     """Every exact finite node in the climatic ratio map must return its exact finite variance."""
     itu678.change_version(version)
@@ -122,13 +106,6 @@ def test_exact_grid_nodes_match_map_all_finite(version: int) -> None:
     np.testing.assert_allclose(out, expected, rtol=1e-12, atol=0.0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu678.py:83-88,93: exact P.678-2 land nodes adjacent to NaN ocean cells "
-        "return NaN due to IEEE-754 0.0 * NaN in RegularGridInterpolator(method='linear')"
-    ),
-    strict=True,
-)
 def test_v2_coastal_node_exact_lookup() -> None:
     """Minimal reproducer: exact finite P.678-2 coastal nodes must not return NaN."""
     itu678.change_version(2)
@@ -517,14 +494,6 @@ def test_invalid_inputs_and_version_validation(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu678.py:98-132,232-233: subnormal positive p (e.g. 1e-320) passes "
-        "(0, 1) validation, underflows sigma^2 to 0.0, and causes 0.0 / 0.0 = NaN in "
-        "risk_of_exceedance(p, p, lat, lon) instead of the Annex 3 identity 50%"
-    ),
-    strict=True,
-)
 def test_subnormal_p_risk_identity_underflow(version: int) -> None:
     """When p is accepted inside (0, 1) and pr == p, Annex 3 identity requires risk == 50%."""
     itu678.change_version(version)
@@ -536,14 +505,6 @@ def test_subnormal_p_risk_identity_underflow(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu678.py:227-233,382-399: risk_of_exceedance documents pr as a "
-        "fraction in [0, 1] but performs no domain validation, silently accepting pr < 0, "
-        "pr > 1, and +/-inf (inconsistent with p validation)"
-    ),
-    strict=True,
-)
 def test_risk_out_of_domain_pr_rejected(version: int) -> None:
     """Out-of-domain pr outside [0, 1] should raise ValueError, consistent with p."""
     itu678.change_version(version)

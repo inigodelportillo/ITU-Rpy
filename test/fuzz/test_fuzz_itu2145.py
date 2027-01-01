@@ -557,14 +557,6 @@ def test_bug_antarctica_surface_temperature_205k_cliff(version: int) -> None:
     assert abs(t_west - t_east) < 20.0, f"205 K spatial cliff: {t_west:.2f} -> {t_east:.2f} K"
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu2145._resolve_p_bounds (lines 95-110): exceedance probabilities "
-        "p > 100% are impossible yet warn and extrapolate linearly in log(p) (clamping "
-        "negative values to 0.0) instead of returning NaN."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize(("fn_name", "_unit"), FUNCTIONS)
 @pytest.mark.parametrize("bad_p", [100.1, 150.0, 1000.0])
 def test_bug_impossible_p_above_100_returns_nan(version: int, fn_name: str, _unit: u.UnitBase, bad_p: float) -> None:
@@ -607,14 +599,6 @@ def test_bug_high_alt_surface_temperature_clamped_to_zero_kelvin(version: int) -
     assert t_val > 0.0, f"surface_temperature clamped to {t_val} K at alt=60 km"
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed minor bug in itu2145._prepare_inputs (line 410): redundant np.mod() wraps "
-        "lon before finiteness checking in __interpolator_2145__, emitting a spurious "
-        "RuntimeWarning('invalid value encountered in remainder') for lon=±inf."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("bad_lon", [np.inf, -np.inf])
 def test_bug_inf_lon_emits_no_remainder_warning(version: int, bad_lon: float) -> None:
     with warnings.catch_warnings(record=True) as caught:
@@ -651,14 +635,6 @@ def test_bug_none_lat_and_lon_handled_consistently(version: int) -> None:
         itu2145.surface_temperature(None, 0.0, p=1.0, alt=0.0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed asymmetric complex-number coercion in itu2145: lat=40+5j and alt=1+5j "
-        "silently discard the imaginary part via np.asarray(..., dtype=float), whereas "
-        "lon=-70+5j raises TypeError in np.mod() at line 410."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("bad_case", ["lat", "alt"])
 def test_bug_complex_coordinates_rejected(version: int, bad_case: str) -> None:
     with pytest.raises((TypeError, ValueError)):

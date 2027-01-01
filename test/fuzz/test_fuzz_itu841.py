@@ -463,18 +463,10 @@ def test_endpoint_and_invalid_domain_enforcement() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Confirmed real bugs tracked with strict xfail
+# Regression tests for fixed real bugs
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu841.py:245-262: conversion_factor skips NaN in its [0, 100] range check "
-        "and falls through all np.where branches to q_hi with p_pos=np.where(p>0, p, 1.0)=1.0, "
-        "silently returning 12.0 (for Q_1=2.85, beta=0.13) instead of NaN or ValueError"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("p_in", [np.nan, np.array([np.nan, 1.0])])
 def test_bug_conversion_factor_nan_becomes_finite(p_in: float | np.ndarray) -> None:
     """NaN input to conversion_factor must not silently become a finite number."""
@@ -485,14 +477,6 @@ def test_bug_conversion_factor_nan_becomes_finite(p_in: float | np.ndarray) -> N
     assert np.all(np.isnan(np.atleast_1d(out)[:1]))
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu841.py:279-307: worst_month_to_annual skips NaN in its [0, 100] range check "
-        "and replaces NaN with pw_pos=1.0 in p_branch4, silently returning 9.1075e-7 % (or 99.999999 % "
-        "with cumulative=True) instead of NaN or ValueError"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("cumulative", [False, True])
 def test_bug_worst_month_to_annual_nan_becomes_finite(cumulative: bool) -> None:
     """NaN input to worst_month_to_annual must not silently become a finite probability."""
@@ -503,15 +487,6 @@ def test_bug_worst_month_to_annual_nan_becomes_finite(cumulative: bool) -> None:
     assert np.isnan(out)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu841.py:244,266,278 via prepare_quantity: None passes through "
-        "prepare_quantity(None, u.pct) unchanged and becomes np.asarray(None, float)=NaN; "
-        "conversion_factor(None)->12.0, annual_to_worst_month(None)->nan%, "
-        "worst_month_to_annual(None)->9.1075e-7% instead of raising TypeError/ValueError"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("fn_name", ["conversion_factor", "annual_to_worst_month", "worst_month_to_annual"])
 def test_bug_none_input_not_rejected(fn_name: str) -> None:
     """Passing None as probability should raise TypeError or ValueError."""
@@ -520,14 +495,6 @@ def test_bug_none_input_not_rejected(fn_name: str) -> None:
         fn(None)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu841.py:285-307: worst_month_to_annual omits the 1 <= Q <= 12 lower-bound "
-        "clamp enforced by conversion_factor; whenever Q_3 = Q_1 * 3^(-beta) < 1.0 (valid domain "
-        "1 <= Q_1 <= 12, 0 < beta < 1), it returns p > p_w and breaks round-trip by up to 23.1 pp"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("q1,beta", [(1.0, 0.13), (2.0, 0.7), (1.0, 0.99)])
 def test_bug_worst_month_to_annual_missing_q_ge_1_clamp(q1: float, beta: float) -> None:
     """For valid (Q_1, beta) with Q_3 < 1, worst_month_to_annual must still satisfy p <= p_w and round-trip."""
@@ -538,15 +505,6 @@ def test_bug_worst_month_to_annual_missing_q_ge_1_clamp(q1: float, beta: float) 
     np.testing.assert_allclose(p_rt, p, rtol=1e-9, atol=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu841.py:229-233: in P.841-5/6/7, get_parameters('global', "
-        "'trans_horizon_land'|'trans_horizon_sea', N_s=...) computes Q_1 = 5.8 - 0.03*exp(N_s/75) "
-        "with no bounds check or clamping; N_s >= 381 N-units (realistic tropical values) yields Q_1 < 1 "
-        "(negative at N_s >= 395, -inf on overflow, NaN on NaN) which conversion_factor immediately rejects"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("ns", [381.0, 400.0, 1e6, np.nan])
 @pytest.mark.parametrize("effect", ["trans_horizon_land", "trans_horizon_sea"])
 def test_bug_global_trans_horizon_ns_produces_invalid_q1(ns: float, effect: str) -> None:
@@ -560,14 +518,6 @@ def test_bug_global_trans_horizon_ns_produces_invalid_q1(ns: float, effect: str)
     assert_in_range(q_val, 1.0, 12.0, label=f"{effect} N_s={ns}")
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed numerical bug in itu841.py:288,295: as Q_3 approaches 10/3 from below, "
-        "alpha = log(Q_3)/log(0.3) -> -1 and exponent 1/(1+alpha) suffers catastrophic cancellation, "
-        "returning 99.9055% at Q_3=10/3-1e-12 and 58.4320% at Q_3=10/3-1e-15 instead of 100.0%"
-    ),
-    strict=True,
-)
 def test_bug_worst_month_to_annual_cancellation_near_q3_ten_thirds() -> None:
     """When Q_3 is slightly below 10/3, p_w=100% must invert accurately to p=100%."""
     beta = 0.13
@@ -577,14 +527,6 @@ def test_bug_worst_month_to_annual_cancellation_near_q3_ten_thirds() -> None:
     assert np.isclose(p_inv, 100.0, rtol=0.0, atol=1e-6), f"Got {p_inv!r} instead of 100.0"
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu841.py:293: p_branch2 = (pw_pos / Q_1) ** (1.0 / (1.0 - beta)) "
-        "is evaluated eagerly over all elements including pw=100% before np.where selection, "
-        "emitting RuntimeWarning: overflow encountered in power for beta near 1 (e.g. 0.999)"
-    ),
-    strict=True,
-)
 def test_bug_worst_month_to_annual_eager_branch2_overflow_warning() -> None:
     """Valid inputs with beta=0.999 should not trigger RuntimeWarning from unselected branch 2."""
     with warnings.catch_warnings():

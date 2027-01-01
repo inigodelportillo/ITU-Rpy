@@ -576,16 +576,12 @@ def test_era5_profile_and_atmosphere_sparse_wraparound_and_partial_surface(tmp_p
 
 
 # ---------------------------------------------------------------------------
-# 5. Confirmed real bugs (tracked strictly with xfail)
+# 5. Regression tests for fixed real bugs
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("version", V2_TO_V6)
 @pytest.mark.parametrize("fn_name", ["temperature", "pressure", "water_vapour_density"])
-@pytest.mark.xfail(
-    reason="Bug: _ITU835_5/_ITU835_6 nested np.where sends NaN, ±inf, and |lat|>90 to high-latitude branch instead of NaN",
-    strict=True,
-)
 def test_bug_v2_to_v6_invalid_latitude_returns_high_lat_instead_of_nan(version: int, fn_name: str) -> None:
     """In v2..v6, NaN, inf, and |lat| > 90 silently evaluate to the high-latitude profile."""
     itu835.change_version(version)
@@ -595,10 +591,6 @@ def test_bug_v2_to_v6_invalid_latitude_returns_high_lat_instead_of_nan(version: 
 
 
 @pytest.mark.parametrize("version", V1_TO_V5)
-@pytest.mark.xfail(
-    reason="Bug: _ITU835_5.standard_temperature fails to broadcast array T_0 against shape-(8,) layer offsets",
-    strict=True,
-)
 def test_bug_v1_to_v5_standard_temperature_array_t0_crash(version: int) -> None:
     """v1..v5 standard_temperature crashes with ValueError on array-valued T_0."""
     itu835.change_version(version)
@@ -607,10 +599,6 @@ def test_bug_v1_to_v5_standard_temperature_array_t0_crash(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", V1_TO_V5)
-@pytest.mark.xfail(
-    reason="Bug: _ITU835_5.standard_pressure crashes with ValueError on array-valued T_0 or P_0",
-    strict=True,
-)
 def test_bug_v1_to_v5_standard_pressure_array_surface_params_crash(version: int) -> None:
     """v1..v5 standard_pressure crashes on array-valued T_0 or P_0 (unlike v6/v7)."""
     itu835.change_version(version)
@@ -619,10 +607,6 @@ def test_bug_v1_to_v5_standard_pressure_array_surface_params_crash(version: int)
 
 
 @pytest.mark.parametrize("version", V1_TO_V5)
-@pytest.mark.xfail(
-    reason="Bug: _ITU835_5.standard_pressure extrapolates h>85 km producing 0/NaN/+inf (and disagrees with clamped T)",
-    strict=True,
-)
 def test_bug_v1_to_v5_standard_pressure_extrapolates_past_85km_to_inf_and_nan(version: int) -> None:
     """v1..v5 standard_pressure yields NaN at h=200 km and +inf at h=+inf instead of NaN or clamping."""
     itu835.change_version(version)
@@ -631,20 +615,12 @@ def test_bug_v1_to_v5_standard_pressure_extrapolates_past_85km_to_inf_and_nan(ve
 
 
 @pytest.mark.parametrize("version", V6_TO_V7)
-@pytest.mark.xfail(
-    reason="Bug: _ITU835_6/_ITU835_7 omit lower-bound guard so h < -6356.766 km wraps h_p > 71 into mesosphere",
-    strict=True,
-)
 def test_bug_v6_to_v7_negative_height_pole_wraparound(version: int) -> None:
     """For h = -7000 km, h_p wraps to +69177.6 km, triggering 71 < h_p and h < 86 (T = -137998 K)."""
     itu835.change_version(version)
     assert np.isnan(float(itu835.standard_temperature(-7000.0).value))
 
 
-@pytest.mark.xfail(
-    reason="Bug: _normalize_era5_lat_lon omits finiteness check on longitude (NaN/inf pass silently)",
-    strict=True,
-)
 def test_bug_era5_normalize_accepts_nonfinite_longitude() -> None:
     """Non-finite longitudes should be rejected in _normalize_era5_lat_lon rather than crashing in int(floor(...))."""
     for bad_lon in (np.nan, np.inf, -np.inf):

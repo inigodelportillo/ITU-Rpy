@@ -304,10 +304,6 @@ def test_terrestrial_spec_tail_quirks() -> None:
 
 
 @pytest.mark.parametrize("version", [1, 2])
-@pytest.mark.xfail(
-    reason="v1/v2 terrestrial clutter_loss_terrestrial returns NaN instead of -inf at d=0 and f=0 due to inf/inf in sigma_cb",
-    strict=True,
-)
 def test_terrestrial_zero_distance_and_frequency_no_nan_bug(version: int) -> None:
     """v1/v2 should not turn lim(d->0+) = -inf / lim(f->0+) = -inf into NaN via inf/inf."""
     itu2108.change_version(version)
@@ -601,10 +597,6 @@ def test_v2_spec_quirks_documented() -> None:
         ("clutter_loss_earth_space", lambda hm: itu2108.clutter_loss_earth_space(10.0, 30.0, 50.0, 1.5, hm)),
     ],
 )
-@pytest.mark.xfail(
-    reason="_table7_params/_table8_params silently fall through NaN/None h_m to high-rise instead of propagating NaN",
-    strict=True,
-)
 def test_v2_hm_nan_and_none_propagate_nan_bug(fn_name: str, call) -> None:
     """NaN and None median clutter height should propagate NaN, not silently select high-rise."""
     itu2108.change_version(2)
@@ -613,30 +605,18 @@ def test_v2_hm_nan_and_none_propagate_nan_bug(fn_name: str, call) -> None:
     assert np.isnan(val_nan) and np.isnan(val_none), f"{fn_name}: got nan->{val_nan}, None->{val_none}"
 
 
-@pytest.mark.xfail(
-    reason="_table7_params silently maps NaN inside array h_m to high-rise instead of NaN",
-    strict=True,
-)
 def test_v2_hm_array_nan_element_bug() -> None:
     itu2108.change_version(2)
     out = to_float_array(itu2108.los_probability(30.0, 1.5, [5.0, np.nan, 15.0]))
     assert np.isnan(out[1]), f"Expected NaN at index 1, got {out[1]!r} (high-rise value)"
 
 
-@pytest.mark.xfail(
-    reason="v2 clutter_loss_earth_space evaluates negative p in the FcLoS exp() branch, returning -2330 dB instead of NaN",
-    strict=True,
-)
 def test_v2_earth_space_negative_p_returns_nan_bug() -> None:
     itu2108.change_version(2)
     val = float(to_float_array(itu2108.clutter_loss_earth_space(10.0, 30.0, -1.0, 1.5, 15.0)))
     assert np.isnan(val), f"Expected NaN for invalid p=-1.0, got {val!r} dB"
 
 
-@pytest.mark.xfail(
-    reason="v2 los/fresnel probability lack upper clamp at 100%, returning >100% for el > 90 or el = inf",
-    strict=True,
-)
 def test_v2_los_and_fresnel_upper_bound_bug() -> None:
     itu2108.change_version(2)
     for bad_el in (180.0, np.inf):
@@ -645,10 +625,6 @@ def test_v2_los_and_fresnel_upper_bound_bug() -> None:
         assert val_los <= 100.0 and val_fc <= 100.0, f"el={bad_el}: los={val_los}%, fresnel={val_fc}% (expected <= 100%)"
 
 
-@pytest.mark.xfail(
-    reason="v2 _fresnel_clearance_given_los emits RuntimeWarning overflow in np.exp for large valid h (e.g. h >= 10200 m)",
-    strict=True,
-)
 def test_v2_fresnel_large_h_no_overflow_warning_bug() -> None:
     itu2108.change_version(2)
     with warnings.catch_warnings(record=True) as caught:

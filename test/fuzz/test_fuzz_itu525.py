@@ -448,17 +448,10 @@ def test_invalid_change_version_raises(bad_version: object) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Confirmed real bugs (strict xfail so CI stays green while tracking them)
+# Edge-case numerical stability and input-validation regressions (fixed)
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu525.py:85-88 computes f*1e9, d*1e3, c/f_hz, and 4*pi*d_m linearly before log10; "
-        "overflows/underflows to +-inf when exact log-domain L_bf is finite"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize(
     ("f_ghz", "d_km"),
@@ -477,13 +470,6 @@ def test_xfail_lbf_log_domain_overflow_underflow(version: int, f_ghz: float, d_k
     np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-9)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu525.py:105-108 computes f*1e9, d*1e3, and c/f_hz linearly before log10; "
-        "overflows/underflows to +-inf when exact log-domain L_br is finite"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", RADAR_VERSIONS)
 @pytest.mark.parametrize(
     ("f_ghz", "d_km", "sigma_m2"),
@@ -500,13 +486,6 @@ def test_xfail_lbr_log_domain_overflow_underflow(version: int, f_ghz: float, d_k
     np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-9)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu525.py:123 multiplies 30.0 * eirp before sqrt, "
-        "overflowing to inf for eirp=1e308 W even though true e=5.477e148 V/m is finite"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_xfail_field_strength_premature_overflow(version: int) -> None:
     itu525.change_version(version)
@@ -515,13 +494,6 @@ def test_xfail_field_strength_premature_overflow(version: int) -> None:
     np.testing.assert_allclose(actual, expected, rtol=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu525.py:138 squares d_m before dividing eirp, "
-        "overflowing denominator to inf and returning 0.0 instead of finite PFD"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize(
     ("eirp_w", "d_km", "expected"),
@@ -536,13 +508,6 @@ def test_xfail_power_flux_density_premature_overflow(version: int, eirp_w: float
     np.testing.assert_allclose(actual, expected, rtol=1e-12)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu525.py:158 squares (wavelength / (4*pi*d_m)) before multiplying by eirp, "
-        "causing premature underflow to 0.0 or overflow to inf"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize(
     ("eirp_w", "f_ghz", "d_km", "expected"),
@@ -570,10 +535,6 @@ def test_xfail_received_power_premature_overflow_underflow(
     np.testing.assert_allclose(actual, expected, rtol=1e-11)
 
 
-@pytest.mark.xfail(
-    reason="itu525.py:138,158 produce 0/0 or 0*inf = NaN instead of 0.0 when eirp=0.0 and d or f is very small",
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_xfail_zero_eirp_returns_nan(version: int) -> None:
     itu525.change_version(version)
@@ -582,13 +543,6 @@ def test_xfail_zero_eirp_returns_nan(version: int) -> None:
     assert float(itu525.free_space_received_power(0.0, 1.0, 1e-160).value) == 0.0
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu525.py passes None through prepare_quantity -> np.asarray(None, dtype=float)=nan, "
-        "which bypasses <=0/<0 checks and returns Quantity nan"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_xfail_none_input_rejected(version: int) -> None:
     itu525.change_version(version)
@@ -605,13 +559,6 @@ def test_xfail_none_input_rejected(version: int) -> None:
             itu525.free_space_radar_loss(1.0, 1.0, None)  # type: ignore[arg-type]
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu525.py casts complex ndarrays with np.asarray(..., dtype=float), silently discarding imaginary parts "
-        "with ComplexWarning (while scalar complex raises TypeError)"
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_xfail_complex_array_rejected(version: int) -> None:
     itu525.change_version(version)
