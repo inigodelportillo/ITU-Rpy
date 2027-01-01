@@ -282,6 +282,158 @@ def prepare_quantity(value: NumberLike | None, units: u.UnitBase | None = None, 
     )
 
 
+def validate_real_numeric(
+    value: Any,
+    name: str = "value",
+    *,
+    reject_bool: bool = True,
+    reject_none: bool = True,
+) -> None:
+    """Reject ``None``, complex, and (optionally) boolean values recursively.
+
+    Handles scalars, :class:`astropy.units.Quantity`, sequences, and NumPy
+    arrays (including ``object`` arrays) without stripping units.
+    """
+    if value is None:
+        if reject_none:
+            raise TypeError(f"{name} cannot be None.")
+        return
+    if reject_bool and isinstance(value, (bool, np.bool_)):
+        raise TypeError(f"{name} must be real numeric values, got boolean {value!r}.")
+    if isinstance(value, (complex, np.complexfloating)):
+        raise TypeError(f"{name} must be real numeric values, got complex {value!r}.")
+    if isinstance(value, u.Quantity):
+        validate_real_numeric(value.value, name, reject_bool=reject_bool, reject_none=reject_none)
+        return
+    if isinstance(value, np.ndarray):
+        if reject_bool and value.dtype == np.bool_:
+            raise TypeError(f"{name} must be real numeric values, got boolean array.")
+        if np.issubdtype(value.dtype, np.complexfloating):
+            raise TypeError(f"{name} must be real numeric values, got complex array.")
+        if value.dtype == object:
+            for item in value.flat:
+                validate_real_numeric(item, name, reject_bool=reject_bool, reject_none=reject_none)
+        return
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            validate_real_numeric(item, name, reject_bool=reject_bool, reject_none=reject_none)
+
+
+def as_real_float_array(
+    value: Any,
+    name: str = "value",
+    *,
+    reject_bool: bool = False,
+    fill_masked_nan: bool = False,
+) -> np.ndarray[Any, np.dtype[np.floating[Any]]]:
+    """Convert ``value`` to a float64 NumPy array, rejecting ``None`` and complex inputs.
+
+    Parameters
+    ----------
+    value : array-like or astropy.units.Quantity
+        Input numeric value.
+    name : str, optional
+        Parameter name used in error messages.
+    reject_bool : bool, optional
+        If True, raise ``TypeError`` for boolean scalars or arrays.
+    fill_masked_nan : bool, optional
+        If True, replace masked entries in ``numpy.ma.MaskedArray`` inputs (or
+        array-likes exposing ``.mask`` and ``.filled``) with ``np.nan``.
+    """
+    if value is None:
+        raise TypeError(f"{name} must be a real number, sequence, array, or Quantity, not None.")
+    if fill_masked_nan:
+        if np.ma.isMaskedArray(value):
+            filled = np.ma.filled(value.astype(float), np.nan)
+            validate_real_numeric(filled, name, reject_bool=reject_bool)
+            return np.asarray(filled, dtype=float)
+        if hasattr(value, "mask") and hasattr(value, "filled"):
+            filled = value.astype(float).filled(np.nan)
+            validate_real_numeric(filled, name, reject_bool=reject_bool)
+            return np.asarray(filled, dtype=float)
+    arr = np.asarray(value)
+    if arr.dtype == object:
+        if any(item is None for item in arr.flat):
+            raise TypeError(f"{name} must not contain None values.")
+        validate_real_numeric(arr, name, reject_bool=reject_bool)
+        try:
+            arr = np.asarray(arr, dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise TypeError(f"{name} must be a real number, sequence, array, or Quantity.") from exc
+    else:
+        validate_real_numeric(arr, name, reject_bool=reject_bool)
+    return np.asarray(arr, dtype=float)
+
+
+def normalize_longitude(lon: Any, *, signed: bool = False) -> np.ndarray[Any, np.dtype[np.floating[Any]]]:
+    """Wrap finite longitudes without emitting warnings on ``NaN`` or ``inf``.
+
+    Parameters
+    ----------
+    lon : array-like
+        Longitude angle(s) in degrees.
+    signed : bool, optional
+        If False (default), wrap finite values to ``[0, 360)``.
+        If True, wrap finite values to ``[-180, 180)``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Float64 array of wrapped longitudes with non-finite entries as ``np.nan``.
+    """
+    if lon is None:
+        raise TypeError("Longitude cannot be None.")
+    lon_f = np.asarray(lon, dtype=float)
+    finite = np.isfinite(lon_f)
+    out = np.full(lon_f.shape, np.nan, dtype=float)
+    np.mod(lon_f, 360.0, out=out, where=finite)
+    if signed:
+        out = np.where(finite & (out >= 180.0), out - 360.0, out)
+    return out
+
+
+def require_int(
+    value: Any,
+    name: str = "value",
+    *,
+    min_value: int | None = None,
+    odd: bool = False,
+    allow_integral_float: bool = False,
+) -> int:
+    """Validate that ``value`` is a scalar integer, rejecting booleans.
+
+    Parameters
+    ----------
+    value : int, numpy.integer, or float
+        Value to validate.
+    name : str, optional
+        Parameter name used in error messages.
+    min_value : int, optional
+        Inclusive lower bound.
+    odd : bool, optional
+        If True, require ``value % 2 == 1``.
+    allow_integral_float : bool, optional
+        If True, accept finite floating-point numbers representing exact integers.
+    """
+    if isinstance(value, (bool, np.bool_)):
+        raise TypeError(f"{name} must be an integer, got boolean {value!r}.")
+    if isinstance(value, (int, np.integer)):
+        result = int(value)
+    elif allow_integral_float and isinstance(value, (float, np.floating)):
+        fval = float(value)
+        if not np.isfinite(fval) or fval != int(fval):
+            raise ValueError(f"{name} must be a whole number, got {value!r}.")
+        result = int(fval)
+    else:
+        raise TypeError(f"{name} must be an integer, got {value!r}.")
+
+    if min_value is not None and result < min_value:
+        raise ValueError(f"{name} must be >= {min_value}, got {result}.")
+    if odd and result % 2 == 0:
+        raise ValueError(f"{name} must be an odd integer, got {result}.")
+    return result
+
+
 def compute_distance_earth_to_earth(
     lat_p: float | int,
     lon_p: float | int,

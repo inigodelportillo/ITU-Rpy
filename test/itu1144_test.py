@@ -1,3 +1,4 @@
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -285,3 +286,22 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
         self.assertAlmostEqual(
             float(models.itu1144.gaussian_quadrature_2d(lambda x, y: 2.5, -1.0, 1.0, 0.0, 3.0, n=2)), 15.0, places=12
         )
+
+    def test_masked_bilinear_helpers(self):
+        # Zero weights mask NaN and Inf corners cleanly without poisoning
+        corners = (np.array([2.0, 5.0]), np.array([np.nan, np.inf]), np.array([np.inf, np.nan]), np.array([3.0, 4.0]))
+        weights = (np.array([1.0, 0.25]), np.array([0.0, 0.0]), np.array([0.0, 0.0]), np.array([0.0, 0.75]))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            combined = models.itu1144.masked_bilinear_combine(corners, weights)
+        self.assertEqual(len(caught), 0)
+        np.testing.assert_allclose(combined, np.array([2.0, 4.25]))
+
+        lat_axis = np.array([0.0, 1.0])
+        lon_axis = np.array([0.0, 1.0])
+        vals = np.array([[10.0, np.nan], [20.0, np.inf]])
+        res = models.itu1144.bilinear_interp_2d_regular(
+            lat_axis, lon_axis, vals, np.array([0.0, 0.5, -1.0]), np.array([0.0, 0.0, 0.0])
+        )
+        np.testing.assert_allclose(res[:2], np.array([10.0, 15.0]))
+        self.assertTrue(np.isnan(res[2]))

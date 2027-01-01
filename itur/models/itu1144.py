@@ -163,6 +163,68 @@ def _prepare_ascending_regular_grid(lats_o, lons_o, values):
     return np.ascontiguousarray(lat_axis), np.ascontiguousarray(lon_axis), np.ascontiguousarray(vals)
 
 
+def _masked_mul(values, weights):
+    """Multiply ``values * weights`` while treating zero weights as exact 0.0."""
+    with np.errstate(invalid="ignore"):
+        return np.where(weights == 0, 0.0, values * weights)
+
+
+def masked_bilinear_combine(corners, weights):
+    """Combine corner values with bilinear weights without ``0.0 * NaN``/``inf`` poisoning."""
+    total = _masked_mul(corners[0], weights[0])
+    for corner, weight in zip(corners[1:], weights[1:], strict=True):
+        total = total + _masked_mul(corner, weight)
+    return total
+
+
+def bilinear_interp_2d_regular(lat_axis, lon_axis, vals, lat, lon):
+    """Evaluate bilinear interpolation on strictly ascending 1D axes with zero-weight masking.
+
+    Points outside ``[lat_axis[0], lat_axis[-1]] x [lon_axis[0], lon_axis[-1]]``
+    or with non-finite coordinates return ``np.nan``. Exact grid nodes and edges
+    adjacent to ``NaN``/``inf`` cells remain exact because zero-weight corners
+    are masked before multiplication.
+    """
+    lat_arr, lon_arr = np.broadcast_arrays(np.asarray(lat, dtype=float), np.asarray(lon, dtype=float))
+    out_shape = lat_arr.shape + vals.shape[2:]
+    lat_f = lat_arr.ravel()
+    lon_f = lon_arr.ravel()
+
+    lat_min, lat_max = lat_axis[0], lat_axis[-1]
+    lon_min, lon_max = lon_axis[0], lon_axis[-1]
+    n_lat, n_lon = lat_axis.shape[0], lon_axis.shape[0]
+
+    oob = (
+        ~np.isfinite(lat_f)
+        | ~np.isfinite(lon_f)
+        | (lat_f < lat_min)
+        | (lat_f > lat_max)
+        | (lon_f < lon_min)
+        | (lon_f > lon_max)
+    )
+    i = np.clip(np.searchsorted(lat_axis, lat_f, side="right") - 1, 0, n_lat - 2)
+    j = np.clip(np.searchsorted(lon_axis, lon_f, side="right") - 1, 0, n_lon - 2)
+    lat0, lat1 = lat_axis[i], lat_axis[i + 1]
+    lon0, lon1 = lon_axis[j], lon_axis[j + 1]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = np.where(oob, 0.0, (lat_f - lat0) / (lat1 - lat0))
+        s = np.where(oob, 0.0, (lon_f - lon0) / (lon1 - lon0))
+    if vals.ndim > 2:
+        extra = (1,) * (vals.ndim - 2)
+        t = t.reshape((-1, *extra))
+        s = s.reshape((-1, *extra))
+        oob_mask = oob.reshape((-1, *extra))
+    else:
+        oob_mask = oob
+
+    res = masked_bilinear_combine(
+        (vals[i, j], vals[i + 1, j], vals[i, j + 1], vals[i + 1, j + 1]),
+        ((1.0 - t) * (1.0 - s), t * (1.0 - s), (1.0 - t) * s, t * s),
+    )
+    res = np.where(oob_mask, np.nan, res)
+    return res.reshape(out_shape)
+
+
 def _nearest_2D_interpolator_reg(lats_o, lons_o, values):
     lat_axis, lon_axis, vals = _prepare_ascending_regular_grid(lats_o, lons_o, values)
     f = RegularGridInterpolator(

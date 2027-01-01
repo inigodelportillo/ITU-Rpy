@@ -670,6 +670,56 @@ class TestIturUtils(HermeticTestCase):
         itur.utils.regular_lat_lon_grid(lon_start_0=True)
         itur.utils.regular_lat_lon_grid(lon_start_0=False)
 
+    def test_validate_real_numeric(self):
+        itur.utils.validate_real_numeric(1.5, "x")
+        itur.utils.validate_real_numeric([1.0, 2.0] * u.deg, "x")
+        for bad in (None, True, np.bool_(False), 1 + 2j, [1.0, None], [1.0, True], [1.0, 1j], np.array([1.0, 2j])):
+            with self.assertRaises(TypeError):
+                itur.utils.validate_real_numeric(bad, "x")
+        itur.utils.validate_real_numeric(True, "x", reject_bool=False)
+        itur.utils.validate_real_numeric(None, "x", reject_none=False)
+
+    def test_as_real_float_array(self):
+        np.testing.assert_array_equal(itur.utils.as_real_float_array([1, 2], "x"), np.array([1.0, 2.0]))
+        for bad in (None, 1 + 2j, [1.0, None], np.array([1.0, None], dtype=object), np.array([1.0, 2j])):
+            with self.assertRaises(TypeError):
+                itur.utils.as_real_float_array(bad, "x")
+        with self.assertRaises(TypeError):
+            itur.utils.as_real_float_array(True, "x", reject_bool=True)
+        masked = np.ma.array([1.0, 2.0, 3.0], mask=[False, True, False])
+        filled = itur.utils.as_real_float_array(masked, "x", fill_masked_nan=True)
+        np.testing.assert_allclose(filled[[0, 2]], np.array([1.0, 3.0]))
+        self.assertTrue(np.isnan(filled[1]))
+
+    def test_normalize_longitude(self):
+        with self.assertRaises(TypeError):
+            itur.utils.normalize_longitude(None)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            res = itur.utils.normalize_longitude(np.array([-10.0, 0.0, 370.0, np.nan, np.inf, -np.inf]))
+            res_signed = itur.utils.normalize_longitude(np.array([-180.0, 180.0, 190.0, 1e308, np.nan, np.inf]), signed=True)
+        self.assertEqual(len(caught), 0)
+        np.testing.assert_allclose(res[:3], np.array([350.0, 0.0, 10.0]))
+        self.assertTrue(np.all(np.isnan(res[3:])))
+        np.testing.assert_allclose(res_signed[:3], np.array([-180.0, -180.0, -170.0]))
+        self.assertTrue(np.isfinite(res_signed[3]))
+        self.assertTrue(np.all(np.isnan(res_signed[4:])))
+
+    def test_require_int(self):
+        self.assertEqual(itur.utils.require_int(3, "n"), 3)
+        self.assertEqual(itur.utils.require_int(np.int64(5), "n", min_value=3, odd=True), 5)
+        self.assertEqual(itur.utils.require_int(4.0, "n", allow_integral_float=True), 4)
+        for bad in (True, False, np.bool_(True), 3.0, "3", None):
+            with self.assertRaises(TypeError):
+                itur.utils.require_int(bad, "n")
+        for bad in (3.5, np.nan, np.inf):
+            with self.assertRaises(ValueError):
+                itur.utils.require_int(bad, "n", allow_integral_float=True)
+        with self.assertRaises(ValueError):
+            itur.utils.require_int(2, "n", min_value=3)
+        with self.assertRaises(ValueError):
+            itur.utils.require_int(4, "n", odd=True)
+
 
 def test_total_to_dry_pressure_clamped_non_negative() -> None:
     """Dry air pressure must never become negative for low P or high rho/T."""
