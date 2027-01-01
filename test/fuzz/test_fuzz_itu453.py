@@ -272,54 +272,10 @@ def test_vapour_pressure_fuzz_monotonicity_and_units(version: int) -> None:
 @pytest.mark.parametrize(
     ("version", "hyd", "t_pole"),
     [
-        pytest.param(
-            14,
-            "water",
-            -257.14,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "Scalar T=-257.14 C (16.01 K, above 0 K, though outside [-40, 50] C) raises "
-                    "ZeroDivisionError in itu453.py:237 while 1-element array returns [0.0]."
-                ),
-                strict=True,
-            ),
-        ),
-        pytest.param(
-            10,
-            "water",
-            -257.14,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "Scalar T=-257.14 C (16.01 K, above 0 K, though outside [-40, 50] C) raises "
-                    "ZeroDivisionError in itu453.py:317 while 1-element array returns [0.0]."
-                ),
-                strict=True,
-            ),
-        ),
-        pytest.param(
-            9,
-            "water",
-            -240.97,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "Scalar T=-240.97 C (32.18 K, above 0 K, though outside [-40, 50] C) raises "
-                    "ZeroDivisionError in itu453.py:374 while 1-element array returns [0.0]."
-                ),
-                strict=True,
-            ),
-        ),
-        pytest.param(
-            9,
-            "ice",
-            -272.55,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "Scalar T=-272.55 C (0.60 K, above 0 K, though outside [-80, 0] C) raises "
-                    "ZeroDivisionError in itu453.py:374 while 1-element array returns [0.0]."
-                ),
-                strict=True,
-            ),
-        ),
+        (14, "water", -257.14),
+        (10, "water", -257.14),
+        (9, "water", -240.97),
+        (9, "ice", -272.55),
     ],
 )
 def test_saturation_vapour_pressure_pole_scalar_matches_array(version: int, hyd: str, t_pole: float) -> None:
@@ -603,14 +559,6 @@ def test_map_functions_global_wrap_monotonicity_and_units(version: int) -> None:
 
 @pytest.mark.parametrize("version", MAP_DN_VERSIONS)
 @pytest.mark.parametrize("fn_name", ["DN65", "DN1"])
-@pytest.mark.xfail(
-    reason=(
-        "Unbounded log(p) extrapolation for physically invalid p > 100% in _interpolate_log_p "
-        "(itu453.py:111-137): DN65(40, -3, 150) returns +5119.03 N-units/km and "
-        "DN1(40, -3, 150) returns +165.97 N-units/km instead of NaN."
-    ),
-    strict=True,
-)
 def test_dn_maps_reject_p_over_100(version: int, fn_name: str) -> None:
     """Physically invalid probabilities p > 100% should return NaN like p <= 0%."""
     itu453.change_version(version)
@@ -636,19 +584,7 @@ def test_dn_maps_reject_p_over_100(version: int, fn_name: str) -> None:
         )
         for v in MAP_NWET_LOGP_VERSIONS
     ]
-    + [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "v8..v12 _ITU453_12_.map_wet_term_radio_refractivity (itu453.py:284-287) "
-                    "checks p <= 0 but silently ignores p > 100%, returning 33.37 with no warning."
-                ),
-                strict=True,
-            ),
-        )
-        for v in MAP_NWET_ANNUAL_VERSIONS
-    ],
+    + list(MAP_NWET_ANNUAL_VERSIONS),
 )
 def test_map_wet_term_rejects_p_over_100(version: int) -> None:
     """Physically invalid probabilities p > 100% should return NaN like p <= 0%."""
@@ -660,14 +596,6 @@ def test_map_wet_term_rejects_p_over_100(version: int) -> None:
 
 
 @pytest.mark.parametrize("fn_name", ["DN65", "DN1"])
-@pytest.mark.xfail(
-    reason=(
-        "Exact-equality check `p in available_p` in _interpolate_log_p (itu453.py:124) fails for "
-        "np.float32(99.9) (widened to 99.9000015258789), emitting a spurious out-of-range warning "
-        "and extrapolating past 99.9% (DN65 drift 2.007e-3, DN1 drift 7.219e-5)."
-    ),
-    strict=True,
-)
 def test_dn_maps_float32_upper_knot_exact_match(fn_name: str) -> None:
     """np.float32(99.9) should match the 99.9% knot without warning or extrapolation drift."""
     itu453.change_version(14)

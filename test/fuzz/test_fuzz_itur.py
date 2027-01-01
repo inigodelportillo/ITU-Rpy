@@ -183,27 +183,11 @@ def test_total_to_dry_pressure_units_and_formula():
         (40.0, 30.0, 298.15),
     ],
 )
-@pytest.mark.xfail(
-    reason=(
-        "Bug in itur._total_to_dry_pressure (itur/__init__.py:92): "
-        "does not clamp or validate P_dry = P_total - rho*T/216.7 >= 0, "
-        "returning negative dry air pressure at low P or high rho/T."
-    ),
-    strict=True,
-)
 def test_total_to_dry_pressure_non_negative(P, rho, T):
     p_dry = itur._total_to_dry_pressure(P, rho, T)
     assert_non_negative(p_dry, label=f"P={P}, rho={rho}, T={T}")
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Bug in itur.atmospheric_attenuation_slant_path (itur/__init__.py:92 -> itu676.py:55): "
-        "when P=0.0 and mode='approx', dry pressure <= 0 causes d=0 -> 0*inf=NaN in N_d_pp, "
-        "yielding Ag=NaN and A=NaN (mode='exact' remains finite)."
-    ),
-    strict=True,
-)
 def test_zero_pressure_approx_not_nan():
     _ensure_version(itu618, 14)
     with warnings.catch_warnings():
@@ -457,15 +441,6 @@ def test_v14_warnings_and_validation():
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    reason=(
-        "CRITICAL bug in itur/__init__.py:456: rain_attenuation returns shape (len(p), len(lat)) "
-        "with p on axis 0, but np.where(p_arr > 5, 0.0, Ar.value) broadcasts 1D p_arr along the "
-        "TRAILING axis (lat). For lat=[0,60], p=[0.1,10.0], it silently zeroes Ar at (lat=60, p=0.1) "
-        "(2.3586 dB -> 0.0 dB) and retains Ar(5%) at (lat=0, p=10.0) (0.0 dB -> 1.5420 dB)."
-    ),
-    strict=True,
-)
 def test_v14_mixed_p_crossing_5_with_array_lat_values_silent_corruption():
     _ensure_version(itu618, 14)
     lat2 = np.array([0.0, 60.0])
@@ -479,14 +454,6 @@ def test_v14_mixed_p_crossing_5_with_array_lat_values_silent_corruption():
     assert np.all(Ar.value[1, :] == 0.0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Bug in itur/__init__.py:456: same axis-broadcasting bug as above; when len(p) != len(lat) "
-        "and p crosses 5% (e.g., lat=(2,), p=(3,)), np.where(p_arr > 5, 0.0, Ar.value) crashes "
-        "with ValueError: operands could not be broadcast together with shapes (3,) () (3,2)."
-    ),
-    strict=True,
-)
 def test_v14_mixed_p_crossing_5_incompatible_len_crashes():
     _ensure_version(itu618, 14)
     _Ag, _Ac, Ar, _As, A = itur.atmospheric_attenuation_slant_path(
@@ -546,13 +513,6 @@ def test_v14_mixed_p_crossing_5_incompatible_len_crashes():
         ),
     ],
 )
-@pytest.mark.xfail(
-    reason=(
-        "Bug in itur/__init__.py:501-505: base_shape only broadcasts (lat, lon, el) and ignores "
-        "f, p, and other array-valued parameters when all active components return scalar 0 dB."
-    ),
-    strict=True,
-)
 def test_base_shape_ignores_f_and_p_arrays(label, kwargs, expected_shape):
     _ensure_version(itu618, 14)
     params = {"lat": 40.0, "lon": -3.0, "f": 20.0, "el": 30.0, "p": 1.0, "D": 1.0, "return_contributions": True}
@@ -563,13 +523,6 @@ def test_base_shape_ignores_f_and_p_arrays(label, kwargs, expected_shape):
 
 
 @pytest.mark.parametrize("p_qty", [1.0 * u.percent, np.array([1.0, 10.0]) * u.percent, 1.0 * u.one])
-@pytest.mark.xfail(
-    reason=(
-        "Bug in itur/__init__.py:416 (no prepare_quantity on p): passing p as an Astropy Quantity "
-        "crashes inside np.vectorize with TypeError: unknown ufunc func (vectorized)."
-    ),
-    strict=True,
-)
 def test_quantity_p_supported(p_qty):
     _ensure_version(itu618, 14)
     res = itur.atmospheric_attenuation_slant_path(40.0, -3.0, 20.0, 30.0, p_qty, 1.0)
@@ -730,14 +683,6 @@ def test_v13_discontinuities_and_modes_and_overrides():
     assert np.isclose(res_v[2].value[0, 1], expected_01_60, rtol=1e-6)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Discrepancy in itur/__init__.py:475: docstring documents P as total (barometric) pressure "
-        "(hPa) and P.618-14 converts it via _total_to_dry_pressure, but P.618-13 passes P directly "
-        "to gaseous_attenuation_slant_path as dry air pressure without subtracting water vapour pressure."
-    ),
-    strict=True,
-)
 def test_v13_explicit_P_converted_to_dry_pressure():
     _ensure_version(itu618, 13)
     Ag_top = itur.atmospheric_attenuation_slant_path(

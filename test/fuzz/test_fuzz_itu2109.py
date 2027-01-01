@@ -86,10 +86,20 @@ def test_version_round_trip(version: int) -> None:
     assert itu2109.get_version() == version
 
 
-@pytest.mark.parametrize("bad_version", [-1, 3, 99, "2", None, object()])
-def test_invalid_version_raises(bad_version: Any) -> None:
-    """Unsupported versions raise ValueError."""
-    with pytest.raises(ValueError, match="not implemented"):
+@pytest.mark.parametrize(
+    ("bad_version", "exc", "match"),
+    [
+        (-1, ValueError, "not implemented"),
+        (3, ValueError, "not implemented"),
+        (99, ValueError, "not implemented"),
+        ("2", TypeError, "must be an integer"),
+        (None, TypeError, "must be an integer"),
+        (object(), TypeError, "must be an integer"),
+    ],
+)
+def test_invalid_version_raises(bad_version: Any, exc: type[Exception], match: str) -> None:
+    """Unsupported integer versions raise ValueError; non-integers raise TypeError."""
+    with pytest.raises(exc, match=match):
         itu2109.change_version(bad_version)
 
 
@@ -588,9 +598,10 @@ def test_overflow_safe_extreme_valid_inputs() -> None:
             res = itu2109.building_entry_loss(10.0, el, 50.0, "traditional")
             assert_all_finite(res, label=f"el={el}")
 
-        # Extreme positive finite frequencies.
+        # Extreme positive finite frequencies (outside [0.08, 100] GHz, so expected RuntimeWarning).
         for f in (5e-324, 1e-300, 1e155, 1e300, 1e308):
-            res = itu2109.building_entry_loss(f, 0.0, 50.0, "traditional")
+            with pytest.warns(RuntimeWarning, match="non-positive sigma_1 or sigma_2"):
+                res = itu2109.building_entry_loss(f, 0.0, 50.0, "traditional")
             assert_all_finite(res, label=f"f={f}")
 
         # Probabilities at the innermost float64 neighbours of 0% and 100%.
@@ -650,13 +661,6 @@ def test_invalid_probability_raises_value_error(bad_p: Any) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu2109.py line 81: `(p <= 0.0) | (p >= 100.0)` evaluates to False for NaN, "
-        "so NaN probabilities silently bypass validation and return NaN dB instead of raising ValueError."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("bad_p", [np.nan, [np.nan, 50.0], np.nan * u.pct, np.nan * u.one])
 def test_nan_probability_bypasses_validation_xfail(bad_p: Any) -> None:
     """NaN probability should raise ValueError rather than silently returning NaN dB."""
@@ -664,14 +668,6 @@ def test_nan_probability_bypasses_validation_xfail(bad_p: Any) -> None:
         itu2109.building_entry_loss(10.0, 0.0, bad_p)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu2109.py / utils.py: prepare_quantity(None, ...) returns None and "
-        "np.asarray(None, dtype=float) coerces it to NaN, so None inputs silently return NaN dB "
-        "(and p=None bypasses the 0 < p < 100 check) instead of raising TypeError or ValueError."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("arg_name", ["f", "el", "p"])
 def test_none_input_returns_nan_xfail(arg_name: str) -> None:
     """Passing None for f, el, or p should raise TypeError/ValueError, not return NaN dB."""
@@ -681,13 +677,6 @@ def test_none_input_returns_nan_xfail(arg_name: str) -> None:
         itu2109.building_entry_loss(**kwargs)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu2109.py: no validation for f <= 0 or non-finite f; "
-        "f=0, -0, -1, inf, -inf emit RuntimeWarning(s) and return NaN dB, and f=nan silently returns NaN dB."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("bad_f", [0.0, -0.0, -1.0, np.nan, np.inf, -np.inf])
 def test_non_positive_or_non_finite_frequency_unvalidated_xfail(bad_f: float) -> None:
     """Non-positive or non-finite frequencies should raise ValueError rather than returning NaN dB."""
@@ -695,13 +684,6 @@ def test_non_positive_or_non_finite_frequency_unvalidated_xfail(bad_f: float) ->
         itu2109.building_entry_loss(bad_f, 0.0, 50.0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed bug in itu2109.py: no validation for non-finite el; el=+-inf produces inf - inf = NaN "
-        "in the log-sum-exp shift with a RuntimeWarning, and el=nan silently returns NaN dB."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("bad_el", [np.nan, np.inf, -np.inf])
 def test_non_finite_elevation_returns_nan_xfail(bad_el: float) -> None:
     """Non-finite elevation angles should raise ValueError rather than returning NaN dB."""
@@ -755,13 +737,6 @@ def test_size_one_sequence_squeezed_to_scalar_xfail(f_in: Any, el_in: Any, p_in:
     assert res.shape == (1,)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Confirmed minor validation bug in itu2109.py __ITU2109__.__init__: equality checks "
-        "`version == 2/1/0` accept bools (False -> 0, True -> 1) and floats (2.0 -> 2)."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("bad_version", [False, True, 0.0, 1.0, 2.0])
 def test_change_version_rejects_bool_and_float_xfail(bad_version: Any) -> None:
     """change_version should reject bool and float arguments rather than silently coercing them."""

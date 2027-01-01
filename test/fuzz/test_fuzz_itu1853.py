@@ -88,18 +88,26 @@ def test_total_attenuation_synthesis_v0_not_implemented():
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("bad_ns", [0, -1, -100, 1.5, np.nan, np.array([10]), False])
+@pytest.mark.parametrize("bad_ns", [0, -1, -100, 1.5, np.nan, np.array([10])])
 def test_invalid_ns_raises_value_error(bad_ns):
     _ensure_version(2)
     with pytest.raises(ValueError):
         itu1853.scintillation_attenuation_synthesis(bad_ns, Ts=1)
 
 
-@pytest.mark.parametrize("bad_ts", [0, -1, 1.5, np.nan, np.array([1]), 500 * u.ms, False])
+@pytest.mark.parametrize("bad_ts", [0, -1, 1.5, np.nan, np.array([1]), 500 * u.ms])
 def test_invalid_ts_raises_value_error(bad_ts):
     _ensure_version(2)
     with pytest.raises(ValueError):
         itu1853.scintillation_attenuation_synthesis(5, Ts=bad_ts)
+
+
+def test_bool_ns_and_ts_raise_type_error():
+    _ensure_version(2)
+    with pytest.raises(TypeError, match="boolean"):
+        itu1853.scintillation_attenuation_synthesis(False, Ts=1)
+    with pytest.raises(TypeError, match="boolean"):
+        itu1853.scintillation_attenuation_synthesis(5, Ts=False)
 
 
 def test_ts_unit_conversions_accepted():
@@ -113,10 +121,6 @@ def test_ts_unit_conversions_accepted():
         itu1853.scintillation_attenuation_synthesis(4, Ts=1 * u.m)
 
 
-@pytest.mark.xfail(
-    reason="itu1853._prepare_sample_count raises OverflowError on +inf instead of ValueError (lines 45-47).",
-    strict=True,
-)
 @pytest.mark.parametrize("arg_name", ["Ns", "Ts"])
 def test_inf_sample_count_raises_value_error(arg_name):
     _ensure_version(2)
@@ -125,20 +129,12 @@ def test_inf_sample_count_raises_value_error(arg_name):
         itu1853.scintillation_attenuation_synthesis(**kwargs)
 
 
-@pytest.mark.xfail(
-    reason="itu1853._prepare_sample_count uses units=None for Ns, silently stripping arbitrary units like u.m (line 41).",
-    strict=True,
-)
 def test_ns_rejects_incompatible_unit():
     _ensure_version(2)
     with pytest.raises((ValueError, u.UnitConversionError)):
         itu1853.scintillation_attenuation_synthesis(5 * u.m, Ts=1)
 
 
-@pytest.mark.xfail(
-    reason="itu1853._prepare_sample_count accepts bool True as 1 because bool subclasses int (lines 45-47).",
-    strict=True,
-)
 def test_ns_rejects_bool():
     _ensure_version(2)
     with pytest.raises((TypeError, ValueError)):
@@ -224,13 +220,6 @@ def test_annual_mean_maps_out_of_range_and_extreme_coords(fn_name):
         assert_all_finite(fn(0.0, lon_huge), label=f"{fn_name}_lon_{lon_huge}")
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu1853.annual_mean_surface_pressure / annual_mean_water_vapour_density do not call "
-        "prepare_quantity on lat/lon before np.mod(lon, 360), raising UnitConversionError on Quantities."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize(
     "fn_name",
     ["annual_mean_surface_pressure", "annual_mean_water_vapour_density"],
@@ -304,10 +293,6 @@ def test_oxygen_attenuation_out_of_range_lat_returns_nan():
         assert np.isnan(itu1853.oxygen_attenuation(91.0, 0.0, 20.0, 35.0).value)
 
 
-@pytest.mark.xfail(
-    reason="itu1853._ITU1853_2.oxygen_attenuation accepts and converts `hs` but never uses it (lines 198-209).",
-    strict=True,
-)
 def test_oxygen_attenuation_uses_hs_parameter():
     _ensure_version(2)
     a0 = itu1853.oxygen_attenuation(40.0, -3.0, 20.0, 35.0, hs=0.0).value
@@ -315,22 +300,12 @@ def test_oxygen_attenuation_uses_hs_parameter():
     assert not np.isclose(a0, a5, rtol=1e-6, atol=1e-9)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu1853._ITU1853_2.oxygen_attenuation does not guard Pd = P - e < 0, yielding negative attenuation (lines 205-209)."
-    ),
-    strict=True,
-)
 def test_oxygen_attenuation_non_negative_when_p_less_than_e():
     _ensure_version(2)
     ao = itu1853.oxygen_attenuation(40.0, -3.0, 20.0, 35.0, P=10.0, rho=20.0)
     assert_non_negative(ao, label="oxygen_attenuation_Pd_neg")
 
 
-@pytest.mark.xfail(
-    reason="itu1853._ITU1853_2.oxygen_attenuation divides by sin(0)=0 at el=0 and returns +inf (line 209).",
-    strict=True,
-)
 def test_oxygen_attenuation_el_zero_raises_or_finite():
     _ensure_version(2)
     with warnings.catch_warnings():
@@ -407,13 +382,6 @@ def test_multi_site_correlation_matrix_colocated_water_vapour():
         itu1853.multi_site_correlation_matrix(np.zeros((2, 2)), component="water_vapour", Ts=1)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu1853._ITU1853_2.multi_site_correlation_matrix yields denom=0.999912<1.0 for 'cloud' at Ts=1..60 "
-        "(rounded P.1853-2 constants), so valid positive separations D<3.73 m give r_n>1 and LinAlgError."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("ts", [1, 10, 60])
 def test_multi_site_correlation_matrix_cloud_short_distance_pd(ts):
     _ensure_version(2)
@@ -423,10 +391,6 @@ def test_multi_site_correlation_matrix_cloud_short_distance_pd(ts):
     np.testing.assert_allclose(c @ c.T, rn, atol=1e-12)
 
 
-@pytest.mark.xfail(
-    reason="itu1853._ITU1853_2.multi_site_correlation_matrix does not validate symmetry of D_km, breaking C @ C.T == R_n.",
-    strict=True,
-)
 def test_multi_site_correlation_matrix_rejects_asymmetric_d():
     _ensure_version(2)
     d_asym = np.array([[0.0, 5.0], [50.0, 0.0]])
@@ -434,10 +398,6 @@ def test_multi_site_correlation_matrix_rejects_asymmetric_d():
         itu1853.multi_site_correlation_matrix(d_asym, component="rain")
 
 
-@pytest.mark.xfail(
-    reason="itu1853._ITU1853_2.multi_site_correlation_matrix does not reject NaN in D_km, returning NaN matrices.",
-    strict=True,
-)
 def test_multi_site_correlation_matrix_rejects_nan_d():
     _ensure_version(2)
     d_nan = np.array([[0.0, np.nan], [np.nan, 0.0]])
@@ -445,13 +405,6 @@ def test_multi_site_correlation_matrix_rejects_nan_d():
         itu1853.multi_site_correlation_matrix(d_nan, component="rain")
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu1853._ITU1853_2.multi_site_correlation_matrix does not validate D_km >= 0 "
-        "(raises LinAlgError instead of a descriptive ValueError)."
-    ),
-    strict=True,
-)
 def test_multi_site_correlation_matrix_rejects_negative_d():
     _ensure_version(2)
     d_neg = np.array([[0.0, -5.0], [-5.0, 0.0]])
@@ -660,12 +613,6 @@ def test_cloud_liquid_water_synthesis_fuzz_and_determinism(version):
     np.testing.assert_array_equal(d1.value, d2.value)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu1853._ITU1853_1.cloud_liquid_water_synthesis does not clip sf(G_c)/Pcwl (line 698), yielding +inf on extreme n."
-    ),
-    strict=True,
-)
 def test_cloud_liquid_water_synthesis_v1_extreme_spike_finite():
     _ensure_version(1)
     out = itu1853.cloud_liquid_water_synthesis(40.0, -3.0, 2, n=np.array([1500.0, 2000.0]))
@@ -779,12 +726,6 @@ def test_rain_attenuation_synthesis_fuzz_and_determinism(version):
     np.testing.assert_array_equal(d1.value, d2.value)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "itu1853._ITU1853_1.rain_attenuation_synthesis (shared by v0 and v1) overflows exp() to +inf on extreme n (line 615)."
-    ),
-    strict=True,
-)
 @pytest.mark.parametrize("version", V0_V1)
 def test_rain_attenuation_synthesis_v0_v1_extreme_spike_finite(version):
     _ensure_version(version)

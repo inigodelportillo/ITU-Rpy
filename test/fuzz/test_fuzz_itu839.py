@@ -368,23 +368,7 @@ def test_nan_and_inf_inputs_return_nan_v3_v4(version: int) -> None:
         assert np.isnan(h0_mix[2])
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason=(
-                    f"BUG (itu839 v{v}): _ITU839_2_.isoterm_0 returns 0.0 km instead of NaN when "
-                    "lat=NaN because all np.where branches and np.abs(lat)>90 are False for NaN "
-                    "(itur/models/itu839.py:123-136)."
-                ),
-                strict=True,
-            ),
-        )
-        for v in ANALYTIC_VERSIONS
-    ],
-)
+@pytest.mark.parametrize("version", ANALYTIC_VERSIONS)
 @pytest.mark.parametrize("func_name", ["isoterm_0", "rain_height"])
 def test_nan_latitude_bug_v0_v1_v2(version: int, func_name: str) -> None:
     """Confirmed bug: lat=NaN silently returns 0.0 km instead of NaN in v0/v1/v2."""
@@ -393,23 +377,7 @@ def test_nan_latitude_bug_v0_v1_v2(version: int, func_name: str) -> None:
     assert np.isnan(float(fn(np.nan, 0.0).value))
 
 
-@pytest.mark.parametrize(
-    "version",
-    [
-        pytest.param(
-            v,
-            marks=pytest.mark.xfail(
-                reason=(
-                    f"BUG (itu839 v{v}): _ITU839_2_.rain_height silently returns global h_0 "
-                    "instead of NaN when lon is NaN/Inf inside 35 <= lat <= 70 because "
-                    "lon_signed < 60.0 is False for NaN (itur/models/itu839.py:151-159)."
-                ),
-                strict=True,
-            ),
-        )
-        for v in REGIONAL_VERSIONS
-    ],
-)
+@pytest.mark.parametrize("version", REGIONAL_VERSIONS)
 @pytest.mark.parametrize("bad_lon", [np.nan, np.inf, -np.inf])
 def test_nan_inf_longitude_bug_v1_v2_rain_height(version: int, bad_lon: float) -> None:
     """Confirmed bug: lon=NaN/Inf in [35, 70] deg silently returns global h_0 in v1/v2."""

@@ -622,10 +622,20 @@ def test_v0_month_raises_not_implemented() -> None:
             itu1510.surface_month_mean_temperature(40.0, 10.0, m)
 
 
-@pytest.mark.parametrize("bad_ver", [-1, 2, 99, 1.5, "1", None])
-def test_invalid_version_raises_value_error(bad_ver) -> None:
+@pytest.mark.parametrize(
+    ("bad_ver", "exc", "match"),
+    [
+        (-1, ValueError, "not implemented"),
+        (2, ValueError, "not implemented"),
+        (99, ValueError, "not implemented"),
+        (1.5, TypeError, "must be an integer"),
+        ("1", TypeError, "must be an integer"),
+        (None, TypeError, "must be an integer"),
+    ],
+)
+def test_invalid_version_raises_value_error(bad_ver, exc: type[Exception], match: str) -> None:
     orig = itu1510.get_version()
-    with pytest.raises(ValueError, match="not implemented"):
+    with pytest.raises(exc, match=match):
         itu1510.change_version(bad_ver)
     assert itu1510.get_version() == orig
 
@@ -770,14 +780,6 @@ def test_nan_inf_oob_and_invalid_coordinate_handling(ver: int) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Bug: asymmetric None handling in itu1510.py:181-188,225-232. lat=None (or an array "
-        "containing None) silently returns NaN K via object-array float coercion, whereas "
-        "lon=None crashes with TypeError in np.mod(lon_arr, 360)."
-    ),
-)
 @pytest.mark.parametrize("ver", VERSIONS, ids=lambda v: f"v{v}")
 def test_xfail_lat_none_raises_type_error_like_lon_none(ver: int) -> None:
     _use_version(ver)
@@ -785,27 +787,12 @@ def test_xfail_lat_none_raises_type_error_like_lon_none(ver: int) -> None:
         itu1510.surface_mean_temperature(None, 0.0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Bug: asymmetric None handling in surface_month_mean_temperature (itu1510.py:225-232). "
-        "lat=None silently returns NaN K, whereas lon=None raises TypeError."
-    ),
-)
 def test_xfail_v1_monthly_lat_none_raises_type_error() -> None:
     _use_version(1)
     with pytest.raises(TypeError):
         itu1510.surface_month_mean_temperature(None, 0.0, 1)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Bug: in itu1510.py:43-46, np.vectorize skips calling _ITU1510_0_.surface_month_mean_temperature "
-        "when m is empty, so P.1510-0 silently returns an empty Quantity([], unit=K) instead of raising "
-        "NotImplementedError."
-    ),
-)
 @pytest.mark.parametrize("empty_m", [[], (), np.array([], dtype=int)])
 def test_xfail_v0_empty_month_raises_not_implemented(empty_m) -> None:
     _use_version(0)
@@ -813,14 +800,6 @@ def test_xfail_v0_empty_month_raises_not_implemented(empty_m) -> None:
         itu1510.surface_month_mean_temperature(40.0, 10.0, empty_m)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Bug: passing a dimensionless Astropy Quantity as month index m (e.g. 1 * u.one) crashes "
-        "inside np.vectorize with Astropy's internal 'TypeError: unknown ufunc func (vectorized)' "
-        "instead of a clean validation error message (itu1510.py:45-46,70-71)."
-    ),
-)
 @pytest.mark.parametrize("m_qty", [1 * u.one, 12 * u.dimensionless_unscaled, np.array([1, 2]) * u.one])
 def test_xfail_v1_month_quantity_clean_type_error(m_qty: u.Quantity) -> None:
     _use_version(1)
@@ -828,14 +807,6 @@ def test_xfail_v1_month_quantity_clean_type_error(m_qty: u.Quantity) -> None:
         itu1510.surface_month_mean_temperature(40.0, 10.0, m_qty)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Bug: __ITU1510__.__init__ checks `version == 1` / `version == 0` without checking type "
-        "(itu1510.py:23-29), so change_version(True), change_version(False), and change_version(1.0) "
-        "silently succeed instead of raising TypeError/ValueError."
-    ),
-)
 @pytest.mark.parametrize("bad_ver", [True, False, 1.0, 0.0])
 def test_xfail_change_version_rejects_bool_and_float(bad_ver) -> None:
     with pytest.raises((TypeError, ValueError)):
@@ -866,14 +837,6 @@ def test_xfail_output_preserves_singleton_dimensions(lat_in, lon_in, expected_sh
     assert out.shape == expected_shape
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Bug: surface_mean_temperature silently accepts bool coordinates (True->1 deg) and "
-        "complex coordinates (40+5j->40 deg, discarding imaginary part with ComplexWarning) "
-        "instead of raising TypeError."
-    ),
-)
 @pytest.mark.parametrize(("lat_in", "lon_in"), [(True, 0.0), (np.array([True, False]), np.array([0.0, 10.0])), (40 + 5j, 0.0)])
 def test_xfail_bool_and_complex_coordinates_rejected(lat_in, lon_in) -> None:
     _use_version(1)

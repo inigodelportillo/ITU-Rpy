@@ -64,7 +64,7 @@ TABLE_KNOTS_V01 = [
 
 
 def _f_max(version: int) -> float:
-    return 1000.0 if version >= 2 else 400.0
+    return 1000.0 if version >= 3 else 400.0
 
 
 # ---------------------------------------------------------------------------
@@ -78,15 +78,13 @@ def test_dense_frequency_sweep_invariants(version: int) -> None:
     itu838.change_version(version)
     f_hi = _f_max(version)
     fs = np.geomspace(1.0, f_hi, 2000)
-    # P.838-2's curve fit exceeds 2.0 above 400 GHz (tracked separately as xfail).
-    k_upper = 6.0 if version == 2 else 2.0
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         for el in (0.0, 30.0, 60.0, 90.0):
             for tau in (0.0, 45.0, 90.0):
                 k, alpha = itu838.rain_specific_attenuation_coefficients(fs, el, tau)
-                assert_in_range(k, 1e-5, k_upper, label=f"v{version} k el={el} tau={tau}")
+                assert_in_range(k, 1e-5, 2.0, label=f"v{version} k el={el} tau={tau}")
                 assert_in_range(alpha, 0.5, 2.0, label=f"v{version} alpha el={el} tau={tau}")
                 assert_continuous(fs, k, abs_tol=0.05, rel_tol=0.05, label=f"v{version} k el={el} tau={tau}")
                 assert_continuous(fs, alpha, abs_tol=0.02, rel_tol=0.02, label=f"v{version} alpha el={el} tau={tau}")
@@ -453,17 +451,10 @@ def test_change_version_rejects_invalid(bad_version: object) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Confirmed bugs / inconsistencies (strict xfail)
+# Regression tests for fixed bugs / inconsistencies
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    reason=(
-        "BUG itu838.py:49: P.838-2 sets f_max=1000 GHz, but Rec. ITU-R P.838-2 "
-        "Table 1 and Figures 1-4 stop at 400 GHz; no warning is emitted for 400 < f <= 1000 GHz."
-    ),
-    strict=True,
-)
 def test_v2_warns_above_400ghz() -> None:
     """P.838-2 should warn when frequency exceeds its 400 GHz table/figure limit."""
     itu838.change_version(2)
@@ -471,14 +462,6 @@ def test_v2_warns_above_400ghz() -> None:
         itu838.rain_specific_attenuation_coefficients(1000.0, 0.0, 0.0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "BUG itu838.py:49,172-214: P.838-2 curve fit diverges above 400 GHz "
-        "(kH=5.3438, kV=2.9928 at 1000 GHz vs Table 1 kH=1.3163 at 400 GHz and "
-        "P.838-3 kH=1.3795 at 1000 GHz) while claiming validity to 1000 GHz."
-    ),
-    strict=True,
-)
 def test_v2_no_wild_divergence_in_400_to_1000ghz() -> None:
     """P.838-2 kH and kV should stay physically bounded (<= 2.0) across its allowed range."""
     itu838.change_version(2)
@@ -489,14 +472,6 @@ def test_v2_no_wild_divergence_in_400_to_1000ghz() -> None:
     assert_in_range(kV, 0.0, 2.0, label="v2 kV [400, 1000] GHz")
 
 
-@pytest.mark.xfail(
-    reason=(
-        "BUG itu838.py:229-231: In P.838-2, extreme low positive frequency (f <= 1e-165 GHz) "
-        "underflows KH/KV to 0.0, dividing 0/0 in alpha -> NaN with RuntimeWarning; "
-        "rain_specific_attenuation then returns gamma_R(0)=NaN, gamma_R(1)=0.0, gamma_R(2)=NaN."
-    ),
-    strict=True,
-)
 def test_extreme_low_freq_v2_no_nan_or_divzero() -> None:
     """Extreme positive low frequency in v2 should not divide by zero or break R=0."""
     itu838.change_version(2)
@@ -508,13 +483,6 @@ def test_extreme_low_freq_v2_no_nan_or_divzero() -> None:
     assert np.isfinite(k) and np.isfinite(alpha) and np.isfinite(g0)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "BUG itu838.py:207-231: In P.838-2, extreme high finite frequency (f >= 1e160 GHz) "
-        "overflows KH/KV to inf, yielding inf-inf -> NaN for both k and alpha."
-    ),
-    strict=True,
-)
 def test_extreme_high_freq_v2_no_overflow_nan() -> None:
     """Extreme high finite frequency in v2 should not overflow into NaN."""
     itu838.change_version(2)
@@ -527,41 +495,9 @@ def test_extreme_high_freq_v2_no_overflow_nan() -> None:
 @pytest.mark.parametrize(
     ("version", "f", "tau"),
     [
-        pytest.param(
-            2,
-            1e100,
-            0.0,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "BUG itu838.py:216-231: v2 extrapolation at f=1e100 GHz yields "
-                    "alphaH=-7.12 < 0 (gamma_R decreases with R)."
-                ),
-                strict=True,
-            ),
-        ),
-        pytest.param(
-            3,
-            1e-10,
-            0.0,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "BUG itu838.py:142-157: v3 extrapolation at f=1e-10 GHz yields "
-                    "alphaH=-8.38 < 0 (gamma_R decreases with R)."
-                ),
-                strict=True,
-            ),
-        ),
-        pytest.param(
-            3,
-            1e50,
-            90.0,
-            marks=pytest.mark.xfail(
-                reason=(
-                    "BUG itu838.py:142-157: v3 extrapolation at f=1e50 GHz yields alphaV=-1.85 < 0 (gamma_R decreases with R)."
-                ),
-                strict=True,
-            ),
-        ),
+        (2, 1e100, 0.0),
+        (3, 1e-10, 0.0),
+        (3, 1e50, 90.0),
     ],
 )
 def test_extreme_freq_no_negative_alpha(version: int, f: float, tau: float) -> None:
@@ -574,13 +510,6 @@ def test_extreme_freq_no_negative_alpha(version: int, f: float, tau: float) -> N
 
 
 @pytest.mark.parametrize("version", VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "BUG itu838.py:71: np.asarray(R, dtype=float) silently strips numpy.ma.MaskedArray "
-        "masks, computing rain attenuation from masked entries instead of preserving mask or NaN."
-    ),
-    strict=True,
-)
 def test_masked_array_preserves_mask(version: int) -> None:
     """Masked entries in a numpy MaskedArray must remain masked or become NaN."""
     itu838.change_version(version)
@@ -591,13 +520,6 @@ def test_masked_array_preserves_mask(version: int) -> None:
 
 
 @pytest.mark.parametrize("version", VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "BUG itu838.py:45,71 & itur/utils.py:264-265: prepare_quantity(None, ...) returns None "
-        "and np.asarray(None, dtype=float) silently turns it into NaN instead of raising TypeError/ValueError."
-    ),
-    strict=True,
-)
 def test_none_input_raises(version: int) -> None:
     """Passing None for required numeric inputs should raise TypeError or ValueError."""
     itu838.change_version(version)

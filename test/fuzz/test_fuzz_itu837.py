@@ -435,46 +435,18 @@ def test_bug_v8_approx_mode_non_monotone_spike_at_p_001() -> None:
     assert_monotone(ps, rates, direction="non_increasing", atol=1e-6, label="v8 approx spike")
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Bug in _ITU837_7.rainfall_rate (itu837.py:200, inherited by v8): checks p <= 0 -> NaN "
-        "but never checks p > 100 (or +inf), so unphysical p=150.0 silently returns 0.0 mm/h."
-    ),
-    strict=True,
-)
 def test_bug_v8_rainfall_rate_p_above_100_returns_zero_not_nan() -> None:
     assert np.isnan(to_float_array(itu837.rainfall_rate(40.0, -70.0, 150.0)))
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Bug in _ITU837_8.monthly_rainfall_rate (itu837.py:307): checks p <= 0 -> NaN "
-        "but never checks p > 100 (or +inf), so unphysical p=150.0 silently returns 0.0 mm/h."
-    ),
-    strict=True,
-)
 def test_bug_v8_monthly_rainfall_rate_p_above_100_returns_zero_not_nan() -> None:
     assert np.isnan(to_float_array(itu837.monthly_rainfall_rate(40.0, -70.0, 150.0, 1)))
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Bug in _ITU837_7.unavailability_from_rainfall_rate (itu837.py:237, inherited by v8): "
-        "negative rainfall rates (R < 0, -inf) are mapped to P0anual instead of returning NaN."
-    ),
-    strict=True,
-)
 def test_bug_v8_unavailability_negative_R_returns_P0_not_nan() -> None:
     assert np.isnan(to_float_array(itu837.unavailability_from_rainfall_rate(40.0, -70.0, -1.0)))
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Bug in _ITU837_8.monthly_unavailability_from_rainfall_rate (itu837.py:329): negative "
-        "rainfall rates (R < 0, -inf) are mapped to P0_m instead of returning NaN."
-    ),
-    strict=True,
-)
 def test_bug_v8_monthly_unavailability_negative_R_returns_P0_not_nan() -> None:
     assert np.isnan(to_float_array(itu837.monthly_unavailability_from_rainfall_rate(40.0, -70.0, -1.0, 1)))
 
@@ -500,10 +472,9 @@ def test_v7_annual_invariants_and_parity() -> None:
     np.testing.assert_array_equal(to_float_array(itu837.rainfall_rate(lats, lons, ps, mode="exact")), r_ex_8)
     np.testing.assert_array_equal(to_float_array(itu837.unavailability_from_rainfall_rate(lats, lons, R)), u_8)
 
-    # Confirm v7 exhibits the exact same bug values as v8 for p=150.0, R=-1.0, and approx p=0.01
-    assert float(to_float_array(itu837.rainfall_rate(40.0, -70.0, 150.0))) == 0.0
-    p0_v7 = float(to_float_array(itu837.rainfall_probability(40.0, -70.0)))
-    assert float(to_float_array(itu837.unavailability_from_rainfall_rate(40.0, -70.0, -1.0))) == p0_v7
+    # Confirm v7 matches v8 by returning NaN for out-of-range p=150.0 and negative R=-1.0
+    assert np.isnan(to_float_array(itu837.rainfall_rate(40.0, -70.0, 150.0)))
+    assert np.isnan(to_float_array(itu837.unavailability_from_rainfall_rate(40.0, -70.0, -1.0)))
 
     with pytest.raises(NotImplementedError):
         itu837.monthly_rainfall_probability(40.0, -70.0, 1)
@@ -557,14 +528,6 @@ def test_v5_matches_v6_annex1_exact() -> None:
 
 
 @pytest.mark.parametrize("version", V56_VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "Bug in _ITU837_6.unavailability_from_rainfall_rate (itu837.py:458-460): "
-        "only guards np.isposinf(R_pos); for large finite R where 1 + c*R overflows float64 "
-        "(e.g. R=1.5e308 at (-76.5, 30.375) where c=1.632), inf/inf evaluates to NaN instead of 0.0."
-    ),
-    strict=True,
-)
 def test_bug_v56_unavailability_large_finite_R_overflows_to_nan(version: int) -> None:
     itu837.change_version(version)
     with warnings.catch_warnings():
@@ -574,26 +537,12 @@ def test_bug_v56_unavailability_large_finite_R_overflows_to_nan(version: int) ->
 
 
 @pytest.mark.parametrize("version", V56_VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "Bug in _ITU837_6.rainfall_rate (itu837.py:433): checks p <= 0 -> NaN "
-        "but never checks p > 100 (or +inf), so unphysical p=150.0 silently returns 0.0 mm/h."
-    ),
-    strict=True,
-)
 def test_bug_v56_rainfall_rate_p_above_100_returns_zero_not_nan(version: int) -> None:
     itu837.change_version(version)
     assert np.isnan(to_float_array(itu837.rainfall_rate(40.0, -70.0, 150.0)))
 
 
 @pytest.mark.parametrize("version", V56_VERSIONS)
-@pytest.mark.xfail(
-    reason=(
-        "Bug in _ITU837_6.unavailability_from_rainfall_rate (itu837.py:454): negative rainfall rates "
-        "(R < 0, -inf) are clamped to 0 via np.maximum(R_b, 0.0) and return P0 instead of NaN."
-    ),
-    strict=True,
-)
 def test_bug_v56_unavailability_negative_R_returns_P0_not_nan(version: int) -> None:
     itu837.change_version(version)
     assert np.isnan(to_float_array(itu837.unavailability_from_rainfall_rate(40.0, -70.0, -1.0)))

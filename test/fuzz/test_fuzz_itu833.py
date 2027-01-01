@@ -211,13 +211,6 @@ def test_maximum_woodland_attenuation_sweeps_and_environments(version: int) -> N
         pytest.param(1.37, np.array([0.4, 0.5]), id="alpha_array"),
     ],
 )
-@pytest.mark.xfail(
-    reason=(
-        "maximum_woodland_attenuation annotates A1/alpha as NumberLike | None "
-        "but casts them with float(), raising TypeError on Quantity or array inputs"
-    ),
-    strict=True,
-)
 def test_maximum_woodland_attenuation_override_numberlike_xfail(a1: object, alpha: object) -> None:
     itu833.change_version(10)
     res = itu833.maximum_woodland_attenuation(np.array([1.0, 2.0]), A1=a1, alpha=alpha)  # type: ignore[arg-type]
@@ -256,10 +249,6 @@ def test_woodland_attenuation_sweeps_and_bounds(version: int) -> None:
     assert np.all(res.value <= am_fuzz + 1e-12)
 
 
-@pytest.mark.xfail(
-    reason="woodland_attenuation does not validate gamma >= 0, returning negative excess attenuation",
-    strict=True,
-)
 def test_woodland_attenuation_negative_gamma_xfail() -> None:
     itu833.change_version(10)
     with pytest.raises(ValueError):
@@ -342,13 +331,6 @@ def test_slant_woodland_site_specific_negative_elevation_xfail(tree_type: str, m
     assert_all_finite(res)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "Seasonal slant_woodland_attenuation_site_specific (Eq. 5) subtracts 4 dB without clamping, "
-        "producing negative attenuation at small valid depths (e.g. d=1 m -> -4 dB) and low frequencies"
-    ),
-    strict=True,
-)
 def test_slant_woodland_site_specific_seasonal_negative_loss_xfail() -> None:
     itu833.change_version(10)
     res = itu833.slant_woodland_attenuation_site_specific(2.0, 1.0, 25.0, tree_type="japan_cedar", month=7)
@@ -395,13 +377,6 @@ def test_slant_woodland_site_general_negative_elevation_xfail() -> None:
     assert_all_finite(res)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "slant_woodland_attenuation_site_general (Eq. 6) returns negative loss for valid low-f / high-el / high-p "
-        "inputs (e.g. f=0.1 GHz, el=90 deg, p=100% -> -0.576 dB)"
-    ),
-    strict=True,
-)
 def test_slant_woodland_site_general_negative_loss_xfail() -> None:
     itu833.change_version(10)
     res = itu833.slant_woodland_attenuation_site_general(0.1, 90.0, 100.0)
@@ -445,10 +420,6 @@ def test_single_tree_below_1ghz_cap_boundary(version: int) -> None:
         pytest.param(-0.5, None, id="negative_gamma"),
         pytest.param(0.5, -5.0, id="negative_A_max"),
     ],
-)
-@pytest.mark.xfail(
-    reason="single_tree_attenuation_below_1ghz does not validate gamma >= 0 or A_max >= 0",
-    strict=True,
 )
 def test_single_tree_below_1ghz_negative_params_xfail(gamma: float, a_max: float | None) -> None:
     itu833.change_version(10)
@@ -625,13 +596,6 @@ def test_ret_vegetation_parameters_version_gating_and_ranges(version: int) -> No
 
 
 @pytest.mark.parametrize("f_ghz", [-5.0, 0.0, float("nan"), float("inf")])
-@pytest.mark.xfail(
-    reason=(
-        "ret_vegetation_parameters does not validate f > 0 or finite f; "
-        "non-positive, NaN, and Inf silently return the lowest tabulated frequency row"
-    ),
-    strict=True,
-)
 def test_ret_vegetation_parameters_invalid_frequency_xfail(f_ghz: float) -> None:
     itu833.change_version(10)
     with pytest.raises(ValueError):
@@ -688,23 +652,12 @@ def test_ret_scattered_attenuation_all_tables_and_fuzz() -> None:
 
 
 @pytest.mark.parametrize("sigma_q", [0.5 / u.m, 500.0 / u.km, 0.005 / u.cm])
-@pytest.mark.xfail(
-    reason="ret_scattered_attenuation calls float(sigma_tau) without prepare_quantity, crashing on Quantity inputs",
-    strict=True,
-)
 def test_ret_scattered_attenuation_sigma_tau_quantity_xfail(sigma_q: u.Quantity) -> None:
     itu833.change_version(10)
     res = itu833.ret_scattered_attenuation(10.0, 0.7, 50.0, 0.9, sigma_q, 10.0)
     assert_all_finite(res)
 
 
-@pytest.mark.xfail(
-    reason=(
-        "RET Eq. (12) small-angle approximation breaks down at wide beamwidths on valid Table 5-8 parameters "
-        "(e.g. dawn_redwood 12.5 GHz, bw_3db=120 deg, d=5 m -> -0.617 dB) with no clamping or bw_3db guard"
-    ),
-    strict=True,
-)
 def test_ret_scattered_attenuation_wide_beamwidth_negative_xfail() -> None:
     itu833.change_version(10)
     p = itu833.ret_vegetation_parameters("dawn_redwood", 12.5, in_leaf=True)
@@ -720,10 +673,6 @@ def test_ret_scattered_attenuation_wide_beamwidth_negative_xfail() -> None:
         pytest.param({"M": True}, id="bool_M"),
         pytest.param({"N": 11.0}, id="float_N"),
     ],
-)
-@pytest.mark.xfail(
-    reason="ret_scattered_attenuation lacks validation for beta < 0, bw_3db >= 180, bool M, and float N",
-    strict=True,
 )
 def test_ret_scattered_attenuation_invalid_args_xfail(kwargs: dict[str, object]) -> None:
     itu833.change_version(10)
@@ -757,10 +706,6 @@ def test_combine_single_tree_losses_invariants(version: int) -> None:
 
 
 @pytest.mark.parametrize("loss", [3240.0, -3100.0])
-@pytest.mark.xfail(
-    reason="combine_single_tree_losses computes 10**(-L/10) directly instead of log-sum-exp, under/overflowing to +-inf",
-    strict=True,
-)
 def test_combine_single_tree_losses_extreme_logsumexp_xfail(loss: float) -> None:
     itu833.change_version(10)
     with warnings.catch_warnings():
@@ -802,10 +747,6 @@ def test_seasonal_60ghz_attenuation_cdf_invariants(tree_type: str, season: str) 
     )
 
 
-@pytest.mark.xfail(
-    reason="seasonal_60ghz_attenuation_cdf overflows in (x/a)**b for large finite x (e.g. english_oak summer, b=14.91)",
-    strict=True,
-)
 def test_seasonal_60ghz_attenuation_cdf_overflow_warning_xfail() -> None:
     itu833.change_version(10)
     with warnings.catch_warnings(record=True) as ws:
@@ -912,10 +853,6 @@ def test_vegetation_delay_spread_all_species(version: int) -> None:
         ("ret_scattered_bw", lambda: itu833.ret_scattered_attenuation(10.0, 0.7, 50.0, 0.9, 0.5, np.nan)),
         ("wind_fade_std", lambda: itu833.wind_fade_std(np.nan)),
     ],
-)
-@pytest.mark.xfail(
-    reason="NaN bypasses strict-positivity / range ValueError checks (e.g. `nan <= 0` is False)",
-    strict=True,
 )
 def test_nan_bypasses_validation_xfail(label: str, call: object) -> None:
     itu833.change_version(10)
