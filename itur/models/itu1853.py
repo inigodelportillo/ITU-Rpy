@@ -8,6 +8,7 @@ from scipy import stats
 from scipy.signal import lfilter
 
 from itur._typing import NumberLike, ScalarLike
+from itur.constants import dry_air_pressure
 from itur.models.itu530 import rain_attenuation as terrestrial_rain_attenuation
 from itur.models.itu618 import rain_attenuation, rain_attenuation_probability, scintillation_attenuation_sigma
 from itur.models.itu676 import gamma0_exact, slant_inclined_path_equivalent_height, zenit_water_vapour_attenuation
@@ -390,7 +391,7 @@ class _ITU1853_2(_ITU1853Base):
         if not need_rho:
             return Tm, P_val, None, None
         rho_val = float(np.ravel(cls.annual_mean_water_vapour_density(lat_arr, lon_arr))[0]) if rho is None else float(rho)
-        Pd = P_val - Tm * rho_val / 216.7
+        Pd = dry_air_pressure(P_val, rho_val, Tm)
         return Tm, P_val, rho_val, Pd
 
     @classmethod
@@ -853,7 +854,7 @@ class _ITU1853_1(_ITU1853Base):
             P = standard_pressure(hs).value
         if rho is None:
             rho = standard_water_vapour_density(hs).value
-        Pd = P - Tm * rho / 216.7
+        Pd = dry_air_pressure(P, rho, Tm)
 
         # Step C12: Convert V into slant-path water vapour attenuation AV(kTs)
         sin_el = np.sin(np.deg2rad(el))

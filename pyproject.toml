@@ -92,6 +92,7 @@ pythonpath = ["."]
 python_version = "3.10"
 files = [
     "itur/_typing.py",
+    "itur/constants.py",
     "itur/data_registry.py",
     "itur/data_manager.py",
     "itur/utils.py",
