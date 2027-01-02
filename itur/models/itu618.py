@@ -23,6 +23,213 @@ from itur.utils import (
 )
 
 _PLACKETT_NODES, _PLACKETT_WEIGHTS = np.polynomial.legendre.leggauss(64)
+_EARTH_RADIUS_KM = 8500  # Effective radius of the Earth (8500 km)
+
+
+def _compute_slant_path(lat, lon, el, hs, Ls, hr):
+    """Return ``(dh, dh_pos, Ls, Lg)`` for an Earth-space slant path."""
+    if hs is None:
+        hs = topographic_altitude(lat, lon).to(u.km).value
+    dh = hr - hs
+    dh_pos = np.maximum(dh, 0.0)
+    if Ls is None:
+        sin_el = np.sin(np.deg2rad(el))
+        Ls = np.where(
+            el >= 5,
+            dh_pos / sin_el,  # Eq. 1
+            2.0 * dh_pos / (np.sqrt(sin_el**2 + 2.0 * dh_pos / _EARTH_RADIUS_KM) + sin_el),
+        )  # Eq. 2
+    Lg = np.abs(Ls * np.cos(np.deg2rad(el)))
+    return dh, dh_pos, Ls, Lg
+
+
+def _rain_attenuation_modern(
+    rain_height_fn,
+    lat,
+    lon,
+    f,
+    el,
+    hs,
+    p,
+    R001,
+    tau,
+    Ls,
+    rain_rate_mode,
+    *,
+    clamp_rain_rate=True,
+    clamp_eta_dh=True,
+):
+    """Compute ITU-R P.618-6 through P.618-14 slant-path rain attenuation."""
+    if hs is None:
+        hs = topographic_altitude(lat, lon).to(u.km).value
+
+    # Step 1: Compute the rain height (hr)
+    hr = rain_height_fn(lat, lon)
+
+    # Steps 2-3: Compute slant-path length Ls and horizontal projection Lg
+    dh, dh_pos, Ls, Lg = _compute_slant_path(lat, lon, el, hs, Ls, hr)
+
+    # Step 4: Rainfall rate exceeded for 0.01% of an average year (ITU-R P.837)
+    if R001 is None:
+        R001 = rainfall_rate(lat, lon, 0.01, mode=rain_rate_mode).to(u.mm / u.hr).value
+
+    # Step 5: Specific attenuation gammar (ITU-R P.838)
+    r_eff = np.maximum(R001, 0.0) if clamp_rain_rate else R001
+    gammar = rain_specific_attenuation(r_eff, f, el, tau).to(u.dB / u.km).value
+
+    # Step 6: Horizontal reduction factor r0.01
+    r001 = 1.0 / (1 + 0.78 * np.sqrt(Lg * gammar / f) - 0.38 * (1 - np.exp(-2 * Lg)))
+
+    # Step 7: Vertical adjustment factor v0.01
+    eta_dh = dh_pos if clamp_eta_dh else dh
+    eta = np.rad2deg(np.arctan2(eta_dh, Lg * r001))
+
+    Delta_h = np.where(dh <= 0, EPSILON, dh)
+    Lr = np.where(
+        np.isnan(eta),
+        np.nan,
+        np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)), Delta_h / np.sin(np.deg2rad(el))),
+    )
+
+    xi = np.where(np.abs(lat) < 36, 36 - np.abs(lat), 0)
+
+    v001 = 1.0 / (
+        1 + np.sqrt(np.sin(np.deg2rad(el))) * (31 * (1 - np.exp(-(el / (1 + xi)))) * np.sqrt(Lr * gammar) / f**2 - 0.45)
+    )
+
+    # Step 8: Effective path length (km)
+    Le = Lr * v001
+
+    # Step 9: Predicted attenuation exceeded for 0.01% of an average year (dB)
+    A001 = gammar * Le
+
+    # Step 10: Attenuation exceeded for other percentages of an average year
+    if p >= 1:
+        beta = np.zeros_like(A001)
+    else:
+        beta = np.where(
+            np.abs(lat) >= 36,
+            np.zeros_like(A001),
+            np.where(
+                (np.abs(lat) < 36) & (el >= 25),
+                -0.005 * (np.abs(lat) - 36),
+                -0.005 * (np.abs(lat) - 36) + 1.8 - 4.25 * np.sin(np.deg2rad(el)),
+            ),
+        )
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        A = A001 * (p / 0.01) ** (
+            -(0.655 + 0.033 * np.log(p) - 0.045 * np.log(A001) - beta * (1 - p) * np.sin(np.deg2rad(el)))
+        )
+        A = np.where((dh <= 0) | (R001 <= 0) | (A001 <= 0), 0.0, A)
+
+    return A
+
+
+def _compute_xpd(
+    Ap,
+    f,
+    el,
+    p,
+    tau,
+    *,
+    f_max,
+    f_scale_min,
+    freq_warning,
+    c_f_fn,
+    v_fn,
+    c_sigma_coeff,
+    scale_with_tau=False,
+    rec_word="recommendation",
+):
+    """Compute ITU-R P.618 rain cross-polarization discrimination (XPD)."""
+    if np.isnan(f):
+        return np.nan
+    if f < 4 or f > f_max:
+        warnings.warn(freq_warning, RuntimeWarning, stacklevel=3)
+        return np.nan
+
+    if el > 60:
+        warnings.warn(
+            f"The method to compute the cross "
+            f"polarization discrimination in {rec_word} ITU-R "
+            f"P.618 is only valid for elevation angle values below "
+            f"60 degrees",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+
+    if Ap <= 0:
+        return np.inf
+
+    scale_to_orig_f = False
+    if 4 <= f < f_scale_min:
+        f_orig = f
+        f = f_scale_min
+        scale_to_orig_f = True
+
+    # Step 1: Frequency-dependent term
+    C_f = c_f_fn(f)
+
+    # Step 2: Rain attenuation-dependent term
+    V = v_fn(f)
+    C_a = V * np.log10(Ap)
+
+    # Step 3: Polarization improvement factor
+    C_tau = -10.0 * np.log10(1.0 - 0.484 * (1.0 + np.cos(np.deg2rad(4.0 * tau))))
+
+    # Step 4: Elevation angle-dependent term
+    C_theta = -40.0 * np.log10(np.cos(np.deg2rad(el)))
+
+    # Step 5: Canting angle-dependent term
+    if p <= 0.001:
+        C_sigma = c_sigma_coeff * 15**2
+    elif p <= 0.01:
+        C_sigma = c_sigma_coeff * 10**2
+    elif p <= 0.1:
+        C_sigma = c_sigma_coeff * 5**2
+    else:
+        C_sigma = 0.0
+
+    # Step 6: Rain XPD not exceeded for p% of the time
+    XPD_rain = C_f - C_a + C_tau + C_theta + C_sigma
+
+    # Step 7: Ice crystal-dependent term
+    C_ice = XPD_rain * (0.3 + 0.1 * np.log10(p)) / 2.0
+
+    # Step 8: XPD not exceeded for p% of the time including ice
+    XPD_p = XPD_rain - C_ice
+
+    if scale_to_orig_f:
+        if scale_with_tau:
+            tau_factor = np.sqrt(1 - 0.484 * (1 + np.cos(np.deg2rad(4 * tau))))
+            XPD_p = XPD_p - 20 * np.log10(f_orig * tau_factor / (f * tau_factor))
+        else:
+            XPD_p = XPD_p - 20.0 * np.log10(f_orig / f)
+
+    return XPD_p
+
+
+def _prepare_lat_lon(lat, lon):
+    """Prepare latitude/longitude arrays and return ``(type_output, lat, lon)``."""
+    type_output = get_input_type(lat)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
+    lon = np.mod(prepare_input_array(prepare_quantity(lon, u.deg, "Longitude")), 360)
+    return type_output, lat, lon
+
+
+def _prepare_scintillation_inputs(lat, lon, f, el, D, eta, T, H, P, hL):
+    """Prepare inputs shared by scintillation attenuation functions."""
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    el = prepare_quantity(prepare_input_array(el), u.deg, "Elevation angle")
+    D = prepare_quantity(D, u.m, "Antenna diameter")
+    eta = prepare_quantity(eta, u.one, "Antenna efficiency")
+    T = prepare_quantity(T, u.deg_C, "Average surface temperature")
+    H = prepare_quantity(H, u.percent, "Average surface relative humidity")
+    P = prepare_quantity(P, u.hPa, "Average surface pressure")
+    hL = prepare_quantity(hL, u.m, "Height of the turbulent layer")
+    return type_output, lat, lon, f, el, D, eta, T, H, P, hL
 
 
 def _bvn_excess_sym(alpha, rho):
@@ -111,36 +318,11 @@ class _ITU618:
     # ITU-R P.618 recommendation.
 
     def __init__(self, version=14):
-        if version == 14:
-            self.instance = _ITU618_14()
-        elif version == 13:
-            self.instance = _ITU618_13()
-        elif version == 12:
-            self.instance = _ITU618_12()
-        elif version == 11:
-            self.instance = _ITU618_11()
-        elif version == 10:
-            self.instance = _ITU618_10()
-        elif version == 9:
-            self.instance = _ITU618_9()
-        elif version == 8:
-            self.instance = _ITU618_8()
-        elif version == 7:
-            self.instance = _ITU618_7()
-        elif version == 6:
-            self.instance = _ITU618_6()
-        elif version == 5:
-            self.instance = _ITU618_5()
-        elif version == 4:
-            self.instance = _ITU618_4()
-        elif version == 3:
-            self.instance = _ITU618_3()
-        #        elif version == 2:
-        #            self.instance = _ITU618_2()
-        #        elif version == 1:
-        #            self.instance = _ITU618_1()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.618 model.")
+        try:
+            version_cls = _VERSION_CLASSES[version]
+        except (KeyError, TypeError) as err:
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.618 model.") from err
+        self.instance = version_cls()
 
     @property
     def __version__(self):
@@ -175,45 +357,14 @@ class _ITU618:
         return np.array(fcn(lat1, lon1, a1, el1, lat2, lon2, a2, el2, f, tau, hs1, hs2).tolist())
 
 
-class _ITU618_14:
-    def __init__(self):
-        self.__version__ = 14
-        self.year = 2023
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.618-14-202308-I/en"
-
-    @classmethod
-    def rain_attenuation(cls, *args, **kwargs):
-        return _ITU618_13.rain_attenuation(*args, **kwargs)
-
-    @classmethod
-    def rain_attenuation_probability(cls, *args, **kwargs):
-        return _ITU618_13.rain_attenuation_probability(*args, **kwargs)
-
-    @classmethod
-    def fit_rain_attenuation_to_lognormal(cls, *args, **kwargs):
-        return _ITU618_13.fit_rain_attenuation_to_lognormal(*args, **kwargs)
-
-    @classmethod
-    def site_diversity_rain_outage_probability(cls, *args, **kwargs):
-        return _ITU618_13.site_diversity_rain_outage_probability(*args, **kwargs)
-
-    @classmethod
-    def rain_cross_polarization_discrimination(cls, *args, **kwargs):
-        return _ITU618_13.rain_cross_polarization_discrimination(*args, **kwargs)
-
-    @classmethod
-    def scintillation_attenuation(cls, *args, **kwargs):
-        return _ITU618_13.scintillation_attenuation(*args, **kwargs)
-
-    @classmethod
-    def scintillation_attenuation_sigma(cls, *args, **kwargs):
-        return _ITU618_13.scintillation_attenuation_sigma(*args, **kwargs)
-
-
 class _ITU618_13:
+    _version: int = 13
+    _metadata: tuple[int, int, str] | None = None
+
     def __init__(self):
-        self.__version__ = 13
+        self.__version__ = self._version
+        if self._metadata is not None:
+            self.year, self.month, self.link = self._metadata
 
     @classmethod
     def _rain_height(cls, lat, lon):
@@ -229,94 +380,10 @@ class _ITU618_13:
                 RuntimeWarning,
                 stacklevel=2,
             )
-
-        Re = 8500  # Effective radius of the Earth (8500 km)
-
-        if hs is None:
-            hs = topographic_altitude(lat, lon).to(u.km).value
-
-        # Step 1: Compute the rain height (hr) based on ITU - R P.839
-        hr = cls._rain_height(lat, lon)
-
-        # Step 2: Compute the slant path length
-        dh = hr - hs
-        dh_pos = np.maximum(dh, 0.0)
-        if Ls is None:
-            Ls = np.where(
-                el >= 5,
-                dh_pos / (np.sin(np.deg2rad(el))),  # Eq. 1
-                2 * dh_pos / (((np.sin(np.deg2rad(el))) ** 2 + 2 * dh_pos / Re) ** 0.5 + (np.sin(np.deg2rad(el)))),
-            )  # Eq. 2
-
-        # Step 3: Calculate the horizontal projection, LG, of the
-        # slant-path length
-        Lg = np.abs(Ls * np.cos(np.deg2rad(el)))
-
-        # Obtain the rainfall rate, exceeded for 0.01% of an average year,
-        # if not provided, as described in ITU-R P.837.
-        if R001 is None:
-            R001 = rainfall_rate(lat, lon, 0.01, mode=rain_rate_mode).to(u.mm / u.hr).value
-
-        # Step 5: Obtain the specific attenuation gammar using the frequency
-        # dependent coefficients as given in ITU-R P.838
-        # https://www.itu.int/rec/R-REC-P.838-3-200503-I/en
-        gammar = rain_specific_attenuation(np.maximum(R001, 0.0), f, el, tau).to(u.dB / u.km).value
-
-        # Step 6: Calculate the horizontal reduction factor, r0.01,
-        # for 0.01% of the time:
-        r001 = 1.0 / (1 + 0.78 * np.sqrt(Lg * gammar / f) - 0.38 * (1 - np.exp(-2 * Lg)))
-
-        # Step 7: Calculate the vertical adjustment factor, v0.01,
-        # for 0.01% of the time:
-        eta = np.rad2deg(np.arctan2(dh_pos, Lg * r001))
-
-        Delta_h = np.where(dh <= 0, EPSILON, dh)
-        Lr = np.where(
-            np.isnan(eta),
-            np.nan,
-            np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)), Delta_h / np.sin(np.deg2rad(el))),
-        )
-
-        xi = np.where(np.abs(lat) < 36, 36 - np.abs(lat), 0)
-
-        v001 = 1.0 / (
-            1 + np.sqrt(np.sin(np.deg2rad(el))) * (31 * (1 - np.exp(-(el / (1 + xi)))) * np.sqrt(Lr * gammar) / f**2 - 0.45)
-        )
-
-        # Step 8: calculate the effective path length:
-        Le = Lr * v001  # (km)
-
-        # Step 9: The predicted attenuation exceeded for 0.01% of an average
-        # year
-        A001 = gammar * Le  # (dB)
-
-        # Step 10: The estimated attenuation to be exceeded for other
-        # percentages of an average year
-        if p >= 1:
-            beta = np.zeros_like(A001)
-        else:
-            beta = np.where(
-                np.abs(lat) >= 36,
-                np.zeros_like(A001),
-                np.where(
-                    (np.abs(lat) < 36) & (el >= 25),
-                    -0.005 * (np.abs(lat) - 36),
-                    -0.005 * (np.abs(lat) - 36) + 1.8 - 4.25 * np.sin(np.deg2rad(el)),
-                ),
-            )
-
-        with np.errstate(divide="ignore", invalid="ignore"):
-            A = A001 * (p / 0.01) ** (
-                -(0.655 + 0.033 * np.log(p) - 0.045 * np.log(A001) - beta * (1 - p) * np.sin(np.deg2rad(el)))
-            )
-            A = np.where((dh <= 0) | (R001 <= 0) | (A001 <= 0), 0.0, A)
-
-        return A
+        return _rain_attenuation_modern(cls._rain_height, lat, lon, f, el, hs, p, R001, tau, Ls, rain_rate_mode)
 
     @classmethod
     def rain_attenuation_probability(cls, lat, lon, el, hs=None, Ls=None, P0=None):
-
-        Re = 8500
         if hs is None:
             hs = topographic_altitude(lat, lon).to(u.km).value
 
@@ -338,17 +405,8 @@ class _ITU618_13:
 
         # Step 3: Calculate the spatial correlation function, rho:
         hr = rain_height(lat, lon).value
-        dh_pos = np.maximum(hr - hs, 0.0)
-
-        if Ls is None:
-            Ls = np.where(
-                el >= 5,
-                dh_pos / (np.sin(np.deg2rad(el))),  # Eq. 1
-                2 * dh_pos / (((np.sin(np.deg2rad(el))) ** 2 + 2 * dh_pos / Re) ** 0.5 + (np.sin(np.deg2rad(el)))),
-            )  # Eq. 2
-
-        d = Ls * np.cos(np.deg2rad(el))
-        rho = 0.59 * np.exp(-abs(d) / 31) + 0.41 * np.exp(-abs(d) / 800)
+        dh, _, _, d = _compute_slant_path(lat, lon, el, hs, Ls, hr)
+        rho = 0.59 * np.exp(-d / 31) + 0.41 * np.exp(-d / 800)
 
         # Step 4: Calculate c_B - P0**2 directly via Plackett's integral to
         # avoid catastrophic cancellation and far-tail underflow for small P0.
@@ -360,9 +418,9 @@ class _ITU618_13:
         with np.errstate(divide="ignore", invalid="ignore"):
             P_calc = 1 - (1 - P0) * (c_B_minus_p0_sq / (P0 * (1 - P0))) ** P0
             P = np.where(
-                np.isnan(P0) | np.isnan(hr - hs) | np.isnan(el),
+                np.isnan(P0) | np.isnan(dh) | np.isnan(el),
                 np.nan,
-                np.where((P0 <= 0) | (hr - hs <= 0), 0.0, np.where(P0 >= 1, 1.0, np.where(el >= 90, P0, P_calc))),
+                np.where((P0 <= 0) | (dh <= 0), 0.0, np.where(P0 >= 1, 1.0, np.where(el >= 90, P0, P_calc))),
             )
         return P
 
@@ -452,107 +510,49 @@ class _ITU618_13:
 
         return 100 * P_r * P_a
 
+    @staticmethod
+    def _xpd_c_f(f):
+        if 6 <= f < 9:
+            return 60 * np.log10(f) - 28.3
+        if 9 <= f < 36:
+            return 26 * np.log10(f) + 4.1
+        return 35.9 * np.log10(f) - 11.3
+
+    @staticmethod
+    def _xpd_v(f):
+        if 6 <= f < 9:
+            return 30.8 * f**-0.21
+        if 9 <= f < 20:
+            return 12.8 * f**0.19
+        if 20 <= f < 40:
+            return 22.6
+        return 13.0 * f**0.15
+
     @classmethod
     def rain_cross_polarization_discrimination(cls, Ap, f, el, p, tau):
-        # Frequency reuse by means of orthogonal polarizations is often used to
-        # increase the capacity of space telecommunication systems. This
-        # technique is restricted, however, by depolarization on atmospheric
-        # propagation paths. Various depolarization mechanisms, especially
-        # hydrometeor effects, are important in the troposphere
-
         # The method described below to calculate cross-polarization
         # discrimination (XPD) statistics from rain attenuation statistics for
-        # the same path is valid for 6 < f < 55 GHz and el < 60°.
-        if np.isnan(f):
-            return np.nan
-        if f < 4 or f > 55:
-            warnings.warn(
+        # the same path is valid for 6 < f < 55 GHz and el < 60° (with scaling
+        # down to 4 GHz).
+        return _compute_xpd(
+            Ap,
+            f,
+            el,
+            p,
+            tau,
+            f_max=55,
+            f_scale_min=6,
+            freq_warning=(
                 "The method to compute the cross "
                 "polarization discrimination in recommendation "
                 "ITU-R P.618 is only valid for frequency values between"
-                " 4 and 55 GHz",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-            return np.nan
-
-        if el > 60:
-            warnings.warn(
-                "The method to compute the cross "
-                "polarization discrimination in recommendation ITU-R "
-                "P.618 is only valid for elevation angle values below "
-                "60 degrees",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-
-        if Ap <= 0:
-            return np.inf
-
-        # In case that the frequency is comprised between 4 and 6 GHz, scaling
-        # is necessary
-        scale_to_orig_f = False
-        if 4 <= f < 6:
-            f_orig = f
-            f = 6
-            scale_to_orig_f = True
-
-        # Step 1: Calculate the frequency-dependent term:
-        if 6 <= f < 9:
-            C_f = 60 * np.log10(f) - 28.3
-        elif 9 <= f < 36:
-            C_f = 26 * np.log10(f) + 4.1
-        elif 36 <= f <= 55:
-            C_f = 35.9 * np.log10(f) - 11.3
-
-        # Step 2: Calculate the rain attenuation dependent term:
-        if 6 <= f < 9:
-            V = 30.8 * f**-0.21
-        elif 9 <= f < 20:
-            V = 12.8 * f**0.19
-        elif 20 <= f < 40:
-            V = 22.6
-        elif 40 <= f <= 55:
-            V = 13.0 * f**0.15
-
-        C_a = V * np.log10(Ap)
-
-        # Step 3: Calculate the polarization improvement factor:
-        C_tau = -10 * np.log10(1 - 0.484 * (1 + np.cos(np.deg2rad(4 * tau))))
-
-        # Step 4: Calculate the elevation angle-dependent term:
-        C_theta = -40 * np.log10(np.cos(np.deg2rad(el)))
-
-        # Step 5: Calculate the canting angle dependent term:
-        if p <= 0.001:
-            C_sigma = 0.0053 * 15**2
-        elif p <= 0.01:
-            C_sigma = 0.0053 * 10**2
-        elif p <= 0.1:
-            C_sigma = 0.0053 * 5**2
-        else:
-            C_sigma = 0
-
-        # Step 6: Calculate rain XPD not exceeded for p% of the time:
-        XPD_rain = C_f - C_a + C_tau + C_theta + C_sigma
-
-        # Step 7: Calculate the ice crystal dependent term:
-        C_ice = XPD_rain * (0.3 + 0.1 * np.log10(p)) / 2
-
-        # Step 8: Calculate the XPD not exceeded for p% of the time,
-        # including the effects of ice:
-        XPD_p = XPD_rain - C_ice
-
-        if scale_to_orig_f:
-            # Long-term XPD statistics obtained at one frequency and
-            # polarization tilt angle can be scaled to another frequency and
-            # polarization tilt angle using the semi-empirical formula:
-            XPD_p = XPD_p - 20 * np.log10(
-                f_orig
-                * np.sqrt(1 - 0.484 * (1 + np.cos(np.deg2rad(4 * tau))))
-                / (f * np.sqrt(1 - 0.484 * (1 + np.cos(np.deg2rad(4 * tau)))))
-            )
-        return XPD_p
+                " 4 and 55 GHz"
+            ),
+            c_f_fn=cls._xpd_c_f,
+            v_fn=cls._xpd_v,
+            c_sigma_coeff=0.0053,
+            scale_with_tau=True,
+        )
 
     @classmethod
     def scintillation_attenuation_sigma(cls, lat, lon, f, el, p, D, eta=0.5, T=None, H=None, P=None, hL=1000):
@@ -606,13 +606,16 @@ class _ITU618_13:
         return A_s
 
 
-class _ITU618_12:
-    def __init__(self):
-        self.__version__ = 12
+class _ITU618_14(_ITU618_13):
+    _version = 14
+    _metadata = (2023, 8, "https://www.itu.int/rec/R-REC-P.618-14-202308-I/en")
+
+
+class _ITU618_12(_ITU618_13):
+    _version = 12
 
     @classmethod
     def rain_attenuation(cls, lat, lon, f, el, hs=None, p=0.01, R001=None, tau=45, Ls=None, rain_rate_mode="approx"):
-
         if p < 0.001 or p > 5:
             warnings.warn(
                 "The method to compute the rain attenuation in "
@@ -621,120 +624,31 @@ class _ITU618_12:
                 RuntimeWarning,
                 stacklevel=2,
             )
-
-        Re = 8500  # Effective radius of the Earth (8500 km)
-
-        if hs is None:
-            hs = topographic_altitude(lat, lon).to(u.km).value
-
-        # Step 1: Compute the rain height (hr) based on ITU - R P.839
-        hr = rain_height(lat, lon).value
-
-        # Step 2: Compute the slant path length
-        dh = hr - hs
-        dh_pos = np.maximum(dh, 0.0)
-        if Ls is None:
-            Ls = np.where(
-                el >= 5,
-                dh_pos / (np.sin(np.deg2rad(el))),  # Eq. 1
-                2 * dh_pos / (((np.sin(np.deg2rad(el))) ** 2 + 2 * dh_pos / Re) ** 0.5 + (np.sin(np.deg2rad(el)))),
-            )  # Eq. 2
-
-        # Step 3: Calculate the horizontal projection, LG, of the
-        # slant-path length
-        Lg = np.abs(Ls * np.cos(np.deg2rad(el)))
-
-        # Obtain the rainfall rate, exceeded for 0.01% of an average year,
-        # if not provided, as described in ITU-R P.837.
-        if R001 is None:
-            R001 = rainfall_rate(lat, lon, 0.01, mode=rain_rate_mode).to(u.mm / u.hr).value
-
-        # Step 5: Obtain the specific attenuation gammar using the frequency
-        # dependent coefficients as given in ITU-R P.838
-        gammar = rain_specific_attenuation(R001, f, el, tau).to(u.dB / u.km).value
-
-        # Step 6: Calculate the horizontal reduction factor, r0.01,
-        # for 0.01% of the time:
-        r001 = 1.0 / (1 + 0.78 * np.sqrt(Lg * gammar / f) - 0.38 * (1 - np.exp(-2 * Lg)))
-
-        # Step 7: Calculate the vertical adjustment factor, v0.01,
-        # for 0.01% of the time:
-        eta = np.rad2deg(np.arctan2(hr - hs, Lg * r001))
-
-        Delta_h = np.where(hr - hs <= 0, EPSILON, (hr - hs))
-        Lr = np.where(
-            np.isnan(eta),
-            np.nan,
-            np.where(eta > el, Lg * r001 / np.cos(np.deg2rad(el)), Delta_h / np.sin(np.deg2rad(el))),
+        return _rain_attenuation_modern(
+            cls._rain_height,
+            lat,
+            lon,
+            f,
+            el,
+            hs,
+            p,
+            R001,
+            tau,
+            Ls,
+            rain_rate_mode,
+            clamp_rain_rate=False,
+            clamp_eta_dh=False,
         )
-
-        xi = np.where(np.abs(lat) < 36, 36 - np.abs(lat), 0)
-
-        v001 = 1.0 / (
-            1 + np.sqrt(np.sin(np.deg2rad(el))) * (31 * (1 - np.exp(-(el / (1 + xi)))) * np.sqrt(Lr * gammar) / f**2 - 0.45)
-        )
-
-        # Step 8: calculate the effective path length:
-        Le = Lr * v001  # (km)
-
-        # Step 9: The predicted attenuation exceeded for 0.01% of an average
-        # year
-        A001 = gammar * Le  # (dB)
-
-        # Step 10: The estimated attenuation to be exceeded for other
-        # percentages of an average year
-        if p >= 1:
-            beta = np.zeros_like(A001)
-        else:
-            beta = np.where(
-                np.abs(lat) >= 36,
-                np.zeros_like(A001),
-                np.where(
-                    (np.abs(lat) < 36) & (el >= 25),
-                    -0.005 * (np.abs(lat) - 36),
-                    -0.005 * (np.abs(lat) - 36) + 1.8 - 4.25 * np.sin(np.deg2rad(el)),
-                ),
-            )
-
-        with np.errstate(divide="ignore", invalid="ignore"):
-            A = A001 * (p / 0.01) ** (
-                -(0.655 + 0.033 * np.log(p) - 0.045 * np.log(A001) - beta * (1 - p) * np.sin(np.deg2rad(el)))
-            )
-            A = np.where((hr - hs <= 0) | (R001 <= 0) | (A001 <= 0), 0.0, A)
-
-        return A
-
-    @classmethod
-    def rain_attenuation_probability(cls, *args, **kwargs):
-        return _ITU618_13.rain_attenuation_probability(*args, **kwargs)
 
     @classmethod
     def fit_rain_attenuation_to_lognormal(cls, *args, **kwargs):
+        # Preserve original dispatch with cls=_ITU618_13 (e.g., warning wording for p > 5).
         return _ITU618_13.fit_rain_attenuation_to_lognormal(*args, **kwargs)
-
-    @classmethod
-    def site_diversity_rain_outage_probability(cls, *args, **kwargs):
-        return _ITU618_13.site_diversity_rain_outage_probability(*args, **kwargs)
-
-    @classmethod
-    def rain_cross_polarization_discrimination(cls, *args, **kwargs):
-        return _ITU618_13.rain_cross_polarization_discrimination(*args, **kwargs)
-
-    @classmethod
-    def scintillation_attenuation_sigma(cls, *args, **kwargs):
-        return _ITU618_13.scintillation_attenuation_sigma(*args, **kwargs)
-
-    @classmethod
-    def scintillation_attenuation(cls, *args, **kwargs):
-        return _ITU618_13.scintillation_attenuation(*args, **kwargs)
 
 
 class _ITU618_11(_ITU618_13):
-    def __init__(self):
-        self.__version__ = 11
-        self.year = 2013
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.618-11-201309-S/en"
+    _version = 11
+    _metadata = (2013, 9, "https://www.itu.int/rec/R-REC-P.618-11-201309-S/en")
 
     @classmethod
     def rain_attenuation_probability(cls, lat, lon, el, hs=None, Ls=None, P0=None):
@@ -744,98 +658,42 @@ class _ITU618_11(_ITU618_13):
 
 
 class _ITU618_10(_ITU618_11):
-    def __init__(self):
-        self.__version__ = 10
-        self.year = 2009
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.618-10-200910-S/en"
+    _version = 10
+    _metadata = (2009, 10, "https://www.itu.int/rec/R-REC-P.618-10-200910-S/en")
 
 
 class _ITU618_9(_ITU618_10):
-    def __init__(self):
-        self.__version__ = 9
-        self.year = 2007
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.618-9-200708-S/en"
+    _version = 9
+    _metadata = (2007, 8, "https://www.itu.int/rec/R-REC-P.618-9-200708-S/en")
 
     @classmethod
     def rain_cross_polarization_discrimination(cls, Ap, f, el, p, tau):
         # Recommendation ITU-R P.618-3 through P.618-9 §4.1:
         # Valid for 8 <= f <= 35 GHz and el <= 60 deg, with frequency scaling
         # via §4.3 down to 4 GHz.
-        if f < 4 or f > 35:
-            warnings.warn(
+        return _compute_xpd(
+            Ap,
+            f,
+            el,
+            p,
+            tau,
+            f_max=35,
+            f_scale_min=8,
+            freq_warning=(
                 "The method to compute the cross polarization discrimination in "
                 "Recommendation ITU-R P.618-3 through P.618-9 is only valid for "
-                "frequency values between 4 and 35 GHz",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-            return np.nan
-
-        if el > 60:
-            warnings.warn(
-                "The method to compute the cross polarization discrimination in "
-                "Recommendation ITU-R P.618 is only valid for elevation angle "
-                "values below 60 degrees",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-
-        if Ap <= 0:
-            return np.inf
-
-        scale_to_orig_f = False
-        if 4 <= f < 8:
-            f_orig = f
-            f = 8
-            scale_to_orig_f = True
-
-        # Step 1: Frequency-dependent term (Eq. 56)
-        C_f = 30.0 * np.log10(f)
-
-        # Step 2: Rain attenuation-dependent term (Eq. 57)
-        V = 12.8 * f**0.19 if f <= 20 else 22.6
-        C_a = V * np.log10(Ap)
-
-        # Step 3: Polarization improvement factor (Eq. 58)
-        C_tau = -10.0 * np.log10(1.0 - 0.484 * (1.0 + np.cos(np.deg2rad(4.0 * tau))))
-
-        # Step 4: Elevation angle-dependent term (Eq. 59)
-        C_theta = -40.0 * np.log10(np.cos(np.deg2rad(el)))
-
-        # Step 5: Canting angle-dependent term (Eq. 60: 0.0052 * sigma^2)
-        if p <= 0.001:
-            C_sigma = 0.0052 * 15**2
-        elif p <= 0.01:
-            C_sigma = 0.0052 * 10**2
-        elif p <= 0.1:
-            C_sigma = 0.0052 * 5**2
-        else:
-            C_sigma = 0.0
-
-        # Step 6: Rain XPD not exceeded for p% of the time (Eq. 61)
-        XPD_rain = C_f - C_a + C_tau + C_theta + C_sigma
-
-        # Step 7: Ice crystal-dependent term (Eq. 62)
-        C_ice = XPD_rain * (0.3 + 0.1 * np.log10(p)) / 2.0
-
-        # Step 8: XPD not exceeded for p% of the time including ice (Eq. 63)
-        XPD_p = XPD_rain - C_ice
-
-        if scale_to_orig_f:
-            # Scale from 8 GHz down to 4 <= f_orig < 8 GHz via §4.3 (Eq. 64)
-            XPD_p = XPD_p - 20.0 * np.log10(f_orig / f)
-
-        return XPD_p
+                "frequency values between 4 and 35 GHz"
+            ),
+            c_f_fn=lambda freq: 30.0 * np.log10(freq),
+            v_fn=lambda freq: 12.8 * freq**0.19 if freq <= 20 else 22.6,
+            c_sigma_coeff=0.0052,
+            rec_word="Recommendation",
+        )
 
 
 class _ITU618_8(_ITU618_9):
-    def __init__(self):
-        self.__version__ = 8
-        self.year = 2003
-        self.month = 4
-        self.link = "https://www.itu.int/rec/R-REC-P.618-8-200304-S/en"
+    _version = 8
+    _metadata = (2003, 4, "https://www.itu.int/rec/R-REC-P.618-8-200304-S/en")
 
     @classmethod
     def fit_rain_attenuation_to_lognormal(cls, lat, lon, f, el, hs, P_k, tau):
@@ -851,19 +709,13 @@ class _ITU618_8(_ITU618_9):
 
 
 class _ITU618_7(_ITU618_8):
-    def __init__(self):
-        self.__version__ = 7
-        self.year = 2001
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.618-7-200102-S/en"
+    _version = 7
+    _metadata = (2001, 2, "https://www.itu.int/rec/R-REC-P.618-7-200102-S/en")
 
 
 class _ITU618_6(_ITU618_7):
-    def __init__(self):
-        self.__version__ = 6
-        self.year = 1999
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.618-6-199910-S/en"
+    _version = 6
+    _metadata = (1999, 10, "https://www.itu.int/rec/R-REC-P.618-6-199910-S/en")
 
     @classmethod
     def _rain_height(cls, lat, lon):
@@ -872,11 +724,8 @@ class _ITU618_6(_ITU618_7):
 
 
 class _ITU618_5(_ITU618_6):
-    def __init__(self):
-        self.__version__ = 5
-        self.year = 1997
-        self.month = 5
-        self.link = "https://www.itu.int/rec/R-REC-P.618-5-199705-S/en"
+    _version = 5
+    _metadata = (1997, 5, "https://www.itu.int/rec/R-REC-P.618-5-199705-S/en")
 
     @classmethod
     def _rain_height(cls, lat, lon):
@@ -909,26 +758,14 @@ class _ITU618_5(_ITU618_6):
                 stacklevel=2,
             )
 
-        Re = 8500  # Effective radius of the Earth (8500 km)
-
         if hs is None:
             hs = topographic_altitude(lat, lon).to(u.km).value
 
         # Step 1: Effective rain height h_R (km)
         hr = cls._rain_height(lat, lon)
 
-        # Step 2: Slant-path length L_s below rain height (Eqs. 5 & 6)
-        dh = hr - hs
-        dh_pos = np.maximum(dh, 0.0)
-        if Ls is None:
-            Ls = np.where(
-                el >= 5,
-                dh_pos / np.sin(np.deg2rad(el)),
-                2.0 * dh_pos / (np.sqrt(np.sin(np.deg2rad(el)) ** 2 + 2.0 * dh_pos / Re) + np.sin(np.deg2rad(el))),
-            )
-
-        # Step 3: Horizontal projection L_G (Eq. 7)
-        Lg = np.abs(Ls * np.cos(np.deg2rad(el)))
+        # Steps 2-3: Slant-path length L_s (Eqs. 5 & 6) and horizontal projection L_G (Eq. 7)
+        dh, _, Ls, Lg = _compute_slant_path(lat, lon, el, hs, Ls, hr)
 
         # Step 4: Rainfall rate R_0.01 (mm/h) exceeded for 0.01% of an average year
         if R001 is None:
@@ -959,11 +796,8 @@ class _ITU618_5(_ITU618_6):
 
 
 class _ITU618_4(_ITU618_5):
-    def __init__(self):
-        self.__version__ = 4
-        self.year = 1995
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.618-4-199510-S/en"
+    _version = 4
+    _metadata = (1995, 10, "https://www.itu.int/rec/R-REC-P.618-4-199510-S/en")
 
     @classmethod
     def _rain_height(cls, lat, lon):
@@ -975,12 +809,24 @@ class _ITU618_4(_ITU618_5):
 
 
 class _ITU618_3(_ITU618_4):
-    def __init__(self):
-        self.__version__ = 3
-        self.year = 1994
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.618-3-199408-S/en"
+    _version = 3
+    _metadata = (1994, 8, "https://www.itu.int/rec/R-REC-P.618-3-199408-S/en")
 
+
+_VERSION_CLASSES: dict[int, type[_ITU618_13]] = {
+    14: _ITU618_14,
+    13: _ITU618_13,
+    12: _ITU618_12,
+    11: _ITU618_11,
+    10: _ITU618_10,
+    9: _ITU618_9,
+    8: _ITU618_8,
+    7: _ITU618_7,
+    6: _ITU618_6,
+    5: _ITU618_5,
+    4: _ITU618_4,
+    3: _ITU618_3,
+}
 
 __model = _ITU618()
 
@@ -1096,12 +942,7 @@ def rain_attenuation(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
-    type_output = get_input_type(lat)
-
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-
-    lon = np.mod(lon, 360)
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
     f = prepare_quantity(f, u.GHz, "Frequency")
     el = prepare_quantity(prepare_input_array(el), u.deg, "Elevation angle")
     hs = prepare_quantity(hs, u.km, "Height above mean sea level of the earth station")
@@ -1162,12 +1003,7 @@ def rain_attenuation_probability(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
-    type_output = get_input_type(lat)
-
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-
-    lon = np.mod(lon, 360)
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
     el = prepare_quantity(prepare_input_array(el), u.deg, "Elevation angle")
     hs = prepare_quantity(hs, u.km, "Height above mean sea level of the earth station")
     Ls = prepare_quantity(Ls, u.km, "Slant path length")
@@ -1334,20 +1170,7 @@ def scintillation_attenuation(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
-    type_output = get_input_type(lat)
-
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-
-    lon = np.mod(lon, 360)
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    el = prepare_quantity(prepare_input_array(el), u.deg, "Elevation angle")
-    D = prepare_quantity(D, u.m, "Antenna diameter")
-    eta = prepare_quantity(eta, u.one, "Antenna efficiency")
-    T = prepare_quantity(T, u.deg_C, "Average surface temperature")
-    H = prepare_quantity(H, u.percent, "Average surface relative humidity")
-    P = prepare_quantity(P, u.hPa, "Average surface pressure")
-    hL = prepare_quantity(hL, u.m, "Height of the turbulent layer")
+    type_output, lat, lon, f, el, D, eta, T, H, P, hL = _prepare_scintillation_inputs(lat, lon, f, el, D, eta, T, H, P, hL)
 
     val = __model.scintillation_attenuation(lat, lon, f, el, p, D, eta=eta, T=T, H=H, P=P, hL=hL)
 
@@ -1418,20 +1241,7 @@ def scintillation_attenuation_sigma(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
-    type_output = get_input_type(lat)
-
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-
-    lon = np.mod(lon, 360)
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    el = prepare_quantity(prepare_input_array(el), u.deg, "Elevation angle")
-    D = prepare_quantity(D, u.m, "Antenna diameter")
-    eta = prepare_quantity(eta, u.one, "Antenna efficiency")
-    T = prepare_quantity(T, u.deg_C, "Average surface temperature")
-    H = prepare_quantity(H, u.percent, "Average surface relative humidity")
-    P = prepare_quantity(P, u.hPa, "Average surface pressure")
-    hL = prepare_quantity(hL, u.m, "Height of the turbulent layer")
+    type_output, lat, lon, f, el, D, eta, T, H, P, hL = _prepare_scintillation_inputs(lat, lon, f, el, D, eta, T, H, P, hL)
 
     val = __model.scintillation_attenuation_sigma(lat, lon, f, el, p, D, eta=eta, T=T, H=H, P=P, hL=hL)
 
@@ -1526,10 +1336,7 @@ def fit_rain_attenuation_to_lognormal(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lon = np.mod(lon, 360)
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
     f = prepare_quantity(f, u.GHz, "Frequency")
     el = prepare_quantity(prepare_input_array(el), u.deg, "Elevation angle")
     hs = prepare_quantity(hs, u.km, "Height above mean sea level of the earth station")
