@@ -6,6 +6,7 @@ import numpy as np
 from astropy import units as u
 
 from itur._typing import ApproximationMode, NumberLike
+from itur.constants import EARTH_RADIUS_KM, EFFECTIVE_EARTH_RADIUS_KM, dry_air_pressure, water_vapour_pressure
 from itur.models import itu2145
 from itur.models.itu453 import radio_refractive_index
 from itur.models.itu835 import standard_pressure, standard_temperature, standard_water_vapour_density
@@ -13,7 +14,7 @@ from itur.models.itu836 import surface_water_vapour_density, total_water_vapour_
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
 
-_RE_INCLINED = 8500.0  # TODO: change to ITU-R P 834
+_RE_INCLINED = EFFECTIVE_EARTH_RADIUS_KM  # TODO: change to ITU-R P 834
 
 
 def _load_line_columns(rel_path: str) -> tuple[np.ndarray, ...]:
@@ -141,7 +142,7 @@ def __gamma0_exact__(self, f, p, rho, T, *, use_pe_in_debye=True, skip_60ghz_abo
     # e : water vapour partial pressure in hPa (total barometric pressure
     # ptot = p + e)
     theta = 300 / T
-    e = rho * T / 216.7
+    e = water_vapour_pressure(rho, T)
 
     idx = slice(37, None) if (skip_60ghz_above_118 and f > 118.75) else slice(None)
     f_ox = self.f_ox[idx]
@@ -177,7 +178,7 @@ def __gammaw_exact__(self, f, p, rho, T, *, idx=None, doppler=True):
     # e : water vapour partial pressure in hPa (total barometric pressure
     # ptot = p + e)
     theta = 300 / T
-    e = rho * T / 216.7
+    e = water_vapour_pressure(rho, T)
 
     if idx is None:
         f_wv, b1, b2, b3, b4, b5, b6 = self.f_wv, self.b1, self.b2, self.b3, self.b4, self.b5, self.b6
@@ -225,7 +226,7 @@ def _exact_layer_profiles(h_eval, rho=7.5, *, with_n_ratio=True):
     T_n = np.atleast_1d(standard_temperature(h_eval).to(u.K).value)
     press_n = np.atleast_1d(standard_pressure(h_eval).value)
     rho_n = np.atleast_1d(standard_water_vapour_density(h_eval, rho_0=rho).value)
-    e_n = rho_n * T_n / 216.7
+    e_n = water_vapour_pressure(rho_n, T_n)
     if not with_n_ratio:
         return T_n, press_n, rho_n, e_n
     n_n = np.atleast_1d(radio_refractive_index(press_n - e_n, e_n, T_n).value)
@@ -337,7 +338,7 @@ class _ITU676_Base_:
         if mode == "approx":
             gamma0, gammaw = cls.gaseous_attenuation_approximation(f, el, rho, P, T)
             if cls._slant_approx_uses_total_p:
-                e = rho * T / 216.7
+                e = water_vapour_pressure(rho, T)
                 h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
             else:
                 h0, hw = cls.slant_inclined_path_equivalent_height(f, P, rho, T)
@@ -367,7 +368,7 @@ class _ITU676_Base_:
             return 0.0
         h_eval = h_n + delta_h / 2 if cls._slant_exact_midpoint else h_n
         T_n, press_n, rho_n, n_ratio = _exact_layer_profiles(h_eval, rho)
-        r_n = 6371 + h_n
+        r_n = EARTH_RADIUS_KM + h_n
 
         b = np.pi / 2 - np.deg2rad(el)
         Agas = 0
@@ -379,7 +380,7 @@ class _ITU676_Base_:
             else:
                 a_cos_arg = np.clip((-(a**2) - 2 * r * delta - delta**2) / (2 * a * r + 2 * a * delta), -1, 1)
                 alpha = np.pi - np.arccos(a_cos_arg)
-            p_dry = press - rho_layer * t / 216.7
+            p_dry = dry_air_pressure(press, rho_layer, t)
             gamma = cls.gamma_exact(f, p_dry, rho_layer, t)
             Agas += a * gamma  # Eq. 13 / 20
             b = np.arcsin(np.sin(alpha) * n_r)  # Eq. 19 / 19a
@@ -411,7 +412,7 @@ class _ITU676_Base_:
             gammaw = cls.gammaw_exact(f, P, rho, T)
 
         if cls._slant_approx_uses_total_p:
-            e = rho * T / 216.7
+            e = water_vapour_pressure(rho, T)
             h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
         else:
             h0, hw = cls.slant_inclined_path_equivalent_height(f, P, rho, T)
@@ -616,7 +617,7 @@ class _ITU676_12_(_ITU676_ExactAsApprox_):
     @classmethod
     def slant_inclined_path_equivalent_height(cls, f, P, rho, T):
         """ """
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
         rp = (P + e) / 1013.25
 
         # Eq. 31 - 34
@@ -692,7 +693,7 @@ class _ITU676_13_(_ITU676_ExactAsApprox_):
         """
         # Oxygen equivalent height h0 (Eq. 31)
         # Eq. 31 uses total surface pressure Ps = P(dry) + e (water vapour)
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
         Ps = P + e
         a0 = np.interp(f, cls._h0_freq, cls._h0_a0)
         b0 = np.interp(f, cls._h0_freq, cls._h0_b0)
@@ -732,9 +733,9 @@ class _ITU676_13_(_ITU676_ExactAsApprox_):
         (dB / (kg/m^2)) per ITU-R P.676-13 Annex 2 Eqs. 39 and 41:
             K_V(f, rho, T, P_s) = a_V(f) + b_V(f)*rho + c_V(f)*T + d_V(f)*P_s
         where P_s = P + e is total barometric surface pressure (hPa),
-        P is dry air pressure (hPa), and e = rho * T / 216.7.
+        P is dry air pressure (hPa), and e = water_vapour_pressure(rho, T).
         """
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
         Ps = P + e
 
         av = np.interp(f, cls._kv_freq, cls._kv_av)
@@ -759,7 +760,7 @@ class _ITU676_13_(_ITU676_ExactAsApprox_):
             # convert to dry air pressure so Ps = P + e inside K_V does not
             # double-count e
             Ps = itu2145.barometric_surface_pressure(lat, lon, "mean", h).value
-            P = Ps - rho * T / 216.7
+            P = dry_air_pressure(Ps, rho, T)
 
         kv = cls.water_vapour_mass_absorption_coefficient(f, P, rho, T)
         return np.where(np.asarray(V_t, dtype=float) <= 0, 0.0, kv * V_t)
@@ -1007,7 +1008,7 @@ class _ITU676_5_(_ITU676_6_):
         # P.676-2..5 Annex 1 Eqs. (1)-(9): no Doppler broadening, dry p in delta,
         # d = 5.6e-4*(p + 1.1*e)*theta, nitrogen factor (1 - 1.2e-5*f^1.5)
         theta = 300.0 / T
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
 
         D_f_ox = cls.a3 * 1e-4 * (p * (theta ** (0.8 - cls.a4)) + 1.1 * e * theta)
         delta_ox = (cls.a5 + cls.a6 * theta) * 1e-4 * p * theta**0.8
@@ -1025,7 +1026,7 @@ class _ITU676_5_(_ITU676_6_):
     def gammaw_exact(cls, f, p, rho, T):
         # P.676-2..5 Annex 1 Eqs. (1)-(6) and (10): no Doppler broadening + explicit wet continuum
         theta = 300.0 / T
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
 
         D_f_wv = cls.b3 * 1e-4 * (p * theta**cls.b4 + cls.b5 * e * theta**cls.b6)
         F_i_wv = _wv_line_shape(f, cls.f_wv, D_f_wv)
@@ -1371,7 +1372,7 @@ class _ITU676_2_(_ITU676_3_):
         p0_tot = float(standard_pressure(h_start).value)
         t0 = float(standard_temperature(h_start).value)
         rho0 = float(standard_water_vapour_density(h_start).value)
-        e0 = rho0 * t0 / 216.7
+        e0 = water_vapour_pressure(rho0, t0)
         n0 = float(radio_refractive_index(p0_tot - e0, e0, t0).value)
         n_layers = radio_refractive_index(p_dry, e_layer, t_layer).value
 
@@ -1391,7 +1392,7 @@ class _ITU676_2_(_ITU676_3_):
             gamma0 = cls.gamma0_exact(f, P, rho, T)
             gammaw = cls.gammaw_exact(f, P, rho, T)
 
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
         h0, hw = cls.slant_inclined_path_equivalent_height(f, P + e)
 
         if 10.0 <= el <= 90.0:
@@ -1443,7 +1444,7 @@ class _ITU676_1_(_ITU676_2_):
         # P.676-1 Annex 1 Eqs. (14)-(21)
         _warn_v1_reduced(cls._ver_label, f)
         theta = 300.0 / T
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
 
         Si_ox = cls.a1 * p * theta**3 * np.exp(cls.a2 * (1 - theta))
         D_f_ox = cls.a3 * (p * theta**0.8 + 1.1 * e * theta)
@@ -1470,7 +1471,7 @@ class _ITU676_1_(_ITU676_2_):
         # P.676-1 Annex 1 Eqs. (14)-(18) and (22)
         _warn_v1_reduced(cls._ver_label, f)
         theta = 300.0 / T
-        e = rho * T / 216.7
+        e = water_vapour_pressure(rho, T)
 
         Si_wv = cls.b1 * e * theta**3.5 * np.exp(cls.b2 * (1 - theta))
         D_f_wv = cls.b3 * (p * theta**0.6 + 4.80 * e * theta**1.1)

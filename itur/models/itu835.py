@@ -6,6 +6,7 @@ import numpy as np
 from astropy import units as u
 
 from itur._typing import InterpolationMethod, NumberLike, PathLike, ScalarLike, Season
+from itur.constants import WATER_VAPOUR_GAS_CONST, water_vapour_pressure
 from itur.data_manager import DataUnavailableError, get_data_dir
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
 
@@ -373,13 +374,13 @@ class _ITU835_Base:
         # e(h)/P(h) = 2e-6, the mixing ratio is assumed constant at 2e-6.
         P = self.standard_pressure(h)
         T = self.standard_temperature(h)
-        rho_min = 2e-6 * P * 216.7 / T
+        rho_min = 2e-6 * P * WATER_VAPOUR_GAS_CONST / T
         return np.maximum(rho, rho_min)
 
     def standard_water_vapour_pressure(self, h, h_0=2, rho_0=7.5):
         rho_h = self.standard_water_vapour_density(h, h_0, rho_0)
         T_h = self.standard_temperature(h)
-        return rho_h * T_h / 216.7
+        return water_vapour_pressure(rho_h, T_h)
 
     #  Low latitude standard atmosphere functions  (Section 2)  #
     @staticmethod

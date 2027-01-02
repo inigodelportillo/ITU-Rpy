@@ -128,11 +128,12 @@ def _total_to_dry_pressure(P_total: NumberLike, rho: NumberLike, T: NumberLike) 
     import numpy as np
 
     from . import utils
+    from .constants import dry_air_pressure
 
     p_tot = utils.prepare_quantity(P_total, u.hPa, "Average surface pressure")
     rho_val = utils.prepare_quantity(rho, u.g / u.m**3, "Water vapor density")
     t_k = utils.prepare_quantity(T, u.K, "Average surface temperature")
-    return np.maximum(p_tot - rho_val * t_k / 216.7, 0.0) * u.hPa
+    return np.maximum(dry_air_pressure(p_tot, rho_val, t_k), 0.0) * u.hPa
 
 
 def _compute_gaseous_attenuation_v14(

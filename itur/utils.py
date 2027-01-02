@@ -21,6 +21,7 @@ from astropy import units as u
 from pyproj import Geod
 
 from itur._typing import DistanceMethod, NumberLike, PathLike, ScalarLike
+from itur.constants import EARTH_RADIUS_KM
 from itur.data_manager import resolve_data_path
 
 # Set the basepath for the module and the basepath for the data
@@ -544,7 +545,7 @@ def compute_distance_earth_to_earth_haversine(
     ----------
     This is based on the Haversine formula.
     """
-    RE = 6371.0  # Radius of the Earth, km
+    RE = EARTH_RADIUS_KM  # Radius of the Earth, km
 
     lat1 = np.deg2rad(np.asarray(lat_grid, dtype=float))
     lat2 = np.deg2rad(lat_p)
@@ -652,7 +653,7 @@ def elevation_angle(
     """
     h_km = prepare_quantity(h, u.km, name_val="Orbital altitude of the satellite")
 
-    RE = 6371.0  # Radius of the Earth (km)
+    RE = EARTH_RADIUS_KM  # Radius of the Earth (km)
     rs = RE + h_km
 
     # Transform latitude_longitude values to radians

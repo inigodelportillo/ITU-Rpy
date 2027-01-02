@@ -8,6 +8,7 @@ from astropy import units as u
 from scipy import stats
 
 from itur._typing import ApproximationMode, NumberLike
+from itur.constants import EFFECTIVE_EARTH_RADIUS_KM
 from itur.models.itu453 import map_wet_term_radio_refractivity, water_vapour_pressure, wet_term_radio_refractivity
 from itur.models.itu837 import rainfall_probability, rainfall_rate
 from itur.models.itu838 import rain_specific_attenuation
@@ -23,7 +24,7 @@ from itur.utils import (
 )
 
 _PLACKETT_NODES, _PLACKETT_WEIGHTS = np.polynomial.legendre.leggauss(64)
-_EARTH_RADIUS_KM = 8500  # Effective radius of the Earth (8500 km)
+_EARTH_RADIUS_KM = EFFECTIVE_EARTH_RADIUS_KM
 
 
 def _compute_slant_path(lat, lon, el, hs, Ls, hr):
