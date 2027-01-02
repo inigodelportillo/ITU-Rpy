@@ -266,6 +266,85 @@ def _normalize_key(name):
     return _SPECIES_ALIASES.get(norm, norm)
 
 
+_ERR_FREQ_POS = "Frequency must be finite and strictly positive."
+_ERR_DEPTH_NONNEG = "Vegetation depth d must be finite and non-negative."
+_ERR_PATH_NONNEG = "Vegetation path length d must be finite and non-negative."
+_ERR_GAMMA_NONNEG = "Specific attenuation gamma must be finite and non-negative."
+_ERR_EL_NONNEG = "Elevation angle el must be finite and non-negative."
+_ERR_EL_PLUS_E = "Elevation angle el must satisfy el + E > 0."
+
+
+def _validate_array(
+    value: Any,
+    error_message: str,
+    *,
+    gt: float | None = None,
+    ge: float | None = None,
+    lt: float | None = None,
+    le: float | None = None,
+    allow_inf: bool = False,
+) -> np.ndarray:
+    arr = np.asarray(value, dtype=np.float64)
+    invalid = np.isnan(arr) if allow_inf else ~np.isfinite(arr)
+    if gt is not None:
+        invalid |= arr <= gt
+    if ge is not None:
+        invalid |= arr < ge
+    if lt is not None:
+        invalid |= arr >= lt
+    if le is not None:
+        invalid |= arr > le
+    if np.any(invalid):
+        raise ValueError(error_message)
+    return arr
+
+
+def _resolve_table3_params(
+    tree_type: str, el_arr: np.ndarray, A: Any, E: Any, G: Any, *, seasonal_label: str = ""
+) -> tuple[float, float, float]:
+    key = _normalize_key(tree_type)
+    defaults = _TABLE3_SEASONAL.get(key)
+    if defaults is None:
+        if A is None or E is None or G is None:
+            raise ValueError(
+                f"Unknown {seasonal_label}tree_type {tree_type!r}; "
+                f"expected one of {sorted(_TABLE3_SEASONAL)} or explicit A, E, and G."
+            )
+        A_v, E_v, G_v = float(A), float(E), float(G)
+    else:
+        A_v = defaults["A"] if A is None else float(A)
+        E_v = defaults["E"] if E is None else float(E)
+        G_v = defaults["G"] if G is None else float(G)
+    if np.any(el_arr + E_v <= 0):
+        raise ValueError(_ERR_EL_PLUS_E)
+    return A_v, E_v, G_v
+
+
+def _lookup_seasonal_60ghz(
+    table: dict[tuple[str, str], tuple[float, float, float]], table_name: str, tree_type: str, season: str
+) -> tuple[float, float, float]:
+    key = _normalize_key(tree_type)
+    seas = season.strip().lower()
+    if (key, seas) not in table:
+        raise ValueError(
+            f"No {table_name} entry for tree_type={tree_type!r}, season={season!r}. Valid combinations: {sorted(table)}."
+        )
+    return table[(key, seas)]
+
+
+def _validate_dual_slope_inputs(
+    f_ghz: Any, d: Any, geom_val: Any, geom_label: str, other_val: Any, other_msg: str, missing_msg: str
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    if other_val is not None:
+        raise ValueError(other_msg)
+    if geom_val is None:
+        raise ValueError(missing_msg)
+    f_arr = _validate_array(f_ghz, _ERR_FREQ_POS, gt=0.0)
+    d_arr = _validate_array(d, _ERR_DEPTH_NONNEG, ge=0.0)
+    g_arr = _validate_array(geom_val, f"{geom_label} must be finite and strictly positive.", gt=0.0)
+    return f_arr, d_arr, g_arr
+
+
 class __ITU833__:
     """Class to model the ITU-R P.833 recommendation.
 
@@ -289,26 +368,11 @@ class __ITU833__:
     """
 
     def __init__(self, version=10):
-        if version == 10:
-            self.instance = _ITU833_10()
-        elif version == 9:
-            self.instance = _ITU833_9()
-        elif version == 8:
-            self.instance = _ITU833_8()
-        elif version == 7:
-            self.instance = _ITU833_7()
-        elif version == 6:
-            self.instance = _ITU833_6()
-        elif version == 5:
-            self.instance = _ITU833_5()
-        elif version == 4:
-            self.instance = _ITU833_4()
-        elif version == 3:
-            self.instance = _ITU833_3()
-        elif version == 2:
-            self.instance = _ITU833_2()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.")
+        try:
+            cls = _VERSIONS[version]
+        except (KeyError, TypeError):
+            raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.") from None
+        self.instance = cls()
 
     @property
     def __version__(self):
@@ -367,19 +431,21 @@ class __ITU833__:
 class _ITU833_10:
     """Implementation of Recommendation ITU-R P.833-10 (2021-09)."""
 
+    _VERSION = 10
+    _YEAR = 2021
+    _MONTH = 9
+    _STATUS = "I"
     _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro", "mulhouse", "st_petersburg")
     _DEFAULT_AM_ENVIRONMENT = "st_petersburg"
 
     def __init__(self):
-        self.__version__ = 10
-        self.year = 2021
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.833-10-202109-I/en"
+        self.__version__ = self._VERSION
+        self.year = self._YEAR
+        self.month = self._MONTH
+        self.link = f"https://www.itu.int/rec/R-REC-P.833-{self._VERSION}-{self._YEAR}{self._MONTH:02d}-{self._STATUS}/en"
 
     def maximum_woodland_attenuation(self, f_mhz, environment=None, A1=None, alpha=None):
-        f_arr = np.asarray(f_mhz, dtype=np.float64)
-        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
-            raise ValueError("Frequency must be finite and strictly positive.")
+        f_arr = _validate_array(f_mhz, _ERR_FREQ_POS, gt=0.0)
         if A1 is None or alpha is None:
             env_key = self._DEFAULT_AM_ENVIRONMENT if environment is None else _normalize_key(environment)
             if env_key not in self._AM_VALID_ENVIRONMENTS:
@@ -390,25 +456,15 @@ class _ITU833_10:
             env_a1, env_alpha = _AM_ENVIRONMENTS[env_key]
             A1 = env_a1 if A1 is None else A1
             alpha = env_alpha if alpha is None else alpha
-        a1_arr = np.asarray(A1, dtype=np.float64)
-        alpha_arr = np.asarray(alpha, dtype=np.float64)
-        if np.any(~np.isfinite(a1_arr)) or np.any(a1_arr < 0):
-            raise ValueError("Coefficient A1 must be finite and non-negative.")
-        if np.any(~np.isfinite(alpha_arr)):
-            raise ValueError("Exponent alpha must be finite.")
+        a1_arr = _validate_array(A1, "Coefficient A1 must be finite and non-negative.", ge=0.0)
+        alpha_arr = _validate_array(alpha, "Exponent alpha must be finite.")
         return a1_arr * (f_arr**alpha_arr)
 
     @staticmethod
     def woodland_attenuation(d, gamma, A_m):
-        d_arr = np.asarray(d, dtype=np.float64)
-        g_arr = np.asarray(gamma, dtype=np.float64)
-        am_arr = np.asarray(A_m, dtype=np.float64)
-        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
-            raise ValueError("Vegetation path length d must be finite and non-negative.")
-        if np.any(~np.isfinite(g_arr)) or np.any(g_arr < 0):
-            raise ValueError("Specific attenuation gamma must be finite and non-negative.")
-        if np.any(~np.isfinite(am_arr)) or np.any(am_arr <= 0):
-            raise ValueError("Maximum attenuation A_m must be finite and strictly positive.")
+        d_arr = _validate_array(d, _ERR_PATH_NONNEG, ge=0.0)
+        g_arr = _validate_array(gamma, _ERR_GAMMA_NONNEG, ge=0.0)
+        am_arr = _validate_array(A_m, "Maximum attenuation A_m must be finite and strictly positive.", gt=0.0)
         return am_arr * (1.0 - np.exp(-d_arr * g_arr / am_arr))
 
     @staticmethod
@@ -430,24 +486,15 @@ class _ITU833_10:
         E=None,
         G=None,
     ):
-        f_arr = np.asarray(f_mhz, dtype=np.float64)
-        d_arr = np.asarray(d, dtype=np.float64)
-        el_arr = np.asarray(el, dtype=np.float64)
-        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
-            raise ValueError("Frequency must be finite and strictly positive.")
-        if np.any(~np.isfinite(d_arr)) or np.any(d_arr <= 0):
-            raise ValueError("Vegetation depth d must be finite and strictly positive.")
-        if np.any(~np.isfinite(el_arr)) or np.any(el_arr < 0):
-            raise ValueError("Elevation angle el must be finite and non-negative.")
+        f_arr = _validate_array(f_mhz, _ERR_FREQ_POS, gt=0.0)
+        d_arr = _validate_array(d, "Vegetation depth d must be finite and strictly positive.", gt=0.0)
+        el_arr = _validate_array(el, _ERR_EL_NONNEG, ge=0.0)
 
         key = _normalize_key(tree_type)
-        use_seasonal = month is not None or key in _TABLE3_SEASONAL
-        if use_seasonal:
+        if month is not None or key in _TABLE3_SEASONAL:
             if month is None:
                 raise ValueError(f"Tree type {tree_type!r} uses the seasonal model (Eq. 5) and requires 'month' (1..12).")
-            m_arr = np.asarray(month, dtype=np.float64)
-            if np.any(~np.isfinite(m_arr)) or np.any((m_arr < 1) | (m_arr > 12)):
-                raise ValueError("Month must be finite and between 1 and 12.")
+            m_arr = _validate_array(month, "Month must be finite and between 1 and 12.", ge=1.0, le=12.0)
             hemi = hemisphere.strip().lower()
             if hemi in ("north", "northern", "n"):
                 k_h = np.abs(m_arr - 6.5)
@@ -456,17 +503,7 @@ class _ITU833_10:
             else:
                 raise ValueError(f"Invalid hemisphere {hemisphere!r}; expected 'north' or 'south'.")
 
-            defaults = _TABLE3_SEASONAL.get(key)
-            if defaults is None and (A is None or E is None or G is None):
-                raise ValueError(
-                    f"Unknown seasonal tree_type {tree_type!r}; expected one of {sorted(_TABLE3_SEASONAL)} "
-                    "or explicit A, E, and G."
-                )
-            A_v = defaults["A"] if A is None else float(A)
-            E_v = defaults["E"] if E is None else float(E)
-            G_v = defaults["G"] if G is None else float(G)
-            if np.any(el_arr + E_v <= 0):
-                raise ValueError("Elevation angle el must satisfy el + E > 0.")
+            A_v, E_v, G_v = _resolve_table3_params(tree_type, el_arr, A, E, G, seasonal_label="seasonal ")
             B_v = cls._seasonal_exponent_B(f_arr, k_h) if B is None else np.asarray(B, dtype=np.float64)
             # Eq. (5) subtracts a constant 4.0 dB; clamp passive excess loss to >= 0 dB
             return np.maximum(A_v * (f_arr**B_v) * np.log10(d_arr) * ((el_arr + E_v) ** G_v) - 4.0, 0.0)
@@ -483,32 +520,15 @@ class _ITU833_10:
         E_v = _TABLE2_PINE["E"] if E is None else float(E)
         G_v = _TABLE2_PINE["G"] if G is None else float(G)
         if np.any(el_arr + E_v <= 0):
-            raise ValueError("Elevation angle el must satisfy el + E > 0.")
+            raise ValueError(_ERR_EL_PLUS_E)
         return A_v * (f_arr**B_v) * (d_arr**C_v) * ((el_arr + E_v) ** G_v)
 
     @classmethod
     def slant_woodland_attenuation_site_general(cls, f_mhz, el, p, tree_type="japan_cedar", A=None, E=None, G=None):
-        f_arr = np.asarray(f_mhz, dtype=np.float64)
-        el_arr = np.asarray(el, dtype=np.float64)
-        p_arr = np.asarray(p, dtype=np.float64)
-        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
-            raise ValueError("Frequency must be finite and strictly positive.")
-        if np.any(~np.isfinite(el_arr)) or np.any(el_arr < 0):
-            raise ValueError("Elevation angle el must be finite and non-negative.")
-        if np.any(~np.isfinite(p_arr)) or np.any((p_arr <= 0) | (p_arr > 100)):
-            raise ValueError("Exceedance percentage p must be finite and in (0, 100].")
-
-        key = _normalize_key(tree_type)
-        defaults = _TABLE3_SEASONAL.get(key)
-        if defaults is None and (A is None or E is None or G is None):
-            raise ValueError(
-                f"Unknown tree_type {tree_type!r}; expected one of {sorted(_TABLE3_SEASONAL)} or explicit A, E, G."
-            )
-        A_v = defaults["A"] if A is None else float(A)
-        E_v = defaults["E"] if E is None else float(E)
-        G_v = defaults["G"] if G is None else float(G)
-        if np.any(el_arr + E_v <= 0):
-            raise ValueError("Elevation angle el must satisfy el + E > 0.")
+        f_arr = _validate_array(f_mhz, _ERR_FREQ_POS, gt=0.0)
+        el_arr = _validate_array(el, _ERR_EL_NONNEG, ge=0.0)
+        p_arr = _validate_array(p, "Exceedance percentage p must be finite and in (0, 100].", gt=0.0, le=100.0)
+        A_v, E_v, G_v = _resolve_table3_params(tree_type, el_arr, A, E, G)
 
         d = 243.0 * (p_arr / 100.0) * ((el_arr + 1.0) ** -0.93047) + 1.0
         k_h = 5.5 - 5.0 * p_arr / 100.0
@@ -518,17 +538,13 @@ class _ITU833_10:
 
     @staticmethod
     def single_tree_attenuation_below_1ghz(d, gamma, A_max=None):
-        d_arr = np.asarray(d, dtype=np.float64)
-        g_arr = np.asarray(gamma, dtype=np.float64)
-        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
-            raise ValueError("Vegetation path length d must be finite and non-negative.")
-        if np.any(~np.isfinite(g_arr)) or np.any(g_arr < 0):
-            raise ValueError("Specific attenuation gamma must be finite and non-negative.")
+        d_arr = _validate_array(d, _ERR_PATH_NONNEG, ge=0.0)
+        g_arr = _validate_array(gamma, _ERR_GAMMA_NONNEG, ge=0.0)
         a_et = d_arr * g_arr
         if A_max is not None:
-            amax_arr = np.asarray(A_max, dtype=np.float64)
-            if np.any(np.isnan(amax_arr)) or np.any(amax_arr < 0):
-                raise ValueError("Maximum excess attenuation A_max must be non-negative and not NaN.")
+            amax_arr = _validate_array(
+                A_max, "Maximum excess attenuation A_max must be non-negative and not NaN.", ge=0.0, allow_inf=True
+            )
             a_et = np.minimum(a_et, amax_arr)
         return a_et
 
@@ -562,9 +578,7 @@ class _ITU833_10:
 
     @staticmethod
     def ret_scattered_attenuation(d, alpha, beta_deg, albedo, sigma_tau, bw_3db_deg, N=11, M=10):
-        d_arr = np.asarray(d, dtype=np.float64)
-        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
-            raise ValueError("Vegetation depth d must be finite and non-negative.")
+        d_arr = _validate_array(d, _ERR_DEPTH_NONNEG, ge=0.0)
         try:
             N = require_int(N, "N", min_value=3, odd=True)
             M = require_int(M, "M", min_value=1)
@@ -671,37 +685,20 @@ class _ITU833_10:
 
     @staticmethod
     def seasonal_60ghz_attenuation_cdf(x, tree_type, season="summer"):
-        key = _normalize_key(tree_type)
-        seas = season.strip().lower()
-        if (key, seas) not in _TABLE11_WEIBULL_60GHZ:
-            raise ValueError(
-                f"No Table 11 entry for tree_type={tree_type!r}, season={season!r}. "
-                f"Valid combinations: {sorted(_TABLE11_WEIBULL_60GHZ)}."
-            )
-        _, a, b = _TABLE11_WEIBULL_60GHZ[(key, seas)]
+        _, a, b = _lookup_seasonal_60ghz(_TABLE11_WEIBULL_60GHZ, "Table 11", tree_type, season)
         x_arr = np.asarray(x, dtype=np.float64)
         with np.errstate(over="ignore"):
             return np.where(x_arr <= 0.0, 0.0, 1.0 - np.exp(-((np.maximum(x_arr, 0.0) / a) ** b)))
 
     @staticmethod
     def seasonal_60ghz_angle_of_arrival_cdf(x, tree_type, season="summer"):
-        key = _normalize_key(tree_type)
-        seas = season.strip().lower()
-        if (key, seas) not in _TABLE12_AOA_60GHZ:
-            raise ValueError(
-                f"No Table 12 entry for tree_type={tree_type!r}, season={season!r}. "
-                f"Valid combinations: {sorted(_TABLE12_AOA_60GHZ)}."
-            )
-        _, mu, sigma = _TABLE12_AOA_60GHZ[(key, seas)]
+        _, mu, sigma = _lookup_seasonal_60ghz(_TABLE12_AOA_60GHZ, "Table 12", tree_type, season)
         x_arr = np.asarray(x, dtype=np.float64)
         return 0.5 * (1.0 + erf((x_arr - mu) / (sigma * np.sqrt(2.0))))
 
     @staticmethod
     def wind_fade_std(v):
-        v_arr = np.asarray(v, dtype=np.float64)
-        if np.any(~np.isfinite(v_arr)) or np.any(v_arr < 0):
-            raise ValueError("Wind speed v must be finite and non-negative.")
-        return v_arr / 4.0
+        return _validate_array(v, "Wind speed v must be finite and non-negative.", ge=0.0) / 4.0
 
     @staticmethod
     def vegetation_delay_spread(species):
@@ -729,11 +726,7 @@ class _ITU833_10:
 class _ITU833_9(_ITU833_10):
     """Implementation of Recommendation ITU-R P.833-9 (2016-09)."""
 
-    def __init__(self):
-        self.__version__ = 9
-        self.year = 2016
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.833-9-201609-S/en"
+    _VERSION, _YEAR, _MONTH, _STATUS = 9, 2016, 9, "S"
 
     @classmethod
     def slant_woodland_attenuation_site_specific(
@@ -756,17 +749,7 @@ class _ITU833_9(_ITU833_10):
                 "Seasonal slant-path woodland attenuation (Eq. 5 / Table 3) is only available in ITU-R P.833-10 and later."
             )
         return super().slant_woodland_attenuation_site_specific(
-            f_mhz,
-            d,
-            el,
-            tree_type=tree_type,
-            month=None,
-            hemisphere=hemisphere,
-            A=A,
-            B=B,
-            C=C,
-            E=E,
-            G=G,
+            f_mhz, d, el, tree_type=tree_type, month=None, hemisphere=hemisphere, A=A, B=B, C=C, E=E, G=G
         )
 
     @classmethod
@@ -791,34 +774,21 @@ class _ITU833_9(_ITU833_10):
 class _ITU833_8(_ITU833_9):
     """Implementation of Recommendation ITU-R P.833-8 (2013-09)."""
 
-    def __init__(self):
-        self.__version__ = 8
-        self.year = 2013
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.833-8-201309-S/en"
+    _VERSION, _YEAR, _MONTH = 8, 2013, 9
 
 
 class _ITU833_7(_ITU833_8):
     """Implementation of Recommendation ITU-R P.833-7 (2012-02)."""
 
-    def __init__(self):
-        self.__version__ = 7
-        self.year = 2012
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.833-7-201202-S/en"
+    _VERSION, _YEAR, _MONTH = 7, 2012, 2
 
 
 class _ITU833_6(_ITU833_7):
     """Implementation of Recommendation ITU-R P.833-6 (2007-02)."""
 
+    _VERSION, _YEAR, _MONTH = 6, 2007, 2
     _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro", "mulhouse")
     _DEFAULT_AM_ENVIRONMENT = "mulhouse"
-
-    def __init__(self):
-        self.__version__ = 6
-        self.year = 2007
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.833-6-200702-S/en"
 
     @classmethod
     def slant_woodland_attenuation_site_specific(
@@ -851,11 +821,7 @@ class _ITU833_5(_ITU833_6):
     5-species RET tables (Tables 1-4) and feature set of P.833-5.
     """
 
-    def __init__(self):
-        self.__version__ = 5
-        self.year = 2005
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.833-5-200508-S/en"
+    _VERSION, _YEAR, _MONTH = 5, 2005, 8
 
     @staticmethod
     def ret_vegetation_parameters(species, f_ghz, in_leaf=True):
@@ -877,11 +843,7 @@ class _ITU833_5(_ITU833_6):
 class _ITU833_4(_ITU833_5):
     """Implementation of Recommendation ITU-R P.833-4 (2003-04)."""
 
-    def __init__(self):
-        self.__version__ = 4
-        self.year = 2003
-        self.month = 4
-        self.link = "https://www.itu.int/rec/R-REC-P.833-4-200304-S/en"
+    _VERSION, _YEAR, _MONTH = 4, 2003, 4
 
     @staticmethod
     def ret_vegetation_parameters(species, f_ghz, in_leaf=True):
@@ -904,19 +866,15 @@ class _ITU833_4(_ITU833_5):
 
     @staticmethod
     def single_tree_attenuation_empirical(f_ghz, d, in_leaf=True, W=None, A_min=None):
-        if W is not None:
-            raise ValueError("Illumination width W is only used in ITU-R P.833-2; pass A_min for P.833-3 and P.833-4.")
-        if A_min is None:
-            raise ValueError("Minimum illumination area A_min is required for ITU-R P.833-3 and P.833-4.")
-        f_arr = np.asarray(f_ghz, dtype=np.float64)
-        d_arr = np.asarray(d, dtype=np.float64)
-        amin_arr = np.asarray(A_min, dtype=np.float64)
-        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
-            raise ValueError("Frequency must be finite and strictly positive.")
-        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
-            raise ValueError("Vegetation depth d must be finite and non-negative.")
-        if np.any(~np.isfinite(amin_arr)) or np.any(amin_arr <= 0):
-            raise ValueError("Minimum illumination area A_min must be finite and strictly positive.")
+        f_arr, d_arr, amin_arr = _validate_dual_slope_inputs(
+            f_ghz,
+            d,
+            A_min,
+            "Minimum illumination area A_min",
+            W,
+            "Illumination width W is only used in ITU-R P.833-2; pass A_min for P.833-3 and P.833-4.",
+            "Minimum illumination area A_min is required for ITU-R P.833-3 and P.833-4.",
+        )
 
         a, b, c, k0, r_f, a0 = _DUAL_SLOPE_V3_V4_PARAMS[bool(in_leaf)]
         r0 = a * f_arr
@@ -938,28 +896,12 @@ class _ITU833_4(_ITU833_5):
 
     @staticmethod
     def minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
-        r1_arr = np.asarray(r1, dtype=np.float64)
-        r2_arr = np.asarray(r2, dtype=np.float64)
-        phi_t = np.asarray(phi_T_deg, dtype=np.float64)
-        phi_r = np.asarray(phi_R_deg, dtype=np.float64)
-        theta_t = np.asarray(theta_T_deg, dtype=np.float64)
-        theta_r = np.asarray(theta_R_deg, dtype=np.float64)
-        hv_arr = np.asarray(h_v, dtype=np.float64)
-        wv_arr = np.asarray(w_v, dtype=np.float64)
-        if (
-            np.any(~np.isfinite(r1_arr))
-            or np.any(~np.isfinite(r2_arr))
-            or np.any(~np.isfinite(hv_arr))
-            or np.any(~np.isfinite(wv_arr))
-            or np.any(r1_arr <= 0)
-            or np.any(r2_arr <= 0)
-            or np.any(hv_arr <= 0)
-            or np.any(wv_arr <= 0)
-        ):
-            raise ValueError("Distances r1, r2 and vegetation dimensions h_v, w_v must be finite and strictly positive.")
-        for ang in (phi_t, phi_r, theta_t, theta_r):
-            if np.any(~np.isfinite(ang)) or np.any((ang <= 0) | (ang >= 180)):
-                raise ValueError("Antenna 3 dB beamwidths must be finite and in (0, 180) degrees.")
+        dim_err = "Distances r1, r2 and vegetation dimensions h_v, w_v must be finite and strictly positive."
+        r1_arr, r2_arr, hv_arr, wv_arr = (_validate_array(x, dim_err, gt=0.0) for x in (r1, r2, h_v, w_v))
+        bw_err = "Antenna 3 dB beamwidths must be finite and in (0, 180) degrees."
+        phi_t, phi_r, theta_t, theta_r = (
+            _validate_array(ang, bw_err, gt=0.0, lt=180.0) for ang in (phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg)
+        )
 
         h1 = 2.0 * r1_arr * np.tan(np.deg2rad(phi_t) / 2.0)
         h2 = 2.0 * r2_arr * np.tan(np.deg2rad(phi_r) / 2.0)
@@ -971,24 +913,15 @@ class _ITU833_4(_ITU833_5):
 class _ITU833_3(_ITU833_4):
     """Implementation of Recommendation ITU-R P.833-3 (2001-02)."""
 
+    _VERSION, _YEAR, _MONTH = 3, 2001, 2
     _AM_VALID_ENVIRONMENTS: tuple[str, ...] = ("rio_de_janeiro",)
     _DEFAULT_AM_ENVIRONMENT = "rio_de_janeiro"
-
-    def __init__(self):
-        self.__version__ = 3
-        self.year = 2001
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.833-3-200102-S/en"
 
 
 class _ITU833_2(_ITU833_3):
     """Implementation of Recommendation ITU-R P.833-2 (1999-10)."""
 
-    def __init__(self):
-        self.__version__ = 2
-        self.year = 1999
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.833-2-199910-S/en"
+    _VERSION, _YEAR, _MONTH = 2, 1999, 10
 
     @staticmethod
     def minimum_illumination_area(r1, r2, phi_T_deg, phi_R_deg, theta_T_deg, theta_R_deg, h_v, w_v):
@@ -996,19 +929,15 @@ class _ITU833_2(_ITU833_3):
 
     @staticmethod
     def single_tree_attenuation_empirical(f_ghz, d, in_leaf=True, W=None, A_min=None):
-        if A_min is not None:
-            raise ValueError("Minimum illumination area A_min is only used in ITU-R P.833-3 and P.833-4; pass W for P.833-2.")
-        if W is None:
-            raise ValueError("Illumination width W is required for ITU-R P.833-2.")
-        f_arr = np.asarray(f_ghz, dtype=np.float64)
-        d_arr = np.asarray(d, dtype=np.float64)
-        w_arr = np.asarray(W, dtype=np.float64)
-        if np.any(~np.isfinite(f_arr)) or np.any(f_arr <= 0):
-            raise ValueError("Frequency must be finite and strictly positive.")
-        if np.any(~np.isfinite(d_arr)) or np.any(d_arr < 0):
-            raise ValueError("Vegetation depth d must be finite and non-negative.")
-        if np.any(~np.isfinite(w_arr)) or np.any(w_arr <= 0):
-            raise ValueError("Illumination width W must be finite and strictly positive.")
+        f_arr, d_arr, w_arr = _validate_dual_slope_inputs(
+            f_ghz,
+            d,
+            W,
+            "Illumination width W",
+            A_min,
+            "Minimum illumination area A_min is only used in ITU-R P.833-3 and P.833-4; pass W for P.833-2.",
+            "Illumination width W is required for ITU-R P.833-2.",
+        )
 
         a, b, c, k, r0, r_inf = _DUAL_SLOPE_V2_PARAMS[bool(in_leaf)]
         w_c = w_arr**c
@@ -1016,30 +945,11 @@ class _ITU833_2(_ITU833_3):
 
     @staticmethod
     def illumination_width(r1, r2, d, B_tx_deg, B_rx_deg, omega):
-        r1_arr = np.asarray(r1, dtype=np.float64)
-        r2_arr = np.asarray(r2, dtype=np.float64)
-        d_arr = np.asarray(d, dtype=np.float64)
-        b_tx = np.asarray(B_tx_deg, dtype=np.float64)
-        b_rx = np.asarray(B_rx_deg, dtype=np.float64)
-        omega_arr = np.asarray(omega, dtype=np.float64)
-        if (
-            np.any(~np.isfinite(r1_arr))
-            or np.any(~np.isfinite(r2_arr))
-            or np.any(~np.isfinite(d_arr))
-            or np.any(r1_arr < 0)
-            or np.any(r2_arr < 0)
-            or np.any(d_arr < 0)
-        ):
-            raise ValueError("Distances r1, r2 and vegetation depth d must be finite and non-negative.")
-        if np.any(~np.isfinite(omega_arr)) or np.any(omega_arr <= 0):
-            raise ValueError("Physical vegetation width omega must be finite and strictly positive.")
-        if (
-            np.any(~np.isfinite(b_tx))
-            or np.any(~np.isfinite(b_rx))
-            or np.any((b_tx <= 0) | (b_tx >= 90))
-            or np.any((b_rx <= 0) | (b_rx >= 90))
-        ):
-            raise ValueError("Antenna 3 dB beamwidths B_tx and B_rx must be finite and in (0, 90) degrees.")
+        dist_err = "Distances r1, r2 and vegetation depth d must be finite and non-negative."
+        r1_arr, r2_arr, d_arr = (_validate_array(x, dist_err, ge=0.0) for x in (r1, r2, d))
+        omega_arr = _validate_array(omega, "Physical vegetation width omega must be finite and strictly positive.", gt=0.0)
+        bw_err = "Antenna 3 dB beamwidths B_tx and B_rx must be finite and in (0, 90) degrees."
+        b_tx, b_rx = (_validate_array(x, bw_err, gt=0.0, lt=90.0) for x in (B_tx_deg, B_rx_deg))
 
         tan_tx = np.tan(np.deg2rad(b_tx))
         tan_rx = np.tan(np.deg2rad(b_rx))
@@ -1049,7 +959,30 @@ class _ITU833_2(_ITU833_3):
         return np.minimum(np.minimum(w_joint, w_tx), np.minimum(w_rx, omega_arr))
 
 
+_VERSIONS: dict[int, type[_ITU833_10]] = {
+    10: _ITU833_10,
+    9: _ITU833_9,
+    8: _ITU833_8,
+    7: _ITU833_7,
+    6: _ITU833_6,
+    5: _ITU833_5,
+    4: _ITU833_4,
+    3: _ITU833_3,
+    2: _ITU833_2,
+}
+
 __model = __ITU833__()
+
+
+def _output_type_from(*candidates: Any, default: Any = None) -> Any:
+    for cand in candidates:
+        if cand is not None and np.ndim(cand) > 0:
+            return get_input_type(cand)
+    return get_input_type(candidates[0] if default is None else default)
+
+
+def _prepare_freq_mhz(f: NumberLike) -> np.ndarray:
+    return np.asarray(prepare_quantity(f, u.GHz, "Frequency"), dtype=np.float64) * 1000.0
 
 
 def change_version(new_version: int) -> None:
@@ -1121,15 +1054,8 @@ def maximum_woodland_attenuation(
     [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
-    ref_arg = f
-    if np.ndim(ref_arg) == 0:
-        for cand in (A1, alpha):
-            if cand is not None and np.ndim(cand) > 0:
-                ref_arg = cand
-                break
-    type_output = get_input_type(ref_arg)
-    f_ghz = prepare_quantity(f, u.GHz, "Frequency")
-    f_mhz = np.asarray(f_ghz, dtype=np.float64) * 1000.0
+    type_output = _output_type_from(f, A1, alpha)
+    f_mhz = _prepare_freq_mhz(f)
     a1_db = prepare_quantity(A1, u.dB, "A1")
     alpha_val = prepare_quantity(alpha, u.dimensionless_unscaled, "alpha")
     val = __model.maximum_woodland_attenuation(f_mhz, environment=environment, A1=a1_db, alpha=alpha_val)
@@ -1217,9 +1143,8 @@ def slant_woodland_attenuation_site_specific(
     [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
-    type_output = get_input_type(d if np.ndim(d) > 0 else (el if np.ndim(el) > 0 else f))
-    f_ghz = prepare_quantity(f, u.GHz, "Frequency")
-    f_mhz = np.asarray(f_ghz, dtype=np.float64) * 1000.0
+    type_output = _output_type_from(d, el, f, default=f)
+    f_mhz = _prepare_freq_mhz(f)
     d_m = prepare_quantity(d, u.m, "Vegetation depth")
     el_deg = prepare_quantity(el, u.deg, "Elevation angle")
     val = __model.slant_woodland_attenuation_site_specific(
@@ -1275,9 +1200,8 @@ def slant_woodland_attenuation_site_general(
     [1] Attenuation in vegetation (Recommendation ITU-R P.833-10):
     https://www.itu.int/rec/R-REC-P.833/en
     """
-    type_output = get_input_type(el if np.ndim(el) > 0 else (p if np.ndim(p) > 0 else f))
-    f_ghz = prepare_quantity(f, u.GHz, "Frequency")
-    f_mhz = np.asarray(f_ghz, dtype=np.float64) * 1000.0
+    type_output = _output_type_from(el, p, f, default=f)
+    f_mhz = _prepare_freq_mhz(f)
     el_deg = prepare_quantity(el, u.deg, "Elevation angle")
     p_pct = prepare_quantity(p, u.percent, "Exceedance percentage")
     val = __model.slant_woodland_attenuation_site_general(f_mhz, el_deg, p_pct, tree_type=tree_type, A=A, E=E, G=G)
@@ -1360,13 +1284,7 @@ def single_tree_attenuation_empirical(
     [1] Attenuation in vegetation (Recommendation ITU-R P.833):
     https://www.itu.int/rec/R-REC-P.833/en
     """
-    ref_arg = d
-    if np.ndim(ref_arg) == 0:
-        for cand in (f, W, A_min):
-            if cand is not None and np.ndim(cand) > 0:
-                ref_arg = cand
-                break
-    type_output = get_input_type(ref_arg)
+    type_output = _output_type_from(d, f, W, A_min)
     f_ghz = prepare_quantity(f, u.GHz, "Frequency")
     d_m = prepare_quantity(d, u.m, "Vegetation depth")
     w_m = None if W is None else prepare_quantity(W, u.m, "Illumination width")
@@ -1409,12 +1327,7 @@ def illumination_width(
     [1] Attenuation in vegetation (Recommendation ITU-R P.833-2):
     https://www.itu.int/rec/R-REC-P.833/en
     """
-    ref_arg = r1
-    for cand in (r1, r2, d, B_tx, B_rx, omega):
-        if np.ndim(cand) > 0:
-            ref_arg = cand
-            break
-    type_output = get_input_type(ref_arg)
+    type_output = _output_type_from(r1, r2, d, B_tx, B_rx, omega)
     r1_m = prepare_quantity(r1, u.m, "Transmit distance r1")
     r2_m = prepare_quantity(r2, u.m, "Receive distance r2")
     d_m = prepare_quantity(d, u.m, "Vegetation depth")
@@ -1470,12 +1383,7 @@ def minimum_illumination_area(
     [1] Attenuation in vegetation (Recommendation ITU-R P.833-3 / P.833-4):
     https://www.itu.int/rec/R-REC-P.833/en
     """
-    ref_arg = r1
-    for cand in (r1, r2, phi_T, phi_R, theta_T, theta_R, h_v, w_v):
-        if np.ndim(cand) > 0:
-            ref_arg = cand
-            break
-    type_output = get_input_type(ref_arg)
+    type_output = _output_type_from(r1, r2, phi_T, phi_R, theta_T, theta_R, h_v, w_v)
     r1_m = prepare_quantity(r1, u.m, "Transmit distance r1")
     r2_m = prepare_quantity(r2, u.m, "Receive distance r2")
     phi_t_deg = prepare_quantity(phi_T, u.deg, "Transmit elevation beamwidth")
