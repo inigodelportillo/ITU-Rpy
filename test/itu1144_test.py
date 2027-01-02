@@ -8,7 +8,7 @@ import astropy.units as u
 import numpy as np
 import pytest
 
-from itur import models
+from itur import VersionContext, models
 from itur.models import itu1144
 
 try:
@@ -154,14 +154,11 @@ class TestFunctionsRecommendation1144(HermeticTestCase):
         self.assertTrue(np.all(np.isnan(interp(oob))))
 
         # P.1510 v0 near prime meridian (London -0.14 deg) must not raise IndexError
-        models.itu1510.change_version(0)
-        try:
+        with VersionContext(models.itu1510, 0):
             t_london = models.itu1510.surface_mean_temperature(51.5, -0.14)
             self.assertTrue(np.isfinite(t_london.value))
             t_north = models.itu1510.surface_mean_temperature(90.0, 0.0)
             self.assertTrue(np.isfinite(t_north.value))
-        finally:
-            models.itu1510.change_version(1)
 
     def test_nearest_and_arbitrary_grid_interpolators(self):
         # 1-row or 1-column 2D grids are not regular grids for 2D interpolation
