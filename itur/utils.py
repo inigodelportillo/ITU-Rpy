@@ -445,6 +445,39 @@ def prepare_lat_lon(
     return lat_arr, lon_arr, type_output
 
 
+def log_linear_interp_p(
+    val_below: Any,
+    val_above: Any,
+    p: Any,
+    p_below: Any,
+    p_above: Any,
+) -> Any:
+    """Interpolate linearly in ``log(p)`` between bracketing probability levels.
+
+    Evaluates
+    ``val_below + (val_above - val_below) * (np.log(p) - np.log(p_below)) / (np.log(p_above) - np.log(p_below))``.
+
+    Parameters
+    ----------
+    val_below : float or array_like
+        Value(s) evaluated at ``p_below``.
+    val_above : float or array_like
+        Value(s) evaluated at ``p_above``.
+    p : float or array_like
+        Target exceedance probability (%).
+    p_below : float or array_like
+        Lower bracketing probability level (%).
+    p_above : float or array_like
+        Upper bracketing probability level (%).
+
+    Returns
+    -------
+    val : float or numpy.ndarray
+        Log-linearly interpolated value(s) at ``p``.
+    """
+    return val_below + (val_above - val_below) * (np.log(p) - np.log(p_below)) / (np.log(p_above) - np.log(p_below))
+
+
 def require_int(
     value: Any,
     name: str = "value",
