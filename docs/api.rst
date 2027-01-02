@@ -10,8 +10,10 @@ Contents
    :maxdepth: 1
 
    apidoc/itur
+   apidoc/constants
    apidoc/data_manager
    apidoc/data_registry
+   apidoc/versioning
    apidoc/utils
    apidoc/plotting
    apidoc/models
