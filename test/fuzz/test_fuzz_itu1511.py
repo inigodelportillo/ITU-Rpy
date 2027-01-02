@@ -24,6 +24,7 @@ import pytest
 
 from itur.models import itu1511
 from itur.utils import dataset_dir, load_data
+from itur.versioning import VersionContext
 from test.fuzz.fuzz_utils import (
     assert_all_finite,
     assert_continuous,
@@ -84,11 +85,8 @@ P1511_3_EGM_REF = (
 @pytest.fixture(scope="module", autouse=True)
 def _restore_global_version():
     """Preserve global ITU-R P.1511 version after this module finishes."""
-    orig = itu1511.get_version()
-    try:
+    with VersionContext(itu1511, itu1511.get_version()):
         yield
-    finally:
-        itu1511.change_version(orig)
 
 
 @pytest.fixture(scope="module")

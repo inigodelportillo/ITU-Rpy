@@ -6,6 +6,7 @@ import pytest
 import itur
 from itur import models
 from itur.models import itu1623
+from itur.versioning import VersionContext
 
 try:
     from test.hermetic import HermeticTestCase
@@ -269,12 +270,8 @@ REF_A = np.array([0.4, 0.6, 0.8, 1.8, 2.70, 3.5, 4.20, 5.7, 7.4, 9, 10.60, 14, 1
 
 @pytest.fixture(params=[0, 1])
 def version(request):
-    prev = itu1623.get_version()
-    itu1623.change_version(request.param)
-    try:
+    with VersionContext(itu1623, request.param):
         yield request.param
-    finally:
-        itu1623.change_version(prev)
 
 
 # ---------------------------------------------------------------------------

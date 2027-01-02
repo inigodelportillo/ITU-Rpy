@@ -5,6 +5,7 @@ from astropy import units as u
 import itur
 from itur import models
 from itur.models import itu839
+from itur.versioning import VersionContext
 
 try:
     from test.hermetic import HermeticTestCase
@@ -188,11 +189,8 @@ class TestRecommendation839Fixes:
 
     @pytest.fixture(autouse=True)
     def _restore_itu839_version(self):
-        original = itu839.get_version()
-        try:
+        with VersionContext(itu839, itu839.get_version()):
             yield
-        finally:
-            itu839.change_version(original)
 
     @pytest.mark.parametrize("version", [0, 1, 2, 3, 4])
     def test_nan_latitude_returns_nan_scalar(self, version: int) -> None:

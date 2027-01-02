@@ -25,6 +25,7 @@ import pytest
 
 from itur.models import itu1510
 from itur.utils import dataset_dir, load_data
+from itur.versioning import VersionContext
 from test.fuzz.fuzz_utils import (
     assert_all_finite,
     assert_continuous,
@@ -52,11 +53,8 @@ TEMP_MAX_K = 320.0
 @pytest.fixture(scope="module", autouse=True)
 def _restore_global_version():
     """Preserve global model version for itu1510 after this module."""
-    orig = itu1510.get_version()
-    try:
+    with VersionContext(itu1510, itu1510.get_version()):
         yield
-    finally:
-        itu1510.change_version(orig)
 
 
 @pytest.fixture(scope="module")

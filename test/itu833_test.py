@@ -7,6 +7,7 @@ from astropy import units as u
 import itur
 from itur import models
 from itur.models import itu833
+from itur.versioning import VersionContext
 
 try:
     from test.hermetic import HermeticTestCase
@@ -563,12 +564,8 @@ class TestITU833FuzzFixes:
 
     @pytest.fixture(autouse=True)
     def _restore_itu833_version(self):
-        prev = itu833.get_version()
-        itu833.change_version(10)
-        try:
+        with VersionContext(itu833, 10):
             yield
-        finally:
-            itu833.change_version(prev)
 
     # --- Defect 1: maximum_woodland_attenuation A1/alpha Quantity and array inputs ---
 

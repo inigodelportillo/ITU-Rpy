@@ -41,13 +41,8 @@ FUNCTIONS = (
 @pytest.fixture(scope="module", autouse=True)
 def _restore_global_versions():
     """Preserve global model versions for itu836 and itu1511 after this module."""
-    orig_836 = itu836.get_version()
-    orig_1511 = itu1511.get_version()
-    try:
+    with VersionContext(itu836, itu836.get_version()), VersionContext(itu1511, itu1511.get_version()):
         yield
-    finally:
-        itu836.change_version(orig_836)
-        itu1511.change_version(orig_1511)
 
 
 @pytest.fixture(scope="module")

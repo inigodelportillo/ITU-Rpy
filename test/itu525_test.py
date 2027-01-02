@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from astropy import units as u
 
-from itur import models
+from itur import VersionContext, models
 
 try:
     from test.hermetic import HermeticTestCase
@@ -162,11 +162,8 @@ RADAR_VERSIONS = (1, 2, 3, 4, 5)
 
 @pytest.fixture(autouse=True)
 def _restore_itu525_version():
-    original = models.itu525.get_version()
-    try:
+    with VersionContext(models.itu525, models.itu525.get_version()):
         yield
-    finally:
-        models.itu525.change_version(original)
 
 
 def _decimal_pi() -> Decimal:

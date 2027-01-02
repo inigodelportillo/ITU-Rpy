@@ -21,6 +21,7 @@ import pytest
 
 from itur.models import itu1511, itu2145
 from itur.utils import dataset_dir, load_data
+from itur.versioning import VersionContext
 from test.fuzz.fuzz_utils import (
     assert_all_finite,
     assert_boundary_jump_free,
@@ -48,13 +49,8 @@ FUNCTIONS = (
 @pytest.fixture(scope="module", autouse=True)
 def _restore_global_versions():
     """Preserve global model versions for itu2145 and itu1511 after this module."""
-    orig_2145 = itu2145.get_version()
-    orig_1511 = itu1511.get_version()
-    try:
+    with VersionContext(itu2145, itu2145.get_version()), VersionContext(itu1511, itu1511.get_version()):
         yield
-    finally:
-        itu2145.change_version(orig_2145)
-        itu1511.change_version(orig_1511)
 
 
 @pytest.fixture(scope="module", params=VERSIONS, ids=lambda v: f"v{v}")
