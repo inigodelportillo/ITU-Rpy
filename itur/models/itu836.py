@@ -13,6 +13,7 @@ from itur.utils import (
     get_input_type,
     load_data,
     load_data_interpolator,
+    log_linear_interp_p,
     normalize_longitude,
     prepare_input_array,
     prepare_output_array,
@@ -114,10 +115,7 @@ def __interpolator_836__(self, data, lat, lon, p, alt=None, alt_res_fcn=topograp
         )
 
     # Interpolate linearly in log(p)
-    if not pExact:
-        res = data_b + (data_a - data_b) * (np.log(p) - np.log(p_below)) / (np.log(p_above) - np.log(p_below))
-    else:
-        res = data_a
+    res = data_a if pExact else log_linear_interp_p(data_b, data_a, p, p_below, p_above)
 
     res = np.where(out_of_bounds | np.isnan(res), np.nan, np.maximum(res, 0.0))
     return res.reshape(out_shape)

@@ -7,7 +7,7 @@ from astropy import units as u
 
 from itur._typing import HydrometeorType, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import dataset_dir, load_data, prepare_lat_lon, prepare_output_array, prepare_quantity
+from itur.utils import dataset_dir, load_data, log_linear_interp_p, prepare_lat_lon, prepare_output_array, prepare_quantity
 
 
 class __ITU453__:
@@ -133,9 +133,7 @@ def _interpolate_log_p(lat, lon, p, available_p, eval_fn, map_name, clamp_nonneg
 
         val_a = eval_fn(lat, lon, float(p_above))
         val_b = eval_fn(lat, lon, float(p_below))
-        res = (val_b + (val_a - val_b) * ((np.log(p) - np.log(p_below)) / (np.log(p_above) - np.log(p_below)))).reshape(
-            lat.shape
-        )
+        res = log_linear_interp_p(val_b, val_a, p, p_below, p_above).reshape(lat.shape)
 
     if clamp_nonneg:
         res = np.where(np.isnan(res), np.nan, np.maximum(res, 0.0))

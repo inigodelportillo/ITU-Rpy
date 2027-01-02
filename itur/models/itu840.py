@@ -12,6 +12,7 @@ from itur.utils import (
     dataset_dir,
     load_data,
     load_data_interpolator,
+    log_linear_interp_p,
     prepare_lat_lon,
     prepare_output_array,
     prepare_quantity,
@@ -148,7 +149,7 @@ def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p, available_p=None)
     Lred_a = Lred(lat, lon, p_above)
     if not pExact:
         Lred_b = Lred(lat, lon, p_below)
-        Lred = Lred_b + (Lred_a - Lred_b) * (np.log(p) - np.log(p_below)) / (np.log(p_above) - np.log(p_below))
+        Lred = log_linear_interp_p(Lred_b, Lred_a, p, p_below, p_above)
         return np.where(np.isnan(Lred), np.nan, np.maximum(Lred, 0.0))
     return Lred_a
 
