@@ -17,6 +17,7 @@ from itur.utils import (
     prepare_output_array,
     prepare_quantity,
 )
+from itur.versioning import resolve_version_class
 
 _ELEVATION_WARNING = "Elevation angle el must be strictly positive (5 to 90 deg) for ITU-R P.840 cloud attenuation."
 _LOGNORMAL_UNAVAILABLE_MSG = (
@@ -175,13 +176,7 @@ class __ITU840__:
     # ITU-R P.840 recommendation.
 
     def __init__(self, version=9):
-        try:
-            cls = _VERSIONS.get(version)
-        except TypeError:
-            cls = None
-        if cls is None:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.840 model.")
-        self.instance = cls()
+        self.instance = resolve_version_class(_VERSIONS, version, "ITU-R P.840")()
 
     @property
     def __version__(self):

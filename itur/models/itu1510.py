@@ -12,6 +12,7 @@ from itur.utils import (
     require_int,
     validate_real_numeric,
 )
+from itur.versioning import resolve_version_class
 
 
 class __ITU1510__:
@@ -28,12 +29,7 @@ class __ITU1510__:
 
     def __init__(self, version=1):
         version = require_int(version, "Version")
-        if version == 1:
-            self.instance = _ITU1510_1_()
-        elif version == 0:
-            self.instance = _ITU1510_0_()
-        else:
-            raise ValueError("Version " + str(version) + " is not implemented for the ITU-R P.1510 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.1510")()
 
     @property
     def __version__(self):
@@ -128,6 +124,11 @@ class _ITU1510_0_:
             f"The monthly mean temperature is not implemented in Recommendation ITU-R P.1510-{self.__version__}."
         )
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    1: _ITU1510_1_,
+    0: _ITU1510_0_,
+}
 
 __model = __ITU1510__()
 

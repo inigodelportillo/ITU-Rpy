@@ -19,6 +19,7 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator, griddata
 
 from itur._typing import NumberLike, ScalarLike
+from itur.versioning import resolve_version_class
 
 
 class __ITU1144__:
@@ -49,30 +50,7 @@ class __ITU1144__:
     """
 
     def __init__(self, version=13):
-        if version == 13:
-            self.instance = _ITU1144_13_()
-        elif version == 12:
-            self.instance = _ITU1144_12_()
-        elif version == 11:
-            self.instance = _ITU1144_11_()
-        elif version == 10:
-            self.instance = _ITU1144_10_()
-        elif version == 9:
-            self.instance = _ITU1144_9_()
-        elif version == 8:
-            self.instance = _ITU1144_8_()
-        elif version == 7:
-            self.instance = _ITU1144_7_()
-        elif version == 6:
-            self.instance = _ITU1144_6_()
-        elif version == 5:
-            self.instance = _ITU1144_5_()
-        elif version == 4:
-            self.instance = _ITU1144_4_()
-        elif version == 3:
-            self.instance = _ITU1144_3_()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.1144 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.1144")()
 
     @property
     def __version__(self):
@@ -754,6 +732,20 @@ class _ITU1144_3_(_ITU1144_4_):
         self.month = 11
         self.link = "https://www.itu.int/rec/R-REC-P.1144-3-200111-S/en"
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    13: _ITU1144_13_,
+    12: _ITU1144_12_,
+    11: _ITU1144_11_,
+    10: _ITU1144_10_,
+    9: _ITU1144_9_,
+    8: _ITU1144_8_,
+    7: _ITU1144_7_,
+    6: _ITU1144_6_,
+    5: _ITU1144_5_,
+    4: _ITU1144_4_,
+    3: _ITU1144_3_,
+}
 
 __model = __ITU1144__()
 

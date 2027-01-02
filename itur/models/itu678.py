@@ -17,6 +17,7 @@ from itur.utils import (
     prepare_output_array,
     prepare_quantity,
 )
+from itur.versioning import resolve_version_class
 
 
 class __ITU678__:
@@ -38,12 +39,7 @@ class __ITU678__:
     # ITU-R P.678 recommendation.
 
     def __init__(self, version=3):
-        if version == 3:
-            self.instance = _ITU678_3_()
-        elif version == 2:
-            self.instance = _ITU678_2_()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.678 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.678")()
 
     @property
     def __version__(self):
@@ -267,6 +263,11 @@ class _ITU678_2_(_ITU678_3_):
         self.link = "https://www.itu.int/rec/R-REC-P.678-2-201309-S/en"
         self._climatic_ratio_file = "678/v2_climatic_ratio.npz"
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    3: _ITU678_3_,
+    2: _ITU678_2_,
+}
 
 __model = __ITU678__()
 

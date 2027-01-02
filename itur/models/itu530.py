@@ -19,6 +19,7 @@ from itur.utils import (
     prepare_output_array,
     prepare_quantity,
 )
+from itur.versioning import resolve_version_class
 
 
 def _load_lzma_d2_grid(rel_path):
@@ -157,11 +158,7 @@ class __ITU530__:
     # ITU-R P.530 recommendation.
 
     def __init__(self, version=19):
-        try:
-            cls = _VERSION_CLASSES[version]
-        except (KeyError, TypeError):
-            raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.") from None
-        self.instance = cls()
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.530")()
 
     @property
     def __version__(self):

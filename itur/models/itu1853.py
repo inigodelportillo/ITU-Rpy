@@ -31,6 +31,7 @@ from itur.utils import (
     prepare_quantity,
     require_int,
 )
+from itur.versioning import resolve_version_class
 
 _rng = np.random.default_rng()
 
@@ -247,13 +248,7 @@ class __ITU1853:
     # ITU-R P.1853 recommendation.
 
     def __init__(self, version=2):
-        try:
-            cls = _ITU1853_VERSIONS.get(version)
-        except TypeError:
-            cls = None
-        if cls is None:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.1853 model.")
-        self.instance = cls()
+        self.instance = resolve_version_class(_ITU1853_VERSIONS, version, "ITU-R P.1853")()
 
     @staticmethod
     def set_seed(seed):

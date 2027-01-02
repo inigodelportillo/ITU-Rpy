@@ -6,6 +6,7 @@ from astropy import units as u
 from itur._typing import NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import load_data_interpolator, prepare_lat_lon, prepare_output_array
+from itur.versioning import resolve_version_class
 
 
 class __ITU839__:
@@ -24,18 +25,7 @@ class __ITU839__:
     # ITU-R P.839 recommendation.
 
     def __init__(self, version=4):
-        if version == 4:
-            self.instance = _ITU839_4_()
-        elif version == 3:
-            self.instance = _ITU839_3_()
-        elif version == 2:
-            self.instance = _ITU839_2_()
-        elif version == 1:
-            self.instance = _ITU839_1_()
-        elif version == 0:
-            self.instance = _ITU839_0_()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.839 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.839")()
 
         self._zero_isoterm_data = {}
 
@@ -203,6 +193,14 @@ class _ITU839_0_(_ITU839_2_):
         """Return the global latitude-only mean 0°C isotherm height ``h_FR``."""
         return self.isoterm_0(lat_d, lon_d)
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    4: _ITU839_4_,
+    3: _ITU839_3_,
+    2: _ITU839_2_,
+    1: _ITU839_1_,
+    0: _ITU839_0_,
+}
 
 __model = __ITU839__()
 

@@ -13,6 +13,7 @@ from itur.models.itu835 import standard_pressure, standard_temperature, standard
 from itur.models.itu836 import surface_water_vapour_density, total_water_vapour_content
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 _RE_INCLINED = EFFECTIVE_EARTH_RADIUS_KM  # TODO: change to ITU-R P 834
 
@@ -483,13 +484,7 @@ class __ITU676__:
     # ITU-R P.676 recommendation.
 
     def __init__(self, version=13):
-        try:
-            cls = _VERSION_CLASSES.get(version)
-        except TypeError:
-            cls = None
-        if cls is None:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.676 model.")
-        self.instance = cls()
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.676")()
 
     @property
     def __version__(self):

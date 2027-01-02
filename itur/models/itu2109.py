@@ -8,6 +8,7 @@ from scipy.special import erfinv
 
 from itur._typing import NumberLike
 from itur.utils import get_input_type, prepare_output_array, prepare_quantity, require_int
+from itur.versioning import resolve_version_class
 
 _BUILDING_TYPE_ALIASES = {
     "traditional": "traditional",
@@ -48,14 +49,7 @@ class __ITU2109__:
 
     def __init__(self, version=2):
         require_int(version, "Version")
-        if version == 2:
-            self.instance = _ITU2109_2()
-        elif version == 1:
-            self.instance = _ITU2109_1()
-        elif version == 0:
-            self.instance = _ITU2109_0()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.2109 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.2109")()
 
     @property
     def __version__(self):
@@ -165,6 +159,12 @@ class _ITU2109_0(_ITU2109_1):
         self.month = 6
         self.link = "https://www.itu.int/rec/R-REC-P.2109-0-201706-S/en"
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    2: _ITU2109_2,
+    1: _ITU2109_1,
+    0: _ITU2109_0,
+}
 
 __model = __ITU2109__()
 

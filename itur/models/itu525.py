@@ -5,6 +5,7 @@ from astropy import units as u
 
 from itur._typing import NumberLike
 from itur.utils import as_real_float_array, get_input_type, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 # Exact SI speed of light in vacuum (m/s)
 _SPEED_OF_LIGHT = 299792458.0
@@ -32,20 +33,7 @@ class __ITU525__:
     """
 
     def __init__(self, version=5):
-        if version == 5:
-            self.instance = _ITU525_5()
-        elif version == 4:
-            self.instance = _ITU525_4()
-        elif version == 3:
-            self.instance = _ITU525_3()
-        elif version == 2:
-            self.instance = _ITU525_2()
-        elif version == 1:
-            self.instance = _ITU525_1()
-        elif version == 0:
-            self.instance = _ITU525_0()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.525 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.525")()
 
     @property
     def __version__(self):
@@ -249,6 +237,15 @@ class _ITU525_0(_ITU525_1):
     def free_space_radar_loss(f, d, sigma):
         raise NotImplementedError("Radar free-space basic transmission loss is only available in ITU-R P.525-1 and later.")
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    5: _ITU525_5,
+    4: _ITU525_4,
+    3: _ITU525_3,
+    2: _ITU525_2,
+    1: _ITU525_1,
+    0: _ITU525_0,
+}
 
 __model = __ITU525__()
 

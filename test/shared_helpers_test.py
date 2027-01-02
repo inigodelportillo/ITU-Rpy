@@ -12,7 +12,7 @@ import pytest
 
 import itur
 from itur import constants, models, utils
-from itur.versioning import VersionContext
+from itur.versioning import VersionContext, resolve_version_class
 
 
 class _DummyVersionedModel:
@@ -210,3 +210,33 @@ class TestVersionContext:
         with VersionContext(models.itu618, target_618):
             assert models.itu618.get_version() == target_618
         assert models.itu618.get_version() == orig_618
+
+
+class TestResolveVersionClass:
+    def test_valid_lookup(self) -> None:
+        versions = {2: int, 3: float}
+        assert resolve_version_class(versions, 2, "ITU-R P.678") is int
+        assert resolve_version_class(versions, 3, "ITU-R P.678") is float
+
+    @pytest.mark.parametrize("bad_version", [-1, 0, 1, 99, 2.5, "2", None, [2], {"v": 2}])
+    def test_invalid_and_unhashable_raise_value_error(self, bad_version: object) -> None:
+        versions = {2: int, 3: float}
+        with pytest.raises(ValueError) as exc_info:
+            resolve_version_class(versions, bad_version, "ITU-R P.678")
+        assert str(exc_info.value) == f"Version {bad_version} is not implemented for the ITU-R P.678 model."
+        assert exc_info.value.__suppress_context__ is True
+
+    def test_bool_matches_dict_semantics(self) -> None:
+        # Matches Python dict/equality dispatch used across unguarded models:
+        # absent keys raise ValueError; present 0/1 keys resolve identically.
+        with pytest.raises(ValueError, match=r"Version True is not implemented for the ITU-R P\.678 model\."):
+            resolve_version_class({2: int, 3: float}, True, "ITU-R P.678")
+        assert resolve_version_class({0: int, 1: float}, True, "ITU-R P.1623") is float
+        assert resolve_version_class({0: int, 1: float}, False, "ITU-R P.1623") is int
+
+    def test_empty_and_single_version_map(self) -> None:
+        with pytest.raises(ValueError, match=r"Version 0 is not implemented for the ITU-R P\.999 model\."):
+            resolve_version_class({}, 0, "ITU-R P.999")
+        assert resolve_version_class({0: str}, 0, "ITU-R P.2145") is str
+        with pytest.raises(ValueError, match=r"Version 1 is not implemented for the ITU-R P\.2145 model\."):
+            resolve_version_class({0: str}, 1, "ITU-R P.2145")

@@ -19,6 +19,7 @@ from itur.utils import (
     prepare_quantity,
     validate_real_numeric,
 )
+from itur.versioning import resolve_version_class
 
 _AVAILABLE_P = np.array(
     [
@@ -231,10 +232,7 @@ class __ITU2145:
     """
 
     def __init__(self, version=0):
-        if version == 0:
-            self.instance = _ITU2145_0()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.2145 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.2145")()
 
     @property
     def __version__(self):
@@ -380,6 +378,10 @@ class _ITU2145_0:
             alt=alt,
         )
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    0: _ITU2145_0,
+}
 
 __model = __ITU2145()
 
