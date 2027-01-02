@@ -55,10 +55,10 @@ Ag_exact = itu676.gaseous_attenuation_slant_path(fs, el, rho_high, P_high, T_hig
 
 # 3. Compare ITU-R P.618-13 vs. P.618-14 total attenuation vs. unavailability
 p_vec = np.logspace(-2, 1.5, 40)
-itu618.change_version(13)
-A_v13 = itur.atmospheric_attenuation_slant_path(lat, lon, f, el, p_vec, D)
-itu618.change_version(14)
-A_v14 = itur.atmospheric_attenuation_slant_path(lat, lon, f, el, p_vec, D)
+with itur.VersionContext(itu618, 13):
+    A_v13 = itur.atmospheric_attenuation_slant_path(lat, lon, f, el, p_vec, D)
+with itur.VersionContext(itu618, 14):
+    A_v14 = itur.atmospheric_attenuation_slant_path(lat, lon, f, el, p_vec, D)
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.8))
 

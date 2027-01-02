@@ -18,6 +18,7 @@ import numpy as np
 import pytest
 
 from itur.models import itu836, itu1511
+from itur.versioning import VersionContext
 from test.fuzz.fuzz_utils import (
     assert_all_finite,
     assert_boundary_jump_free,
@@ -52,12 +53,8 @@ def _restore_global_versions():
 @pytest.fixture(scope="module")
 def _p1511_v1_andes_alt() -> float:
     """Cache P.1511-1 topographic altitude at (-22.5, 294.75) once to avoid repeated Earth2014 reloads."""
-    orig_1511 = itu1511.get_version()
-    try:
-        itu1511.change_version(1)
+    with VersionContext(itu1511, 1):
         alt_v1 = float(to_float_array(itu1511.topographic_altitude(-22.5, 294.75)))
-    finally:
-        itu1511.change_version(orig_1511)
     return alt_v1
 
 
