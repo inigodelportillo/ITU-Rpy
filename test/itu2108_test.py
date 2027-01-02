@@ -6,6 +6,7 @@ from astropy import units as u
 
 from itur import models
 from itur.models import itu2108
+from itur.versioning import VersionContext
 
 try:
     from test.hermetic import HermeticTestCase
@@ -170,12 +171,8 @@ class TestRecommendation2108Fixes:
 
     @pytest.fixture(autouse=True)
     def _restore_version(self):
-        prev = itu2108.get_version()
-        itu2108.change_version(2)
-        try:
+        with VersionContext(itu2108, 2):
             yield
-        finally:
-            itu2108.change_version(prev)
 
     @pytest.mark.parametrize("bad_hm", [np.nan, None])
     def test_v2_hm_nan_and_none_propagate_nan(self, bad_hm):

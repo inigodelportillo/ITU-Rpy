@@ -10,6 +10,7 @@ from astropy.utils.masked import Masked
 import itur
 from itur import models
 from itur.models import itu838
+from itur.versioning import VersionContext
 
 try:
     from test.hermetic import HermeticTestCase
@@ -162,11 +163,8 @@ class TestFunctionsRecommendation838(HermeticTestCase):
 
 @pytest.fixture(autouse=True)
 def _restore_itu838_version():
-    original_version = itu838.get_version()
-    try:
+    with VersionContext(itu838, itu838.get_version()):
         yield
-    finally:
-        itu838.change_version(original_version)
 
 
 @pytest.mark.parametrize("f", [400.1, 600.0, 800.0, 1000.0])
