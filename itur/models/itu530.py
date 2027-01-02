@@ -33,6 +33,90 @@ def _scale_rain_attenuation(A001, C1, C2, C3, p):
     return np.where(np.isclose(p, 0.01, rtol=0.0, atol=1e-12), A001, Ap)
 
 
+def _invert_rain_attenuation(A001, C1, C2, C3, Ap):
+    """Closed-form inversion of P.530 rain attenuation scaling ``Ap`` -> ``p`` (%)."""
+    # Eq. (34): C3 * x^2 + C2 * x + log10(Ap / (A001 * C1)) = 0, x = log10(p)
+    # Physical decreasing branch corresponds to the positive root.
+    with np.errstate(divide="ignore", invalid="ignore"):
+        log_ratio = np.log10(Ap / (A001 * C1))
+        disc = C2**2 - 4.0 * C3 * log_ratio
+        x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
+        p_val = np.clip(10.0**x, 0.0, 100.0)
+        p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
+        p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
+        p_val = np.where(Ap <= 0, 100.0, p_val)
+    return p_val
+
+
+def _rain_C_params_freq(f):
+    """Compute frequency-dependent (C1, C2, C3) per ITU-R P.530-14..19 §2.4.1."""
+    f_safe = np.maximum(f, 10.0)
+    C0 = np.where(f >= 10.0, 0.12 + 0.4 * np.log10((f_safe / 10.0) ** 0.8), 0.12)
+    C1 = (0.07**C0) * (0.12 ** (1.0 - C0))
+    C2 = 0.855 * C0 + 0.546 * (1.0 - C0)
+    C3 = 0.139 * C0 + 0.043 * (1.0 - C0)
+    return C1, C2, C3
+
+
+def _resolve_rain_rate(lat, lon, R001):
+    """Return R0.01 (mm/hr) from ITU-R P.837 or broadcast a user-supplied value."""
+    return rainfall_rate(lat, lon, 0.01).value if R001 is None else R001 + np.zeros_like(lat, dtype=float)
+
+
+def _path_inclination(h_e, h_r, d):
+    """Return magnitude of path inclination ``|e_p|`` (mrad)."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(d > 0, np.abs(h_r - h_e) / d, 0.0)
+
+
+def _eval_interpolator(interp, lat, lon):
+    """Evaluate a 2D interpolator on arbitrarily shaped ``lat``/``lon`` arrays."""
+    return interp(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+
+
+def _build_quarter_degree_interpolator(rel_path):
+    """Build a bilinear interpolator for a 0.25° x 0.25° LZMA-encoded global grid."""
+    vals = _load_lzma_d2_grid(rel_path)
+    lat_1d = np.linspace(90.0, -90.0, 721)
+    lon_1d = np.linspace(-180.0, 180.0, 1441)
+    lon_grid, lat_grid = np.meshgrid(lon_1d, lat_1d)
+    return bilinear_2D_interpolator(lat_grid, lon_grid, vals)
+
+
+def _prepare_lat_lon(lat, lon):
+    """Normalize latitude/longitude inputs and record the output shape type."""
+    type_output = get_input_type(lat)
+    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
+    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
+    lat, lon = np.broadcast_arrays(lat, lon)
+    lon = np.mod(lon, 360)
+    return type_output, lat, lon
+
+
+def _prepare_multipath_args(lat, lon, h_e, h_r, d, f, level, level_name, h_t):
+    """Normalize common inputs for multipath fading and enhancement functions."""
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
+    h_e = prepare_quantity(h_e, u.m, "Emitter antenna height (above sea level)")
+    h_r = prepare_quantity(h_r, u.m, "Receiver antenna height (above sea level)")
+    d = prepare_quantity(d, u.km, "Distance between antennas")
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    level = prepare_quantity(level, u.dB, level_name)
+    h_t = prepare_quantity(h_t, u.m, "Mean terrain elevation along the path")
+    return type_output, lat, lon, h_e, h_r, d, f, level, h_t
+
+
+def _prepare_rain_args(lat, lon, d, f, el, value, value_unit, value_name, tau, R001):
+    """Normalize common inputs for rain attenuation, inverse, and event count functions."""
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
+    d = prepare_quantity(d, u.km, "Distance between antennas")
+    f = prepare_quantity(f, u.GHz, "Frequency")
+    el = prepare_quantity(el, u.deg, "Elevation Angle")
+    value = prepare_quantity(value, value_unit, value_name)
+    tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
+    R001 = prepare_quantity(R001, u.mm / u.hr, "Rainfall Rate")
+    return type_output, lat, lon, d, f, el, value, tau, R001
+
+
 class __ITU530__:
     """Private class to model the ITU-R P.530 recommendations.
 
@@ -70,38 +154,11 @@ class __ITU530__:
     # ITU-R P.530 recommendation.
 
     def __init__(self, version=19):
-        if version == 19:
-            self.instance = _ITU530_19()
-        elif version == 18:
-            self.instance = _ITU530_18()
-        elif version == 17:
-            self.instance = _ITU530_17_()
-        elif version == 16:
-            self.instance = _ITU530_16()
-        elif version == 15:
-            self.instance = _ITU530_15()
-        elif version == 14:
-            self.instance = _ITU530_14()
-        elif version == 13:
-            self.instance = _ITU530_13()
-        elif version == 12:
-            self.instance = _ITU530_12()
-        elif version == 11:
-            self.instance = _ITU530_11()
-        elif version == 10:
-            self.instance = _ITU530_10()
-        elif version == 9:
-            self.instance = _ITU530_9()
-        elif version == 8:
-            self.instance = _ITU530_8()
-        elif version == 7:
-            self.instance = _ITU530_7()
-        elif version == 6:
-            self.instance = _ITU530_6()
-        elif version == 5:
-            self.instance = _ITU530_5()
-        else:
-            raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.")
+        try:
+            cls = _VERSION_CLASSES[version]
+        except (KeyError, TypeError):
+            raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.530 model.") from None
+        self.instance = cls()
 
     @property
     def __version__(self):
@@ -144,80 +201,43 @@ class __ITU530__:
         return self.instance.XPD_outage_precipitation(lat, lon, d, f, el, C0_I, tau, U0, XPIF, R001=R001)
 
 
-class _ITU530_18:
-    """Implementation of Recommendation ITU-R P.530-18 (2021-09)."""
+class _ITU530Base:
+    """Shared calculations inherited by ITU-R P.530 version implementations."""
 
-    _logk_interp = None
-    _dn75_interp = None
+    __version__: int
+    year: int
+    month: int
+    link: str
+    _clip_posinf_p0: bool = False
 
-    def __init__(self):
-        self.__version__ = 18
-        self.year = 2021
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.530-18-202109-S/en"
-
-    @classmethod
-    def _build_quarter_degree_interpolator(cls, rel_path):
-        vals = _load_lzma_d2_grid(rel_path)
-        lat_1d = np.linspace(90.0, -90.0, 721)
-        lon_1d = np.linspace(-180.0, 180.0, 1441)
-        lon_grid, lat_grid = np.meshgrid(lon_1d, lat_1d)
-        return bilinear_2D_interpolator(lat_grid, lon_grid, vals)
-
-    @classmethod
-    def _logk(cls, lat, lon):
-        if _ITU530_18._logk_interp is None:
-            _ITU530_18._logk_interp = cls._build_quarter_degree_interpolator("530/v18_logk.npz")
-        lon_180 = np.where(lon > 180.0, lon - 360.0, lon)
-        return _ITU530_18._logk_interp(np.array([lat.ravel(), lon_180.ravel()]).T).reshape(lat.shape)
-
-    @classmethod
-    def geoclimatic_factor(cls, lat, lon):
-        """Geoclimatic factor K (%) for the average worst month (§2.3.1 Step 1)."""
-        return 10.0 ** cls._logk(lat, lon)
-
-    @classmethod
-    def refractivity_increase_75m(cls, lat, lon):
-        """Refractivity increase dN75 (N-units) in lowest 75 m (§2.3.1 Step 3)."""
-        if _ITU530_18._dn75_interp is None:
-            _ITU530_18._dn75_interp = cls._build_quarter_degree_interpolator("530/v18_dn75.npz")
-        lon_180 = np.where(lon > 180.0, lon - 360.0, lon)
-        return _ITU530_18._dn75_interp(np.array([lat.ravel(), lon_180.ravel()]).T).reshape(lat.shape)
-
+    ###########################################################################
+    #                               Section 2.2                               #
+    ###########################################################################
     @classmethod
     def fresnel_ellipse_radius(cls, d1, d2, f):
-        return _ITU530_17_.fresnel_ellipse_radius(d1, d2, f)
+        """Compute the Fresnel ellipse radius at a given frequency (Eq. 2 [m])."""
+        return 17.3 * np.sqrt(d1 * d2 / (f * (d1 + d2)))
 
     @classmethod
     def diffraction_loss(cls, d1, d2, h, f):
-        return _ITU530_17_.diffraction_loss(d1, d2, h, f)
+        """Compute the diffraction losses at a given frequency (Eq. 3 [dB])."""
+        F1 = cls.fresnel_ellipse_radius(d1, d2, f)
+        return -20 * h / F1 + 10
+
+    ###########################################################################
+    #                               Section 2.3                               #
+    ###########################################################################
+    @classmethod
+    def refractivity_increase_75m(cls, lat, lon):
+        raise NotImplementedError("Refractivity increase dN75 is only defined in ITU-R P.530-18 and later.")
 
     @classmethod
     def multipath_loss_for_A(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
-        """Deep-fading exceedance percentage pw (%) per ITU-R P.530-18/19 §2.3.1 Eqs. (5)-(9)."""
-        # Step 1: Geoclimatic factor K from integral LogK.csv
-        K = cls.geoclimatic_factor(lat, lon)
-
-        # Step 2: Path inclination |e_p| (Eq. 5) and mean path terrain clearance h_c (Eq. 6)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            e_p = np.where(d > 0, np.abs(h_r - h_e) / d, 0.0)
-        h_c = 0.5 * (h_r + h_e) - (d**2) / 102.0 - h_t
-
-        # Step 3: Subrefractive parameter v_sr (Eqs. 8-9) and pw (Eq. 7)
-        h_L = np.minimum(h_e, h_r)
-        dN75 = np.maximum(cls.refractivity_increase_75m(lat, lon), 0.0)
-        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            vsr_limit = dN75 * (d**1.5) * (f**0.5) / 24730.0
-            vsr_exp = np.where(d > 0, ((dN75 / 50.0) ** 1.8) * np.exp(-h_c / (2.5 * np.sqrt(np.maximum(d, 1e-12)))), 0.0)
-            vsr = np.minimum(vsr_exp, vsr_limit)
-            exponent = -0.376 * np.tanh((h_c - 147.0) / 125.0) - 0.334 * (e_p**0.39) - 0.00027 * h_L + 17.85 * vsr - A / 10.0
-            log10_p_w = np.log10(K) + 3.51 * np.log10(d) + 0.447 * np.log10(f**2 + 13.0) + exponent
-            p_W = np.where((d > 0) & (K > 0), 10.0 ** np.minimum(log10_p_w, 300.0), 0.0)
-        return p_W
+        raise NotImplementedError
 
     @classmethod
     def multipath_loss(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
-        """All-percentage fading distribution pw (%) per ITU-R P.530-18/19 §2.3.2 Eqs. (11)-(18)."""
+        """All-percentage fading distribution pw (%) per ITU-R P.530 §2.3.2 Eqs. (11)-(18)."""
         p0 = cls.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0.0, h_t=h_t)
         with np.errstate(divide="ignore", invalid="ignore"):
             At = 25.0 + 1.2 * np.log10(p0)
@@ -234,15 +254,10 @@ class _ITU530_18:
                 )
                 return -100.0 * np.expm1(-(10.0 ** (-q_a * A_val / 20.0)))
 
-        p_W = np.where(
-            p0 <= 0,
-            0.0,
-            np.where(
-                np.isposinf(p0),
-                100.0,
-                np.where(A >= At, p0 * 10.0 ** (-A / 10.0), step_3b(p0, At, A)),
-            ),
-        )
+        inner = np.where(A >= At, p0 * 10.0 ** (-A / 10.0), step_3b(p0, At, A))
+        if cls._clip_posinf_p0:
+            inner = np.where(np.isposinf(p0), 100.0, inner)
+        p_W = np.where(p0 <= 0, 0.0, inner)
         return np.clip(p_W, 0.0, 100.0)
 
     @classmethod
@@ -271,60 +286,65 @@ class _ITU530_18:
         pw = np.where(p0 <= 0, 100.0, np.where(E > 10.0, pw_gt10, pw_le10))
         return np.clip(pw, 0.0, 100.0)
 
+    ###########################################################################
+    #                               Section 2.4                               #
+    ###########################################################################
     @classmethod
     def _rain_attenuation_001(cls, lat, lon, d, f, el, tau=45, R001=None):
-        """Compute A_0.01 (dB) per ITU-R P.530-18 §2.4.1 Steps 1-4."""
-        return _ITU530_17_._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
+        """Compute A_0.01 (dB) per ITU-R P.530-14..18 Section 2.4.1 Steps 1-4."""
+        R001_val = _resolve_rain_rate(lat, lon, R001)
+        gammar = rain_specific_attenuation(R001_val, f, el, tau).value
+        _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
 
-    @staticmethod
-    def _rain_C_params(f):
-        """Compute C0, C1, C2, C3 per ITU-R P.530-18/19 Eqs. (35a)-(36)."""
-        f_safe = np.maximum(f, 10.0)
-        C0 = np.where(f >= 10.0, 0.12 + 0.4 * np.log10((f_safe / 10.0) ** 0.8), 0.12)
-        C1 = (0.07**C0) * (0.12 ** (1.0 - C0))
-        C2 = 0.855 * C0 + 0.546 * (1.0 - C0)
-        C3 = 0.139 * C0 + 0.043 * (1.0 - C0)
-        return C1, C2, C3
+        # Step 3 (Eq. 32): if denominator < 0.4, use r = 2.5
+        denom = 0.477 * d**0.633 * R001_val ** (0.073 * alpha) * f**0.123 - 10.579 * (1 - np.exp(-0.024 * d))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = np.where(denom < 0.4, 2.5, 1.0 / denom)
+        return gammar * (r * d)
+
+    @classmethod
+    def _rain_scaling_params(cls, lat, f):
+        """Return (C1, C2, C3) rain time-percentage scaling parameters."""
+        return _rain_C_params_freq(f)
 
     @classmethod
     def rain_attenuation(cls, lat, lon, d, f, el, p, tau=45, R001=None):
-        """Long-term rain attenuation Ap (dB) per ITU-R P.530-18/19 §2.4.1 Eqs. (32)-(36)."""
+        """Long-term rain attenuation Ap (dB) per ITU-R P.530 §2.4.1."""
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-        C1, C2, C3 = cls._rain_C_params(f)
-        # Step 4 gives A_0.01 directly; Step 5 Eq. (34) applies for p other than 0.01%
+        C1, C2, C3 = cls._rain_scaling_params(lat, f)
         return _scale_rain_attenuation(A001, C1, C2, C3, p)
 
     @classmethod
     def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
-        """Closed-form inversion of Eq. (34) for ITU-R P.530-18/19."""
+        """Closed-form inversion of §2.4.1 rain attenuation scaling."""
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-        C1, C2, C3 = cls._rain_C_params(f)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            log_ratio = np.log10(Ap / (A001 * C1))
-            disc = C2**2 - 4.0 * C3 * log_ratio
-            x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
-            p_val = np.clip(10.0**x, 0.0, 100.0)
-            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
-            p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
-            p_val = np.where(Ap <= 0, 100.0, p_val)
-        return p_val
+        C1, C2, C3 = cls._rain_scaling_params(lat, f)
+        return _invert_rain_attenuation(A001, C1, C2, C3, Ap)
 
     @classmethod
     def rain_event_count(cls, lat, lon, d, f, el, A, tau=45, R001=None):
+        """Number of fade events exceeding attenuation A for 10 s or longer (Eq. 78 [-])."""
         p_A = cls.inverse_rain_attenuation(lat, lon, d, f, el, Ap=A, tau=tau, R001=R001)
         return 1.0 + 1313.0 * (p_A**0.945)
 
+    ###########################################################################
+    #                                Section 4                                #
+    ###########################################################################
     @classmethod
     def XPD_outage_clear_air(cls, lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0, h_t=0):
+        """Clear-air XPD outage probability per ITU-R P.530 §4.1 Eqs. (101)-(106)."""
         XPD_0 = np.where(XPD_g <= 35, XPD_g + 5, 40)
+        # P0 = p_w(0) / 100 is a probability in [0, 1] per Section 4.1 Step 2
         P0 = cls.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0, h_t=h_t) / 100.0
         eta = 1.0 - np.exp(-0.2 * (P0**0.75))
+        # Substituting Q = -10*log10(kXP * eta / P0) into Eq. (106) cancels P0 and avoids 0/0.
         kXP = 0.7
         P_XP = kXP * eta * 10.0 ** (-(XPD_0 - C0_I + XPIF) / 10.0)
         return np.clip(P_XP, 0.0, 1.0)
 
     @classmethod
     def XPD_outage_precipitation(cls, lat, lon, d, f, el, C0_I, tau=45, U0=15, XPIF=0, R001=None):
+        """Precipitation XPD outage probability per ITU-R P.530 §4.2 Eqs. (112)-(115)."""
         A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
         U = U0 + 30.0 * np.log10(f)
         V = np.where(f <= 20.0, 12.8 * (f**0.19), 22.6)
@@ -336,14 +356,72 @@ class _ITU530_18:
         return np.clip(P_XPR, 0.0, 1.0)
 
 
+class _ITU530_18(_ITU530Base):
+    """Implementation of Recommendation ITU-R P.530-18 (2021-09)."""
+
+    __version__ = 18
+    year = 2021
+    month = 9
+    link = "https://www.itu.int/rec/R-REC-P.530-18-202109-S/en"
+    _clip_posinf_p0 = True
+
+    _logk_interp = None
+    _dn75_interp = None
+
+    @staticmethod
+    def _eval_v18_map(attr, rel_path, lat, lon):
+        """Lazy-load and evaluate a P.530-18/19 0.25° global map cached on ``_ITU530_18``."""
+        interp = getattr(_ITU530_18, attr)
+        if interp is None:
+            interp = _build_quarter_degree_interpolator(rel_path)
+            setattr(_ITU530_18, attr, interp)
+        lon_180 = np.where(lon > 180.0, lon - 360.0, lon)
+        return _eval_interpolator(interp, lat, lon_180)
+
+    @classmethod
+    def _logk(cls, lat, lon):
+        return cls._eval_v18_map("_logk_interp", "530/v18_logk.npz", lat, lon)
+
+    @classmethod
+    def geoclimatic_factor(cls, lat, lon):
+        """Geoclimatic factor K (%) for the average worst month (§2.3.1 Step 1)."""
+        return 10.0 ** cls._logk(lat, lon)
+
+    @classmethod
+    def refractivity_increase_75m(cls, lat, lon):
+        """Refractivity increase dN75 (N-units) in lowest 75 m (§2.3.1 Step 3)."""
+        return cls._eval_v18_map("_dn75_interp", "530/v18_dn75.npz", lat, lon)
+
+    @classmethod
+    def multipath_loss_for_A(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
+        """Deep-fading exceedance percentage pw (%) per ITU-R P.530-18/19 §2.3.1 Eqs. (5)-(9)."""
+        # Step 1: Geoclimatic factor K from integral LogK.csv
+        K = cls.geoclimatic_factor(lat, lon)
+
+        # Step 2: Path inclination |e_p| (Eq. 5) and mean path terrain clearance h_c (Eq. 6)
+        e_p = _path_inclination(h_e, h_r, d)
+        h_c = 0.5 * (h_r + h_e) - (d**2) / 102.0 - h_t
+
+        # Step 3: Subrefractive parameter v_sr (Eqs. 8-9) and pw (Eq. 7)
+        h_L = np.minimum(h_e, h_r)
+        dN75 = np.maximum(cls.refractivity_increase_75m(lat, lon), 0.0)
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            vsr_limit = dN75 * (d**1.5) * (f**0.5) / 24730.0
+            vsr_exp = np.where(d > 0, ((dN75 / 50.0) ** 1.8) * np.exp(-h_c / (2.5 * np.sqrt(np.maximum(d, 1e-12)))), 0.0)
+            vsr = np.minimum(vsr_exp, vsr_limit)
+            exponent = -0.376 * np.tanh((h_c - 147.0) / 125.0) - 0.334 * (e_p**0.39) - 0.00027 * h_L + 17.85 * vsr - A / 10.0
+            log10_p_w = np.log10(K) + 3.51 * np.log10(d) + 0.447 * np.log10(f**2 + 13.0) + exponent
+            p_W = np.where((d > 0) & (K > 0), 10.0 ** np.minimum(log10_p_w, 300.0), 0.0)
+        return p_W
+
+
 class _ITU530_19(_ITU530_18):
     """Implementation of Recommendation ITU-R P.530-19 (2025-09)."""
 
-    def __init__(self):
-        self.__version__ = 19
-        self.year = 2025
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.530-19-202509-I/en"
+    __version__ = 19
+    year = 2025
+    month = 9
+    link = "https://www.itu.int/rec/R-REC-P.530-19-202509-I/en"
 
     @classmethod
     def _rain_attenuation_001(cls, lat, lon, d, f, el, tau=45, R001=None):
@@ -353,7 +431,7 @@ class _ITU530_19(_ITU530_18):
         and ``R001`` to ``>= 3 mm/hr`` while the unclamped values are still used
         for specific attenuation ``gamma_R`` and ``d_eff = r * d``.
         """
-        R001_val = rainfall_rate(lat, lon, 0.01).value if R001 is None else R001 + np.zeros_like(lat, dtype=float)
+        R001_val = _resolve_rain_rate(lat, lon, R001)
         gammar = rain_specific_attenuation(R001_val, f, el, tau).value
         _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
 
@@ -366,65 +444,25 @@ class _ITU530_19(_ITU530_18):
         return gammar * r * d
 
 
-class _ITU530_17_:
-    _s_a: Any = {}
+class _ITU530_17_(_ITU530Base):
+    """Implementation of Recommendation ITU-R P.530-17 (2017-12)."""
 
-    def __init__(self):
-        self.__version__ = 17
-        self.year = 2017
-        self.month = 12
-        self.link = "https://www.itu.int/rec/R-REC-P.530-17-201712-S/en"
+    __version__ = 17
+    year = 2017
+    month = 12
+    link = "https://www.itu.int/rec/R-REC-P.530-17-201712-S/en"
+
+    _s_a: Any = {}
 
     @classmethod
     def s_a(cls, lat, lon):
-        """
-        Standard deviation of terrain heights.
-
-        Computes the Standard deviation of terrain heights (m) within a
-        110 km × 110 km area with a 30 s resolution (e.g. the Globe "gtopo30"
-        data).
-
-        The value for the mid-path may be obtained from an area roughness
-        with 0.5 × 0.5 degree resolution of geographical coordinates
-        using bi-linear interpolation.
-        """
+        """Standard deviation of terrain heights (m) within a 110 km × 110 km area."""
         if not _ITU530_17_._s_a:
             _ITU530_17_._s_a = load_data_interpolator(
                 "530/v16_lat.npz", "530/v16_lon.npz", "530/v16_gtopo_30.npz", bilinear_2D_interpolator, flip_ud=False
             )
+        return _eval_interpolator(_ITU530_17_._s_a, lat, lon)
 
-        return _ITU530_17_._s_a(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    ###########################################################################
-    #                               Section 2.2                               #
-    ###########################################################################
-    @classmethod
-    def fresnel_ellipse_radius(cls, d1, d2, f):
-        """
-        Compute the Fresnel ellipse radius at a given frequency.
-
-        Implementation of 'fresnel_ellipse_radius' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.fresnel_ellipse_radius'.
-        """
-        return 17.3 * np.sqrt(d1 * d2 / (f * (d1 + d2)))
-
-    @classmethod
-    def diffraction_loss(cls, d1, d2, h, f):
-        """
-        Compute the diffraction losses at a given frequency.
-
-        Implementation of 'diffraction_loss' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.diffraction_loss'.
-        """
-        F1 = cls.fresnel_ellipse_radius(d1, d2, f)  # Eq. 2 [m]
-        Ad = -20 * h / F1 + 10  # Eq. 3 [dB]
-        return Ad
-
-    ###########################################################################
-    #                               Section 2.3                               #
-    ###########################################################################
     @classmethod
     def geoclimatic_factor(cls, lat, lon):
         """Geoclimatic factor K per ITU-R P.530-17 Eq. (4)."""
@@ -433,393 +471,70 @@ class _ITU530_17_:
         return 10 ** (-4.4 - 0.0027 * dN1) * (10 + s_a) ** (-0.46)
 
     @classmethod
-    def refractivity_increase_75m(cls, lat, lon):
-        raise NotImplementedError("Refractivity increase dN75 is only defined in ITU-R P.530-18 and later.")
-
-    @classmethod
     def multipath_loss_for_A(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
-        """
-        Computes the percentage of time that a fade depth A is exceeded
-        due to multi-path losses.
-
-        Implementation of 'multipath_loss_for_A' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.multipath_loss_for_A'.
-        """
-        # Step 1: Estimate the geoclimatic factor K
+        """Deep-fading exceedance percentage pw (%) per ITU-R P.530-13..17 Eq. (7)."""
         K = cls.geoclimatic_factor(lat, lon)
-
-        # Step 2: Calculate the magnitude of the path inclination
-        # Eq. 6 [mrad]
-        with np.errstate(divide="ignore", invalid="ignore"):
-            e_p = np.where(d > 0, np.abs(h_r - h_e) / d, 0.0)
-
-        # Step 3: For detailed link design applications calculate the
-        # percentage of time (p_W) that fade depth A (dB) is exceeded in the
-        # average worst month
+        e_p = _path_inclination(h_e, h_r, d)
         h_L = np.minimum(h_e, h_r)
-        p_W = np.where(
+        return np.where(
             d > 0,
             K * d**3.4 * (1 + e_p) ** -1.03 * f**0.8 * 10 ** (-0.00076 * h_L - A / 10),
             0.0,
         )
-        # Eq. 7 [%]
-        return p_W
-
-    @classmethod
-    def multipath_loss(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
-        """
-        Estimate the percentage of time that any fade depth A is exceeded
-        in the average worst month.
-
-        Implementation of 'multipath_loss' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.multipath_loss'.
-        """
-        # Step 1: Using the method multipath_loss_for_A calculate the
-        # multi-path occurrence factor, p0
-        p0 = cls.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0)  # Eq. 10 [%]
-
-        # Step 2: Calculate the value of fade depth, At, at which the
-        # transition occurs between the deep-fading distribution and the
-        # shallow-fading distribution
-        with np.errstate(divide="ignore", invalid="ignore"):
-            At = 25 + 1.2 * np.log10(p0)  # Eq. 12 [dB]
-
-        # Step 3: Calculate the percentage of time that A is exceeded in the
-        # average worst month:
-        def step_3b(p_0, At, A):
-            with np.errstate(divide="ignore", invalid="ignore"):
-                p_t = np.minimum(p_0 * 10 ** (-At / 10), 99.9999)
-                qa_p = -20 * np.log10(-np.log1p(-p_t / 100.0)) / At
-                q_t = (qa_p - 2) / ((1 + 0.3 * 10 ** (-At / 20)) * 10 ** (-0.016 * At)) - 4.3 * (10 ** (-At / 20) + At / 800)
-                q_a = 2 + (1 + 0.3 * 10 ** (-A / 20)) * (10 ** (-0.016 * A)) * (q_t + 4.3 * (10 ** (-A / 20) + A / 800))
-                p_W = -100.0 * np.expm1(-(10 ** (-q_a * A / 20)))
-            return p_W
-
-        p_W = np.where(
-            p0 <= 0,
-            0.0,
-            np.where(A >= At, p0 * 10 ** (-A / 10), step_3b(p0, At, A)),
-        )
-        p_W = np.clip(p_W, 0.0, 100.0)
-        # Eq. 13 and Eq. 18 [%]
-        return p_W
-
-    ###########################################################################
-    #                               Section 2.4                               #
-    ###########################################################################
-    @classmethod
-    def _rain_attenuation_001(cls, lat, lon, d, f, el, tau=45, R001=None):
-        """Compute A_0.01 (dB) per ITU-R P.530-17 Section 2.4.1 Steps 1-4."""
-        R001 = rainfall_rate(lat, lon, 0.01).value if R001 is None else R001 + np.zeros_like(lat, dtype=float)
-
-        gammar = rain_specific_attenuation(R001, f, el, tau).value
-        _, alpha = rain_specific_attenuation_coefficients(f, el, tau)
-
-        # Step 3 (Eq. 32): if denominator < 0.4, use r = 2.5
-        denom = 0.477 * d**0.633 * R001 ** (0.073 * alpha) * f**0.123 - 10.579 * (1 - np.exp(-0.024 * d))
-        with np.errstate(divide="ignore", invalid="ignore"):
-            r = np.where(denom < 0.4, 2.5, 1.0 / denom)
-        deff = r * d
-
-        # Step 4 (Eq. 33)
-        return gammar * deff
-
-    @classmethod
-    def rain_attenuation(cls, lat, lon, d, f, el, p, tau=45, R001=None):
-        """
-        Estimate long-term statistics of rain attenuation.
-
-        Implementation of 'rain_attenuation' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.rain_attenuation'.
-        """
-        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-
-        # Step 5: Attenuation exceeded for other percentages of time p (Eq. 36)
-        f_safe = np.maximum(f, 10.0)
-        C0 = np.where(f >= 10, 0.12 + 0.4 * np.log10((f_safe / 10.0) ** 0.8), 0.12)
-        C1 = (0.07**C0) * (0.12 ** (1 - C0))
-        C2 = 0.855 * C0 + 0.546 * (1 - C0)
-        C3 = 0.139 * C0 + 0.043 * (1 - C0)
-        return _scale_rain_attenuation(A001, C1, C2, C3, p)
-
-    @classmethod
-    def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
-        """
-        Estimate the percentage of time a given attenuation is exceeded due to
-        rain events using the closed-form inversion of Eq. (34).
-
-        Implementation of 'inverse_rain_attenuation' method for
-        Recommendation ITU-R P.530-17. See documentation for function
-        'itu530.inverse_rain_attenuation'.
-        """
-        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-
-        f_safe = np.maximum(f, 10.0)
-        C0 = np.where(f >= 10, 0.12 + 0.4 * np.log10((f_safe / 10.0) ** 0.8), 0.12)
-        C1 = (0.07**C0) * (0.12 ** (1 - C0))
-        C2 = 0.855 * C0 + 0.546 * (1 - C0)
-        C3 = 0.139 * C0 + 0.043 * (1 - C0)
-
-        # Eq. (34): C3 * x^2 + C2 * x + log10(Ap / (A001 * C1)) = 0, x = log10(p)
-        # Physical decreasing branch corresponds to the positive root
-        with np.errstate(divide="ignore", invalid="ignore"):
-            log_ratio = np.log10(Ap / (A001 * C1))
-            disc = C2**2 - 4.0 * C3 * log_ratio
-            x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
-            p_val = np.clip(10.0**x, 0.0, 100.0)
-            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
-            p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
-            p_val = np.where(Ap <= 0, 100.0, p_val)
-
-        return p_val
-
-    @classmethod
-    def rain_event_count(cls, lat, lon, d, f, el, A, tau=45, R001=None):
-        """
-        Estimate the number of fade events exceeding attenuation 'A'
-        for 10 seconds or longer.
-
-        Implementation of 'rain_event_count' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.rain_event_count'.
-        """
-        # Compute the percentage of time that the rain attenuation A(dB)
-        # is exceeded in the average year.
-        p_A = cls.inverse_rain_attenuation(lat, lon, d, f, el, Ap=A, tau=tau, R001=R001)
-
-        # The number of fade events exceeding attenuation A for 10 s or longer
-        N10s = 1 + 1313 * p_A**0.945  # Eq. 78 [-]
-
-        return N10s
-
-    ###########################################################################
-    #                                Section 4                                #
-    ###########################################################################
-    @classmethod
-    def multipath_enhancement(cls, lat, lon, h_e, h_r, d, f, E, h_t=0):
-        return _ITU530_18.multipath_enhancement.__func__(cls, lat, lon, h_e, h_r, d, f, E, h_t=h_t)
-
-    @classmethod
-    def XPD_outage_clear_air(cls, lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0, h_t=0):
-        """
-        Estimate the probability of outage due to cross-polar discrimination
-        reduction due to clear-air effects, assuming that a target C0_I is
-        required.
-
-        Implementation of 'XPD_outage_clear_air' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.XPD_outage_clear_air'.
-        """
-        # Step 1
-        XPD_0 = np.where(XPD_g <= 35, XPD_g + 5, 40)  # Eq. 101
-
-        # Step 2: Evaluate the multi-path activity parameter
-        # P0 = p_w(0) / 100 is a probability in [0, 1] per Section 4.1 Step 2
-        P0 = cls.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, 0) / 100.0
-        eta = 1 - np.exp(-0.2 * P0**0.75)  # Eq. 102
-
-        # Steps 3-5: Substituting Q = -10*log10(kXP * eta / P0) into Eq. (106)
-        # cancels P0 algebraically and avoids 0/0 when P0 == 0 (e.g., d == 0).
-        kXP = 0.7  # Eq. 104
-        P_XP = kXP * eta * 10 ** (-(XPD_0 - C0_I + XPIF) / 10)  # Eq. 106 [-]
-        return np.clip(P_XP, 0.0, 1.0)
-
-    @classmethod
-    def XPD_outage_precipitation(cls, lat, lon, d, f, el, C0_I, tau=45, U0=15, XPIF=0, R001=None):
-        """
-        Estimate the probability of outage due to cross-polar discrimination
-        reduction due to precipitation effects, assuming that a target C0_I is
-        required.
-
-        Implementation of 'XPD_outage_precipitation' method for Recommendation
-        ITU-R P.530-17. See documentation for function
-        'itu530.XPD_outage_precipitation'.
-        """
-        # Step 1: Determine the path attenuation, A0.01 (dB), exceeded
-        # for 0.01% of the time (Eq. 33)
-        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-
-        # Step 2: Determine the equivalent path attenuation, Ap
-        U = U0 + 30 * np.log10(f)
-        V = np.where(f <= 20, 12.8 * f**0.19, 22.6)
-        Ap = 10 ** ((U - C0_I + XPIF) / V)  # Eq. 112
-
-        # Step 3-4: Determine parameters m, n and outage probability
-        with np.errstate(divide="ignore", invalid="ignore"):
-            m = np.minimum(23.26 * np.log10(Ap / (0.12 * A001)), 40.0)  # Eq. 113
-            n = (-12.7 + np.sqrt(161.23 - 4 * m)) / 2  # Eq. 114
-            P_XPR = np.where(A001 <= 0, 0.0, 10 ** (n - 2))  # Eq. 115 [-]
-        return np.clip(P_XPR, 0.0, 1.0)
 
 
-class _ITU530_16:
-    def __init__(self):
-        self.__version__ = 16
-        self.year = 2015
-        self.month = 7
-        self.link = "https://www.itu.int/rec/R-REC-P.530-16-201507-S/en"
+class _ITU530_16(_ITU530_17_):
+    """Implementation of Recommendation ITU-R P.530-16 (2015-07)."""
 
-        self._s_a = {}
-
-    @staticmethod
-    def s_a(*args, **kwargs):
-        return _ITU530_17_.s_a(*args, **kwargs)
-
-    ###########################################################################
-    #                               Section 2.2                               #
-    ###########################################################################
-    @staticmethod
-    def fresnel_ellipse_radius(*args, **kwargs):
-        return _ITU530_17_.fresnel_ellipse_radius(*args, **kwargs)
-
-    @staticmethod
-    def diffraction_loss(*args, **kwargs):
-        return _ITU530_17_.diffraction_loss(*args, **kwargs)
-
-    ###########################################################################
-    #                               Section 2.3                               #
-    ###########################################################################
-    @staticmethod
-    def geoclimatic_factor(*args, **kwargs):
-        return _ITU530_17_.geoclimatic_factor(*args, **kwargs)
-
-    @staticmethod
-    def refractivity_increase_75m(*args, **kwargs):
-        return _ITU530_17_.refractivity_increase_75m(*args, **kwargs)
-
-    @staticmethod
-    def multipath_loss_for_A(*args, **kwargs):
-        return _ITU530_17_.multipath_loss_for_A(*args, **kwargs)
-
-    @staticmethod
-    def multipath_loss(*args, **kwargs):
-        return _ITU530_17_.multipath_loss(*args, **kwargs)
-
-    @staticmethod
-    def multipath_enhancement(*args, **kwargs):
-        return _ITU530_17_.multipath_enhancement(*args, **kwargs)
-
-    ###########################################################################
-    #                               Section 2.4                               #
-    ###########################################################################
-    @staticmethod
-    def rain_attenuation(*args, **kwargs):
-        return _ITU530_17_.rain_attenuation(*args, **kwargs)
-
-    @staticmethod
-    def inverse_rain_attenuation(*args, **kwargs):
-        return _ITU530_17_.inverse_rain_attenuation(*args, **kwargs)
-
-    @staticmethod
-    def rain_event_count(*args, **kwargs):
-        return _ITU530_17_.rain_event_count(*args, **kwargs)
-
-    ###########################################################################
-    #                                Section 4                                #
-    ###########################################################################
-    @staticmethod
-    def XPD_outage_clear_air(*args, **kwargs):
-        return _ITU530_17_.XPD_outage_clear_air(*args, **kwargs)
-
-    @staticmethod
-    def XPD_outage_precipitation(*args, **kwargs):
-        return _ITU530_17_.XPD_outage_precipitation(*args, **kwargs)
+    __version__ = 16
+    year = 2015
+    month = 7
+    link = "https://www.itu.int/rec/R-REC-P.530-16-201507-S/en"
 
 
 class _ITU530_15(_ITU530_17_):
     """Implementation of Recommendation ITU-R P.530-15 (2013-09)."""
 
-    def __init__(self):
-        self.__version__ = 15
-        self.year = 2013
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.530-15-201309-S/en"
-
-    @classmethod
-    def rain_attenuation(cls, lat, lon, d, f, el, p, tau=45, R001=None):
-        """Long-term rain attenuation Ap (dB) per ITU-R P.530-14/15 §2.4.1 Eqs. (32)-(36)."""
-        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-        C1, C2, C3 = _ITU530_18._rain_C_params(f)
-        # Step 4 gives A_0.01 directly; Step 5 Eq. (34) applies for p other than 0.01%
-        return _scale_rain_attenuation(A001, C1, C2, C3, p)
-
-    @classmethod
-    def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
-        """Closed-form inversion of Eq. (34) for ITU-R P.530-14/15."""
-        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-        C1, C2, C3 = _ITU530_18._rain_C_params(f)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            log_ratio = np.log10(Ap / (A001 * C1))
-            disc = C2**2 - 4.0 * C3 * log_ratio
-            x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
-            p_val = np.clip(10.0**x, 0.0, 100.0)
-            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
-            p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
-            p_val = np.where(Ap <= 0, 100.0, p_val)
-        return p_val
+    __version__ = 15
+    year = 2013
+    month = 9
+    link = "https://www.itu.int/rec/R-REC-P.530-15-201309-S/en"
 
 
 class _ITU530_14(_ITU530_15):
     """Implementation of Recommendation ITU-R P.530-14 (2012-02)."""
 
-    def __init__(self):
-        self.__version__ = 14
-        self.year = 2012
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.530-14-201202-S/en"
+    __version__ = 14
+    year = 2012
+    month = 2
+    link = "https://www.itu.int/rec/R-REC-P.530-14-201202-S/en"
 
 
 class _ITU530_13(_ITU530_14):
     """Implementation of Recommendation ITU-R P.530-13 (2009-10)."""
 
-    def __init__(self):
-        self.__version__ = 13
-        self.year = 2009
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.530-13-200910-S/en"
+    __version__ = 13
+    year = 2009
+    month = 10
+    link = "https://www.itu.int/rec/R-REC-P.530-13-200910-S/en"
 
     @classmethod
     def _rain_attenuation_001(cls, lat, lon, d, f, el, tau=45, R001=None):
         """Compute A_0.01 (dB) per ITU-R P.530-5..13 §2.4.1 Steps 1-4 (d0 distance factor)."""
-        R001_val = rainfall_rate(lat, lon, 0.01).value if R001 is None else R001 + np.zeros_like(lat, dtype=float)
+        R001_val = _resolve_rain_rate(lat, lon, R001)
         gammar = rain_specific_attenuation(R001_val, f, el, tau).value
         d0 = 35.0 * np.exp(-0.015 * np.minimum(R001_val, 100.0))
         r = 1.0 / (1.0 + d / d0)
         return gammar * r * d
 
     @classmethod
-    def _rain_scaling_params(cls, lat):
+    def _rain_scaling_params(cls, lat, f=None):
         """Return (C1, C2, C3) rain time-percentage scaling parameters per P.530-8..13 Steps 5-6."""
         low_lat = np.abs(lat) < 30.0
         C1 = np.where(low_lat, 0.07, 0.12)
         C2 = np.where(low_lat, 0.855, 0.546)
         C3 = np.where(low_lat, 0.139, 0.043)
         return C1, C2, C3
-
-    @classmethod
-    def rain_attenuation(cls, lat, lon, d, f, el, p, tau=45, R001=None):
-        """Long-term rain attenuation Ap (dB) per ITU-R P.530-5..13 §2.4.1."""
-        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-        C1, C2, C3 = cls._rain_scaling_params(lat)
-        return _scale_rain_attenuation(A001, C1, C2, C3, p)
-
-    @classmethod
-    def inverse_rain_attenuation(cls, lat, lon, d, f, el, Ap, tau=45, R001=None):
-        """Closed-form inversion of §2.4.1 rain attenuation scaling for ITU-R P.530-5..13."""
-        A001 = cls._rain_attenuation_001(lat, lon, d, f, el, tau=tau, R001=R001)
-        C1, C2, C3 = cls._rain_scaling_params(lat)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            log_ratio = np.log10(Ap / (A001 * C1))
-            disc = C2**2 - 4.0 * C3 * log_ratio
-            x = (-C2 + np.sqrt(np.maximum(disc, 0.0))) / (2.0 * C3)
-            p_val = np.clip(10.0**x, 0.0, 100.0)
-            p_val = np.where((A001 > 0) & np.isclose(Ap, A001, rtol=1e-12, atol=0.0), 0.01, p_val)
-            p_val = np.where((A001 <= 0) | (disc < 0), 0.0, p_val)
-            p_val = np.where(Ap <= 0, 100.0, p_val)
-        return p_val
 
     @classmethod
     def rain_event_count(cls, lat, lon, d, f, el, A, tau=45, R001=None):
@@ -829,11 +544,10 @@ class _ITU530_13(_ITU530_14):
 class _ITU530_12(_ITU530_13):
     """Implementation of Recommendation ITU-R P.530-12 (2007-02)."""
 
-    def __init__(self):
-        self.__version__ = 12
-        self.year = 2007
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.530-12-200702-S/en"
+    __version__ = 12
+    year = 2007
+    month = 2
+    link = "https://www.itu.int/rec/R-REC-P.530-12-200702-S/en"
 
     @classmethod
     def geoclimatic_factor(cls, lat, lon):
@@ -846,8 +560,7 @@ class _ITU530_12(_ITU530_13):
     def multipath_loss_for_A(cls, lat, lon, h_e, h_r, d, f, A, h_t=0):
         """Deep-fading exceedance percentage pw (%) per ITU-R P.530-9..12 §2.3.1 Eq. (7)."""
         K = cls.geoclimatic_factor(lat, lon)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            e_p = np.where(d > 0, np.abs(h_r - h_e) / d, 0.0)
+        e_p = _path_inclination(h_e, h_r, d)
         h_L = np.minimum(h_e, h_r)
         return np.where(
             d > 0,
@@ -859,47 +572,43 @@ class _ITU530_12(_ITU530_13):
 class _ITU530_11(_ITU530_12):
     """Implementation of Recommendation ITU-R P.530-11 (2005-03)."""
 
-    def __init__(self):
-        self.__version__ = 11
-        self.year = 2005
-        self.month = 3
-        self.link = "https://www.itu.int/rec/R-REC-P.530-11-200503-S/en"
+    __version__ = 11
+    year = 2005
+    month = 3
+    link = "https://www.itu.int/rec/R-REC-P.530-11-200503-S/en"
 
 
 class _ITU530_10(_ITU530_11):
     """Implementation of Recommendation ITU-R P.530-10 (2001-11)."""
 
-    def __init__(self):
-        self.__version__ = 10
-        self.year = 2001
-        self.month = 11
-        self.link = "https://www.itu.int/rec/R-REC-P.530-10-200111-S/en"
+    __version__ = 10
+    year = 2001
+    month = 11
+    link = "https://www.itu.int/rec/R-REC-P.530-10-200111-S/en"
 
 
 class _ITU530_9(_ITU530_10):
     """Implementation of Recommendation ITU-R P.530-9 (2001-02)."""
 
-    def __init__(self):
-        self.__version__ = 9
-        self.year = 2001
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.530-9-200102-S/en"
+    __version__ = 9
+    year = 2001
+    month = 2
+    link = "https://www.itu.int/rec/R-REC-P.530-9-200102-S/en"
 
 
 class _ITU530_8(_ITU530_9):
     """Implementation of Recommendation ITU-R P.530-8 (1999-10)."""
+
+    __version__ = 8
+    year = 1999
+    month = 10
+    link = "https://www.itu.int/rec/R-REC-P.530-8-199910-S/en"
 
     _PL_BLOCKED_MSG = (
         "Multipath fading and clear-air XPD in ITU-R P.530-5 through P.530-8 require the "
         "discontinued ITU-R P.453 Figs. 7-10 seasonal contour maps (p_L) and terrain/coastal "
         "link classification."
     )
-
-    def __init__(self):
-        self.__version__ = 8
-        self.year = 1999
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.530-8-199910-S/en"
 
     @classmethod
     def geoclimatic_factor(cls, lat, lon):
@@ -925,14 +634,13 @@ class _ITU530_8(_ITU530_9):
 class _ITU530_7(_ITU530_8):
     """Implementation of Recommendation ITU-R P.530-7 (1997-08)."""
 
-    def __init__(self):
-        self.__version__ = 7
-        self.year = 1997
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.530-7-199708-S/en"
+    __version__ = 7
+    year = 1997
+    month = 8
+    link = "https://www.itu.int/rec/R-REC-P.530-7-199708-S/en"
 
     @classmethod
-    def _rain_scaling_params(cls, lat):
+    def _rain_scaling_params(cls, lat, f=None):
         """Return single all-latitude (C1, C2, C3) scaling parameters per P.530-5..7 Step 5."""
         return (
             np.full_like(lat, 0.12, dtype=float),
@@ -944,11 +652,10 @@ class _ITU530_7(_ITU530_8):
 class _ITU530_6(_ITU530_7):
     """Implementation of Recommendation ITU-R P.530-6 (1995-10)."""
 
-    def __init__(self):
-        self.__version__ = 6
-        self.year = 1995
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.530-6-199510-S/en"
+    __version__ = 6
+    year = 1995
+    month = 10
+    link = "https://www.itu.int/rec/R-REC-P.530-6-199510-S/en"
 
     @classmethod
     def XPD_outage_clear_air(cls, lat, lon, h_e, h_r, d, f, XPD_g, C0_I, XPIF=0, h_t=0):
@@ -962,11 +669,29 @@ class _ITU530_6(_ITU530_7):
 class _ITU530_5(_ITU530_6):
     """Implementation of Recommendation ITU-R P.530-5 (1994-08)."""
 
-    def __init__(self):
-        self.__version__ = 5
-        self.year = 1994
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.530-5-199408-S/en"
+    __version__ = 5
+    year = 1994
+    month = 8
+    link = "https://www.itu.int/rec/R-REC-P.530-5-199408-S/en"
+
+
+_VERSION_CLASSES: dict[int, type[_ITU530Base]] = {
+    19: _ITU530_19,
+    18: _ITU530_18,
+    17: _ITU530_17_,
+    16: _ITU530_16,
+    15: _ITU530_15,
+    14: _ITU530_14,
+    13: _ITU530_13,
+    12: _ITU530_12,
+    11: _ITU530_11,
+    10: _ITU530_10,
+    9: _ITU530_9,
+    8: _ITU530_8,
+    7: _ITU530_7,
+    6: _ITU530_6,
+    5: _ITU530_5,
+}
 
 
 __model = __ITU530__()
@@ -1114,12 +839,7 @@ def geoclimatic_factor(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
     val = __model.geoclimatic_factor(lat, lon)
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
@@ -1148,12 +868,7 @@ def refractivity_increase_75m(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
     val = __model.refractivity_increase_75m(lat, lon)
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
@@ -1214,18 +929,7 @@ def multipath_loss_for_A(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-    h_e = prepare_quantity(h_e, u.m, "Emitter antenna height (above sea level)")
-    h_r = prepare_quantity(h_r, u.m, "Receiver antenna height (above sea level)")
-    d = prepare_quantity(d, u.km, "Distance between antennas")
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    A = prepare_quantity(A, u.dB, "Fade depth")
-    h_t = prepare_quantity(h_t, u.m, "Mean terrain elevation along the path")
-
+    type_output, lat, lon, h_e, h_r, d, f, A, h_t = _prepare_multipath_args(lat, lon, h_e, h_r, d, f, A, "Fade depth", h_t)
     val = __model.multipath_loss_for_A(lat, lon, h_e, h_r, d, f, A, h_t=h_t)
     return prepare_output_array(val, type_output) * u.percent
 
@@ -1284,18 +988,7 @@ def multipath_loss(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-    h_e = prepare_quantity(h_e, u.m, "Emitter antenna height (above sea level)")
-    h_r = prepare_quantity(h_r, u.m, "Receiver antenna height (above sea level)")
-    d = prepare_quantity(d, u.km, "Distance between antennas")
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    A = prepare_quantity(A, u.dB, "Fade depth")
-    h_t = prepare_quantity(h_t, u.m, "Mean terrain elevation along the path")
-
+    type_output, lat, lon, h_e, h_r, d, f, A, h_t = _prepare_multipath_args(lat, lon, h_e, h_r, d, f, A, "Fade depth", h_t)
     val = __model.multipath_loss(lat, lon, h_e, h_r, d, f, A, h_t=h_t)
     return prepare_output_array(val, type_output) * u.percent
 
@@ -1348,18 +1041,9 @@ def multipath_enhancement(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-    h_e = prepare_quantity(h_e, u.m, "Emitter antenna height (above sea level)")
-    h_r = prepare_quantity(h_r, u.m, "Receiver antenna height (above sea level)")
-    d = prepare_quantity(d, u.km, "Distance between antennas")
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    E = prepare_quantity(E, u.dB, "Signal enhancement")
-    h_t = prepare_quantity(h_t, u.m, "Mean terrain elevation along the path")
-
+    type_output, lat, lon, h_e, h_r, d, f, E, h_t = _prepare_multipath_args(
+        lat, lon, h_e, h_r, d, f, E, "Signal enhancement", h_t
+    )
     val = __model.multipath_enhancement(lat, lon, h_e, h_r, d, f, E, h_t=h_t)
     return prepare_output_array(val, type_output) * u.percent
 
@@ -1421,18 +1105,9 @@ def rain_attenuation(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-    d = prepare_quantity(d, u.km, "Distance between antennas")
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    el = prepare_quantity(el, u.deg, "Elevation Angle")
-    p = prepare_quantity(p, u.percent, "Percentage of time")
-    tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
-    R001 = prepare_quantity(R001, u.mm / u.hr, "Rainfall Rate")
-
+    type_output, lat, lon, d, f, el, p, tau, R001 = _prepare_rain_args(
+        lat, lon, d, f, el, p, u.percent, "Percentage of time", tau, R001
+    )
     val = __model.rain_attenuation(lat, lon, d, f, el, p, tau, R001)
     return prepare_output_array(val, type_output) * u.dB
 
@@ -1492,18 +1167,7 @@ def inverse_rain_attenuation(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-    d = prepare_quantity(d, u.km, "Distance between antennas")
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    el = prepare_quantity(el, u.deg, "Elevation Angle")
-    Ap = prepare_quantity(Ap, u.dB, "Fade depth")
-    tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
-    R001 = prepare_quantity(R001, u.mm / u.hr, "Rainfall Rate")
-
+    type_output, lat, lon, d, f, el, Ap, tau, R001 = _prepare_rain_args(lat, lon, d, f, el, Ap, u.dB, "Fade depth", tau, R001)
     val = __model.inverse_rain_attenuation(lat, lon, d, f, el, Ap, tau, R001)
     return prepare_output_array(val, type_output) * u.percent
 
@@ -1565,18 +1229,7 @@ def rain_event_count(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-    d = prepare_quantity(d, u.km, "Distance between antennas")
-    f = prepare_quantity(f, u.GHz, "Frequency")
-    el = prepare_quantity(el, u.deg, "Elevation Angle")
-    A = prepare_quantity(A, u.dB, "Fade depth")
-    tau = prepare_quantity(tau, u.deg, "Polarization tilt angle")
-    R001 = prepare_quantity(R001, u.mm / u.hr, "Rainfall Rate")
-
+    type_output, lat, lon, d, f, el, A, tau, R001 = _prepare_rain_args(lat, lon, d, f, el, A, u.dB, "Fade depth", tau, R001)
     val = __model.rain_event_count(lat, lon, d, f, el, A, tau, R001)
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
@@ -1641,11 +1294,7 @@ def XPD_outage_clear_air(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
     h_e = prepare_quantity(h_e, u.m, "Emitter antenna height (above sea level)")
     h_r = prepare_quantity(h_r, u.m, "Receiver antenna height (above sea level)")
     d = prepare_quantity(d, u.km, "Distance between antennas")
@@ -1719,11 +1368,7 @@ def XPD_outage_precipitation(
     [1] Propagation data and prediction methods required for the design of
     terrestrial line-of-sight systems: https://www.itu.int/rec/R-REC-P.530/en
     """
-    type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
+    type_output, lat, lon = _prepare_lat_lon(lat, lon)
     d = prepare_quantity(d, u.km, "Distance between antennas")
     f = prepare_quantity(f, u.GHz, "Frequency")
     el = prepare_quantity(el, u.deg, "Elevation Angle")
