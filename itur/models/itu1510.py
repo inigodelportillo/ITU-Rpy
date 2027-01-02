@@ -6,11 +6,9 @@ from astropy import units as u
 from itur._typing import IntLike, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import (
-    get_input_type,
     load_data_interpolator,
-    prepare_input_array,
+    prepare_lat_lon,
     prepare_output_array,
-    prepare_quantity,
     require_int,
     validate_real_numeric,
 )
@@ -192,13 +190,7 @@ def surface_mean_temperature(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     """
     validate_real_numeric(lat, "Latitude")
     validate_real_numeric(lon, "Longitude")
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     val = __model.surface_mean_temperature(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.Kelvin
 
@@ -238,12 +230,6 @@ def surface_month_mean_temperature(lat: NumberLike, lon: NumberLike, m: IntLike)
     """
     validate_real_numeric(lat, "Latitude")
     validate_real_numeric(lon, "Longitude")
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     val = __model.surface_month_mean_temperature(lat_arr, lon_arr, m)
     return prepare_output_array(val, type_output) * u.Kelvin

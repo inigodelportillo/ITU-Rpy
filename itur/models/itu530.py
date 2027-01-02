@@ -12,7 +12,13 @@ from itur.models.itu453 import DN65
 from itur.models.itu837 import rainfall_rate
 from itur.models.itu838 import rain_specific_attenuation, rain_specific_attenuation_coefficients
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.utils import (
+    get_input_type,
+    load_data_interpolator,
+    prepare_lat_lon,
+    prepare_output_array,
+    prepare_quantity,
+)
 
 
 def _load_lzma_d2_grid(rel_path):
@@ -86,11 +92,8 @@ def _build_quarter_degree_interpolator(rel_path):
 def _prepare_lat_lon(lat, lon):
     """Normalize latitude/longitude inputs and record the output shape type."""
     type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = prepare_input_array(prepare_quantity(lon, u.deg, "Longitude"))
-    lat, lon = np.broadcast_arrays(lat, lon)
-    lon = np.mod(lon, 360)
-    return type_output, lat, lon
+    lat_arr, lon_arr, _ = prepare_lat_lon(lat, lon, safe_wrap=False)
+    return type_output, lat_arr, lon_arr
 
 
 def _prepare_multipath_args(lat, lon, h_e, h_r, d, f, level, level_name, h_t):

@@ -10,11 +10,9 @@ from itur._typing import NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import (
     dataset_dir,
-    get_input_type,
     load_data,
     load_data_interpolator,
-    normalize_longitude,
-    prepare_input_array,
+    prepare_lat_lon,
     prepare_output_array,
     prepare_quantity,
 )
@@ -117,15 +115,6 @@ def _double_debye_kl(f, T, *, legacy: bool = False):
 
     eta = (2 + epsilonp) / epsilonpp  # Eq. 3
     return (0.819 * f) / (epsilonpp * (1 + eta**2))  # Eq. 2, (dB/km)/(g/m3)
-
-
-def _prepare_lat_lon(lat: NumberLike, lon: NumberLike, *, safe_wrap: bool = False):
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = normalize_longitude(lon_arr) if safe_wrap else np.mod(lon_arr, 360)
-    return lat_arr, lon_arr, type_output
 
 
 def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p, available_p=None):
@@ -663,7 +652,7 @@ def columnar_content_reduced_liquid(lat: NumberLike, lon: NumberLike, p: NumberL
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     p = prepare_quantity(p, u.percent, "Exceedance probability")
     val = __model.columnar_content_reduced_liquid(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * u.kg / u.m**2
@@ -726,7 +715,7 @@ def cloud_attenuation(
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     el = prepare_quantity(el, u.deg, "Elevation angle")
     f = prepare_quantity(f, u.GHz, "Frequency")
     p = prepare_quantity(p, u.percent, "Exceedance probability")
@@ -782,7 +771,7 @@ def cloud_attenuation_lognormal(lat: NumberLike, lon: NumberLike, el: NumberLike
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon, safe_wrap=True)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=True)
     el = prepare_quantity(el, u.deg, "Elevation angle")
     f = prepare_quantity(f, u.GHz, "Frequency")
     p = prepare_quantity(p, u.percent, "Exceedance probability")
@@ -825,7 +814,7 @@ def lognormal_approximation_coefficient(lat: NumberLike, lon: NumberLike) -> tup
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     val = __model.lognormal_approximation_coefficient(lat_arr, lon_arr)
     u_adim = u.dimensionless_unscaled
     return (

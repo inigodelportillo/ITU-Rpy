@@ -8,7 +8,14 @@ from scipy.optimize import bisect
 from itur._typing import ApproximationMode, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.models.itu1510 import surface_month_mean_temperature
-from itur.utils import get_input_type, load_data_interpolator, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.utils import (
+    get_input_type,
+    load_data_interpolator,
+    prepare_input_array,
+    prepare_lat_lon,
+    prepare_output_array,
+    prepare_quantity,
+)
 
 
 def _validate_month(m):
@@ -570,13 +577,7 @@ def rainfall_probability(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     [1] Characteristics of precipitation for propagation modelling:
     https://www.itu.int/rec/R-REC-P.837/en
     """
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     val = __model.rainfall_probability(lat_arr, lon_arr)
     return prepare_output_array(val, type_output) * u.pct
 
@@ -611,14 +612,8 @@ def rainfall_rate(lat: NumberLike, lon: NumberLike, p: NumberLike, mode: Approxi
     [1] Characteristics of precipitation for propagation modelling:
     https://www.itu.int/rec/R-REC-P.837/en
     """
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     p = prepare_quantity(p, u.pct, "Percentage of time")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
     val = __model.rainfall_rate(lat_arr, lon_arr, p, mode=mode)
     return prepare_output_array(val, type_output) * u.mm / u.hr
 

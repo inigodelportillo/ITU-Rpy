@@ -393,6 +393,58 @@ def normalize_longitude(lon: Any, *, signed: bool = False) -> np.ndarray[Any, np
     return out
 
 
+def prepare_lat_lon(
+    lat: NumberLike,
+    lon: NumberLike,
+    *,
+    signed: bool = False,
+    safe_wrap: bool = True,
+    broadcast: bool = True,
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any], type[Any]]:
+    """Convert latitude/longitude inputs to degree arrays, wrap longitude, and infer output type.
+
+    Parameters
+    ----------
+    lat : number, sequence, numpy.ndarray, or astropy.units.Quantity
+        Latitude(s) in degrees (or angular units convertible to degrees).
+    lon : number, sequence, numpy.ndarray, or astropy.units.Quantity
+        Longitude(s) in degrees (or angular units convertible to degrees).
+    signed : bool, optional
+        If ``False`` (default), wrap longitudes to ``[0, 360)``.
+        If ``True``, wrap longitudes to ``[-180, 180)``.
+    safe_wrap : bool, optional
+        If ``True`` (default), wrap longitudes via :func:`normalize_longitude`
+        (warning-free on ``NaN``/``inf``). If ``False``, use ``np.mod``.
+    broadcast : bool, optional
+        If ``True`` (default), broadcast ``lat_arr`` and ``lon_arr`` to a
+        common shape via :func:`numpy.broadcast_arrays`.
+
+    Returns
+    -------
+    lat_arr : numpy.ndarray
+        Latitude values in degrees.
+    lon_arr : numpy.ndarray
+        Wrapped longitude values in degrees.
+    type_output : type
+        Output container type inferred from ``lon`` when ``lat`` is scalar
+        and ``lon`` is non-scalar, otherwise from ``lat``.
+    """
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
+    lat_arr = prepare_input_array(lat_val)
+    lon_arr = prepare_input_array(lon_val)
+    if broadcast:
+        lat_arr, lon_arr = np.broadcast_arrays(lat_arr, lon_arr)
+    if safe_wrap:
+        lon_arr = normalize_longitude(lon_arr, signed=signed)
+    elif signed:
+        lon_arr = np.mod(lon_arr + 180.0, 360.0) - 180.0
+    else:
+        lon_arr = np.mod(lon_arr, 360)
+    return lat_arr, lon_arr, type_output
+
+
 def require_int(
     value: Any,
     name: str = "value",
