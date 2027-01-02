@@ -20,41 +20,35 @@ attenuation.
 
 from __future__ import annotations
 
+import importlib
 import warnings
-from typing import Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, overload
 
-import astropy.units as u
-import numpy as np
-
-from . import models, plotting, utils
 from .__version__ import __version__
-from ._typing import ApproximationMode, NumberLike
 from .data_manager import (
     DataUnavailableError,
     clear_data_cache,
     download_data,
     get_data_dir,
 )
-from .models import itu2145
-from .models.itu618 import get_version as get_version_618
-from .models.itu618 import (
-    rain_attenuation,
-    scintillation_attenuation,
-)
-from .models.itu676 import (
-    gaseous_attenuation_inclined_path,
-    gaseous_attenuation_slant_path,
-    gaseous_attenuation_terrestrial_path,
-)
-from .models.itu678 import (
-    inter_annual_variability,
-    risk_of_exceedance,
-)
-from .models.itu835 import standard_pressure
-from .models.itu836 import surface_water_vapour_density, total_water_vapour_content
-from .models.itu840 import cloud_attenuation
-from .models.itu1510 import surface_mean_temperature
-from .models.itu1511 import topographic_altitude
+
+if TYPE_CHECKING:
+    import astropy.units as u
+
+    from . import models, plotting, utils
+    from ._typing import ApproximationMode, NumberLike
+    from .models.itu618 import rain_attenuation, scintillation_attenuation
+    from .models.itu676 import (
+        gaseous_attenuation_inclined_path,
+        gaseous_attenuation_slant_path,
+        gaseous_attenuation_terrestrial_path,
+    )
+    from .models.itu678 import inter_annual_variability, risk_of_exceedance
+    from .models.itu835 import standard_pressure
+    from .models.itu836 import surface_water_vapour_density, total_water_vapour_content
+    from .models.itu840 import cloud_attenuation
+    from .models.itu1510 import surface_mean_temperature
+    from .models.itu1511 import topographic_altitude
 
 AUTHORS = "Inigo del Portillo"
 
@@ -83,9 +77,58 @@ __all__ = [
     "utils",
 ]
 
+_LAZY_SUBMODULES: frozenset[str] = frozenset({"models", "plotting", "utils"})
+
+_LAZY_MODULE_ALIASES: dict[str, str] = {
+    "u": "astropy.units",
+}
+
+_LAZY_MODEL_EXPORTS: dict[str, tuple[str, str]] = {
+    "cloud_attenuation": ("itur.models.itu840", "cloud_attenuation"),
+    "gaseous_attenuation_inclined_path": ("itur.models.itu676", "gaseous_attenuation_inclined_path"),
+    "gaseous_attenuation_slant_path": ("itur.models.itu676", "gaseous_attenuation_slant_path"),
+    "gaseous_attenuation_terrestrial_path": ("itur.models.itu676", "gaseous_attenuation_terrestrial_path"),
+    "inter_annual_variability": ("itur.models.itu678", "inter_annual_variability"),
+    "rain_attenuation": ("itur.models.itu618", "rain_attenuation"),
+    "risk_of_exceedance": ("itur.models.itu678", "risk_of_exceedance"),
+    "scintillation_attenuation": ("itur.models.itu618", "scintillation_attenuation"),
+    "standard_pressure": ("itur.models.itu835", "standard_pressure"),
+    "surface_mean_temperature": ("itur.models.itu1510", "surface_mean_temperature"),
+    "surface_water_vapour_density": ("itur.models.itu836", "surface_water_vapour_density"),
+    "topographic_altitude": ("itur.models.itu1511", "topographic_altitude"),
+    "total_water_vapour_content": ("itur.models.itu836", "total_water_vapour_content"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _LAZY_SUBMODULES:
+        module = importlib.import_module(f".{name}", __name__)
+        globals()[name] = module
+        return module
+    if name in _LAZY_MODULE_ALIASES:
+        module = importlib.import_module(_LAZY_MODULE_ALIASES[name])
+        globals()[name] = module
+        return module
+    if name in _LAZY_MODEL_EXPORTS:
+        module_name, attr_name = _LAZY_MODEL_EXPORTS[name]
+        module = importlib.import_module(module_name)
+        value = getattr(module, attr_name)
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | _LAZY_SUBMODULES | _LAZY_MODULE_ALIASES.keys() | _LAZY_MODEL_EXPORTS.keys())
+
 
 def _total_to_dry_pressure(P_total: NumberLike, rho: NumberLike, T: NumberLike) -> u.Quantity:
     """Convert total barometric pressure (hPa) to dry air pressure (hPa)."""
+    import astropy.units as u
+    import numpy as np
+
+    from . import utils
+
     p_tot = utils.prepare_quantity(P_total, u.hPa, "Average surface pressure")
     rho_val = utils.prepare_quantity(rho, u.g / u.m**3, "Water vapor density")
     t_k = utils.prepare_quantity(T, u.K, "Average surface temperature")
@@ -112,6 +155,12 @@ def _compute_gaseous_attenuation_v14(
     water vapour content, converting total barometric pressure to dry air
     pressure (P_dry = Ps - e) for ITU-R P.676-13.
     """
+    import astropy.units as u
+
+    from . import utils
+    from .models import itu2145
+    from .models.itu676 import gaseous_attenuation_slant_path
+
     if T is None:
         T_p = itu2145.surface_temperature(lat, lon, p_c_g, hs)
         T_mean = itu2145.surface_temperature(lat, lon, "mean", hs)
@@ -413,6 +462,12 @@ def atmospheric_attenuation_slant_path(
     Earth-space telecommunication systems:
     https://www.itu.int/rec/R-REC-P.618/en
     """
+    import astropy.units as u
+    import numpy as np
+
+    from . import utils
+    from .models.itu618 import get_version as get_version_618
+
     p_val = utils.prepare_quantity(p, u.percent, "Unavailability (p)")
     p_arr = np.asarray(p_val, dtype=float)
     if np.logical_or(p_arr < 0.001, p_arr > 50).any():
@@ -439,6 +494,8 @@ def atmospheric_attenuation_slant_path(
 
     # Estimate the ground station altitude
     if hs is None:
+        from .models.itu1511 import topographic_altitude
+
         hs = topographic_altitude(lat, lon)
 
     # Normalize explicit T input (bare numeric input is in deg C per docstring)
@@ -449,6 +506,8 @@ def atmospheric_attenuation_slant_path(
     #   Eq. (65) for 0.001% <= p <= 5%: A_G + sqrt((A_R + A_C)^2 + A_S^2)
     #   Eq. (66) for 5% < p <= 50%:     A_G + sqrt(A_C^2 + A_S^2)
     if include_rain:
+        from .models.itu618 import rain_attenuation
+
         if use_v14 and np.all(p_arr > 5):
             Ar = 0 * u.dB
         elif use_v14 and np.any(p_arr > 5):
@@ -478,6 +537,11 @@ def atmospheric_attenuation_slant_path(
             if P_scin is None:
                 P_scin = P_mean_2145
         else:
+            from .models.itu676 import gaseous_attenuation_slant_path
+            from .models.itu835 import standard_pressure
+            from .models.itu836 import surface_water_vapour_density, total_water_vapour_content
+            from .models.itu1510 import surface_mean_temperature
+
             T_gas = surface_mean_temperature(lat, lon) if T_user is None else T_user
             V_t_gas = total_water_vapour_content(lat, lon, p_c_g, hs) if V_t is None else V_t
             rho_gas = surface_water_vapour_density(lat, lon, p_c_g, hs) if rho is None else rho
@@ -492,14 +556,35 @@ def atmospheric_attenuation_slant_path(
     else:
         Ag = 0 * u.dB
 
-    Ac = cloud_attenuation(lat, lon, el, f, p_c_g) if include_clouds else 0 * u.dB
+    if include_clouds:
+        from .models.itu840 import cloud_attenuation
+
+        Ac = cloud_attenuation(lat, lon, el, f, p_c_g)
+    else:
+        Ac = 0 * u.dB
 
     if include_scintillation:
+        from .models.itu618 import scintillation_attenuation
+
         if H is not None:
             if T_scin is None:
-                T_scin = itu2145.surface_temperature(lat, lon, "mean", hs) if use_v14 else surface_mean_temperature(lat, lon)
+                if use_v14:
+                    from .models import itu2145
+
+                    T_scin = itu2145.surface_temperature(lat, lon, "mean", hs)
+                else:
+                    from .models.itu1510 import surface_mean_temperature
+
+                    T_scin = surface_mean_temperature(lat, lon)
             if P_scin is None:
-                P_scin = itu2145.barometric_surface_pressure(lat, lon, "mean", hs) if use_v14 else standard_pressure(hs)
+                if use_v14:
+                    from .models import itu2145
+
+                    P_scin = itu2145.barometric_surface_pressure(lat, lon, "mean", hs)
+                else:
+                    from .models.itu835 import standard_pressure
+
+                    P_scin = standard_pressure(hs)
         As = scintillation_attenuation(lat, lon, f, el, p_val, D, eta, T_scin, H, P_scin, hL)
     else:
         As = 0 * u.dB
