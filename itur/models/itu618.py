@@ -19,6 +19,7 @@ from itur.utils import (
     compute_distance_earth_to_earth,
     get_input_type,
     prepare_input_array,
+    prepare_lat_lon,
     prepare_output_array,
     prepare_quantity,
 )
@@ -214,9 +215,8 @@ def _compute_xpd(
 def _prepare_lat_lon(lat, lon):
     """Prepare latitude/longitude arrays and return ``(type_output, lat, lon)``."""
     type_output = get_input_type(lat)
-    lat = prepare_input_array(prepare_quantity(lat, u.deg, "Latitude"))
-    lon = np.mod(prepare_input_array(prepare_quantity(lon, u.deg, "Longitude")), 360)
-    return type_output, lat, lon
+    lat_arr, lon_arr, _ = prepare_lat_lon(lat, lon, safe_wrap=False, broadcast=False)
+    return type_output, lat_arr, lon_arr
 
 
 def _prepare_scintillation_inputs(lat, lon, f, el, D, eta, T, H, P, hL):

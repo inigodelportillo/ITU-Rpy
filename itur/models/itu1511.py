@@ -7,12 +7,10 @@ from itur._typing import NumberLike
 from itur.models.itu1144 import bicubic_2D_interpolator
 from itur.utils import (
     dataset_dir,
-    get_input_type,
     load_data,
     load_data_interpolator,
-    prepare_input_array,
+    prepare_lat_lon,
     prepare_output_array,
-    prepare_quantity,
 )
 
 
@@ -288,13 +286,7 @@ def topographic_altitude(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     [1] Topography for Earth-space propagation modelling:
     https://www.itu.int/rec/R-REC-P.1511/en
     """
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     val = __model.topographic_altitude(lat_arr, lon_arr)
     val = np.where(np.abs(lat_arr) > 90, np.nan, val)
     return prepare_output_array(val, type_output) * u.km
@@ -324,13 +316,7 @@ def wgs84_geoid_undulation(lat: NumberLike, lon: NumberLike) -> u.Quantity:
     [1] Topography for Earth-space propagation modelling:
     https://www.itu.int/rec/R-REC-P.1511/en
     """
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     val = __model.wgs84_geoid_undulation(lat_arr, lon_arr)
     val = np.where(np.abs(lat_arr) > 90, np.nan, val)
     return prepare_output_array(val, type_output) * u.km

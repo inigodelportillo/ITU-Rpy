@@ -7,7 +7,7 @@ from astropy import units as u
 
 from itur._typing import HydrometeorType, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
-from itur.utils import dataset_dir, get_input_type, load_data, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.utils import dataset_dir, load_data, prepare_lat_lon, prepare_output_array, prepare_quantity
 
 
 class __ITU453__:
@@ -665,14 +665,8 @@ def map_wet_term_radio_refractivity(lat: NumberLike, lon: NumberLike, p: NumberL
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
     """
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     p = prepare_quantity(p, u.pct, "Percentage of time")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
     val = __model.map_wet_term_radio_refractivity(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * u.dimensionless_unscaled
 
@@ -706,14 +700,8 @@ def DN65(lat: NumberLike, lon: NumberLike, p: NumberLike) -> u.Quantity:
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
     """
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     p = prepare_quantity(p, u.pct, "Percentage of time")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
     val = __model.DN65(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * (1 / u.km)
 
@@ -746,14 +734,8 @@ def DN1(lat: NumberLike, lon: NumberLike, p: NumberLike) -> u.Quantity:
     [1] The radio refractive index: its formula and refractivity data
     https://www.itu.int/rec/R-REC-P.453/en
     """
-    type_output = get_input_type(lat)
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    lat_arr, lon_arr, type_output = prepare_lat_lon(lat, lon, safe_wrap=False)
     p = prepare_quantity(p, u.pct, "Percentage of time")
-    if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0:
-        type_output = get_input_type(lon)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
     val = __model.DN1(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * (1 / u.km)
 
