@@ -9,6 +9,7 @@ from itur._typing import InterpolationMethod, NumberLike, PathLike, ScalarLike, 
 from itur.constants import WATER_VAPOUR_GAS_CONST, water_vapour_pressure
 from itur.data_manager import DataUnavailableError, get_data_dir
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 # Earth radius used in geometric <-> geopotential height conversions (km)
 _EARTH_R0_KM = 6356.766
@@ -310,13 +311,7 @@ class __ITU835__:
     # ITU-R P.835 recommendation.
 
     def __init__(self, version=7):
-        try:
-            cls = _VERSION_CLASSES.get(version)
-        except TypeError:
-            cls = None
-        if cls is None:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.835 model.")
-        self.instance = cls()
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.835")()
 
     @property
     def __version__(self):

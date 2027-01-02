@@ -12,6 +12,7 @@ from itur.models.itu837 import rainfall_probability
 from itur.models.itu841 import annual_to_worst_month
 from itur.models.itu1511 import topographic_altitude
 from itur.utils import compute_distance_earth_to_earth, get_input_type, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 # Annex 2 Step 2 suggested probability grid (%)
 _ANNEX2_P_GRID = np.array([0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0], dtype=np.float64)
@@ -73,10 +74,7 @@ class __ITU1815__:
     """
 
     def __init__(self, version=1):
-        if version == 1:
-            self.instance = _ITU1815_1()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.1815 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.1815")()
 
     @property
     def __version__(self):
@@ -567,6 +565,10 @@ class _ITU1815_1:
         sub_prob = float(np.sum(j_left - j_right))
         return max(0.0, (pr_a_val - pr_b_val) - sub_prob)
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    1: _ITU1815_1,
+}
 
 __model = __ITU1815__()
 

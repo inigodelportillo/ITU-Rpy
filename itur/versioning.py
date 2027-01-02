@@ -6,10 +6,45 @@ This module intentionally avoids importing heavy scientific dependencies
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import TracebackType
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeVar
 
-__all__ = ["VersionContext"]
+__all__ = ["VersionContext", "resolve_version_class"]
+
+_T = TypeVar("_T")
+
+
+def resolve_version_class(
+    versions: Mapping[int, type[_T]],
+    version: Any,
+    rec_name: str,
+) -> type[_T]:
+    """Look up the implementation class for ``version`` in ``versions``.
+
+    Parameters
+    ----------
+    versions : Mapping[int, type]
+        Mapping from recommendation version integer to implementation class.
+    version : int
+        Requested recommendation version number.
+    rec_name : str
+        Recommendation identifier used in error messages (e.g., ``"ITU-R P.618"``).
+
+    Returns
+    -------
+    cls : type
+        The implementation class registered for ``version``.
+
+    Raises
+    ------
+    ValueError
+        If ``version`` is unhashable or not present in ``versions``.
+    """
+    try:
+        return versions[version]
+    except (KeyError, TypeError):
+        raise ValueError(f"Version {version} is not implemented for the {rec_name} model.") from None
 
 
 class _VersionedModel(Protocol):

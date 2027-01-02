@@ -19,6 +19,7 @@ from itur.utils import (
     prepare_output_array,
     prepare_quantity,
 )
+from itur.versioning import resolve_version_class
 
 
 def _load_836_interpolator(path_lat, path_lon, path_values):
@@ -144,14 +145,7 @@ class __ITU836:
     # ITU-R P.836 recommendation.
 
     def __init__(self, version=6):
-        if version == 6:
-            self.instance = _ITU836_6()
-        elif version == 5:
-            self.instance = _ITU836_5()
-        elif version == 4:
-            self.instance = _ITU836_4()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.836 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.836")()
 
         self._V = {}
         self._VSCH = {}
@@ -355,6 +349,12 @@ class _ITU836_4:
     def total_water_vapour_content(self, lat, lon, p, alt=None):
         return __interpolator_836__(self, data=self.V, lat=lat, lon=lon, p=p, alt=alt, alt_res_fcn=self.topo_alt)
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    6: _ITU836_6,
+    5: _ITU836_5,
+    4: _ITU836_4,
+}
 
 __model = __ITU836()
 

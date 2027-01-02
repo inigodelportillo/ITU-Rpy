@@ -16,6 +16,7 @@ from itur.utils import (
     prepare_output_array,
     prepare_quantity,
 )
+from itur.versioning import resolve_version_class
 
 
 def _validate_month(m):
@@ -51,24 +52,7 @@ class __ITU837:
     # ITU-R P.837 recommendation.
 
     def __init__(self, version=8):
-        if version == 8:
-            self.instance = _ITU837_8()
-        elif version == 7:
-            self.instance = _ITU837_7()
-        elif version == 6:
-            self.instance = _ITU837_6()
-        elif version == 5:
-            self.instance = _ITU837_5()
-        #        elif version == 4:
-        #            self.instance = _ITU837_4()
-        #        elif version == 3:
-        #            self.instance = _ITU837_3()
-        #        elif version == 2:
-        #            self.instance = _ITU837_2()
-        #        elif version == 1:
-        #            self.instance = _ITU837_1()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.837 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.837")()
 
         self._Pr6 = {}
         self._Mt = {}
@@ -517,6 +501,13 @@ class _ITU837_5(_ITU837_6):
         self.month = 8
         self.link = "https://www.itu.int/rec/R-REC-P.837-5-200708-S/en"
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    8: _ITU837_8,
+    7: _ITU837_7,
+    6: _ITU837_6,
+    5: _ITU837_5,
+}
 
 __model = __ITU837()
 

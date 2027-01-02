@@ -10,6 +10,7 @@ from scipy.special import erf
 
 from itur._typing import NumberLike, ScalarLike, Season
 from itur.utils import get_input_type, prepare_output_array, prepare_quantity, require_int
+from itur.versioning import resolve_version_class
 
 # Table 1 of Recommendation ITU-R P.833-10 (St. Petersburg mixed forest, 105.9 - 2117.5 MHz)
 WOODLAND_TABLE1_PARAMETERS = {
@@ -368,11 +369,7 @@ class __ITU833__:
     """
 
     def __init__(self, version=10):
-        try:
-            cls = _VERSIONS[version]
-        except (KeyError, TypeError):
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.833 model.") from None
-        self.instance = cls()
+        self.instance = resolve_version_class(_VERSIONS, version, "ITU-R P.833")()
 
     @property
     def __version__(self):

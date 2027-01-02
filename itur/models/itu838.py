@@ -8,6 +8,7 @@ from astropy import units as u
 
 from itur._typing import NumberLike
 from itur.utils import as_real_float_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 
 class __ITU838__:
@@ -25,16 +26,7 @@ class __ITU838__:
     # ITU-R P.838 recommendation.
 
     def __init__(self, version=3):
-        if version == 3:
-            self.instance = _ITU838_3_()
-        elif version == 2:
-            self.instance = _ITU838_2_()
-        elif version == 1:
-            self.instance = _ITU838_1_()
-        elif version == 0:
-            self.instance = _ITU838_0_()
-        else:
-            raise ValueError("Version " + str(version) + " is not implemented" + " for the ITU-R P.838 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.838")()
 
     @property
     def __version__(self):
@@ -395,6 +387,13 @@ class _ITU838_0_:
     def rain_specific_attenuation_coefficients(*args, **kwargs):
         return _ITU838_1_.rain_specific_attenuation_coefficients(*args, **kwargs)
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    3: _ITU838_3_,
+    2: _ITU838_2_,
+    1: _ITU838_1_,
+    0: _ITU838_0_,
+}
 
 __model = __ITU838__()
 

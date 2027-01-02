@@ -6,6 +6,7 @@ from scipy.special import erfinv
 
 from itur._typing import NumberLike
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 _CLUTTER_TYPE_MAP = {
     1: (1, 10.0),
@@ -84,14 +85,7 @@ class __ITU2108__:
     """
 
     def __init__(self, version=2):
-        if version == 2:
-            self.instance = _ITU2108_2()
-        elif version == 1:
-            self.instance = _ITU2108_1()
-        elif version == 0:
-            self.instance = _ITU2108_0()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.2108 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.2108")()
 
     @property
     def __version__(self):
@@ -332,6 +326,12 @@ class _ITU2108_2(_ITU2108_1):
         l_ces = np.where(p > p_los, l_nlos, np.where(p <= p_fclos, l_fclos, l_folos))
         return np.where((p < 0.0) | (p > 100.0) | np.isnan(p), np.nan, l_ces)
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    2: _ITU2108_2,
+    1: _ITU2108_1,
+    0: _ITU2108_0,
+}
 
 __model = __ITU2108__()
 

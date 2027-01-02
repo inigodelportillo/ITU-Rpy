@@ -12,6 +12,7 @@ from itur.utils import (
     prepare_lat_lon,
     prepare_output_array,
 )
+from itur.versioning import resolve_version_class
 
 
 def _load_topo_interpolator():
@@ -49,16 +50,7 @@ class __ITU1511:
     # ITU-R P.1511 recommendation.
 
     def __init__(self, version=3):
-        if version == 3:
-            self.instance = _ITU1511_3_()
-        elif version == 2:
-            self.instance = _ITU1511_2_()
-        elif version == 1:
-            self.instance = _ITU1511_1_()
-        elif version == 0:
-            self.instance = _ITU1511_0_()
-        else:
-            raise ValueError("Version " + str(version) + " is not implemented for the ITU-R P.1511 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.1511")()
 
     @property
     def __version__(self):
@@ -230,6 +222,13 @@ class _ITU1511_0_:
     def wgs84_geoid_undulation(self, lat, lon):
         raise NotImplementedError("WGS 84 geoid undulation is only available in ITU-R P.1511-2 and later.")
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    3: _ITU1511_3_,
+    2: _ITU1511_2_,
+    1: _ITU1511_1_,
+    0: _ITU1511_0_,
+}
 
 __model = __ITU1511()
 

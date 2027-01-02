@@ -23,6 +23,7 @@ from itur.utils import (
     prepare_output_array,
     prepare_quantity,
 )
+from itur.versioning import resolve_version_class
 
 _PLACKETT_NODES, _PLACKETT_WEIGHTS = np.polynomial.legendre.leggauss(64)
 _EARTH_RADIUS_KM = EFFECTIVE_EARTH_RADIUS_KM
@@ -319,11 +320,7 @@ class _ITU618:
     # ITU-R P.618 recommendation.
 
     def __init__(self, version=14):
-        try:
-            version_cls = _VERSION_CLASSES[version]
-        except (KeyError, TypeError) as err:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.618 model.") from err
-        self.instance = version_cls()
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.618")()
 
     @property
     def __version__(self):

@@ -8,6 +8,7 @@ from astropy import units as u
 from itur._typing import HydrometeorType, NumberLike
 from itur.models.itu1144 import bilinear_2D_interpolator
 from itur.utils import dataset_dir, load_data, log_linear_interp_p, prepare_lat_lon, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 
 class __ITU453__:
@@ -41,30 +42,7 @@ class __ITU453__:
     # ITU-R P.453 recommendation.
 
     def __init__(self, version=14):
-        if version == 14:
-            self.instance = _ITU453_14_()
-        elif version == 13:
-            self.instance = _ITU453_13_()
-        elif version == 12:
-            self.instance = _ITU453_12_()
-        elif version == 11:
-            self.instance = _ITU453_11_()
-        elif version == 10:
-            self.instance = _ITU453_10_()
-        elif version == 9:
-            self.instance = _ITU453_9_()
-        elif version == 8:
-            self.instance = _ITU453_8_()
-        elif version == 7:
-            self.instance = _ITU453_7_()
-        elif version == 6:
-            self.instance = _ITU453_6_()
-        elif version == 5:
-            self.instance = _ITU453_5_()
-        elif version == 4:
-            self.instance = _ITU453_4_()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.453 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.453")()
 
     @property
     def __version__(self):
@@ -446,6 +424,20 @@ class _ITU453_4_(_ITU453_5_):
         self.month = 8
         self.link = "https://www.itu.int/rec/R-REC-P.453-4-199408-S/en"
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    14: _ITU453_14_,
+    13: _ITU453_13_,
+    12: _ITU453_12_,
+    11: _ITU453_11_,
+    10: _ITU453_10_,
+    9: _ITU453_9_,
+    8: _ITU453_8_,
+    7: _ITU453_7_,
+    6: _ITU453_6_,
+    5: _ITU453_5_,
+    4: _ITU453_4_,
+}
 
 __model = __ITU453__()
 

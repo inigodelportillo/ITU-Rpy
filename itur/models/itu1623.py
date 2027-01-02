@@ -10,6 +10,7 @@ from scipy.special import erfc
 
 from itur._typing import NumberLike
 from itur.utils import get_input_type, prepare_input_array, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 
 def Qfunc(z: NumberLike) -> Any:
@@ -51,12 +52,7 @@ class __ITU1623__:
     # ITU-R P.1623 recommendation.
 
     def __init__(self, version=1):
-        if version == 1:
-            self.instance = _ITU1623_1_()
-        elif version == 0:
-            self.instance = _ITU1623_0_()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.1623 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.1623")()
 
     @property
     def __version__(self):
@@ -431,6 +427,11 @@ class _ITU1623_0_:
     def fade_depth(*args, **kwargs):
         return _ITU1623_1_.fade_depth(*args, **kwargs)
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    1: _ITU1623_1_,
+    0: _ITU1623_0_,
+}
 
 __model = __ITU1623__()
 

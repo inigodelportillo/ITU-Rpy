@@ -5,6 +5,7 @@ from astropy import units as u
 
 from itur._typing import NumberLike, ScalarLike
 from itur.utils import as_real_float_array, get_input_type, prepare_output_array, prepare_quantity
+from itur.versioning import resolve_version_class
 
 # Table 1 of Recommendation ITU-R P.841-7:
 # Mapping of (region_key, effect_key) -> (Q_1, beta)
@@ -173,24 +174,7 @@ class __ITU841__:
     """
 
     def __init__(self, version=7):
-        if version == 7:
-            self.instance = _ITU841_7()
-        elif version == 6:
-            self.instance = _ITU841_6()
-        elif version == 5:
-            self.instance = _ITU841_5()
-        elif version == 4:
-            self.instance = _ITU841_4()
-        elif version == 3:
-            self.instance = _ITU841_3()
-        elif version == 2:
-            self.instance = _ITU841_2()
-        elif version == 1:
-            self.instance = _ITU841_1()
-        elif version == 0:
-            self.instance = _ITU841_0()
-        else:
-            raise ValueError(f"Version {version} is not implemented for the ITU-R P.841 model.")
+        self.instance = resolve_version_class(_VERSION_CLASSES, version, "ITU-R P.841")()
 
     @property
     def __version__(self):
@@ -450,6 +434,17 @@ class _ITU841_0(_ITU841_1):
         self.month = 3
         self.link = "https://www.itu.int/rec/R-REC-P.841-0-199203-S/en"
 
+
+_VERSION_CLASSES: dict[int, type] = {
+    7: _ITU841_7,
+    6: _ITU841_6,
+    5: _ITU841_5,
+    4: _ITU841_4,
+    3: _ITU841_3,
+    2: _ITU841_2,
+    1: _ITU841_1,
+    0: _ITU841_0,
+}
 
 __model = __ITU841__()
 
