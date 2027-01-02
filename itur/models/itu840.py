@@ -19,6 +19,48 @@ from itur.utils import (
     prepare_quantity,
 )
 
+_ELEVATION_WARNING = "Elevation angle el must be strictly positive (5 to 90 deg) for ITU-R P.840 cloud attenuation."
+_LOGNORMAL_UNAVAILABLE_MSG = (
+    "The log-normal approximation of cloud liquid water content is only available in ITU-R P.840-4 and later."
+)
+
+# Available exceedance probabilities (%) for legacy (P.840-4..8) and P.840-9 annual L(p) maps.
+_LEGACY_P_VALUES = (0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99)
+_LEGACY_AVAILABLE_P = np.array(_LEGACY_P_VALUES, dtype=float)
+_LEGACY_P_TO_STEM: dict[float, str] = {float(p): str(p).replace(".", "") for p in _LEGACY_P_VALUES}
+
+# Map p value to NPZ filename stem (e.g. 0.01 -> '001')
+_V9_P_TO_STEM: dict[float, str] = {
+    0.01: "001",
+    0.02: "002",
+    0.03: "003",
+    0.05: "005",
+    0.1: "01",
+    0.2: "02",
+    0.3: "03",
+    0.5: "05",
+    1.0: "1",
+    2.0: "2",
+    3.0: "3",
+    5.0: "5",
+    10.0: "10",
+    20.0: "20",
+    30.0: "30",
+    50.0: "50",
+    60.0: "60",
+    70.0: "70",
+    80.0: "80",
+    90.0: "90",
+    95.0: "95",
+    99.0: "99",
+    100.0: "100",
+}
+_V9_AVAILABLE_P = np.array(list(_V9_P_TO_STEM), dtype=float)
+
+
+def _load_bilinear_interpolator(path_lat, path_lon, path_values):
+    return load_data_interpolator(path_lat, path_lon, path_values, bilinear_2D_interpolator, flip_ud=False)
+
 
 def _load_840_interpolator(path_lat, path_lon, path_values):
     """Load an ITU-R P.840 Lred grid and repair corrupted NaN cells in row 1."""
@@ -33,11 +75,62 @@ def _load_840_interpolator(path_lat, path_lon, path_values):
     return bilinear_2D_interpolator(lats, lons, vals)
 
 
+def _eval_grid(interp, lat, lon):
+    return interp(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+
+
+def _double_debye_kl(f, T, *, legacy: bool = False):
+    """Compute cloud liquid water specific attenuation coefficient via double-Debye model."""
+    if np.any(f <= 0):
+        raise ValueError("Frequency must be strictly positive (GHz)")
+    if np.any(f > 1000):
+        raise ValueError("Frequency must be introduced in GHz and the maximum range is 1000 GHz")
+
+    T_kelvin = T + 273.15
+    if T_kelvin <= 0:
+        raise ValueError("Temperature must be strictly above absolute zero (-273.15 deg C).")
+    theta = 300.0 / T_kelvin  # Eq. 9
+    dt = theta - 1
+
+    if legacy:
+        # P.840-1 through P.840-5 Eqs. (6)-(11)
+        epsilon0 = 77.6 + 103.3 * dt  # Eq. 6
+        epsilon1 = 5.48  # Eq. 7
+        epsilon2 = 3.51  # Eq. 8
+        fp = 20.09 - 142 * dt + 294.0 * dt**2  # Eq. 10
+        fs = 590 - 1500 * dt  # Eq. 11
+        if abs(fs) <= 1e-12 or abs(fp) <= 1e-12:
+            return np.nan
+    else:
+        # P.840-6 and later Eqs. (6)-(11)
+        epsilon0 = 77.66 + 103.3 * dt  # Eq. 6
+        epsilon1 = 0.0671 * epsilon0  # Eq. 7
+        epsilon2 = 3.52  # Eq. 8
+        fp = 20.20 - 146 * dt + 316.0 * dt**2  # Eq. 10
+        fs = 39.8 * fp  # Eq. 11
+
+    # Compute the dielectric permittivity of water
+    epsilonp = (epsilon0 - epsilon1) / (1 + (f / fp) ** 2) + (epsilon1 - epsilon2) / (1 + (f / fs) ** 2) + epsilon2  # Eq. 5
+    epsilonpp = f * (epsilon0 - epsilon1) / (fp * (1 + (f / fp) ** 2)) + f * (epsilon1 - epsilon2) / (
+        fs * (1 + (f / fs) ** 2)
+    )  # Eq. 4
+
+    eta = (2 + epsilonp) / epsilonpp  # Eq. 3
+    return (0.819 * f) / (epsilonpp * (1 + eta**2))  # Eq. 2, (dB/km)/(g/m3)
+
+
+def _prepare_lat_lon(lat: NumberLike, lon: NumberLike, *, safe_wrap: bool = False):
+    lat_val = prepare_quantity(lat, u.deg, "Latitude")
+    lon_val = prepare_quantity(lon, u.deg, "Longitude")
+    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
+    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
+    lon_arr = normalize_longitude(lon_arr) if safe_wrap else np.mod(lon_arr, 360)
+    return lat_arr, lon_arr, type_output
+
+
 def __fcn_columnar_content_reduced_liquid__(Lred, lat, lon, p, available_p=None):
     if available_p is None:
-        available_p = np.array(
-            [0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 30.0, 50.0, 60.0, 70.0, 80.0, 90.0, 95.0, 99.0]
-        )
+        available_p = _LEGACY_AVAILABLE_P
 
     if not np.isfinite(p) or p <= 0:
         return np.full(np.shape(lat), np.nan, dtype=float)
@@ -92,30 +185,28 @@ class __ITU840__:
     # ITU-R P.840 recommendation.
 
     def __init__(self, version=9):
-        if version == 9:
-            self.instance = _ITU840_9_()
-        elif version == 8:
-            self.instance = _ITU840_8_()
-        elif version == 7:
-            self.instance = _ITU840_7_()
-        elif version == 6:
-            self.instance = _ITU840_6_()
-        elif version == 5:
-            self.instance = _ITU840_5_()
-        elif version == 4:
-            self.instance = _ITU840_4_()
-        elif version == 3:
-            self.instance = _ITU840_3_()
-        elif version == 2:
-            self.instance = _ITU840_2_()
-        elif version == 1:
-            self.instance = _ITU840_1_()
-        else:
+        try:
+            cls = _VERSIONS.get(version)
+        except TypeError:
+            cls = None
+        if cls is None:
             raise ValueError(f"Version {version} is not implemented for the ITU-R P.840 model.")
+        self.instance = cls()
 
     @property
     def __version__(self):
         return self.instance.__version__
+
+    def _prepare_el_and_kl(self, el, f):
+        el_arr = np.asarray(el, dtype=float)
+        bad_el = (el_arr <= 0) | (el_arr > 90)
+        if np.any(bad_el):
+            warnings.warn(_ELEVATION_WARNING, RuntimeWarning, stacklevel=3)
+        if hasattr(self.instance, "cloud_liquid_mass_absorption_coefficient"):
+            KL = np.vectorize(self.instance.cloud_liquid_mass_absorption_coefficient, otypes=[float])(f)
+        else:
+            KL = self.specific_attenuation_coefficients(f, T=0)
+        return el_arr, bad_el, KL
 
     def specific_attenuation_coefficients(self, f, T):
         # Abstract method to compute the specific attenuation coefficients
@@ -132,18 +223,7 @@ class __ITU840__:
 
     def cloud_attenuation(self, lat, lon, el, f, p, Lred=None):
         # Abstract method to compute the cloud attenuation
-        el_arr = np.asarray(el, dtype=float)
-        bad_el = (el_arr <= 0) | (el_arr > 90)
-        if np.any(bad_el):
-            warnings.warn(
-                "Elevation angle el must be strictly positive (5 to 90 deg) for ITU-R P.840 cloud attenuation.",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-        if hasattr(self.instance, "cloud_liquid_mass_absorption_coefficient"):
-            KL = np.vectorize(self.instance.cloud_liquid_mass_absorption_coefficient, otypes=[float])(f)
-        else:
-            KL = self.specific_attenuation_coefficients(f, T=0)
+        el_arr, bad_el, KL = self._prepare_el_and_kl(el, f)
         if Lred is None:
             Lred = self.columnar_content_reduced_liquid(lat, lon, p)
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -156,17 +236,7 @@ class __ITU840__:
             return self.instance.cloud_attenuation_lognormal(lat, lon, el, f, p)
         from scipy.stats import norm
 
-        el_arr = np.asarray(el, dtype=float)
-        if np.any((el_arr <= 0) | (el_arr > 90)):
-            warnings.warn(
-                "Elevation angle el must be strictly positive (5 to 90 deg) for ITU-R P.840 cloud attenuation.",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-        if hasattr(self.instance, "cloud_liquid_mass_absorption_coefficient"):
-            KL = np.vectorize(self.instance.cloud_liquid_mass_absorption_coefficient, otypes=[float])(f)
-        else:
-            KL = self.specific_attenuation_coefficients(f, T=0)
+        el_arr, _bad_el, KL = self._prepare_el_and_kl(el, f)
         mL, sL, PL = self.lognormal_approximation_coefficient(lat, lon)
         f_arr = np.asarray(f, dtype=float)
         p_arr = np.asarray(p, dtype=float)
@@ -215,112 +285,89 @@ class __ITU840__:
         return self.instance.lognormal_approximation_coefficient(lat, lon)
 
 
-class _ITU840_9_:
-    def __init__(self):
-        self.__version__ = 9
-        self.year = 2023
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.840-9-202308-I/en"
+class _ITU840_MapBase_:
+    """Shared lazy-loading and interpolation logic for map-based P.840 versions."""
 
+    __version__: int
+    year: int
+    month: int
+    link: str
+
+    _lat_path: str
+    _lon_path: str
+    _lred_prefix: str
+    _lognormal_lat_path: str
+    _lognormal_lon_path: str
+    _m_path: str
+    _sigma_path: str
+    _pclw_path: str
+    _p_to_stem: dict[float, str] = _LEGACY_P_TO_STEM
+    _repair_lred_nans: bool = True
+    _legacy_kl: bool = False
+
+    def __init__(self):
         self._Lred = {}
         self._M = None
         self._sigma = None
         self._Pclw = None
-        self._Pclw_valid = None
 
-        # Available exceedance probabilities (%) for annual L(p) maps
-        self.available_p = np.array(
-            [
-                0.01,
-                0.02,
-                0.03,
-                0.05,
-                0.1,
-                0.2,
-                0.3,
-                0.5,
-                1.0,
-                2.0,
-                3.0,
-                5.0,
-                10.0,
-                20.0,
-                30.0,
-                50.0,
-                60.0,
-                70.0,
-                80.0,
-                90.0,
-                95.0,
-                99.0,
-                100.0,
-            ]
-        )
-
-        # Map p value to NPZ filename stem (e.g. 0.01 -> '001')
-        self._p_to_stem = {
-            0.01: "001",
-            0.02: "002",
-            0.03: "003",
-            0.05: "005",
-            0.1: "01",
-            0.2: "02",
-            0.3: "03",
-            0.5: "05",
-            1.0: "1",
-            2.0: "2",
-            3.0: "3",
-            5.0: "5",
-            10.0: "10",
-            20.0: "20",
-            30.0: "30",
-            50.0: "50",
-            60.0: "60",
-            70.0: "70",
-            80.0: "80",
-            90.0: "90",
-            95.0: "95",
-            99.0: "99",
-            100.0: "100",
-        }
+    def _get_lognormal_interpolator(self, attr, path):
+        interp = getattr(self, attr)
+        if interp is None:
+            interp = _load_bilinear_interpolator(self._lognormal_lat_path, self._lognormal_lon_path, path)
+            setattr(self, attr, interp)
+        return interp
 
     def Lred(self, lat, lon, p):
         if not self._Lred:
+            loader = _load_840_interpolator if self._repair_lred_nans else _load_bilinear_interpolator
             for p_load, stem in self._p_to_stem.items():
-                self._Lred[float(p_load)] = load_data_interpolator(
-                    "840/v9_lat.npz", "840/v9_lon.npz", f"840/v9_l_{stem}.npz", bilinear_2D_interpolator, flip_ud=False
-                )
-
-        return self._Lred[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+                self._Lred[float(p_load)] = loader(self._lat_path, self._lon_path, f"{self._lred_prefix}_{stem}.npz")
+        return _eval_grid(self._Lred[float(p)], lat, lon)
 
     def M(self, lat, lon):
-        if self._M is None:
-            self._M = load_data_interpolator(
-                "840/v9_lat.npz", "840/v9_lon.npz", "840/v9_ml.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._M(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return _eval_grid(self._get_lognormal_interpolator("_M", self._m_path), lat, lon)
 
     def sigma(self, lat, lon):
-        if self._sigma is None:
-            self._sigma = load_data_interpolator(
-                "840/v9_lat.npz", "840/v9_lon.npz", "840/v9_sl.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._sigma(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+        return _eval_grid(self._get_lognormal_interpolator("_sigma", self._sigma_path), lat, lon)
 
     def Pclw(self, lat, lon):
-        if self._Pclw is None:
-            self._Pclw = load_data_interpolator(
-                "840/v9_lat.npz", "840/v9_lon.npz", "840/v9_pl.npz", bilinear_2D_interpolator, flip_ud=False
-            )
+        return _eval_grid(self._get_lognormal_interpolator("_Pclw", self._pclw_path), lat, lon)
 
-        return self._Pclw(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
+    @classmethod
+    def specific_attenuation_coefficients(cls, f, T):
+        return _double_debye_kl(f, T, legacy=cls._legacy_kl)
+
+    def lognormal_approximation_coefficient(self, lat, lon):
+        return self.M(lat, lon), self.sigma(lat, lon), self.Pclw(lat, lon)
+
+
+class _ITU840_9_(_ITU840_MapBase_):
+    __version__ = 9
+    year = 2023
+    month = 8
+    link = "https://www.itu.int/rec/R-REC-P.840-9-202308-I/en"
+
+    _lat_path = "840/v9_lat.npz"
+    _lon_path = "840/v9_lon.npz"
+    _lred_prefix = "840/v9_l"
+    _lognormal_lat_path = "840/v9_lat.npz"
+    _lognormal_lon_path = "840/v9_lon.npz"
+    _m_path = "840/v9_ml.npz"
+    _sigma_path = "840/v9_sl.npz"
+    _pclw_path = "840/v9_pl.npz"
+    available_p = _V9_AVAILABLE_P
+    _p_to_stem = _V9_P_TO_STEM
+    _repair_lred_nans = False
+
+    def __init__(self):
+        super().__init__()
+        self._Pclw_valid = None
 
     def pclw_valid(self, lat, lon):
         """Exact 4-corner PL > 0.02 check on the 0.25 deg P.840-9 grid."""
         if self._Pclw_valid is None:
-            pl = load_data(dataset_dir / "840/v9_pl.npz")
+            pl = load_data(dataset_dir / self._pclw_path)
             self._Pclw_valid = pl > 0.02
 
         lat_a = np.asarray(lat, dtype=float)
@@ -335,10 +382,6 @@ class _ITU840_9_:
         grid = self._Pclw_valid
         all_valid = grid[r0, c0] & grid[r0, c1] & grid[r1, c0] & grid[r1, c1]
         return np.where(in_bounds, all_valid, False)
-
-    @staticmethod
-    def specific_attenuation_coefficients(f, T):
-        return _ITU840_6_.specific_attenuation_coefficients(f, T)
 
     @staticmethod
     def cloud_liquid_mass_absorption_coefficient(f):
@@ -366,401 +409,94 @@ class _ITU840_9_:
                 stacklevel=2,
             )
         T_ref = 273.75 - 273.15  # 0.60 °C → T=273.75 K
-        Kl = _ITU840_6_.specific_attenuation_coefficients(f, T_ref)
+        Kl = _double_debye_kl(f, T_ref, legacy=False)
         A1, A2, A3 = 0.1522, 11.51, -10.4912
         f1, f2 = -23.9589, 219.2096
         sigma1, sigma2 = 3.2991e3, 2.7595e6
         correction = A1 * np.exp(-((f - f1) ** 2) / sigma1) + A2 * np.exp(-((f - f2) ** 2) / sigma2) + A3
         return Kl * correction
 
-    def lognormal_approximation_coefficient(self, lat, lon):
-        m = self.M(lat, lon)
-        sigma = self.sigma(lat, lon)
-        Pclw = self.Pclw(lat, lon)
 
-        return m, sigma, Pclw
+class _ITU840_7_(_ITU840_MapBase_):
+    __version__ = 7
+    year = 2017
+    month = 12
+    link = "https://www.itu.int/rec/R-REC-P.840-7-201712-S/en"
 
-
-class _ITU840_8_:
-    def __init__(self):
-        self.__version__ = 8
-        self.year = 2019
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.840-8-201908-S/en"
-
-        self._Lred = {}
-        self._M = None
-        self._sigma = None
-        self._Pclw = None
-
-    # Note: The dataset used in Recommendation ITU-R P.840-8 is the same as the
-    # dataset used in Recommendation ITU-R P.840-7 (the zip files included in
-    # both recommendations are identical).
-
-    def Lred(self, lat, lon, p):
-        if not self._Lred:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
-            for p_load in ps:
-                p_str = str(p_load).replace(".", "")
-                self._Lred[float(p_load)] = _load_840_interpolator(
-                    "840/v7_lat.npz", "840/v7_lon.npz", f"840/v7_lred_{p_str}.npz"
-                )
-
-        return self._Lred[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def M(self, lat, lon):
-        if not self._M:
-            self._M = load_data_interpolator(
-                "840/v7_lat.npz", "840/v7_lon.npz", "840/v7_m.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._M(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def sigma(self, lat, lon):
-        if not self._sigma:
-            self._sigma = load_data_interpolator(
-                "840/v7_lat.npz", "840/v7_lon.npz", "840/v7_sigma.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._sigma(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def Pclw(self, lat, lon):
-        if not self._Pclw:
-            self._Pclw = load_data_interpolator(
-                "840/v7_lat.npz", "840/v7_lon.npz", "840/v7_pclw.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._Pclw(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    @staticmethod
-    def specific_attenuation_coefficients(f, T):
-        """ """
-        return _ITU840_6_.specific_attenuation_coefficients(f, T)
-
-    def lognormal_approximation_coefficient(self, lat, lon):
-        m = self.M(lat, lon)
-        sigma = self.sigma(lat, lon)
-        Pclw = self.Pclw(lat, lon)
-
-        return m, sigma, Pclw
-
-
-class _ITU840_7_:
-    def __init__(self):
-        self.__version__ = 7
-        self.year = 2017
-        self.month = 12
-        self.link = "https://www.itu.int/rec/R-REC-P.840-7-201712-S/en"
-
-        self._Lred = {}
-        self._M = {}
-        self._sigma = {}
-        self._Pclw = {}
-
-    def Lred(self, lat, lon, p):
-        if not self._Lred:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
-            for p_load in ps:
-                p_str = str(p_load).replace(".", "")
-                self._Lred[float(p_load)] = _load_840_interpolator(
-                    "840/v7_lat.npz", "840/v7_lon.npz", f"840/v7_lred_{p_str}.npz"
-                )
-
-        return self._Lred[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def M(self, lat, lon):
-        if not self._M:
-            self._M = load_data_interpolator(
-                "840/v7_lat.npz", "840/v7_lon.npz", "840/v7_m.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._M(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def sigma(self, lat, lon):
-        if not self._sigma:
-            self._sigma = load_data_interpolator(
-                "840/v7_lat.npz", "840/v7_lon.npz", "840/v7_sigma.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._sigma(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def Pclw(self, lat, lon):
-        if not self._Pclw:
-            self._Pclw = load_data_interpolator(
-                "840/v7_lat.npz", "840/v7_lon.npz", "840/v7_pclw.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._Pclw(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    @staticmethod
-    def specific_attenuation_coefficients(f, T):
-        """ """
-        return _ITU840_6_.specific_attenuation_coefficients(f, T)
+    _lat_path = "840/v7_lat.npz"
+    _lon_path = "840/v7_lon.npz"
+    _lred_prefix = "840/v7_lred"
+    _lognormal_lat_path = "840/v7_lat.npz"
+    _lognormal_lon_path = "840/v7_lon.npz"
+    _m_path = "840/v7_m.npz"
+    _sigma_path = "840/v7_sigma.npz"
+    _pclw_path = "840/v7_pclw.npz"
 
     def lognormal_approximation_coefficient(self, lat, lon):
         # TODO: This is the wrong method, Need to update
-        m = self.M(lat, lon)
-        sigma = self.sigma(lat, lon)
-        Pclw = self.Pclw(lat, lon)
-
-        return m, sigma, Pclw
+        return super().lognormal_approximation_coefficient(lat, lon)
 
 
-class _ITU840_6_:
-    def __init__(self):
-        self.__version__ = 6
-        self.year = 2013
-        self.month = 9
-        self.link = "https://www.itu.int/rec/R-REC-P.840-6-201309-S/en"
-
-        self._Lred = {}
-        self._M = {}
-        self._sigma = {}
-        self._Pclw = {}
-
-    def Lred(self, lat, lon, p):
-        if not self._Lred:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
-            for p_load in ps:
-                p_str = str(p_load).replace(".", "")
-                self._Lred[float(p_load)] = _load_840_interpolator(
-                    "840/v6_lat.npz", "840/v6_lon.npz", f"840/v6_lred_{p_str}.npz"
-                )
-
-        return self._Lred[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def M(self, lat, lon):
-        if not self._M:
-            self._M = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v6_m.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._M(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def sigma(self, lat, lon):
-        if not self._sigma:
-            self._sigma = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v6_sigma.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._sigma(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def Pclw(self, lat, lon):
-        if not self._Pclw:
-            self._Pclw = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v6_pclw.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._Pclw(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    @staticmethod
-    def specific_attenuation_coefficients(f, T):
-        """ """
-        if np.any(f <= 0):
-            raise ValueError("Frequency must be strictly positive (GHz)")
-        if np.any(f > 1000):
-            raise ValueError("Frequency must be introduced in GHz and the maximum range is 1000 GHz")
-
-        T_kelvin = T + 273.15
-        if T_kelvin <= 0:
-            raise ValueError("Temperature must be strictly above absolute zero (-273.15 deg C).")
-        theta = 300.0 / T_kelvin  # Eq. 9
-
-        # Compute the values of the epsilons
-        epsilon0 = 77.66 + 103.3 * (theta - 1)  # Eq. 6
-        epsilon1 = 0.0671 * epsilon0  # Eq. 7
-        epsilon2 = 3.52  # Eq. 8
-
-        # Compute the principal and secondary relaxation frequencies
-        fp = 20.20 - 146 * (theta - 1) + 316.0 * (theta - 1) ** 2  # Eq. 10
-        fs = 39.8 * fp  # Eq. 11
-
-        # Compute the dielectric permittivity of water
-        epsilonp = (
-            (epsilon0 - epsilon1) / (1 + (f / fp) ** 2) + (epsilon1 - epsilon2) / (1 + (f / fs) ** 2) + epsilon2
-        )  # Eq. 5
-
-        epsilonpp = f * (epsilon0 - epsilon1) / (fp * (1 + (f / fp) ** 2)) + f * (epsilon1 - epsilon2) / (
-            fs * (1 + (f / fs) ** 2)
-        )  # Eq. 4
-
-        eta = (2 + epsilonp) / epsilonpp  # Eq. 3
-        Kl = (0.819 * f) / (epsilonpp * (1 + eta**2))  # Eq. 2
-
-        return Kl  # Specific attenuation coefficient  (dB/km)/(g/m3)
-
-    def lognormal_approximation_coefficient(self, lat, lon):
-        m = self.M(lat, lon)
-        sigma = self.sigma(lat, lon)
-        Pclw = self.Pclw(lat, lon)
-
-        return m, sigma, Pclw
+class _ITU840_8_(_ITU840_7_):
+    # Note: The dataset used in Recommendation ITU-R P.840-8 is the same as the
+    # dataset used in Recommendation ITU-R P.840-7 (the zip files included in
+    # both recommendations are identical).
+    __version__ = 8
+    year = 2019
+    month = 8
+    link = "https://www.itu.int/rec/R-REC-P.840-8-201908-S/en"
 
 
-class _ITU840_5_:
-    def __init__(self):
-        self.__version__ = 5
-        self.year = 2012
-        self.month = 2
-        self.link = "https://www.itu.int/rec/R-REC-P.840-5-201202-S/en"
+class _ITU840_6_(_ITU840_MapBase_):
+    __version__ = 6
+    year = 2013
+    month = 9
+    link = "https://www.itu.int/rec/R-REC-P.840-6-201309-S/en"
 
-        self._Lred = {}
-        self._M = {}
-        self._sigma = {}
-        self._Pclw = {}
-
-    def Lred(self, lat, lon, p):
-        if not self._Lred:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
-            for p_load in ps:
-                p_str = str(p_load).replace(".", "")
-                self._Lred[float(p_load)] = _load_840_interpolator(
-                    "840/v4_lat.npz", "840/v4_lon.npz", f"840/v4_esawred_{p_str}.npz"
-                )
-
-        return self._Lred[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def M(self, lat, lon):
-        if not self._M:
-            self._M = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v4_wred_lognormal_mean.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._M(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def sigma(self, lat, lon):
-        if not self._sigma:
-            self._sigma = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v4_wred_lognormal_stdev.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._sigma(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def Pclw(self, lat, lon):
-        if not self._Pclw:
-            self._Pclw = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v4_wred_lognormal_pclw.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._Pclw(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    @staticmethod
-    def specific_attenuation_coefficients(f, T):
-        """ """
-        return _ITU840_4_.specific_attenuation_coefficients(f, T)
-
-    def lognormal_approximation_coefficient(self, lat, lon):
-        m = self.M(lat, lon)
-        sigma = self.sigma(lat, lon)
-        Pclw = self.Pclw(lat, lon)
-
-        return m, sigma, Pclw
+    _lat_path = "840/v6_lat.npz"
+    _lon_path = "840/v6_lon.npz"
+    _lred_prefix = "840/v6_lred"
+    _lognormal_lat_path = "840/v6_lat.npz"
+    _lognormal_lon_path = "840/v6_lon.npz"
+    _m_path = "840/v6_m.npz"
+    _sigma_path = "840/v6_sigma.npz"
+    _pclw_path = "840/v6_pclw.npz"
 
 
-class _ITU840_4_:
-    def __init__(self):
-        self.__version__ = 4
-        self.year = 2009
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.840-4-200910-S/en"
+class _ITU840_4_(_ITU840_MapBase_):
+    __version__ = 4
+    year = 2009
+    month = 10
+    link = "https://www.itu.int/rec/R-REC-P.840-4-200910-S/en"
 
-        self._Lred = {}
-        self._M = {}
-        self._sigma = {}
-        self._Pclw = {}
+    _lat_path = "840/v4_lat.npz"
+    _lon_path = "840/v4_lon.npz"
+    _lred_prefix = "840/v4_esawred"
+    _lognormal_lat_path = "840/v6_lat.npz"
+    _lognormal_lon_path = "840/v6_lon.npz"
+    _m_path = "840/v4_wred_lognormal_mean.npz"
+    _sigma_path = "840/v4_wred_lognormal_stdev.npz"
+    _pclw_path = "840/v4_wred_lognormal_pclw.npz"
+    _legacy_kl = True
 
-    def Lred(self, lat, lon, p):
-        if not self._Lred:
-            ps = [0.1, 0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20, 30, 50, 60, 70, 80, 90, 95, 99]
-            for p_load in ps:
-                p_str = str(p_load).replace(".", "")
-                self._Lred[float(p_load)] = _load_840_interpolator(
-                    "840/v4_lat.npz", "840/v4_lon.npz", f"840/v4_esawred_{p_str}.npz"
-                )
 
-        return self._Lred[float(p)](np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def M(self, lat, lon):
-        if not self._M:
-            self._M = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v4_wred_lognormal_mean.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._M(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def sigma(self, lat, lon):
-        if not self._sigma:
-            self._sigma = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v4_wred_lognormal_stdev.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._sigma(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    def Pclw(self, lat, lon):
-        if not self._Pclw:
-            self._Pclw = load_data_interpolator(
-                "840/v6_lat.npz", "840/v6_lon.npz", "840/v4_wred_lognormal_pclw.npz", bilinear_2D_interpolator, flip_ud=False
-            )
-
-        return self._Pclw(np.array([lat.ravel(), lon.ravel()]).T).reshape(lat.shape)
-
-    @staticmethod
-    def specific_attenuation_coefficients(f, T):
-        """ """
-        if np.any(f <= 0):
-            raise ValueError("Frequency must be strictly positive (GHz)")
-        if np.any(f > 1000):
-            raise ValueError("Frequency must be introduced in GHz and the maximum range is 1000 GHz")
-
-        T_kelvin = T + 273.15
-        if T_kelvin <= 0:
-            raise ValueError("Temperature must be strictly above absolute zero (-273.15 deg C).")
-        theta = 300.0 / T_kelvin  # Eq. 9
-
-        # Compute the values of the epsilons
-        epsilon0 = 77.6 + 103.3 * (theta - 1)  # Eq. 6
-        epsilon1 = 5.48  # Eq. 7
-        epsilon2 = 3.51  # Eq. 8
-
-        # Compute the principal and secondary relaxation frequencies
-        fp = 20.09 - 142 * (theta - 1) + 294.0 * (theta - 1) ** 2  # Eq. 10
-        fs = 590 - 1500 * (theta - 1)  # Eq. 11
-        if abs(fs) <= 1e-12 or abs(fp) <= 1e-12:
-            return np.nan
-
-        # Compute the dielectric permittivity of water
-        epsilonp = (
-            (epsilon0 - epsilon1) / (1 + (f / fp) ** 2) + (epsilon1 - epsilon2) / (1 + (f / fs) ** 2) + epsilon2
-        )  # Eq. 5
-
-        epsilonpp = f * (epsilon0 - epsilon1) / (fp * (1 + (f / fp) ** 2)) + f * (epsilon1 - epsilon2) / (
-            fs * (1 + (f / fs) ** 2)
-        )  # Eq. 4
-
-        eta = (2 + epsilonp) / epsilonpp  # Eq. 3
-        Kl = (0.819 * f) / (epsilonpp * (1 + eta**2))  # Eq. 2
-
-        return Kl  # Specific attenuation coefficient  (dB/km)/(g/m3)
-
-    def lognormal_approximation_coefficient(self, lat, lon):
-        m = self.M(lat, lon)
-        sigma = self.sigma(lat, lon)
-        Pclw = self.Pclw(lat, lon)
-
-        return m, sigma, Pclw
+class _ITU840_5_(_ITU840_4_):
+    __version__ = 5
+    year = 2012
+    month = 2
+    link = "https://www.itu.int/rec/R-REC-P.840-5-201202-S/en"
 
 
 class _ITU840_3_:
-    def __init__(self):
-        self.__version__ = 3
-        self.year = 1999
-        self.month = 10
-        self.link = "https://www.itu.int/rec/R-REC-P.840-3-199910-S/en"
+    __version__ = 3
+    year = 1999
+    month = 10
+    link = "https://www.itu.int/rec/R-REC-P.840-3-199910-S/en"
 
     @staticmethod
     def specific_attenuation_coefficients(f, T):
         """ """
-        return _ITU840_4_.specific_attenuation_coefficients(f, T)
+        return _double_debye_kl(f, T, legacy=True)
 
     def columnar_content_reduced_liquid(self, lat, lon, p):
         raise NotImplementedError(
@@ -770,30 +506,24 @@ class _ITU840_3_:
         )
 
     def lognormal_approximation_coefficient(self, lat, lon):
-        raise NotImplementedError(
-            "The log-normal approximation of cloud liquid water content is only available in ITU-R P.840-4 and later."
-        )
+        raise NotImplementedError(_LOGNORMAL_UNAVAILABLE_MSG)
 
     def cloud_attenuation_lognormal(self, lat, lon, el, f, p):
-        raise NotImplementedError(
-            "The log-normal approximation of cloud liquid water content is only available in ITU-R P.840-4 and later."
-        )
+        raise NotImplementedError(_LOGNORMAL_UNAVAILABLE_MSG)
 
 
 class _ITU840_2_(_ITU840_3_):
-    def __init__(self):
-        self.__version__ = 2
-        self.year = 1997
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.840-2-199708-S/en"
+    __version__ = 2
+    year = 1997
+    month = 8
+    link = "https://www.itu.int/rec/R-REC-P.840-2-199708-S/en"
 
 
 class _ITU840_1_(_ITU840_2_):
-    def __init__(self):
-        self.__version__ = 1
-        self.year = 1994
-        self.month = 8
-        self.link = "https://www.itu.int/rec/R-REC-P.840-1-199408-S/en"
+    __version__ = 1
+    year = 1994
+    month = 8
+    link = "https://www.itu.int/rec/R-REC-P.840-1-199408-S/en"
 
     def columnar_content_reduced_liquid(self, lat, lon, p):
         # ITU-R PN.840-1 §3: in the absence of local liquid water column
@@ -810,6 +540,18 @@ class _ITU840_1_(_ITU840_2_):
             bad_p = bad_p.reshape(p_arr.shape + (1,) * lat_arr.ndim)
         return np.where(bad_coord | bad_p, np.nan, out)
 
+
+_VERSIONS: dict[int, type] = {
+    9: _ITU840_9_,
+    8: _ITU840_8_,
+    7: _ITU840_7_,
+    6: _ITU840_6_,
+    5: _ITU840_5_,
+    4: _ITU840_4_,
+    3: _ITU840_3_,
+    2: _ITU840_2_,
+    1: _ITU840_1_,
+}
 
 __model = __ITU840__()
 
@@ -921,11 +663,7 @@ def columnar_content_reduced_liquid(lat: NumberLike, lon: NumberLike, p: NumberL
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon)
     p = prepare_quantity(p, u.percent, "Exceedance probability")
     val = __model.columnar_content_reduced_liquid(lat_arr, lon_arr, p)
     return prepare_output_array(val, type_output) * u.kg / u.m**2
@@ -988,11 +726,7 @@ def cloud_attenuation(
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon)
     el = prepare_quantity(el, u.deg, "Elevation angle")
     f = prepare_quantity(f, u.GHz, "Frequency")
     p = prepare_quantity(p, u.percent, "Exceedance probability")
@@ -1048,11 +782,7 @@ def cloud_attenuation_lognormal(lat: NumberLike, lon: NumberLike, el: NumberLike
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = normalize_longitude(lon_arr)
+    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon, safe_wrap=True)
     el = prepare_quantity(el, u.deg, "Elevation angle")
     f = prepare_quantity(f, u.GHz, "Frequency")
     p = prepare_quantity(p, u.percent, "Exceedance probability")
@@ -1095,11 +825,7 @@ def lognormal_approximation_coefficient(lat: NumberLike, lon: NumberLike) -> tup
     [1] Attenuation due to clouds and fog:
     https://www.itu.int/rec/R-REC-P.840/en
     """
-    lat_val = prepare_quantity(lat, u.deg, "Latitude")
-    lon_val = prepare_quantity(lon, u.deg, "Longitude")
-    type_output = get_input_type(lon) if np.ndim(lat_val) == 0 and np.ndim(lon_val) > 0 else get_input_type(lat)
-    lat_arr, lon_arr = np.broadcast_arrays(prepare_input_array(lat_val), prepare_input_array(lon_val))
-    lon_arr = np.mod(lon_arr, 360)
+    lat_arr, lon_arr, type_output = _prepare_lat_lon(lat, lon)
     val = __model.lognormal_approximation_coefficient(lat_arr, lon_arr)
     u_adim = u.dimensionless_unscaled
     return (
