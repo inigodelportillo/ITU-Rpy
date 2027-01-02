@@ -96,6 +96,7 @@ files = [
     "itur/data_registry.py",
     "itur/data_manager.py",
     "itur/utils.py",
+    "itur/versioning.py",
     "itur/plotting.py",
     "itur/__init__.py",
     "itur/models",

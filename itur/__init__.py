@@ -49,11 +49,13 @@ if TYPE_CHECKING:
     from .models.itu840 import cloud_attenuation
     from .models.itu1510 import surface_mean_temperature
     from .models.itu1511 import topographic_altitude
+    from .versioning import VersionContext
 
 AUTHORS = "Inigo del Portillo"
 
 __all__ = [
     "DataUnavailableError",
+    "VersionContext",
     "__version__",
     "atmospheric_attenuation_slant_path",
     "clear_data_cache",
@@ -84,6 +86,7 @@ _LAZY_MODULE_ALIASES: dict[str, str] = {
 }
 
 _LAZY_MODEL_EXPORTS: dict[str, tuple[str, str]] = {
+    "VersionContext": ("itur.versioning", "VersionContext"),
     "cloud_attenuation": ("itur.models.itu840", "cloud_attenuation"),
     "gaseous_attenuation_inclined_path": ("itur.models.itu676", "gaseous_attenuation_inclined_path"),
     "gaseous_attenuation_slant_path": ("itur.models.itu676", "gaseous_attenuation_slant_path"),
