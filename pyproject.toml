@@ -70,7 +70,7 @@ version = { attr = "itur.__version__.__version__" }
 include = ["itur*"]
 
 [tool.setuptools.package-data]
-# Only bundle small datasets (< 1.2 MB combined) directly in the wheel.
+# Only bundle small datasets (~3.8 MB / 3.64 MiB combined uncompressed) in the wheel.
 # Large digital map datasets (453, 836, 837, 840, 1510, 1511, 2145) remain
 # checked into git as the canonical source for GitHub Release archives
 # (`data-*`) and are downloaded on first use via `itur.data_manager`.

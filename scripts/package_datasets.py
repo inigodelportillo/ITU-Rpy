@@ -22,8 +22,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = REPO_ROOT / "itur" / "data"
 DEFAULT_OUT_DIR = REPO_ROOT / "dist_data"
 
-# Datasets kept bundled in the PyPI wheel (< 1.2 MB total).
-BUNDLED_DATASETS = frozenset({"530", "676", "678", "839"})
+# Datasets kept bundled in the PyPI wheel (~3.8 MB / 3.64 MiB total uncompressed).
+BUNDLED_DATASETS = frozenset({"530", "676", "678", "839", "1853"})
 
 # Optional file paths (relative to itur/data/) omitted from packaged archives.
 EXCLUDED_FILES = frozenset()
